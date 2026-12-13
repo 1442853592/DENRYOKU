@@ -14,6 +14,7 @@ import csv
 import io
 import json
 import sys
+import os
 from datetime import datetime, timezone, timedelta
 
 import urllib.request
@@ -26,7 +27,12 @@ UA = "Mozilla/5.0 (compatible; PowerGridMonitor/1.0)"
 
 
 def download(url: str) -> str:
-    req = urllib.request.Request(url, headers={"User-Agent": UA})
+        req = urllib.request.Request(url, headers={
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
+        "Accept": "text/csv,text/html,*/*;q=0.8",
+        "Accept-Language": "ja,en;q=0.8",
+        "Referer": "https://www.tepco.co.jp/forecast/html/area_data-j.html",
+    })
     with urllib.request.urlopen(req, timeout=30) as r:
         raw = r.read()
     for enc in ("shift_jis", "utf-8", "cp932"):
