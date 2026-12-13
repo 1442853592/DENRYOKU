@@ -400,5 +400,16 @@ autoLoad();
 setInterval(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});const j=await r.json();const rows=Array.isArray(j)?j:(j.records||[]);if(rows.length){records=rows;save();renderAll();}}catch(e){}},30*60*1000);
 window.addEventListener('resize',()=>{drawBalance();drawMix()});
 
+fetch('reserve.json?'+Date.now()).then(r=>r.json()).then(d=>{
+  const rows=document.getElementById('reserveRows'); rows.innerHTML='';
+  d.areas.filter(a=>a.reserve_rate!=null).forEach(a=>{
+    const v=a.reserve_rate,
+      s=v<3?'逼迫':v<8?'注意':'通常', c=v<3?'bad':v<8?'warn':'good',
+      w=Math.min(v/15*100,100);
+    rows.innerHTML+=`<tr><td class="area">${a.area}</td><td class="num">${v.toFixed(1)}%</td><td><div class="bar ${v<3?'low':v<8?'mid':''}"><i style="width:${w}%"></i></div></td><td class="num"><span class="status ${c}">${s}</span></td></tr>`;
+  });
+  document.getElementById('kReserve').innerHTML=Math.min(...d.areas.map(a=>a.reserve_rate).filter(x=>x!=null)).toFixed(1)+'<span class="unit"> %</span>';
+}).catch(()=>{});
+
 </script>
 </body></html>

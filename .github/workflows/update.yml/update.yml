@@ -22,6 +22,8 @@ jobs:
 
       - name: Fetch and build data.json
         run: python fetch_power.py
+      - name: Fetch and build reserve.json
+        run: python fetch_reserve.py
 
       - name: Commit if changed
         run: |
