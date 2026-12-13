@@ -25,9 +25,8 @@ AREA = "東京"
 OUT = "data.json"
 UA = "Mozilla/5.0 (compatible; PowerGridMonitor/1.0)"
 
-
-def download(url: str) -> str:
-        req = urllib.request.Request(url, headers={
+def download(url):
+    req = urllib.request.Request(url, headers={
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
         "Accept": "text/csv,text/html,*/*;q=0.8",
         "Accept-Language": "ja,en;q=0.8",
@@ -41,7 +40,6 @@ def download(url: str) -> str:
         except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", errors="replace")
-
 
 def parse(text: str):
     """最初の DATE,TIME,当日実績,予測値,... 表を読む。"""
@@ -57,7 +55,9 @@ def parse(text: str):
 
     out = []
     for r in rows[start:]:
-        if not r or len(r) < 3:
+        if not r or all(not c.strip() for c in r):
+            continue
+        if len(r) < 3:
             break
         date = r[0].strip()
         # 日付行以外（翌日サマリ等）に当たったら終了
