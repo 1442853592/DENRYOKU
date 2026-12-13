@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>全国電力需給・総合監視システム（自動更新）</title>
+<style>
+:root{--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#263b52;--muted:#8da3ba;--text:#e7f0fa;--cyan:#36c5e8;--green:#35d39a;--yellow:#f4c45e;--red:#ff6577;--blue:#6d9cff}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#122943 0,transparent 32%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{min-height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:16px 26px;gap:16px;background:#091625ef;position:sticky;top:0;z-index:4}
+.brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #2b7994;border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-weight:800;font-size:19px}.brand b{font-size:16px;letter-spacing:.06em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em}
+.topright{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:12px}.pill{border:1px solid #27634f;color:var(--green);padding:5px 9px;border-radius:99px;font-size:11px}.pill.warn{border-color:#725c2b;color:var(--yellow)}
+main{max-width:1500px;margin:auto;padding:22px 26px 40px}.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px;flex-wrap:wrap}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.16em;font-weight:700}.heading h1{font-size:25px;margin:4px 0}.sub{color:var(--muted);font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{background:#18324b;border:1px solid #31516d;color:var(--text);padding:9px 12px;border-radius:7px;cursor:pointer;font-size:12px}button:hover,.btn:hover{border-color:var(--cyan)}button.primary{background:#0c526a;border-color:#167f9c}button.ghost{background:transparent}button.danger{border-color:#7a2e3b;color:#ffb3bd}
+.notice{padding:10px 13px;background:#332b19;border:1px solid #725c2b;color:#f4d58e;border-radius:8px;font-size:12px;margin-bottom:16px}
+.notice.ok{background:#123c35;border-color:#27634f;color:#a9f0d8}.notice.err{background:#421f2b;border-color:#7a2e3b;color:#ffc2cb}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}.panel{background:linear-gradient(145deg,#12243a,#0e1b2b);border:1px solid var(--line);border-radius:10px;padding:15px;min-width:0;box-shadow:0 8px 22px #0002}.kpi-label{color:var(--muted);font-size:11px}.kpi-value{font-size:29px;font-weight:750;letter-spacing:-.03em;margin:4px 0}.unit{font-size:12px;color:var(--muted);font-weight:500}.kpi-foot{font-size:11px;color:var(--muted)}
+.tabs{display:flex;gap:5px;border-bottom:1px solid var(--line);margin:18px 0 14px;overflow:auto}.tab{white-space:nowrap;background:transparent;border:0;border-bottom:2px solid transparent;border-radius:0;padding:11px 14px;color:var(--muted)}.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+.grid2{display:grid;grid-template-columns:1.4fr 1fr;gap:13px;margin-bottom:13px}.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:13px}
+.panel h2{font-size:13px;margin:0 0 12px;letter-spacing:.04em}.panel h2 span{color:var(--muted);font-weight:400;font-size:11px;margin-left:6px}
+table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;color:var(--muted);font-weight:500;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid #203247;white-space:nowrap}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.area{font-weight:650}.status{display:inline-block;padding:3px 7px;border-radius:4px;font-size:10px}.good{color:var(--green);background:#123c35}.warn{color:var(--yellow);background:#40351d}.bad{color:var(--red);background:#421f2b}
+.bar{height:6px;background:#25394e;border-radius:9px;overflow:hidden;min-width:75px}.bar i{display:block;height:100%;background:var(--green);border-radius:9px}.bar.mid i{background:var(--yellow)}.bar.low i{background:var(--red)}
+.chart{height:220px;position:relative}.chart canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.source-list{display:grid;gap:8px}.source{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #203247}.source:last-child{border:0}.source a{color:var(--cyan);text-decoration:none}.source small{color:var(--muted);display:block}
+.fieldrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}select,input{background:#0a1828;border:1px solid #2a4159;color:var(--text);padding:8px;border-radius:6px;font-size:12px}
+.view{display:none}.view.active{display:block}.small{font-size:11px;color:var(--muted)}.alertrow{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #203247}.alertrow:last-child{border:0}.alerticon{width:8px;height:8px;border-radius:50%;background:var(--yellow);flex:none}
+.diffpos{color:var(--red)}.diffneg{color:var(--blue)}.diffok{color:var(--green)}
+footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);font-size:10px;text-align:center}
+.drop{border:1px dashed #31516d;border-radius:10px;padding:22px;text-align:center;color:var(--muted);font-size:12px;cursor:pointer;transition:.15s}.drop.over{border-color:var(--cyan);background:#0c2233;color:var(--text)}
+@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}header{padding:13px 16px}main{padding:18px 14px}.topright .hide{display:none}}
+@media(max-width:480px){.kpi-value{font-size:24px}.brand b{font-size:13px}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
+<main>
+<div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div><div class="actions"><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
+<div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div>
+
+<section class="kpis">
+<div class="panel"><div class="kpi-label">全国最小広域予備率</div><div class="kpi-value" id="kReserve">---<span class="unit"> %</span></div><div class="kpi-foot" id="kReserveFoot">データ未取得</div></div>
+<div class="panel"><div class="kpi-label">全国エリア需要</div><div class="kpi-value" id="kDemand">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kDemandFoot">データ未取得</div></div>
+<div class="panel"><div class="kpi-label">太陽光出力制御量</div><div class="kpi-value" id="kCurtail">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kCurtailFoot">データ未取得</div></div>
+<div class="panel"><div class="kpi-label">データ最終更新</div><div class="kpi-value" id="kUpdated" style="font-size:20px">未接続</div><div class="kpi-foot" id="kUpdatedFoot">取得元・取得時刻</div></div>
+</section>
+
+<nav class="tabs">
+<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button>
+</nav>
+
+<section class="view active" id="overview">
+<div class="grid2">
+<div class="panel"><h2>エリア別 広域予備率 <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">広域予備率</th><th>水準</th><th class="num">状況</th></tr></thead><tbody id="reserveRows"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※予備率 =（供給力 − 需要）÷ 需要 × 100。最新コマの値を表示。</div></div>
+<div class="panel"><h2>需給バランス推移 <span>当日系列</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>供給力</span></div></div>
+</div>
+<div class="grid3">
+<div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
+<div class="panel"><h2>再エネ出力制御状況</h2><div class="kpi-value" id="ovCurtail" style="font-size:24px">データ未取得</div><p class="small" id="ovCurtailNote">太陽光・風力の制御実績、制御率をエリア別に集約します。</p><span class="status warn" id="ovCurtailBadge">未取得</span></div>
+<div class="panel"><h2>システム監視</h2><div id="sysMonitor"><div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込またはサンプル投入で開始</small></div></div></div></div>
+</div></section>
+
+<section class="view" id="area">
+<div class="panel"><div class="fieldrow"><h2 style="margin:0">エリア別需給実績</h2><select id="areaSelect"></select><select id="areaTime"></select></div>
+<table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table>
+<p class="small">エリア別の需要・電源種別供給実績をコマ単位で表示します。</p></div>
+</section>
+
+<section class="view" id="renewable">
+<div class="grid2"><div class="panel"><h2>再エネ出力制御サマリー</h2><table><thead><tr><th>項目</th><th class="num">実績</th><th class="num">単位</th></tr></thead><tbody id="renSummary"><tr><td colspan="3" class="small">データ未取得</td></tr></tbody></table><p class="small">制御率 =（制御量）÷（制御前想定発電量）× 100。分母は取込データの制御前想定値を使用します。</p></div><div class="panel"><h2>出力制御の要因分析</h2><div class="alertrow"><i class="alerticon"></i><div>需要の低下・昼間の需要谷</div></div><div class="alertrow"><i class="alerticon"></i><div>太陽光・風力の出力増加</div></div><div class="alertrow"><i class="alerticon"></i><div>火力最低出力・揚水・蓄電池の運用</div></div><div class="alertrow"><i class="alerticon"></i><div>地域間連系線の空容量・運用制約</div></div><p class="small">実際の制御理由はエリア・時間帯・運用条件ごとに確認し、単一要因と断定しない設計です。</p></div></div>
+<div class="panel"><h2>エリア別 制御実績 <span>最新コマ</span></h2><table><thead><tr><th>エリア</th><th class="num">太陽光制御</th><th class="num">風力制御</th><th class="num">制御率</th><th>状態</th></tr></thead><tbody id="curtailRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody></table></div>
+</section>
+
+<section class="view" id="bg">
+<div class="notice">BG別の計画値・実績値・インバランスを入力・CSV取込できます。登録内容はブラウザ内に保存されます。</div>
+<div class="panel"><h2>BG需給管理</h2><div class="fieldrow"><select id="bgType"><option value="需要">需要BG</option><option value="発電">発電BG</option></select><input id="bgName" placeholder="BG名（例：東京需要BG）"><input id="bgPlan" type="number" step="0.1" placeholder="計画値(万kW)"><input id="bgActual" type="number" step="0.1" placeholder="実績値(万kW)"><button class="primary" onclick="addBG()">BGを登録</button><button class="ghost danger" onclick="clearBG()">全削除</button></div>
+<table><thead><tr><th>種別</th><th>BG</th><th class="num">計画</th><th class="num">実績</th><th class="num">差分</th><th class="num">差分率</th><th>状態</th><th></th></tr></thead><tbody id="bgRows"><tr><td colspan="8" class="small">BG未登録。上のフォームから追加してください。</td></tr></tbody></table></div>
+</section>
+
+<section class="view" id="planning">
+<div class="grid2"><div class="panel"><h2>計画値・実績値 比較 <span>全エリア合計・最新コマ</span></h2><table><thead><tr><th>項目</th><th class="num">計画</th><th class="num">実績</th><th class="num">差分</th><th class="num">差分率</th></tr></thead><tbody id="planRows"><tr><td colspan="5" class="small">計画列を含むCSVを読み込むと表示されます。</td></tr></tbody></table></div>
+<div class="panel"><h2>整合性チェック</h2><div id="consistency"><div class="alertrow"><i class="alerticon"></i><div>データ未取得<small class="small" style="display:block">CSV読込後に自動検証</small></div></div></div></div></div>
+</section>
+
+<section class="view" id="alerts">
+<div class="grid2"><div class="panel"><h2>監視アラート <span>しきい値: 予備率3%未満=逼迫 / 8%未満=注意</span></h2><div id="alertList"><div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">データ未取得</small></div></div></div></div>
+<div class="panel"><h2>データ取込</h2><div class="drop" id="drop">ここにCSVをドロップ、またはクリックして選択<br><span class="small">対応列: 日時, エリア, 需要, 供給力, 太陽光, 風力, 水力, 火力, その他, 連系線, 太陽光制御, 風力制御</span></div><div class="fieldrow" style="margin-top:12px"><button class="primary" onclick="loadSample()">サンプルデータを投入</button><button class="ghost danger" onclick="clearData()">データを消去</button></div><p class="small">文字コードはUTF-8 / Shift_JISを自動判定します。ヘッダー名から列を自動マッピングします。</p></div></div>
+<div class="panel"><h2>データ取得元・公式情報</h2><div class="source-list"><div class="source"><div>OCCTO 系統情報・広域予備率<small>広域予備率、系統情報、発電実績</small></div><a target="_blank" href="https://www.occto.or.jp/institution/keitoujouhou/">公式サイト ↗</a></div><div class="source"><div>資源エネルギー庁 なるほど！グリッド<small>出力制御・需要/送配電情報</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式サイト ↗</a></div><div class="source"><div>東京電力PG 需給実績<small>電源種別・30分値・CSV</small></div><a target="_blank" href="https://www4.tepco.co.jp/forecast/html/area_data-j.html">公式サイト ↗</a></div><div class="source"><div>資源エネルギー庁 出力制御実績の公開先一覧<small>各エリアの至近・過去の制御実績</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公式サイト ↗</a></div></div></div>
+</section>
+</main><footer>POWER GRID MONITOR · CSV駆動版 · データはブラウザ内(localStorage)に保存されます。実運用時は取得元・対象時刻・取得時刻・欠損状態を確認してください。</footer>
+
+<script>
+const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州','沖縄'];
+const STORE='pgm_records_v1', BSTORE='pgm_bg_v1';
+let records=[], bgs=[];
+
+const $=id=>document.getElementById(id);
+const num=v=>{v=parseFloat(String(v).replace(/[,\s]/g,''));return isFinite(v)?v:null};
+const fmt=(v,d=1)=>v==null?'---':(+v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function save(){localStorage.setItem(STORE,JSON.stringify(records));localStorage.setItem(BSTORE,JSON.stringify(bgs))}
+function load(){try{records=JSON.parse(localStorage.getItem(STORE)||'[]');bgs=JSON.parse(localStorage.getItem(BSTORE)||'[]')}catch(e){records=[];bgs=[]}}
+
+const ALIASES={
+ ts:['日時','時刻','date','datetime','時間','コマ'],
+ area:['エリア','地域','area'],
+ demand:['需要','需要実績','demand'],
+ supply:['供給力','供給','supply'],
+ solar:['太陽光','pv','solar'],
+ wind:['風力','wind'],
+ hydro:['水力','hydro'],
+ thermal:['火力','thermal'],
+ other:['その他','other'],
+ tie:['連系線','連系','tie'],
+ solarCut:['太陽光制御','太陽光制御量','pv_curtail'],
+ windCut:['風力制御','風力制御量','wind_curtail'],
+ plan:['計画','計画値','plan'],
+ actual:['実績','実績値','actual']
+};
+function mapHeader(h){
+ h=h.replace(/\s|　/g,'').toLowerCase();
+ let best=null,bl=-1;
+ for(const k in ALIASES){for(const a of ALIASES[k]){const al=a.toLowerCase();
+  if(h===al)return k;
+  if(h.includes(al)&&al.length>bl){bl=al.length;best=k}
+ }}
+ return best;
+}
+function parseCSV(text){
+ text=text.replace(/^\uFEFF/,'');
+ const lines=text.split(/\r?\n/).filter(l=>l.trim()!=='');
+ if(!lines.length)return[];
+ const delim=(lines[0].split('\t').length>lines[0].split(',').length)?'\t':',';
+ const split=l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const c=l[i];if(c==='"'){if(q&&l[i+1]==='"'){cur+='"';i++}else q=!q}else if(c===delim&&!q){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(s=>s.trim())};
+ const heads=split(lines[0]).map(mapHeader);
+ const rows=[];
+ for(let i=1;i<lines.length;i++){
+  const cells=split(lines[i]);const o={};
+  heads.forEach((k,j)=>{if(k)o[k]=cells[j]});
+  if(o.area&&!o.demand&&!o.supply&&num(cells[1])!=null){}
+  const area=o.area&&AREAS.includes(o.area)?o.area:(o.area||'');
+  if(!area&&num(cells[0])==null)continue;
+  const rec={ts:(o.ts||'').trim()||('row'+i),area:area};
+  ['demand','supply','solar','wind','hydro','thermal','other','tie','solarCut','windCut','plan','actual'].forEach(k=>rec[k]=num(o[k]));
+  if(rec.demand==null&&rec.supply==null&&rec.solar==null&&rec.wind==null)continue;
+  rows.push(rec);
+ }
+ return rows;
+}
+function decode(buf){
+ const utf=new TextDecoder('utf-8',{fatal:false}).decode(buf);
+ const bad=(utf.match(/\uFFFD/g)||[]).length;
+ if(bad>3){try{return new TextDecoder('shift_jis').decode(buf)}catch(e){}}
+ return utf;
+}
+function ingest(rows,src){
+ if(!rows.length){toast('err','取り込める行がありませんでした。列名またはデータ形式を確認してください。');return}
+ const map=new Map();
+ records.forEach(r=>map.set(r.ts+'|'+r.area,r));
+ rows.forEach(r=>map.set(r.ts+'|'+r.area,Object.assign(map.get(r.ts+'|'+r.area)||{},r)));
+ records=[...map.values()];
+ save();renderAll();
+ toast('ok',src+' から '+rows.length+' 行を取り込みました（保存済み '+records.length+' 行）。');
+}
+
+function latestTs(){
+ if(!records.length)return null;
+ return records.map(r=>r.ts).sort().slice(-1)[0];
+}
+function atLatest(){const t=latestTs();return records.filter(r=>r.ts===t)}
+function reserveOf(r){
+ if(r.supply==null||r.demand==null||r.demand<=0)return null;
+ return (r.supply-r.demand)/r.demand*100;
+}
+function statusOf(v){
+ if(v==null)return['データ無','warn'];
+ if(v<3)return['逼迫','bad'];
+ if(v<8)return['注意','warn'];
+ return['通常','good'];
+}
+
+function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta()}
+
+function renderMeta(){
+ $('modePill').textContent=records.length?'● LIVE DATA':'● READY';
+ $('modePill').classList.toggle('warn',!records.length);
+}
+function renderKPI(){
+ const lat=atLatest();
+ const rs=lat.map(reserveOf).filter(v=>v!=null);
+ const min=rs.length?Math.min(...rs):null;
+ $('kReserve').innerHTML=(min==null?'---':fmt(min))+'<span class="unit"> %</span>';
+ $('kReserveFoot').textContent=min==null?'データ未取得':(statusOf(min)[0]+' / '+lat.filter(r=>reserveOf(r)!=null).length+'エリア');
+ const dem=lat.reduce((s,r)=>s+(r.demand||0),0);
+ $('kDemand').innerHTML=(lat.length?fmt(dem,0):'---')+'<span class="unit"> 万kW</span>';
+ $('kDemandFoot').textContent=lat.length?lat.length+'エリア合計':'データ未取得';
+ const cut=lat.reduce((s,r)=>s+(r.solarCut||0)+(r.windCut||0),0);
+ $('kCurtail').innerHTML=(lat.length?fmt(cut,0):'---')+'<span class="unit"> 万kW</span>';
+ $('kCurtailFoot').textContent=lat.length?'太陽光+風力の制御量':'データ未取得';
+ const t=latestTs();
+ $('kUpdated').textContent=t||'未接続';
+ $('kUpdatedFoot').textContent=t?('対象時刻 / 全'+records.length+'行'):'取得元・取得時刻';
+}
+function renderOverview(){
+ const lat=atLatest();
+ const tb=$('reserveRows');
+ $('ovTime').textContent=latestTs()||'LATEST';
+ const rows=AREAS.filter(a=>lat.some(r=>r.area===a)).map(a=>{
+  const r=lat.filter(x=>x.area===a).slice(-1)[0];const v=reserveOf(r);const[w,c]=statusOf(v);
+  const pct=v==null?0:Math.min(v/15*100,100);
+  return '<tr><td class="area">'+a+'</td><td class="num">'+(v==null?'---':fmt(v)+'%')+'</td><td><div class="bar '+(v==null?'':v<3?'low':v<8?'mid':'')+'"><i style="width:'+pct+'%"></i></div></td><td class="num"><span class="status '+c+'">'+w+'</span></td></tr>';
+ });
+ tb.innerHTML=rows.length?rows.join(''):'<tr><td colspan="4" class="small">データ未取得</td></tr>';
+ $('ovCurtail').textContent=lat.length?fmt(lat.reduce((s,r)=>s+(r.solarCut||0)+(r.windCut||0),0),0)+' 万kW':'データ未取得';
+ drawBalance();drawMix();
+}
+function drawBalance(){
+ const t=latestTs();if(!t){clearChart('balanceChart');return}
+ const tsList=[...new Set(records.map(r=>r.ts))].sort();
+ const dem=[],sup=[];
+ tsList.forEach(t=>{const lat=records.filter(r=>r.ts===t);dem.push(lat.reduce((s,r)=>s+(r.demand||0),0));sup.push(lat.reduce((s,r)=>s+(r.supply||0),0))});
+ lineChart('balanceChart',[{color:'#36c5e8',vals:dem},{color:'#35d39a',vals:sup}]);
+}
+function drawMix(){
+ const lat=atLatest();if(!lat.length){clearChart('mixChart');return}
+ const parts=[['太陽光','solar','#f4c45e'],['火力','thermal','#6d9cff'],['水力','hydro','#35d39a'],['風力','wind','#7ee0c8'],['その他','other','#8da3ba']];
+ const vals=parts.map(p=>lat.reduce((s,r)=>s+(r[p[1]]||0),0));
+ pieChart('mixChart',vals,parts.map(p=>p[2]));
+ $('mixLegend').innerHTML=parts.map(p=>'<span><i class="dot" style="background:'+p[2]+'"></i>'+p[0]+'</span>').join('');
+}
+function renderArea(){
+ const sel=$('areaSelect'),tsel=$('areaTime');
+ const areas=AREAS.filter(a=>records.some(r=>r.area===a));
+ if(!areas.length){sel.innerHTML='';tsel.innerHTML='';$('areaDetail').innerHTML='<tr><td colspan="4" class="small">データ未取得</td></tr>';return}
+ if(!sel.value||!areas.includes(sel.value))sel.value=areas[0];
+ sel.innerHTML=areas.map(a=>'<option>'+a+'</option>').join('');
+ const tsList=[...new Set(records.filter(r=>r.area===sel.value).map(r=>r.ts))].sort().reverse();
+ tsel.innerHTML=tsList.map(t=>'<option>'+t+'</option>').join('');
+ const r=records.filter(x=>x.area===sel.value&&x.ts===(tsel.value||tsList[0]))[0];
+ if(!r){$('areaDetail').innerHTML='<tr><td colspan="4" class="small">該当データなし</td></tr>';return}
+ const line=(l,v,u)=>'<tr><td>'+l+'</td><td class="num">'+(v==null?'---':fmt(v))+'</td><td>'+u+'</td><td>'+(v==null?'未取得':'取得済')+'</td></tr>';
+ const res=reserveOf(r);
+ $('areaDetail').innerHTML=line('エリア需要',r.demand,'万kW')+line('供給力',r.supply,'万kW')+line('エリア予備力',r.supply!=null&&r.demand!=null?r.supply-r.demand:null,'万kW')+line('広域予備率',res,'%')+line('太陽光発電',r.solar,'万kW')+line('風力発電',r.wind,'万kW')+line('火力発電',r.thermal,'万kW')+line('水力発電',r.hydro,'万kW')+line('連系線受電・送電',r.tie,'万kW');
+}
+function renderRenewable(){
+ const lat=atLatest();
+ const sc=lat.reduce((s,r)=>s+(r.solarCut||0),0), wc=lat.reduce((s,r)=>s+(r.windCut||0),0);
+ const base=lat.reduce((s,r)=>s+(r.solar||0)+(r.solarCut||0),0);
+ const rate=base>0?sc/base*100:null;
+ const nArea=lat.filter(r=>(r.solarCut||0)+(r.windCut||0)>0).length;
+ $('renSummary').innerHTML=lat.length?
+  '<tr><td>太陽光 制御量</td><td class="num">'+fmt(sc)+'</td><td class="num">万kW</td></tr>'+
+  '<tr><td>太陽光 制御率</td><td class="num">'+(rate==null?'---':fmt(rate))+'</td><td class="num">%</td></tr>'+
+  '<tr><td>風力 制御量</td><td class="num">'+fmt(wc)+'</td><td class="num">万kW</td></tr>'+
+  '<tr><td>制御実施エリア数</td><td class="num">'+nArea+'</td><td class="num">エリア</td></tr>'
+  :'<tr><td colspan="3" class="small">データ未取得</td></tr>';
+ $('curtailRows').innerHTML=lat.length?AREAS.filter(a=>lat.some(r=>r.area===a)).map(a=>{
+  const r=lat.filter(x=>x.area===a).slice(-1)[0];
+  const s=r.solarCut||0,w=r.windCut||0;
+  const rr=(r.solar||0)+s>0?s/((r.solar||0)+s)*100:0;
+  const st=s+w>0?['実施','bad']:['なし','good'];
+  return '<tr><td>'+a+'</td><td class="num">'+fmt(s)+'</td><td class="num">'+fmt(w)+'</td><td class="num">'+fmt(rr)+'%</td><td><span class="status '+st[1]+'">'+st[0]+'</span></td></tr>';
+ }).join(''):'<tr><td colspan="5" class="small">データ未取得</td></tr>';
+}
+function addBG(){
+ const name=$('bgName').value.trim(),type=$('bgType').value,plan=num($('bgPlan').value),actual=num($('bgActual').value);
+ if(!name){toast('err','BG名を入力してください。');return}
+ if(plan==null&&actual==null){toast('err','計画値または実績値を入力してください。');return}
+ bgs.push({id:Date.now(),type,name,plan,actual});$('bgName').value=$('bgPlan').value=$('bgActual').value='';
+ save();renderBG();toast('ok','BG「'+name+'」を登録しました。');
+}
+function delBG(id){bgs=bgs.filter(b=>b.id!==id);save();renderBG()}
+function clearBG(){bgs=[];save();renderBG();toast('ok','BGを全て削除しました。')}
+function renderBG(){
+ const tb=$('bgRows');
+ if(!bgs.length){tb.innerHTML='<tr><td colspan="8" class="small">BG未登録。上のフォームから追加してください。</td></tr>';return}
+ tb.innerHTML=bgs.map(b=>{
+  const diff=(b.plan!=null&&b.actual!=null)?b.actual-b.plan:null;
+  const rate=(diff!=null&&b.plan)?diff/b.plan*100:null;
+  let st=['---','warn'];
+  if(rate!=null){st=rate>5?['超過','bad']:rate<-5?['不足','warn']:['正常','good']}
+  const cls=diff==null?'':diff>0?'diffpos':diff<0?'diffneg':'diffok';
+  return '<tr><td>'+b.type+'</td><td>'+b.name+'</td><td class="num">'+fmt(b.plan)+'</td><td class="num">'+fmt(b.actual)+'</td><td class="num '+cls+'">'+(diff==null?'---':(diff>0?'+':'')+fmt(diff))+'</td><td class="num '+cls+'">'+(rate==null?'---':(rate>0?'+':'')+fmt(rate)+'%')+'</td><td><span class="status '+st[1]+'">'+st[0]+'</span></td><td><button class="ghost danger" onclick="delBG('+b.id+')">削除</button></td></tr>';
+ }).join('');
+}
+function renderPlanning(){
+ const lat=atLatest();
+ const rows=[['需要','demand'],['太陽光','solar'],['風力','wind'],['火力','thermal']];
+ const hasPlan=lat.some(r=>r.plan!=null);
+ const tb=$('planRows');
+ if(!lat.length){tb.innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';return}
+ tb.innerHTML=rows.map(([l,k])=>{
+  const plan=lat.reduce((s,r)=>s+(r.plan!=null&&k==='demand'?r.plan:0),0);
+  const act=lat.reduce((s,r)=>s+(r[k]||0),0);
+  const usePlan=k==='demand'&&hasPlan?plan:null;
+  const diff=usePlan!=null?act-usePlan:null;
+  const rate=usePlan?diff/usePlan*100:null;
+  const cls=diff==null?'':diff>0?'diffpos':diff<0?'diffneg':'diffok';
+  return '<tr><td>'+l+'</td><td class="num">'+(usePlan==null?'---':fmt(usePlan))+'</td><td class="num">'+fmt(act)+'</td><td class="num '+cls+'">'+(diff==null?'---':(diff>0?'+':'')+fmt(diff))+'</td><td class="num '+cls+'">'+(rate==null?'---':(rate>0?'+':'')+fmt(rate)+'%')+'</td></tr>';
+ }).join('');
+ const c=$('consistency');const checks=[];
+ const latTs=latestTs();
+ const dup=records.filter(r=>r.ts===latTs).length;
+ const areaCount=lat.filter(r=>r.demand!=null).length;
+ checks.push(['需要・供給の取得状況', areaCount>0?'OK':'不足', areaCount>0?'good':'bad']);
+ const neg=lat.filter(r=>(r.demand!=null&&r.demand<0)||(r.supply!=null&&r.supply<0)).length;
+ checks.push(['負値チェック', neg?neg+'件':'異常なし', neg?'bad':'good']);
+ const miss=lat.filter(r=>r.demand==null||r.supply==null).length;
+ checks.push(['欠損値（需要/供給）', miss?miss+'件':'なし', miss?'warn':'good']);
+ const over=lat.filter(r=>r.supply!=null&&r.demand!=null&&r.supply<r.demand).length;
+ checks.push(['供給<需要のコマ', over?over+'件':'なし', over?'bad':'good']);
+ checks.push(['重複キー(最新コマ)', dup===new Set(records.filter(r=>r.ts===latTs).map(r=>r.area)).size?'なし':'あり', 'good']);
+ c.innerHTML=checks.map(([l,v,cl])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(cl==='bad'?'red':cl==='warn'?'yellow':'green')+')"></i><div>'+l+'<small class="small" style="display:block">'+v+'</small></div></div>').join('');
+}
+function renderAlerts(){
+ const lat=atLatest();const out=[];
+ lat.forEach(r=>{const v=reserveOf(r);if(v!=null&&v<3)out.push(['bad','広域予備率 逼迫: '+r.area+' '+fmt(v)+'%']);else if(v!=null&&v<8)out.push(['warn','広域予備率 注意: '+r.area+' '+fmt(v)+'%'])});
+ lat.forEach(r=>{if((r.solarCut||0)+(r.windCut||0)>0)out.push(['warn','再エネ出力制御 実施: '+r.area])});
+ if(records.length&&!lat.length)out.push(['warn','最新コマのデータ欠損']);
+ const list=$('alertList');
+ if(!records.length){list.innerHTML='<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">データ未取得</small></div></div>';}
+ else if(!out.length){list.innerHTML='<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">全エリア通常</small></div></div>';}
+ else{list.innerHTML=out.map(([c,t])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(c==='bad'?'red':'yellow')+')"></i><div>'+t+'</div></div>').join('')}
+ const sm=$('sysMonitor');
+ sm.innerHTML=records.length?
+  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>データ投入済み<small class="small" style="display:block">'+records.length+'行 / 最終 '+latestTs()+'</small></div></div>'+
+  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>画面デモ正常<small class="small" style="display:block">ローカル画面は動作中</small></div></div>'
+  :'<div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込またはサンプル投入で開始</small></div></div>';
+}
+
+function toast(kind,msg){const n=$('notice');n.className='notice '+(kind==='ok'?'ok':kind==='err'?'err':'');n.textContent=(kind==='ok'?'✔ ':kind==='err'?'✖ ':'⚠ ')+msg}
+
+function clearChart(id){const c=$(id);if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
+function lineChart(id,series){
+ const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ let mx=0;series.forEach(s=>s.vals.forEach(v=>{if(v>mx)mx=v}));if(mx<=0)mx=1;
+ ctx.strokeStyle='#263b52';ctx.lineWidth=1;for(let i=0;i<=4;i++){let y=10+(h-30)*i/4;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-6,y);ctx.stroke()}
+ series.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();s.vals.forEach((v,i)=>{let x=40+(w-46)*(i/Math.max(s.vals.length-1,1)),y=h-20-(v/mx)*(h-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
+ ctx.fillStyle='#8da3ba';ctx.font='10px sans-serif';ctx.fillText(Math.round(mx).toLocaleString(),4,14);ctx.fillText('0',4,h-18);
+}
+function pieChart(id,vals,cols){
+ const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const tot=vals.reduce((a,b)=>a+b,0);if(tot<=0){ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.fillText('データなし',w/2-30,h/2);return}
+ let a=-Math.PI/2;const R=Math.min(w,h)*.36;
+ vals.forEach((v,i)=>{if(v<=0)return;const sl=v/tot*Math.PI*2;ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.arc(w/2,h/2,R,a,a+sl);ctx.closePath();ctx.fillStyle=cols[i];ctx.fill();a+=sl});
+ ctx.beginPath();ctx.arc(w/2,h/2,R*.58,0,Math.PI*2);ctx.fillStyle='#0e1b2b';ctx.fill();
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.view).classList.add('active');setTimeout(()=>{drawBalance();drawMix()},10)}));
+function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
+$('areaSelect').addEventListener('change',renderArea);$('areaTime').addEventListener('change',renderArea);
+$('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ingest(parseCSV(decode(r.result)),f.name)};r.readAsArrayBuffer(f);e.target.value=''});
+const drop=$('drop');
+drop.addEventListener('click',()=>$('csv').click());
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.add('over')}));
+['dragleave','drop'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.classList.remove('over')}));
+drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(!f)return;const r=new FileReader();r.onload=()=>ingest(parseCSV(decode(r.result)),f.name);r.readAsArrayBuffer(f)});
+
+function loadSample(){
+ const tsList=['2026-12-13 09:00','2026-12-13 09:30','2026-12-13 10:00','2026-12-13 10:30','2026-12-13 11:00','2026-12-13 11:30','2026-12-13 12:00','2026-12-13 12:30'];
+ const base={'北海道':[420,470],'東北':[780,860],'東京':[3600,3900],'中部':[1550,1680],'北陸':[330,370],'関西':[1750,1900],'中国':[720,800],'四国':[360,410],'九州':[980,1080],'沖縄':[160,175]};
+ const rows=[];tsList.forEach((t,ti)=>{
+  const sun=[0.2,0.4,0.6,0.8,0.95,1.0,0.98,0.9][ti];
+  AREAS.forEach(a=>{
+   const b=base[a];const dem=b[0]*(1+ti*0.008);const sup=b[1]*(1+ti*0.006);
+   const solar=Math.round(b[0]*0.28*sun), wind=Math.round(b[0]*0.04);
+   const thermal=Math.round(sup*0.52),hydro=Math.round(sup*0.12);
+   const other=Math.max(sup-solar-wind-thermal-hydro,0);
+   let sc=0;if(sun>0.85&&(a==='九州'||a==='四国'||a==='中国'))sc=Math.round(solar*0.15);
+   rows.push({ts:t,area:a,demand:Math.round(dem),supply:Math.round(sup),solar,wind,hydro,thermal,other,tie:Math.round((Math.random()-0.5)*80),solarCut:sc,windCut:0});
+  });
+ });
+ ingest(rows,'サンプルデータ');
+}
+function clearData(){if(!confirm('保存済みの需給データを全て消去しますか？'))return;records=[];save();renderAll();toast('ok','需給データを消去しました。')}
+function exportCSV(){
+ if(!records.length){toast('err','書き出せるデータがありません。');return}
+ const cols=['ts','area','demand','supply','solar','wind','hydro','thermal','other','tie','solarCut','windCut'];
+ const head=['日時','エリア','需要','供給力','太陽光','風力','水力','火力','その他','連系線','太陽光制御','風力制御'];
+ const body=records.map(r=>cols.map(k=>r[k]==null?'':r[k]).join(','));
+ const blob=new Blob(['\uFEFF'+head.join(',')+'\n'+body.join('\n')],{type:'text/csv'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='power_grid_export.csv';a.click();
+}
+
+
+async function autoLoad(){
+  try{
+    const res=await fetch('data.json',{cache:'no-store'});
+    if(!res.ok)throw new Error('HTTP '+res.status);
+    const j=await res.json();
+    const rows=Array.isArray(j)?j:(j.records||[]);
+    if(!rows.length)throw new Error('空データ');
+    records=rows;bgs=bgs||[];save();renderAll();
+    toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
+  }catch(e){
+    if(records.length){renderAll();}
+    else{toast('err','data.json を取得できませんでした（'+e.message+'）。ローカルで開く場合はサーバー経由で表示してください。');}
+  }
+}
+load();
+autoLoad();
+setInterval(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});const j=await r.json();const rows=Array.isArray(j)?j:(j.records||[]);if(rows.length){records=rows;save();renderAll();}}catch(e){}},30*60*1000);
+window.addEventListener('resize',()=>{drawBalance();drawMix()});
+
+</script>
+</body></html>
