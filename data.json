@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T22:26:20+09:00",
+ "updated": "2026-12-16T00:09:54+09:00",
  "source": "https://www.tepco.co.jp/forecast/html/images/juyo-d1-j.csv",
  "area": "東京",
  "records": [
@@ -314,7 +314,7 @@
   {
    "ts": "2026-12-15 22:00",
    "area": "東京",
-   "demand": 3462.0,
+   "demand": 3470.0,
    "supply": 4616.0,
    "solar": null,
    "wind": null,
@@ -328,7 +328,7 @@
   {
    "ts": "2026-12-15 23:00",
    "area": "東京",
-   "demand": 3218.0,
+   "demand": 3223.0,
    "supply": 4471.0,
    "solar": null,
    "wind": null,
