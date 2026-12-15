@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-15T15:08:27+09:00",
+ "updated": "2026-12-15T17:29:48+09:00",
  "source": "https://www.tepco.co.jp/forecast/html/images/juyo-d1-j.csv",
  "area": "東京",
  "records": [
@@ -216,7 +216,7 @@
   {
    "ts": "2026-12-15 15:00",
    "area": "東京",
-   "demand": 3945.0,
+   "demand": 3982.0,
    "supply": 4673.0,
    "solar": null,
    "wind": null,
@@ -230,7 +230,7 @@
   {
    "ts": "2026-12-15 16:00",
    "area": "東京",
-   "demand": 4063.0,
+   "demand": 4116.0,
    "supply": 4637.0,
    "solar": null,
    "wind": null,
@@ -244,8 +244,8 @@
   {
    "ts": "2026-12-15 17:00",
    "area": "東京",
-   "demand": 4121.0,
-   "supply": 4688.0,
+   "demand": 4160.0,
+   "supply": 4692.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -258,8 +258,8 @@
   {
    "ts": "2026-12-15 18:00",
    "area": "東京",
-   "demand": 4090.0,
-   "supply": 4723.0,
+   "demand": 4140.0,
+   "supply": 4746.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -272,8 +272,8 @@
   {
    "ts": "2026-12-15 19:00",
    "area": "東京",
-   "demand": 3998.0,
-   "supply": 4686.0,
+   "demand": 4039.0,
+   "supply": 4694.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -286,8 +286,8 @@
   {
    "ts": "2026-12-15 20:00",
    "area": "東京",
-   "demand": 3892.0,
-   "supply": 4708.0,
+   "demand": 3930.0,
+   "supply": 4769.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -300,8 +300,8 @@
   {
    "ts": "2026-12-15 21:00",
    "area": "東京",
-   "demand": 3707.0,
-   "supply": 4493.0,
+   "demand": 3741.0,
+   "supply": 4749.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -314,8 +314,8 @@
   {
    "ts": "2026-12-15 22:00",
    "area": "東京",
-   "demand": 3487.0,
-   "supply": 4227.0,
+   "demand": 3512.0,
+   "supply": 4690.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -328,8 +328,8 @@
   {
    "ts": "2026-12-15 23:00",
    "area": "東京",
-   "demand": 3245.0,
-   "supply": 3934.0,
+   "demand": 3273.0,
+   "supply": 4483.0,
    "solar": null,
    "wind": null,
    "hydro": null,
