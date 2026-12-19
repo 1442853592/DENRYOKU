@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T13:03:41+09:00",
+ "updated": "2026-12-19T14:00:12+09:00",
  "source": "https://www.tepco.co.jp/forecast/html/images/juyo-d1-j.csv",
  "area": "東京",
  "records": [
@@ -174,7 +174,7 @@
   {
    "ts": "2026-12-19 12:00",
    "area": "東京",
-   "demand": 3213.0,
+   "demand": 3104.0,
    "supply": 3910.0,
    "solar": null,
    "wind": null,
@@ -202,8 +202,8 @@
   {
    "ts": "2026-12-19 14:00",
    "area": "東京",
-   "demand": 3113.0,
-   "supply": 3687.0,
+   "demand": 3024.0,
+   "supply": 3693.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -216,8 +216,8 @@
   {
    "ts": "2026-12-19 15:00",
    "area": "東京",
-   "demand": 3140.0,
-   "supply": 3540.0,
+   "demand": 3060.0,
+   "supply": 3533.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -230,8 +230,8 @@
   {
    "ts": "2026-12-19 16:00",
    "area": "東京",
-   "demand": 3227.0,
-   "supply": 3639.0,
+   "demand": 3153.0,
+   "supply": 3641.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -244,8 +244,8 @@
   {
    "ts": "2026-12-19 17:00",
    "area": "東京",
-   "demand": 3372.0,
-   "supply": 3802.0,
+   "demand": 3298.0,
+   "supply": 3809.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -258,8 +258,8 @@
   {
    "ts": "2026-12-19 18:00",
    "area": "東京",
-   "demand": 3382.0,
-   "supply": 3813.0,
+   "demand": 3316.0,
+   "supply": 3829.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -272,8 +272,8 @@
   {
    "ts": "2026-12-19 19:00",
    "area": "東京",
-   "demand": 3329.0,
-   "supply": 3753.0,
+   "demand": 3283.0,
+   "supply": 3792.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -286,8 +286,8 @@
   {
    "ts": "2026-12-19 20:00",
    "area": "東京",
-   "demand": 3283.0,
-   "supply": 3702.0,
+   "demand": 3248.0,
+   "supply": 3750.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -300,8 +300,8 @@
   {
    "ts": "2026-12-19 21:00",
    "area": "東京",
-   "demand": 3167.0,
-   "supply": 3571.0,
+   "demand": 3131.0,
+   "supply": 3615.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -314,8 +314,8 @@
   {
    "ts": "2026-12-19 22:00",
    "area": "東京",
-   "demand": 3017.0,
-   "supply": 3402.0,
+   "demand": 2985.0,
+   "supply": 3447.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -328,8 +328,8 @@
   {
    "ts": "2026-12-19 23:00",
    "area": "東京",
-   "demand": 2833.0,
-   "supply": 3194.0,
+   "demand": 2804.0,
+   "supply": 3238.0,
    "solar": null,
    "wind": null,
    "hydro": null,
