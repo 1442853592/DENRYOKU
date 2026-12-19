@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-19T14:56:50+09:00",
+ "updated": "2026-12-19T15:30:40+09:00",
  "source": "https://www.tepco.co.jp/forecast/html/images/juyo-d1-j.csv",
  "area": "東京",
  "records": [
@@ -202,7 +202,7 @@
   {
    "ts": "2026-12-19 14:00",
    "area": "東京",
-   "demand": 3024.0,
+   "demand": 2970.0,
    "supply": 3693.0,
    "solar": null,
    "wind": null,
@@ -230,8 +230,8 @@
   {
    "ts": "2026-12-19 16:00",
    "area": "東京",
-   "demand": 3148.0,
-   "supply": 3669.0,
+   "demand": 3108.0,
+   "supply": 3663.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -244,8 +244,8 @@
   {
    "ts": "2026-12-19 17:00",
    "area": "東京",
-   "demand": 3295.0,
-   "supply": 3841.0,
+   "demand": 3268.0,
+   "supply": 3852.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -258,8 +258,8 @@
   {
    "ts": "2026-12-19 18:00",
    "area": "東京",
-   "demand": 3309.0,
-   "supply": 3857.0,
+   "demand": 3289.0,
+   "supply": 3876.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -272,8 +272,8 @@
   {
    "ts": "2026-12-19 19:00",
    "area": "東京",
-   "demand": 3269.0,
-   "supply": 3811.0,
+   "demand": 3250.0,
+   "supply": 3831.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -286,8 +286,8 @@
   {
    "ts": "2026-12-19 20:00",
    "area": "東京",
-   "demand": 3231.0,
-   "supply": 3767.0,
+   "demand": 3220.0,
+   "supply": 3795.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -300,8 +300,8 @@
   {
    "ts": "2026-12-19 21:00",
    "area": "東京",
-   "demand": 3119.0,
-   "supply": 3636.0,
+   "demand": 3102.0,
+   "supply": 3656.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -314,8 +314,8 @@
   {
    "ts": "2026-12-19 22:00",
    "area": "東京",
-   "demand": 2978.0,
-   "supply": 3472.0,
+   "demand": 2948.0,
+   "supply": 3474.0,
    "solar": null,
    "wind": null,
    "hydro": null,
@@ -328,8 +328,8 @@
   {
    "ts": "2026-12-19 23:00",
    "area": "東京",
-   "demand": 2802.0,
-   "supply": 3266.0,
+   "demand": 2800.0,
+   "supply": 3300.0,
    "solar": null,
    "wind": null,
    "hydro": null,
