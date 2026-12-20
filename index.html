@@ -813,7 +813,8 @@ async function loadImbalance(){
   if(sel.options.length===1)(payload.areas||AREAS).forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o)});
   const count=Object.keys(payload.months||{}).length;
   $('imbUpdated').textContent='データセット更新：'+(payload.updated||'---')+' / 収録月数：'+count+'（月別読込）';
-  await loadImbalanceMonth(imbMonth(imbSelectedDate),true);
+  const selectedMonth=imbMonth(imbSelectedDate),currentMonth=imbMonth(imbJstDate()),previousMonth=imbMonth(imbShiftDate(imbJstDate(),-1));
+  await loadImbalanceMonth(selectedMonth,selectedMonth===currentMonth||selectedMonth===previousMonth);
  }catch(e){
   $('imbStatus').textContent='データ取得失敗';
   $('imbStatus').className='status warn';
