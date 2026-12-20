@@ -797,12 +797,9 @@ function updateOcctoHistoryLights(){
   const targetDate=String(cell.dataset.targetDate||'');
   cell.classList.remove('is-past','is-current','is-future');
   const isWideHistory=!!cell.closest('.occto-wide-history');
-  if(isWideHistory&&targetDate!==todayKey){
-   // 広域予備率は本日対象の列だけ点灯。翌日列は日付が変わるまで消灯。
+  if(targetDate&&targetDate!==todayKey){
+   // 広域・エリア予備率とも、本日以外の対象日は日付が切り替わるまで消灯。
    cell.classList.add('is-past');
-  }else if(targetDate&&targetDate>todayKey){
-   // エリア予備率では翌日分を未来として表示する。
-   cell.classList.add('is-future');
   }else if(targetDate&&targetDate<todayKey){
    cell.classList.add('is-past');
   }else if(end===currentEnd){
