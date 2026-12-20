@@ -111,6 +111,12 @@ def find_column(headers: list[str], aliases: list[str]) -> int | None:
     for alias in candidates:
         for index, header in enumerate(normalized_headers):
             if alias in header:
+                # Do not classify "Thermal (Other)" / "火力(その他)" as
+                # the separate "Other" generation category.
+                if alias in {"other", "その他"} and (
+                    "thermal" in header or "火力" in header
+                ):
+                    continue
                 return index
     return None
 
@@ -286,7 +292,7 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
                     elif period_index is not None and period_index < len(row):
                         period = parse_number(row[period_index])
                         if period is not None and 1 <= int(period) <= 48:
-                            minutes = (int(period) - 1) * 30
+                            minutes = int(period) * 30
                             clock = (minutes // 60, minutes % 60)
                     if clock is not None:
                         hour, minute = clock
@@ -353,8 +359,8 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             "biomass": value("biomass"),
             "other": other,
             "tie": value("tie"),
-            "solarCut": value("solar_cut") or 0,
-            "windCut": value("wind_cut") or 0,
+            "solarCut": value("solar_cut"),
+            "windCut": value("wind_cut"),
         }
         records.append((stamp, record))
 
