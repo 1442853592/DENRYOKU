@@ -248,9 +248,39 @@ jobs:
               raise SystemExit("raw recordsに沖縄が残っています")
           if not any(block.get("reserveRate") is not None for block in payload["blocks"]):
               raise SystemExit("有効な広域予備率がありません")
+
+          # The dashboard's daily area table must contain 9 areas x 48 half-hour slots.
+          expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          expected_times = {
+              f"{hour:02d}:{minute:02d}"
+              for hour in range(24) for minute in (30, 0)
+          }
+          expected_times.add("24:00")
+          # OCCTO's daily series starts at 00:30 and ends at 24:00.
+          expected_times = {
+              f"{hour:02d}:{minute:02d}"
+              for hour in range(24) for minute in (30, 0)
+          }
+          expected_times.add("24:00")
+          expected_times.discard("00:00")
+          records = payload.get("records", [])
+          actual_times = {row.get("time") for row in records}
+          if actual_times != expected_times:
+              missing = sorted(expected_times - actual_times)
+              extra = sorted(actual_times - expected_times)
+              raise SystemExit(f"OCCTOの48コマが揃っていません。欠落={missing} 余分={extra}")
+          for time in expected_times:
+              rows = [row for row in records if row.get("time") == time]
+              actual = {row.get("area") for row in rows}
+              if actual != expected_areas or len(rows) != 9:
+                  raise SystemExit(f"{time}: 9エリアのデータが揃っていません: {sorted(actual)}")
+              for row in rows:
+                  if row.get("area_demand_mw") is None or row.get("area_reserve_mw") is None:
+                      raise SystemExit(f"{time}/{row.get('area')}: エリア需要または予備力が欠損しています")
+
           print(
               f"OCCTO検証OK: {len(payload['blocks'])}ブロック / "
-              f"{len(payload['areas'])}エリア / {payload['selectedAt']}"
+              f"{len(payload['areas'])}エリア / {len(expected_times)}コマ / {payload['selectedAt']}"
           )
           print(f"CSV: {payload['downloadedFileName']}")
           print("列: " + " | ".join(payload["csvColumns"]))
