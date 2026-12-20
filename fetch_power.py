@@ -450,7 +450,7 @@ def self_test() -> None:
 2026/12/20,25,10000,0,3000,1000,100,50,500,10,20,2000,100,300,10,-20,0,40,30,7030
 """
     rows = parse_feed(japanese, "関西")
-    assert rows[0][0] == datetime(2026, 12, 20, 12, 0)
+    assert rows[0][0] == datetime(2026, 12, 20, 12, 30)
     assert rows[0][1]["demand"] == 1000.0
     print("[OK] 英語・日本語CSVのパーサーテストに成功しました")
 
