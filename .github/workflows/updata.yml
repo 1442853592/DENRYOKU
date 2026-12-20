@@ -60,6 +60,21 @@ jobs:
           scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S | re.I)
           if not scripts:
               raise SystemExit("index.html にインラインスクリプトがありません")
+          tab_views = set(re.findall(r'data-view="([^"]+)"', html))
+          view_ids = set(re.findall(r'<section class="view(?: active)?" id="([^"]+)"', html))
+          if tab_views != view_ids:
+              raise SystemExit(f"タブと画面IDが一致しません: tabs={sorted(tab_views)} views={sorted(view_ids)}")
+          required_ids = [
+              "imbChart", "imbDate", "imbArea", "imbOnly",
+              "imbShowSurplus", "imbShowShortage", "imbShowVolume",
+              "imbPrevDay", "imbNextDay", "imbBack3", "imbForward3",
+              "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows",
+          ]
+          missing = [item for item in required_ids if f'id="{item}"' not in html]
+          if missing:
+              raise SystemExit(f"画面に必要な要素がありません: {missing}")
+          if "bindImbalance();loadImbalance();" not in html:
+              raise SystemExit("インバランス画面の初期化処理がありません")
           Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/dashboard.js
