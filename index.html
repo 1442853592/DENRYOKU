@@ -191,6 +191,59 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 </section>
 </section>
 
+<section class="view" id="imbalance">
+ <section class="panel" style="margin-bottom:13px">
+  <div class="heading">
+   <div>
+    <div class="eyebrow">ICS / IMBALANCE PRICE MONITOR</div>
+    <h2 style="font-size:17px;margin:4px 0">インバランス料金単価（グラフ拡大）</h2>
+    <div class="small">公式WebAPIの公表CSVを使用。余剰・不足単価とインバランス量を30分単位で表示します。</div>
+   </div>
+   <span class="status warn" id="imbStatus">データ取得中</span>
+  </div>
+  <div class="fieldrow" style="justify-content:space-between;gap:10px">
+   <div class="fieldrow" style="gap:7px;margin:0">
+    <button class="btn" id="imbPrevDay" type="button">前日</button>
+    <input type="date" id="imbDate" min="2022-04-01" style="width:auto">
+    <button class="btn" id="imbNextDay" type="button">翌日</button>
+    <select id="imbArea" style="min-width:110px"><option value="">全エリア</option></select>
+   </div>
+   <div class="fieldrow" style="gap:10px;margin:0">
+    <label class="small"><input type="checkbox" id="imbOnly"> 選択したエリアのみ</label>
+    <label class="small"><input type="checkbox" id="imbShowSurplus" checked> 余剰単価</label>
+    <label class="small"><input type="checkbox" id="imbShowShortage" checked> 不足単価</label>
+    <label class="small"><input type="checkbox" id="imbShowVolume" checked> インバランス量</label>
+   </div>
+  </div>
+  <div class="fieldrow" style="justify-content:space-between">
+   <div class="small" id="imbWindowLabel">表示範囲 00:00〜24:00</div>
+   <div class="fieldrow" style="margin:0">
+    <button class="btn" id="imbBack3" type="button">◀ 3時間</button>
+    <button class="btn" id="imbForward3" type="button">3時間 ▶</button>
+   </div>
+  </div>
+  <div style="position:relative;min-height:360px">
+   <canvas id="imbChart" height="390" style="width:100%;height:390px;display:block;touch-action:pan-y"></canvas>
+  </div>
+  <div class="legend">
+   <span><i class="dot" style="background:#36c5e8"></i>余剰単価（実線）</span>
+   <span><i class="dot" style="background:#ff6577"></i>不足単価（点線）</span>
+   <span><i class="dot" style="background:#f4c45e"></i>インバランス量（右軸）</span>
+  </div>
+  <div class="panel" style="background:var(--panel2);margin-top:10px">
+   <div class="small" id="imbHoverTitle">グラフ上のコマを選択すると詳細を表示します。</div>
+   <div style="overflow:auto;max-height:310px">
+    <table>
+     <thead><tr><th>エリア</th><th class="num">余剰単価</th><th class="num">不足単価</th><th class="num">インバランス量</th></tr></thead>
+     <tbody id="imbDetailRows"><tr><td colspan="4" class="small">コマ未選択</td></tr></tbody>
+    </table>
+   </div>
+  </div>
+  <p class="small">単価は税抜（円/kWh）。インバランス量は正が余剰、負が不足（kWh）です。対象期間は2022年4月以降。公表ファイルの更新・訂正により過去値が変更される場合があります。取得元：<a href="https://www.imbalanceprices-cs.jp/imbalance-graph" target="_blank" rel="noopener">インバランス料金情報公表ウェブサイト</a></p>
+  <div class="small" id="imbUpdated">データセット更新：---</div>
+ </section>
+</section>
+
 <script>
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', BSTORE='pgm_bg_v1';
