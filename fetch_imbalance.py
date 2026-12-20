@@ -58,8 +58,6 @@ def fetch(kind: str, ym: str) -> list[list[str]] | None:
                     time.sleep(RETRY_SECONDS)
                     continue
                 raise RuntimeError(f"{kind}/{ym}: 不完全CSV（最終行Eなし）")
-            if not any(row and row[0].strip() == "D" for row in rows):
-                raise RuntimeError(f"{kind}/{ym}: データ行Dがありません")
             return rows
         except HTTPError as exc:
             if exc.code == 204:
