@@ -18,7 +18,8 @@ AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国"
 OUT_DIR = Path("imbalance_data")
 INDEX_PATH = Path("imbalance_index.json")
 START_YEAR, START_MONTH = 2022, 4
-REFRESH_MINUTES = 25
+# Re-fetch the current and previous month on every scheduled workflow run (5-minute cadence).
+REFRESH_MINUTES = 0
 HISTORICAL_REFRESH_DAYS = 30
 MAX_ATTEMPTS = 5
 RETRY_SECONDS = 30
