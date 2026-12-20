@@ -251,11 +251,6 @@ jobs:
 
           # The dashboard's daily area table must contain 9 areas x 48 half-hour slots.
           expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
-          expected_times = {
-              f"{hour:02d}:{minute:02d}"
-              for hour in range(24) for minute in (30, 0)
-          }
-          expected_times.add("24:00")
           # OCCTO's daily series starts at 00:30 and ends at 24:00.
           expected_times = {
               f"{hour:02d}:{minute:02d}"
