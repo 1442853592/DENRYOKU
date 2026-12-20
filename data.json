@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T21:35:17+09:00",
+  "updated": "2026-12-20T22:07:25+09:00",
   "source": "https://japanesepower.org/downloadJapanesePowerMarketData.html",
   "sourceNote": "地域別送配電事業者等の公開データを集約した外部データセット。元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。",
   "unit": "万kW",
@@ -19,220 +19,58 @@
       "area": "北海道",
       "source": "https://japanesepower.org/HokkaidoHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "東北",
       "source": "https://japanesepower.org/TohokuHalfHourlyData.csv",
       "latest": "2026-12-17 23:30",
-      "records": 196
+      "records": 195
     },
     {
       "area": "東京",
       "source": "https://japanesepower.org/TokyoHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "中部",
       "source": "https://japanesepower.org/ChubuuHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "北陸",
       "source": "https://japanesepower.org/HokurikuHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "関西",
       "source": "https://japanesepower.org/KansaiHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "中国",
       "source": "https://japanesepower.org/ChuugokuHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "四国",
       "source": "https://japanesepower.org/ShikokuHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     },
     {
       "area": "九州",
       "source": "https://japanesepower.org/KyushuHalfHourlyData.csv",
       "latest": "2026-12-19 23:30",
-      "records": 292
+      "records": 291
     }
   ],
   "records": [
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "中国",
-      "demand": 579.8,
-      "supply": null,
-      "generation": 579.8,
-      "solar": 0.0,
-      "wind": 1.2,
-      "hydro": 49.1,
-      "thermal": 545.2,
-      "nuclear": 81.3,
-      "geothermal": 0.0,
-      "biomass": 29.0,
-      "other": 110.3,
-      "tie": -130.6,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "中部",
-      "demand": 1194.4,
-      "supply": null,
-      "generation": 1194.4,
-      "solar": 0.0,
-      "wind": 6.4,
-      "hydro": 151.8,
-      "thermal": 840.8,
-      "nuclear": 0.0,
-      "geothermal": 0.2,
-      "biomass": 46.4,
-      "other": 67.2,
-      "tie": 123.6,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "九州",
-      "demand": 861.8,
-      "supply": null,
-      "generation": 862.8,
-      "solar": 0.2,
-      "wind": 21.2,
-      "hydro": 51.6,
-      "thermal": 466.4,
-      "nuclear": 300.0,
-      "geothermal": 15.0,
-      "biomass": 81.6,
-      "other": 418.6,
-      "tie": -95.6,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "北海道",
-      "demand": 369.9,
-      "supply": null,
-      "generation": 369.9,
-      "solar": 0.0,
-      "wind": 25.9,
-      "hydro": 43.5,
-      "thermal": 262.4,
-      "nuclear": 0.0,
-      "geothermal": 1.6,
-      "biomass": 32.9,
-      "other": 34.5,
-      "tie": 2.2,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "北陸",
-      "demand": 272.7,
-      "supply": null,
-      "generation": 272.7,
-      "solar": 0.0,
-      "wind": 3.3,
-      "hydro": 147.3,
-      "thermal": 214.6,
-      "nuclear": 0.0,
-      "geothermal": 0.0,
-      "biomass": 7.0,
-      "other": 19.2,
-      "tie": -111.8,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "四国",
-      "demand": 242.0,
-      "supply": null,
-      "generation": 242.0,
-      "solar": 0.0,
-      "wind": 5.4,
-      "hydro": 34.8,
-      "thermal": 188.0,
-      "nuclear": 87.8,
-      "geothermal": 0.0,
-      "biomass": 28.4,
-      "other": 116.2,
-      "tie": -102.6,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "東京",
-      "demand": 3050.1,
-      "supply": null,
-      "generation": 3050.0,
-      "solar": 0.0,
-      "wind": 8.0,
-      "hydro": 182.6,
-      "thermal": 2041.2,
-      "nuclear": 131.1,
-      "geothermal": 0.0,
-      "biomass": 52.6,
-      "other": 212.8,
-      "tie": 533.8,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "東北",
-      "demand": 872.1,
-      "supply": null,
-      "generation": 871.5,
-      "solar": -0.3,
-      "wind": 24.8,
-      "hydro": 182.1,
-      "thermal": 936.3,
-      "nuclear": 79.0,
-      "geothermal": 16.0,
-      "biomass": 87.8,
-      "other": 187.4,
-      "tie": -458.6,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
-    {
-      "ts": "2026-12-13 22:00",
-      "area": "関西",
-      "demand": 1374.9,
-      "supply": null,
-      "generation": 1374.9,
-      "solar": 0.0,
-      "wind": 5.3,
-      "hydro": 214.5,
-      "thermal": 450.4,
-      "nuclear": 452.3,
-      "geothermal": 0.0,
-      "biomass": 31.7,
-      "other": 496.4,
-      "tie": 242.1,
-      "solarCut": 0.0,
-      "windCut": 0.0
-    },
     {
       "ts": "2026-12-13 22:30",
       "area": "中国",
