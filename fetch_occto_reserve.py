@@ -416,7 +416,7 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         "suggestedFileName": metadata_by_day[0]["suggestedFileName"],
         "contentType": metadata_by_day[0]["contentType"],
         "requestUrl": metadata_by_day[0]["requestUrl"],
-        "nextDayRequestUrl": metadata_by_day[1]["requestUrl"],
+        "nextDayRequestUrl": metadata_by_day[1]["requestUrl"] if len(metadata_by_day) > 1 else None,
         "unit": "MW / %",
         "excludedAreas": ["沖縄"],
         "csvColumns": columns,
