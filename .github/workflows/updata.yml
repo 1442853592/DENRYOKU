@@ -5,7 +5,7 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
-      - "fetch_occto_reserve.py"
+      - "fetch_occto_reserve.py"\n      - "fetch_imbalance.py"
       - "index.html"
       - ".github/workflows/updata.yml"
   schedule:
@@ -303,14 +303,14 @@ jobs:
           PY
           fi
 
-      - name: Commit and push when data changes
+      - name: Fetch official imbalance prices and basis data\n        run: python fetch_imbalance.py\n\n      - name: Commit and push when data changes
         shell: bash
         run: |
           set -Eeuo pipefail
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -- data.json occto_reserve.json
+          git add -- data.json occto_reserve.json imbalance_data.json
 
           if git diff --cached --quiet; then
             echo "データに変更がないためコミットをスキップします。"
