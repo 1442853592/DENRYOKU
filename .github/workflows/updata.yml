@@ -28,7 +28,7 @@ jobs:
   update:
     name: Fetch and publish power data
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
     env:
       TZ: Asia/Tokyo
 
@@ -48,6 +48,7 @@ jobs:
         run: |
           python fetch_power.py --self-test
           python fetch_occto_reserve.py --self-test
+          python fetch_imbalance.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
@@ -306,6 +307,47 @@ jobs:
 
       - name: Fetch official imbalance prices and basis data
         run: python fetch_imbalance.py
+
+      - name: Validate official imbalance dataset
+        run: |
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          path = Path("imbalance_data.json")
+          if not path.is_file():
+              raise SystemExit("imbalance_data.json が生成されていません")
+          payload = json.loads(path.read_text(encoding="utf-8"))
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          if set(payload.get("areas", [])) != expected:
+              raise SystemExit("対象エリアが9エリアと一致しません")
+          months = payload.get("months")
+          if not isinstance(months, dict) or not months:
+              raise SystemExit("収録月がありません")
+          total = 0
+          for ym, month in months.items():
+              if len(ym) != 6 or not ym.isdigit():
+                  raise SystemExit(f"年月キーが不正です: {ym}")
+              records = month.get("records") if isinstance(month, dict) else None
+              if not isinstance(records, list):
+                  raise SystemExit(f"{ym}: records がありません")
+              for i, row in enumerate(records):
+                  if row.get("area") not in expected:
+                      raise SystemExit(f"{ym}/{i}: 対象外エリアです")
+                  if row.get("date", "").replace("-", "")[:6] != ym:
+                      raise SystemExit(f"{ym}/{i}: 日付と年月キーが一致しません")
+                  if isinstance(row.get("period"), bool) or not isinstance(row.get("period"), int) or not 1 <= row["period"] <= 48:
+                      raise SystemExit(f"{ym}/{i}: コマ番号が1〜48の範囲外です")
+                  for key in ("surplus", "shortage", "volume"):
+                      value = row.get(key)
+                      if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
+                          raise SystemExit(f"{ym}/{i}: {key} が数値ではありません")
+              total += len(records)
+          if total == 0:
+              raise SystemExit("インバランスデータが0件です")
+          print(f"インバランス検証OK: {len(months)}か月 / {total}レコード")
+          PY
 
       - name: Commit and push when data changes
         shell: bash
