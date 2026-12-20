@@ -7,7 +7,6 @@ on:
       - "fetch_power.py"
       - "fetch_occto_reserve.py"
       - "index.html"
-      - "README.md"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -33,9 +32,10 @@ jobs:
       TZ: Asia/Tokyo
 
     steps:
-      - name: Checkout repository
+      - name: Checkout latest branch
         uses: actions/checkout@v7
         with:
+          ref: ${{ github.ref_name }}
           persist-credentials: true
 
       - name: Set up Python
