@@ -103,7 +103,12 @@ def parse_date_time(date_value: str, time_value: str) -> datetime | None:
     if not match:
         return None
     hour, minute = int(match.group(1)), int(match.group(2))
-    if not (0 <= hour <= 23 and minute in (0, 30)):
+    if minute not in (0, 30):
+        return None
+    if hour == 24 and minute == 0:
+        # OCCTO uses 24:00 for the last half-hour slot of the target date.
+        return date + timedelta(days=1)
+    if not (0 <= hour <= 23):
         return None
     return date.replace(hour=hour, minute=minute)
 
@@ -161,10 +166,23 @@ def parse_csv_text(text: str) -> tuple[list[str], list[dict[str, Any]], str | No
         if not area_name:
             continue
 
+        source_time = row[indexes["time"]].strip()
+        time_match = re.search(r"(\d{1,2}):(\d{2})", source_time)
+        if not time_match:
+            continue
+        source_hour, source_minute = int(time_match.group(1)), int(time_match.group(2))
+        time_label = f"{source_hour:02d}:{source_minute:02d}"
+        # Keep 24:00 attached to the requested target date instead of rolling
+        # it into the following date; this is the 23:30-24:00 interval.
+        target_date = (
+            stamp.date() - timedelta(days=1)
+            if source_hour == 24 else stamp.date()
+        )
+        target_date_text = target_date.strftime("%Y-%m-%d")
         record: dict[str, Any] = {
-            "targetDate": stamp.strftime("%Y-%m-%d"),
-            "time": stamp.strftime("%H:%M"),
-            "ts": stamp.strftime("%Y-%m-%d %H:%M"),
+            "targetDate": target_date_text,
+            "time": time_label,
+            "ts": f"{target_date_text} {time_label}",
             "blockNo": block_no,
             "area": area_name,
         }
@@ -284,9 +302,15 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
 
     # Use the latest published 30-minute time not later than the current JST time.
     now_naive = now.astimezone(JST).replace(tzinfo=None)
+    def record_datetime(record: dict[str, Any]) -> datetime:
+        date_text, time_text = record["ts"].split()
+        if time_text == "24:00":
+            return datetime.strptime(date_text, "%Y-%m-%d") + timedelta(days=1)
+        return datetime.strptime(record["ts"], "%Y-%m-%d %H:%M")
+
     available = [
         r for r in today_records
-        if datetime.strptime(r["ts"], "%Y-%m-%d %H:%M") <= now_naive
+        if record_datetime(r) <= now_naive
     ]
     if available:
         selected_ts = max(r["ts"] for r in available)
@@ -391,11 +415,15 @@ def self_test() -> None:
 2026/12/20,16:30,5,四国,30000,37000,7000,23.33,81.08,5000,6500,1500
 2026/12/20,16:30,5,九州,30000,37000,7000,23.33,81.08,15000,18000,3000
 2026/12/20,16:30,6,沖縄,1000,1500,500,50.00,66.67,1000,1500,500
+2026/12/20,24:00,1,北海道,10000,12000,2000,20.00,83.33,10000,12000,2000
 """
     columns, rows, update = parse_csv_text(sample)
     assert columns[0] == "対象年月日"
-    assert len(rows) == 10
+    assert len(rows) == 11
     assert update == "2026-12-20T16:30+09:00"
+    assert rows[-1]["targetDate"] == "2026-12-20"
+    assert rows[-1]["time"] == "24:00"
+    assert rows[-1]["ts"] == "2026-12-20 24:00"
     assert rows[0]["wide_reserve_rate"] == 20.0
     assert rows[0]["area_reserve_mw"] == 2000.0
     print("[OK] OCCTO CSV parser self-test passed")
