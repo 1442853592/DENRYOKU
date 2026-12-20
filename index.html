@@ -48,6 +48,45 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 </nav>
 
 <section class="view active" id="overview">
+<section class="panel" id="occtoReservePanel" style="margin-bottom:13px">
+  <div class="heading" style="margin-bottom:12px">
+    <div>
+      <div class="eyebrow">OCCTO / WIDE-AREA RESERVE RATE</div>
+      <h2 style="font-size:16px;margin:4px 0">広域予備率（OCCTO公式） <span id="occtoSelectedAt">データ未取得</span></h2>
+      <div class="small">ブロック単位の広域予備率。値はOCCTO公表CSVの「広域予備率(%)」をそのまま表示します。</div>
+    </div>
+    <span class="status warn" id="occtoStatus">未取得</span>
+  </div>
+  <div class="small" style="margin-bottom:8px">
+    公表更新：<b id="occtoSourceUpdated">---</b>
+    <span style="margin-left:12px">取得時刻：<b id="occtoFetchedAt">---</b></span>
+  </div>
+  <h2>広域ブロック別 広域予備率</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>ブロックNo</th><th>構成エリア</th><th class="num">広域予備率</th><th class="num">ブロック需要</th><th class="num">ブロック供給力</th><th class="num">ブロック予備力</th></tr></thead>
+      <tbody id="occtoWideRows"><tr><td colspan="6" class="small">OCCTOデータを取得していません。</td></tr></tbody>
+    </table>
+  </div>
+  <h2 style="margin-top:16px">エリア別予備率（参考）</h2>
+  <div style="overflow-x:auto">
+    <table>
+      <thead><tr><th>エリア</th><th class="num">エリア予備率</th><th class="num">エリア需要</th><th class="num">エリア供給力</th><th class="num">エリア予備力</th></tr></thead>
+      <tbody id="occtoAreaRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody>
+    </table>
+  </div>
+  <div class="small" style="margin-top:10px">※広域予備率はブロック値です。エリア別予備率は同じCSVの「エリア予備力(MW) ÷ エリア需要(MW) × 100」で参考計算しています。沖縄は表示対象外です。</div>
+  <div style="border-top:1px solid var(--line);margin-top:13px;padding-top:11px">
+    <h2>取得元・ファイル情報</h2>
+    <div class="source-list">
+      <div class="source"><div><b>取得ページ</b><small id="occtoSourcePage">---</small></div><a href="https://web-kohyo.occto.or.jp/kks-web-public/" target="_blank" rel="noopener">OCCTO公式サイト</a></div>
+      <div class="source"><div><b>ダウンロード画面</b><small id="occtoDownloadPage">---</small></div><a href="https://web-kohyo.occto.or.jp/kks-web-public/download" target="_blank" rel="noopener">情報ダウンロード</a></div>
+      <div class="source"><div><b>取得情報種別</b><small id="occtoDataType">---</small></div><span class="small">jhSybt=02</span></div>
+      <div class="source"><div><b>取得CSVファイル名</b><small id="occtoFileName">---</small></div><span class="small" id="occtoFileNameSource">---</span></div>
+      <div class="source"><div><b>CSV列名</b><small id="occtoColumns">---</small></div><span class="small" id="occtoContentType">---</span></div>
+    </div>
+  </div>
+</section>
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。供給力データとは異なるため、予備率は算出していません。</div></div>
 <div class="panel"><h2>需要・発電実績の推移 <span>9エリア合計</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
@@ -91,6 +130,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', BSTORE='pgm_bg_v1';
 let records=[], bgs=[], datasetUpdated='', dataSourceNote='';
+let occtoReserve=null;
 
 const $=id=>document.getElementById(id);
 const num=v=>{v=parseFloat(String(v).replace(/[,\s]/g,''));return isFinite(v)?v:null};
@@ -444,6 +484,62 @@ function exportCSV(){
 }
 
 
+function escapeHtml(value){
+ return String(value==null?'':value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+}
+function fmtMW(value){
+ return value==null?'---':Number(value).toLocaleString('ja-JP',{maximumFractionDigits:0})+' MW';
+}
+function renderOcctoReserve(data=occtoReserve){
+ if(!data)return;
+ const blocks=data.blocks||[], areas=data.areas||[];
+ $('occtoSelectedAt').textContent=data.selectedAt||'時刻不明';
+ $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
+ $('occtoFetchedAt').textContent=data.updated||'---';
+ $('occtoStatus').textContent=blocks.length?'● OCCTO LIVE':'未取得';
+ $('occtoStatus').className='status '+(blocks.length?'good':'warn');
+
+ $('occtoWideRows').innerHTML=blocks.length?blocks.map(b=>{
+  const rate=b.reserveRate==null?null:Number(b.reserveRate);
+  const status=rate==null?['未公表','warn']:rate<3?['逼迫','bad']:rate<8?['注意','warn']:['通常','good'];
+  const name=Array.isArray(b.areas)?b.areas.join('・'):'';
+  return '<tr><td>'+escapeHtml(b.blockNo)+'</td><td>'+escapeHtml(name||b.label||'---')+'</td>'+
+   '<td class="num"><b>'+(rate==null?'---':rate.toFixed(2)+'%')+'</b> <span class="status '+status[1]+'">'+status[0]+'</span></td>'+
+   '<td class="num">'+fmtMW(b.blockDemandMW)+'</td><td class="num">'+fmtMW(b.blockSupplyMW)+'</td><td class="num">'+fmtMW(b.blockReserveMW)+'</td></tr>';
+ }).join(''):'<tr><td colspan="6" class="small">広域ブロックデータがありません。</td></tr>';
+
+ $('occtoAreaRows').innerHTML=areas.length?areas.map(a=>{
+  const rate=a.reserveRate==null?null:Number(a.reserveRate);
+  const status=rate==null?['未公表','warn']:rate<3?['逼迫','bad']:rate<8?['注意','warn']:['通常','good'];
+  return '<tr><td class="area">'+escapeHtml(a.area)+'</td>'+
+   '<td class="num">'+(rate==null?'---':rate.toFixed(2)+'%')+' <span class="status '+status[1]+'">'+status[0]+'</span></td>'+
+   '<td class="num">'+fmtMW(a.demandMW)+'</td><td class="num">'+fmtMW(a.supplyMW)+'</td><td class="num">'+fmtMW(a.reserveMW)+'</td></tr>';
+ }).join(''):'<tr><td colspan="5" class="small">エリア別データがありません。</td></tr>';
+
+ $('occtoSourcePage').textContent=data.sourcePageTitle||'広域予備率情報表示（翌日・当日）';
+ $('occtoDownloadPage').textContent=data.downloadPageTitle||'情報ダウンロード';
+ $('occtoDataType').textContent=(data.dataTypeName||'広域予備率ブロック情報（翌日・当日）')+' / '+(data.dataType||'02');
+ $('occtoFileName').textContent=data.downloadedFileName||'取得ファイル名なし';
+ $('occtoFileNameSource').textContent=data.downloadedFileNameSource||'HTTP応答ヘッダー確認';
+ const columns=data.csvColumns||[];
+ $('occtoColumns').textContent=['更新日時（CSV先頭行）',...columns].join('、');
+ $('occtoContentType').textContent='形式: '+(data.contentType||'CSV')+' / 対象日: '+(data.queryDateFrom||'---')+'〜'+(data.queryDateTo||'---');
+}
+async function loadOcctoReserve(){
+ try{
+  const response=await fetch('occto_reserve.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const payload=await response.json();
+  if(!Array.isArray(payload.blocks)||!payload.blocks.length)throw new Error('ブロック情報が空です');
+  occtoReserve=payload;
+  renderOcctoReserve();
+ }catch(error){
+  $('occtoStatus').textContent='取得データなし';
+  $('occtoStatus').className='status warn';
+  if(!occtoReserve)$('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">occto_reserve.json を取得できません（'+escapeHtml(error.message)+'）。</td></tr>';
+ }
+}
+
 async function autoLoad(){
   try{
     const res=await fetch('data.json',{cache:'no-store'});
@@ -460,7 +556,8 @@ async function autoLoad(){
 }
 load();
 autoLoad();
-setInterval(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});const j=await r.json();const rows=Array.isArray(j)?j:(j.records||[]);if(rows.length){records=rows.filter(row=>AREAS.includes(row.area));datasetUpdated=j.updated||datasetUpdated;dataSourceNote=j.sourceNote||dataSourceNote;save();renderAll();}}catch(e){}},30*60*1000);
+loadOcctoReserve();
+setInterval(()=>{autoLoad();loadOcctoReserve()},5*60*1000);
 window.addEventListener('resize',()=>{drawBalance();drawMix()});
 
 
