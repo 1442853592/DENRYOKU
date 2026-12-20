@@ -1,124 +1,483 @@
 #!/usr/bin/env python3
 """
-東京電力パワーグリッドの公開CSV（でんき予報）を取得し、
+沖縄を除く日本の9電力エリアについて、30分ごとの需要・電源別発電実績を取得し、
 電力需給モニター用の data.json を生成する。
 
-出力フォーマット（HTML側が読む配列）:
-[
-  {"ts":"2026-12-07 11:00","area":"東京","demand":3706,"supply":4272,
-   "solar":null,"wind":null,"hydro":null,"thermal":null,"other":null,
-   "tie":null,"solarCut":0,"windCut":0}
-]
+データ元: Japanese Electricity Market Data Hub
+https://japanesepower.org/downloadJapanesePowerMarketData.html
+
+元データの単位は MW。画面の表示単位（万kW）に合わせて 10 で割って出力する。
+このデータセットには供給力（設備・予備力）が含まれないため、supply は null とする。
+発電実績合計 generation と供給力 supply を混同しないこと。
 """
+from __future__ import annotations
+
 import csv
 import io
 import json
+import math
+import re
 import sys
-import os
-from datetime import datetime, timezone, timedelta
-
 import urllib.request
+from datetime import datetime, timedelta, timezone
+from typing import Any
 
-# 当日分のCSV。月次ファイルに切り替えたい場合は URL を差し替える。
-URL = "https://www.tepco.co.jp/forecast/html/images/juyo-d1-j.csv"
-AREA = "東京"
+JST = timezone(timedelta(hours=9))
 OUT = "data.json"
-UA = "Mozilla/5.0 (compatible; PowerGridMonitor/1.0)"
+SOURCE_PAGE = "https://japanesepower.org/downloadJapanesePowerMarketData.html"
+MAX_STALENESS_HOURS = 72
+HISTORY_DAYS = 7
+USER_AGENT = "Mozilla/5.0 (compatible; DenryokuMonitor/2.0)"
 
-def download(url):
-    req = urllib.request.Request(url, headers={
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36",
-        "Accept": "text/csv,text/html,*/*;q=0.8",
-        "Accept-Language": "ja,en;q=0.8",
-        "Referer": "https://www.tepco.co.jp/forecast/html/area_data-j.html",
-    })
-    with urllib.request.urlopen(req, timeout=30) as r:
-        raw = r.read()
-    for enc in ("shift_jis", "utf-8", "cp932"):
-        try:
-            return raw.decode(enc)
-        except UnicodeDecodeError:
+AREAS = [
+    ("北海道", "Hokkaido", "HokkaidoHalfHourlyData.csv"),
+    ("東北", "Tohoku", "TohokuHalfHourlyData.csv"),
+    ("東京", "Tokyo", "TokyoHalfHourlyData.csv"),
+    ("中部", "Chubu", "ChubuuHalfHourlyData.csv"),
+    ("北陸", "Hokuriku", "HokurikuHalfHourlyData.csv"),
+    ("関西", "Kansai", "KansaiHalfHourlyData.csv"),
+    ("中国", "Chugoku", "ChuugokuHalfHourlyData.csv"),
+    ("四国", "Shikoku", "ShikokuHalfHourlyData.csv"),
+    ("九州", "Kyushu", "KyushuHalfHourlyData.csv"),
+]
+
+BASE_URL = "https://japanesepower.org/"
+
+ALIASES = {
+    "demand": [
+        "Area Demand (MW)", "Area Demand", "Demand (MW)", "Demand",
+        "エリア需要", "需要実績", "需要電力",
+    ],
+    "nuclear": ["Nuclear", "Nuclear (MW)", "原子力"],
+    "thermal_lng": ["Thermal (LNG)", "LNG", "火力(LNG)", "火力（LNG）"],
+    "thermal_coal": ["Thermal (Coal)", "Coal", "火力(石炭)", "火力（石炭）"],
+    "thermal_oil": ["Thermal (Oil)", "Oil", "火力(石油)", "火力（石油）"],
+    "thermal_other": [
+        "Thermal (Other)", "Thermal Other", "火力(その他)", "火力（その他）",
+    ],
+    "thermal_total": ["Thermal Total", "Thermal Generation", "火力合計"],
+    "hydro": ["Hydroelectric", "Hydro", "水力"],
+    "geothermal": ["Geothermal", "地熱"],
+    "biomass": ["Biomass", "バイオマス"],
+    "solar": ["Solar PV Output", "Solar Output", "太陽光発電実績", "太陽光"],
+    "solar_cut": [
+        "Solar PV Curtailment", "Solar Curtailment", "太陽光出力制御量",
+        "太陽光制御量",
+    ],
+    "wind": ["Wind Power Output", "Wind Output", "風力発電実績", "風力"],
+    "wind_cut": [
+        "Wind Power Curtailment", "Wind Curtailment", "風力出力制御量",
+        "風力制御量",
+    ],
+    "pumped": ["Pumped Storage", "Pumped Hydro", "揚水"],
+    "battery": ["Battery Storage", "Battery", "蓄電池"],
+    "tie": ["Interconnected Lines", "Interconnector", "Tie Lines", "連系線"],
+    "other": ["Others", "Other Generation", "その他"],
+    "total": ["Total", "Total Generation", "合計"],
+}
+
+TIMESTAMP_ALIASES = [
+    "Date and Time", "Datetime", "DateTime (JST)", "Timestamp",
+    "Target Datetime", "対象日時", "日時",
+]
+DATE_ALIASES = ["Date", "年月日", "対象日付", "日付"]
+TIME_ALIASES = ["Time", "時刻", "時間"]
+PERIOD_ALIASES = ["PeriodID", "Period ID", "時刻コード", "コマ番号"]
+
+
+def normalize(value: str) -> str:
+    value = str(value or "").strip().lower()
+    return re.sub(r"[^a-z0-9ぁ-んァ-ヶ一-龠]", "", value)
+
+
+def find_column(headers: list[str], aliases: list[str]) -> int | None:
+    normalized_headers = [normalize(value) for value in headers]
+    normalized_aliases = [normalize(value) for value in aliases]
+
+    for alias in normalized_aliases:
+        if not alias:
             continue
+        for index, header in enumerate(normalized_headers):
+            if header == alias:
+                return index
+
+    # Header strings may include units or region labels. Prefer the longest
+    # alias to avoid matching "Thermal (Other)" as generic "Other".
+    candidates = sorted(
+        (alias for alias in normalized_aliases if alias),
+        key=len,
+        reverse=True,
+    )
+    for alias in candidates:
+        for index, header in enumerate(normalized_headers):
+            if alias in header:
+                return index
+    return None
+
+
+def decode_csv(raw: bytes) -> str:
+    for encoding in ("utf-8-sig", "cp932", "shift_jis", "utf-8"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            pass
     return raw.decode("utf-8", errors="replace")
 
-def parse(text: str):
-    """最初の DATE,TIME,当日実績,予測値,... 表を読む。"""
-    reader = csv.reader(io.StringIO(text))
-    rows = list(reader)
-    start = None
-    for i, r in enumerate(rows):
-        if r and r[0].strip().upper() == "DATE" and any("TIME" in c.upper() for c in r):
-            start = i + 1
-            break
-    if start is None:
-        raise RuntimeError("ヘッダー(DATE,TIME...)が見つかりません")
 
-    out = []
-    for r in rows[start:]:
-        if not r or all(not c.strip() for c in r):
-            continue
-        if len(r) < 3:
-            break
-        date = r[0].strip()
-        # 日付行以外（翌日サマリ等）に当たったら終了
-        if not (len(date) >= 8 and date[0].isdigit() and ("/" in date or "-" in date)):
-            break
-        try:
-            time_s = r[1].strip()
-            hour = int(time_s.split(":")[0])
-        except (ValueError, IndexError):
-            continue
-        actual = _num(r[2]) if len(r) > 2 else None
-        forecast = _num(r[3]) if len(r) > 3 else None
-        supply = _num(r[5]) if len(r) > 5 else None
-        demand = actual if (actual and actual > 0) else forecast
-        if demand is None:
-            continue
-        parts = date.replace("/", "-").split("-")
-        d = f"{int(parts[0]):04d}-{int(parts[1]):02d}-{int(parts[2]):02d}"
-        ts = f"{d} {hour:02d}:00"
-        out.append({
-            "ts": ts, "area": AREA, "demand": demand, "supply": supply,
-            "solar": None, "wind": None, "hydro": None, "thermal": None,
-            "other": None, "tie": None, "solarCut": 0, "windCut": 0,
-        })
-    return out
+def download(url: str) -> str:
+    request = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": USER_AGENT,
+            "Accept": "text/csv,text/plain,*/*;q=0.8",
+            "Accept-Language": "ja,en;q=0.8",
+            "Referer": SOURCE_PAGE,
+        },
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        raw = response.read()
+    if not raw:
+        raise RuntimeError(f"空のCSVが返されました: {url}")
+    return decode_csv(raw)
 
 
-def _num(s):
-    try:
-        v = float(str(s).replace(",", "").strip())
-        return v
-    except (ValueError, AttributeError):
+def parse_datetime(value: str) -> datetime | None:
+    value = str(value or "").strip().strip('"').replace("年", "/").replace("月", "/")
+    value = value.replace("日", "").replace("　", " ").replace("T", " ")
+    value = re.sub(r"\s+", " ", value)
+    if not value:
         return None
 
-
-def main():
+    # ISO 8601, including an optional timezone suffix.
     try:
-        text = download(URL)
-        data = parse(text)
-    except Exception as e:
-        print(f"[ERROR] 取得失敗: {e}", file=sys.stderr)
-        # 既存のdata.jsonが残っていればそれを保持して正常終了扱いにする
-        if os.path.exists(OUT):
-            print("[WARN] 既存のdata.jsonを維持します", file=sys.stderr)
-            sys.exit(0)
-        sys.exit(1)
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        if parsed.tzinfo is not None:
+            return parsed.astimezone(JST).replace(tzinfo=None)
+        return parsed
+    except ValueError:
+        pass
 
-    if not data:
-        print("[ERROR] パース結果が0件", file=sys.stderr)
-        sys.exit(1)
+    formats = (
+        "%Y/%m/%d %H:%M:%S",
+        "%Y/%m/%d %H:%M",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+        "%Y.%m.%d %H:%M",
+        "%Y/%m/%d",
+        "%Y-%m-%d",
+        "%Y.%m.%d",
+        "%d/%m/%Y %H:%M",
+        "%d/%m/%Y",
+        "%m/%d/%Y %H:%M",
+        "%m/%d/%Y",
+    )
+    for fmt in formats:
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
 
-    payload = {
-        "updated": datetime.now(timezone(timedelta(hours=9))).isoformat(timespec="seconds"),
-        "source": URL,
-        "area": AREA,
-        "records": data,
+    # Some CSVs use "20 Dec 2026 12:00" or similar English month names.
+    for fmt in ("%d %b %Y %H:%M", "%b %d, %Y %H:%M"):
+        try:
+            return datetime.strptime(value, fmt)
+        except ValueError:
+            continue
+    return None
+
+
+def parse_time(value: str) -> tuple[int, int] | None:
+    value = str(value or "").strip().replace("：", ":")
+    if not value:
+        return None
+    match = re.search(r"(\d{1,2}):(\d{2})", value)
+    if match:
+        hour, minute = int(match.group(1)), int(match.group(2))
+        if hour == 24 and minute == 0:
+            return 24, 0
+        if 0 <= hour <= 23 and 0 <= minute <= 59:
+            return hour, minute
+    return None
+
+
+def parse_number(value: Any) -> float | None:
+    if value is None:
+        return None
+    raw = str(value).strip().replace(",", "").replace("−", "-")
+    if not raw or raw in {"-", "--", "—", "N/A", "n/a", "null"}:
+        return None
+    try:
+        number = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def row_value(row: list[str], index: int | None) -> float | None:
+    if index is None or index >= len(row):
+        return None
+    return parse_number(row[index])
+
+
+def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
+    reader = csv.reader(io.StringIO(text))
+    rows = list(reader)
+    header_index = None
+    headers: list[str] = []
+
+    for index, row in enumerate(rows):
+        if not row:
+            continue
+        candidate = [cell.strip().lstrip("\ufeff") for cell in row]
+        if find_column(candidate, ALIASES["demand"]) is not None:
+            has_datetime = (
+                find_column(candidate, TIMESTAMP_ALIASES) is not None
+                or (
+                    find_column(candidate, DATE_ALIASES) is not None
+                    and (
+                        find_column(candidate, TIME_ALIASES) is not None
+                        or find_column(candidate, PERIOD_ALIASES) is not None
+                    )
+                )
+            )
+            if has_datetime:
+                header_index = index
+                headers = candidate
+                break
+
+    if header_index is None:
+        raise RuntimeError(
+            f"{area}: 需要・日時のヘッダーが見つかりません。CSV形式が変更された可能性があります"
+        )
+
+    columns = {
+        name: find_column(headers, aliases)
+        for name, aliases in ALIASES.items()
     }
-    with open(OUT, "w", encoding="utf-8") as f:
-        json.dump(payload, f, ensure_ascii=False, indent=1)
-    print(f"[OK] {len(data)}件を {OUT} に書き出しました（最終 {data[-1]['ts']}）")
+    timestamp_index = find_column(headers, TIMESTAMP_ALIASES)
+    date_index = find_column(headers, DATE_ALIASES)
+    time_index = find_column(headers, TIME_ALIASES)
+    period_index = find_column(headers, PERIOD_ALIASES)
+
+    # The hub documents these feeds in MW. Convert MW to the dashboard's
+    # 10,000 kW unit (万kW) using 1 MW = 0.1 万kW.
+    unit_text = " ".join(headers).lower()
+    if "万kw" in unit_text or "10,000kw" in unit_text:
+        factor = 1.0
+    elif "kw" in unit_text and "mw" not in unit_text:
+        factor = 0.0001
+    else:
+        factor = 0.1
+
+    records: list[tuple[datetime, dict[str, Any]]] = []
+    for row in rows[header_index + 1:]:
+        if not row or all(not cell.strip() for cell in row):
+            continue
+        if timestamp_index is not None and timestamp_index < len(row):
+            stamp = parse_datetime(row[timestamp_index])
+        else:
+            stamp = None
+            if date_index is not None and date_index < len(row):
+                day = parse_datetime(row[date_index])
+                if day is not None:
+                    clock = None
+                    if time_index is not None and time_index < len(row):
+                        clock = parse_time(row[time_index])
+                    elif period_index is not None and period_index < len(row):
+                        period = parse_number(row[period_index])
+                        if period is not None and 1 <= int(period) <= 48:
+                            minutes = (int(period) - 1) * 30
+                            clock = (minutes // 60, minutes % 60)
+                    if clock is not None:
+                        hour, minute = clock
+                        stamp = day.replace(hour=0, minute=0, second=0, microsecond=0)
+                        stamp += timedelta(hours=hour, minutes=minute)
+
+        if stamp is None:
+            continue
+
+        demand_mw = row_value(row, columns["demand"])
+        if demand_mw is None or demand_mw < 0:
+            continue
+
+        def value(name: str) -> float | None:
+            raw_value = row_value(row, columns[name])
+            return None if raw_value is None else round(raw_value * factor, 3)
+
+        thermal_parts = [
+            row_value(row, columns[key])
+            for key in ("thermal_lng", "thermal_coal", "thermal_oil", "thermal_other")
+        ]
+        thermal_parts = [value for value in thermal_parts if value is not None]
+        if thermal_parts:
+            thermal = round(sum(thermal_parts) * factor, 3)
+        else:
+            thermal = value("thermal_total")
+
+        other_parts = [
+            row_value(row, columns[key])
+            for key in ("nuclear", "geothermal", "biomass", "other")
+        ]
+        other = (
+            round(sum(part for part in other_parts if part is not None) * factor, 3)
+            if any(part is not None for part in other_parts)
+            else None
+        )
+
+        generation = value("total")
+        if generation is None:
+            mix_parts = [
+                row_value(row, columns[key])
+                for key in (
+                    "nuclear", "thermal_lng", "thermal_coal", "thermal_oil",
+                    "thermal_other", "hydro", "geothermal", "biomass",
+                    "solar", "wind", "pumped", "battery", "tie", "other",
+                )
+            ]
+            valid_parts = [part for part in mix_parts if part is not None]
+            generation = round(sum(valid_parts) * factor, 3) if valid_parts else None
+
+        record = {
+            "ts": stamp.strftime("%Y-%m-%d %H:%M"),
+            "area": area,
+            "demand": round(demand_mw * factor, 3),
+            # This source contains generation output, not available supply capacity.
+            "supply": None,
+            "generation": generation,
+            "solar": value("solar"),
+            "wind": value("wind"),
+            "hydro": value("hydro"),
+            "thermal": thermal,
+            "nuclear": value("nuclear"),
+            "geothermal": value("geothermal"),
+            "biomass": value("biomass"),
+            "other": other,
+            "tie": value("tie"),
+            "solarCut": value("solar_cut") or 0,
+            "windCut": value("wind_cut") or 0,
+        }
+        records.append((stamp, record))
+
+    if not records:
+        raise RuntimeError(f"{area}: CSVから有効な需要データを取得できませんでした")
+
+    # Remove duplicate timestamps, keeping the last source row.
+    unique: dict[str, tuple[datetime, dict[str, Any]]] = {}
+    for stamp, record in records:
+        unique[record["ts"]] = (stamp, record)
+    return sorted(unique.values(), key=lambda item: item[0])
+
+
+def build_payload() -> dict[str, Any]:
+    now = datetime.now(JST).replace(tzinfo=None)
+    cutoff = now - timedelta(days=HISTORY_DAYS)
+    stale_before = now - timedelta(hours=MAX_STALENESS_HOURS)
+    records: list[dict[str, Any]] = []
+    area_status: list[dict[str, Any]] = []
+
+    for area, _english, filename in AREAS:
+        url = BASE_URL + filename
+        print(f"[GET] {area}: {url}")
+        text = download(url)
+        parsed = parse_feed(text, area)
+        latest_stamp = parsed[-1][0]
+
+        if latest_stamp < stale_before:
+            age = now - latest_stamp
+            raise RuntimeError(
+                f"{area}: 最新データが古すぎます（{latest_stamp:%Y-%m-%d %H:%M} JST / 約{age.total_seconds() / 3600:.1f}時間前）"
+            )
+        if latest_stamp > now + timedelta(hours=6):
+            raise RuntimeError(
+                f"{area}: データ時刻が未来になっています（{latest_stamp:%Y-%m-%d %H:%M}）"
+            )
+
+        selected = [
+            record for stamp, record in parsed
+            if stamp >= cutoff
+        ]
+        if not selected:
+            raise RuntimeError(f"{area}: 直近{HISTORY_DAYS}日間のデータがありません")
+
+        records.extend(selected)
+        area_status.append({
+            "area": area,
+            "source": url,
+            "latest": latest_stamp.strftime("%Y-%m-%d %H:%M"),
+            "records": len(selected),
+        })
+        print(
+            f"[OK] {area}: {len(selected)}件 / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST"
+        )
+
+    records.sort(key=lambda record: (record["ts"], record["area"]))
+    return {
+        "updated": datetime.now(JST).isoformat(timespec="seconds"),
+        "source": SOURCE_PAGE,
+        "sourceNote": (
+            "地域別送配電事業者等の公開データを集約した外部データセット。"
+            "元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。"
+        ),
+        "unit": "万kW",
+        "areas": [area for area, _english, _filename in AREAS],
+        "areaStatus": area_status,
+        "records": records,
+    }
+
+
+def self_test() -> None:
+    english = """Date and Time,Area Demand (MW),Nuclear,Thermal (LNG),Thermal (Coal),Thermal (Oil),Thermal (Other),Hydroelectric,Geothermal,Biomass,Solar PV Output,Solar PV Curtailment,Wind Power Output,Wind Power Curtailment,Pumped Storage,Battery Storage,Interconnected Lines,Others,Total
+2026-12-20 12:00,10000,0,3000,1000,100,50,500,10,20,2000,100,300,10,-20,0,40,30,7030
+"""
+    rows = parse_feed(english, "東京")
+    assert len(rows) == 1
+    stamp, record = rows[0]
+    assert stamp == datetime(2026, 12, 20, 12, 0)
+    assert record["demand"] == 1000.0
+    assert record["solar"] == 200.0
+    assert record["solarCut"] == 10.0
+    assert record["thermal"] == 415.0
+    assert record["supply"] is None
+    assert record["generation"] == 703.0
+
+    japanese = """年月日,時刻コード,エリア需要,原子力,火力(LNG),火力(石炭),火力(石油),火力(その他),水力,地熱,バイオマス,太陽光発電実績,太陽光出力制御量,風力発電実績,風力出力制御量,揚水,蓄電池,連系線,その他,合計(MW)
+2026/12/20,25,10000,0,3000,1000,100,50,500,10,20,2000,100,300,10,-20,0,40,30,7030
+"""
+    rows = parse_feed(japanese, "関西")
+    assert rows[0][0] == datetime(2026, 12, 20, 12, 0)
+    assert rows[0][1]["demand"] == 1000.0
+    print("[OK] 英語・日本語CSVのパーサーテストに成功しました")
+
+
+def main() -> int:
+    if "--self-test" in sys.argv:
+        self_test()
+        return 0
+
+    try:
+        payload = build_payload()
+    except Exception as exc:
+        print(f"[ERROR] 全国9エリアのデータ取得に失敗しました: {exc}", file=sys.stderr)
+        return 1
+
+    if len(payload["records"]) == 0:
+        print("[ERROR] 出力レコードが0件です", file=sys.stderr)
+        return 1
+
+    temp_path = OUT + ".tmp"
+    with open(temp_path, "w", encoding="utf-8") as file:
+        json.dump(payload, file, ensure_ascii=False, indent=2)
+        file.write("\n")
+    # Replace atomically so a failed write cannot corrupt the last good file.
+    import os
+    os.replace(temp_path, OUT)
+
+    print(
+        f"[OK] {len(payload['areas'])}エリア / {len(payload['records'])}件を "
+        f"{OUT} に書き出しました（更新 {payload['updated']}）"
+    )
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
