@@ -1,6 +1,11 @@
 name: Update power grid data
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "fetch_power.py"
+      - ".github/workflows/updata.yml"
   schedule:
     # 日本時間で毎時05分・35分に実行（30分間隔）
     - cron: "5,35 * * * *"
@@ -34,6 +39,9 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Run parser self-tests
+        run: python fetch_power.py --self-test
 
       - name: Fetch and validate data.json
         shell: bash
@@ -95,6 +103,15 @@ jobs:
           if not isinstance(records, list) or not records:
               raise SystemExit("data.json の records が空、または不正です")
 
+          expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          areas = set(payload.get("areas", []))
+          if areas != expected_areas:
+              raise SystemExit(f"対象エリアが9エリアと一致しません: {sorted(areas)}")
+          if not isinstance(payload.get("areaStatus"), list):
+              raise SystemExit("data.json に areaStatus がありません")
+          if {item.get("area") for item in payload["areaStatus"] if isinstance(item, dict)} != expected_areas:
+              raise SystemExit("9エリアすべての取得ステータスがありません")
+
           for index, record in enumerate(records):
               if not isinstance(record, dict):
                   raise SystemExit(f"records[{index}] がオブジェクトではありません")
@@ -109,6 +126,15 @@ jobs:
                       or not math.isfinite(demand)
                       or demand < 0):
                   raise SystemExit(f"records[{index}] の demand が不正です")
+
+              generation = record.get("generation")
+              if generation is not None and (
+                  isinstance(generation, bool)
+                  or not isinstance(generation, (int, float))
+                  or not math.isfinite(generation)
+                  or generation < 0
+              ):
+                  raise SystemExit(f"records[{index}] の generation が不正です")
 
               supply = record.get("supply")
               if supply is not None and (
