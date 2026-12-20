@@ -302,8 +302,14 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
     metadata_by_day: list[dict[str, str]] = []
     for target_day in (today, tomorrow):
         target_midnight = datetime(target_day.year, target_day.month, target_day.day)
-        text, metadata = fetch_raw_csv(target_midnight)
-        day_columns, records_for_day, source_update = parse_csv_text(text)
+        try:
+            text, metadata = fetch_raw_csv(target_midnight)
+            day_columns, records_for_day, source_update = parse_csv_text(text)
+        except Exception as exc:
+            if target_day == today:
+                raise
+            print(f"[WARN] 翌日分 {target_day:%Y/%m/%d} の取得に失敗: {exc}")
+            continue
         if not columns:
             columns = day_columns
         day_records.extend(records_for_day)
