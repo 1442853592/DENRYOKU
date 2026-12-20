@@ -240,8 +240,12 @@ jobs:
               raise SystemExit("OCCTO CSVの必要な列が不足しています")
           if not payload.get("blocks"):
               raise SystemExit("広域予備率ブロック情報がありません")
+          if len(payload.get("areas", [])) != 9:
+              raise SystemExit(f"OCCTOエリアが9件ではありません: {len(payload.get('areas', []))}")
           if any("沖縄" in block.get("areas", []) for block in payload["blocks"]):
               raise SystemExit("沖縄が除外されていません")
+          if any(row.get("area") == "沖縄" for row in payload.get("records", [])):
+              raise SystemExit("raw recordsに沖縄が残っています")
           if not any(block.get("reserveRate") is not None for block in payload["blocks"]):
               raise SystemExit("有効な広域予備率がありません")
           print(
