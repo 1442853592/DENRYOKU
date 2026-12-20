@@ -287,5 +287,26 @@ jobs:
             echo "データに変更がないためコミットをスキップします。"
           else
             git commit -m "chore: update power data $(date '+%Y-%m-%d %H:%M JST')"
-            git push origin "HEAD:$GITHUB_REF_NAME"
+
+            # A manual GitHub edit can land while this scheduled job is running.
+            # Rebase the generated data commit onto the newest branch head and retry.
+            pushed=0
+            for attempt in 1 2 3; do
+              git fetch origin "$GITHUB_REF_NAME"
+              if git rebase "origin/$GITHUB_REF_NAME"; then
+                if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                  pushed=1
+                  break
+                fi
+              else
+                git rebase --abort || true
+              fi
+              echo "Push競合。再試行 $attempt/3"
+              sleep $((attempt * 5))
+            done
+
+            if [[ "$pushed" -ne 1 ]]; then
+              echo "::error::最新ブランチへの反映に失敗しました。"
+              exit 1
+            fi
           fi
