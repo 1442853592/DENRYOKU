@@ -83,7 +83,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 </section>
 
 <nav class="tabs">
-<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button><button class="tab" data-view="wide-reserve">広域予備率</button>
+<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button>
 </nav>
 
 <section class="view active" id="overview">
@@ -512,7 +512,7 @@ function pieChart(id,vals,cols){
  ctx.beginPath();ctx.arc(w/2,h/2,R*.58,0,Math.PI*2);ctx.fillStyle='#0e1b2b';ctx.fill();
 }
 
-document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.view).classList.add('active');setTimeout(()=>{drawBalance();drawMix()},10)}));
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));b.classList.add('active');$(b.dataset.view).classList.add('active');setTimeout(()=>{drawBalance();drawMix();if(b.dataset.view==='imbalance')drawImbalance()},10)}));
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
 $('areaSelect').addEventListener('change',renderArea);$('areaTime').addEventListener('change',renderArea);
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ingest(parseCSV(decode(r.result)),f.name)};r.readAsArrayBuffer(f);e.target.value=''});
@@ -736,7 +736,78 @@ async function loadOcctoReserve(){
  }
 }
 
-async function autoLoad(){
+
+let imbalanceData=null,imbSelectedDate=new Date().toISOString().slice(0,10),imbStartPeriod=1,imbHoverPeriod=null;
+const imbColors=['#36c5e8','#35d39a','#f4c45e','#ff6577','#a78bfa','#6d9cff','#f59e0b','#2dd4bf','#e879f9'];
+function imbMonth(date){return date.slice(0,7).replace('-','')}
+function imbRecords(date){const m=imbalanceData?.months?.[imbMonth(date)];return (m?.records||[]).filter(r=>r.date===date)}
+function imbFmt(v,d=2){return v==null?'—':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d})}
+async function loadImbalance(){
+ try{const res=await fetch('imbalance_data.json',{cache:'no-store'});if(!res.ok)throw Error('HTTP '+res.status);imbalanceData=await res.json();
+  const sel=$('imbArea');if(sel.options.length===1)(imbalanceData.areas||AREAS).forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o)});
+  $('imbStatus').textContent='● 公式データ取得済み';$('imbStatus').className='status good';$('imbUpdated').textContent='データセット更新：'+(imbalanceData.updated||'---')+' / 収録月数：'+Object.keys(imbalanceData.months||{}).length;
+  renderImbalance();
+ }catch(e){$('imbStatus').textContent='データ取得失敗';$('imbStatus').className='status warn';$('imbHoverTitle').textContent='imbalance_data.json を読み込めません：'+e.message}
+}
+function renderImbalance(){
+ if(!imbalanceData)return;
+ const today=new Date().toISOString().slice(0,10),min='2022-04-01';
+ if(imbSelectedDate>today)imbSelectedDate=today;if(imbSelectedDate<min)imbSelectedDate=min;
+ $('imbDate').value=imbSelectedDate;$('imbDate').min=min;$('imbDate').max=today;
+ const rows=imbRecords(imbSelectedDate),available=new Set(rows.map(r=>r.period));
+ const missing=!rows.length;
+ $('imbStatus').textContent=missing?'この日のデータなし':'● '+rows.length+' 件 / '+imbMonth(imbSelectedDate);
+ $('imbStatus').className='status '+(missing?'warn':'good');
+ drawImbalance();
+ if(imbHoverPeriod!=null)showImbalanceDetail(imbHoverPeriod);
+}
+function drawImbalance(){
+ const c=$('imbChart');if(!c)return;const rect=c.getBoundingClientRect(),w=Math.max(320,rect.width),h=390,dpr=window.devicePixelRatio||1;c.width=w*dpr;c.height=h*dpr;
+ const ctx=c.getContext('2d');ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+ const all=imbRecords(imbSelectedDate),selected=$('imbArea').value,only=$('imbOnly').checked;
+ const areas=(imbalanceData?.areas||AREAS).filter(a=>!only||!selected||a===selected);
+ const start=imbStartPeriod-1,visible=Array.from({length:48},(_,i)=>(start+i)%48+1);
+ const data=all.filter(r=>areas.includes(r.area));
+ const prices=data.flatMap(r=>[r.surplus,r.shortage]).filter(v=>v!=null),vols=data.map(r=>r.volume).filter(v=>v!=null);
+ const maxP=Math.max(100,...prices.map(Math.abs))*1.08,minP=Math.min(0,...prices)*1.08;
+ const maxV=Math.max(1,...vols.map(Math.abs))*1.1;
+ const L=58,R=58,T=18,B=42,PW=w-L-R,PH=h-T-B;
+ const x=i=>L+(i+.5)*PW/48,y=v=>T+(maxP-v)/(maxP-minP)*PH, yv=v=>T+(maxV-v)/(2*maxV)*PH;
+ ctx.font='10px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#263b52';ctx.fillStyle='#8da3ba';
+ for(let k=0;k<=5;k++){let val=minP+(maxP-minP)*k/5,yy=y(val);ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();ctx.fillText(imbFmt(val,0),4,yy+3);let vv=-maxV+2*maxV*k/5;ctx.fillText(imbFmt(vv,0),w-R+5,yy+3)}
+ ctx.strokeStyle='#52657a';ctx.beginPath();ctx.moveTo(L,y(0));ctx.lineTo(w-R,y(0));ctx.stroke();
+ for(let i=0;i<=48;i+=4){const xx=L+i*PW/48;ctx.fillStyle='#8da3ba';ctx.fillText(String(Math.floor((start+i)%48/2)).padStart(2,'0')+':'+((start+i)%2?'30':'00'),xx-12,h-14)}
+ areas.forEach((area,ai)=>{
+  const series=visible.map(p=>all.find(r=>r.area===area&&r.period===p));
+  const active=selected===area,alpha=(only||!selected||active)?1:.22;
+  if($('imbShowVolume').checked){ctx.globalAlpha=alpha*.26;ctx.fillStyle=imbColors[ai%imbColors.length];series.forEach((r,i)=>{if(!r||r.volume==null)return;const xx=x(i),yy=yv(r.volume),zero=yv(0);ctx.fillRect(xx-3,Math.min(yy,zero),6,Math.max(1,Math.abs(zero-yy)))});ctx.globalAlpha=1}
+  const line=(key,color,dash)=>{ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=active?2.8:1.35;ctx.globalAlpha=alpha;ctx.setLineDash(dash);let started=false;series.forEach((r,i)=>{const v=r?.[key];if(v==null){started=false;return}if(!started){ctx.moveTo(x(i),y(v));started=true}else ctx.lineTo(x(i),y(v))});ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1};
+  if($('imbShowSurplus').checked)line('surplus',imbColors[ai%imbColors.length],[]);
+  if($('imbShowShortage').checked)line('shortage',imbColors[ai%imbColors.length],[4,3]);
+ });
+ if(imbHoverPeriod!=null){const idx=visible.indexOf(imbHoverPeriod);if(idx>=0){ctx.strokeStyle='#f4c45e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(idx),T);ctx.lineTo(x(idx),T+PH);ctx.stroke()}}
+ $('imbWindowLabel').textContent='表示範囲 '+String(Math.floor(start/2)).padStart(2,'0')+':'+(start%2?'30':'00')+' を起点に24時間（3時間単位で移動）';
+}
+function showImbalanceDetail(period){
+ imbHoverPeriod=period;const rows=imbRecords(imbSelectedDate).filter(r=>r.period===period);
+ const startMin=(period-1)*30,hh=String(Math.floor(startMin/60)).padStart(2,'0'),mm=String(startMin%60).padStart(2,'0');
+ const dt=new Date(imbSelectedDate+'T00:00:00');const weekday=['日','月','火','水','木','金','土'][dt.getDay()];
+ $('imbHoverTitle').textContent=imbSelectedDate+'（'+weekday+'） '+hh+':'+mm+'〜'+String(Math.floor((startMin+30)/60)).padStart(2,'0')+':'+String((startMin+30)%60).padStart(2,'0')+' / 第'+period+'コマ';
+ $('imbDetailRows').innerHTML=rows.map(r=>'<tr><td>'+r.area+'</td><td class="num">'+imbFmt(r.surplus)+'</td><td class="num">'+imbFmt(r.shortage)+'</td><td class="num">'+imbFmt(r.volume,0)+'</td></tr>').join('')||'<tr><td colspan="4">該当データなし</td></tr>';
+ drawImbalance();
+}
+function bindImbalance(){
+ $('imbDate').addEventListener('change',e=>{imbSelectedDate=e.target.value;imbHoverPeriod=null;imbStartPeriod=1;renderImbalance()});
+ $('imbPrevDay').addEventListener('click',()=>shiftImbDay(-1));$('imbNextDay').addEventListener('click',()=>shiftImbDay(1));
+ $('imbArea').addEventListener('change',renderImbalance);
+ ['imbOnly','imbShowSurplus','imbShowShortage','imbShowVolume'].forEach(id=>$(id).addEventListener('change',drawImbalance));
+ $('imbBack3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod-7+48)%48)+1;drawImbalance()});
+ $('imbForward3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod+5)%48)+1;drawImbalance()});
+ const c=$('imbChart');const pick=e=>{const rect=c.getBoundingClientRect(),x=e.clientX-rect.left,L=58,R=58,idx=Math.max(0,Math.min(47,Math.floor((x-L)/(rect.width-L-R)*48)));showImbalanceDetail((imbStartPeriod-1+idx)%48+1)};
+ c.addEventListener('mousemove',pick);c.addEventListener('click',pick);c.addEventListener('touchstart',e=>{if(e.touches[0])pick(e.touches[0])},{passive:true});
+}
+function shiftImbDay(n){const d=new Date(imbSelectedDate+'T00:00:00');d.setDate(d.getDate()+n);imbSelectedDate=d.toISOString().slice(0,10);imbHoverPeriod=null;renderImbalance()}
+\nasync function autoLoad(){
   try{
     const res=await fetch('data.json',{cache:'no-store'});
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -756,7 +827,7 @@ loadOcctoReserve();
 setInterval(()=>{autoLoad();loadOcctoReserve()},5*60*1000);
 updateOcctoHistoryLights();
 setInterval(updateOcctoHistoryLights,15*1000);
-window.addEventListener('resize',()=>{drawBalance();drawMix()});
+window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
 </script>
