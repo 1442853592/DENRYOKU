@@ -797,30 +797,56 @@ function imbShiftDate(date,days){
  const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
 }
-let imbalanceData=null,imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false;
+let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false;
 const imbColors=['#36c5e8','#35d39a','#f4c45e','#ff6577','#a78bfa','#6d9cff','#f59e0b','#2dd4bf','#e879f9'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
-function imbRecords(date){const m=imbalanceData?.months?.[imbMonth(date)];return Array.isArray(m?.records)?m.records.filter(r=>r.date===date):[]}
+function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
 function imbFmt(v,d=2){return v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d})}
 async function loadImbalance(){
  try{
-  const res=await fetch('imbalance_data.json',{cache:'no-store'});
+  const res=await fetch('imbalance_index.json',{cache:'no-store'});
   if(!res.ok)throw Error('HTTP '+res.status);
   const payload=await res.json();
-  if(!payload||typeof payload.months!=='object'||!Array.isArray(payload.areas))throw Error('JSON形式が不正です');
-  imbalanceData=payload;
+  if(!payload||typeof payload.months!=='object'||!Array.isArray(payload.areas))throw Error('索引JSON形式が不正です');
+  imbalanceIndex=payload;
   const sel=$('imbArea');
   if(sel.options.length===1)(payload.areas||AREAS).forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o)});
-  $('imbUpdated').textContent='データセット更新：'+(payload.updated||'---')+' / 収録月数：'+Object.keys(payload.months||{}).length;
-  renderImbalance();
+  const count=Object.keys(payload.months||{}).length;
+  $('imbUpdated').textContent='データセット更新：'+(payload.updated||'---')+' / 収録月数：'+count+'（月別読込）';
+  await loadImbalanceMonth(imbMonth(imbSelectedDate),true);
  }catch(e){
   $('imbStatus').textContent='データ取得失敗';
   $('imbStatus').className='status warn';
-  $('imbHoverTitle').textContent='インバランスデータを読み込めません：'+e.message;
+  $('imbHoverTitle').textContent='インバランスデータ索引を読み込めません：'+e.message;
+ }
+}
+async function loadImbalanceMonth(ym,force=false){
+ if(!imbalanceIndex)return;
+ const meta=imbalanceIndex.months?.[ym];
+ if(!meta){
+  imbalanceData={month:ym,records:[]};renderImbalance();return;
+ }
+ try{
+  let payload=(!force&&imbalanceMonthCache.has(ym))?imbalanceMonthCache.get(ym):null;
+  if(!payload){
+   const res=await fetch('imbalance_data/'+ym+'.json',{cache:'no-store'});
+   if(!res.ok)throw Error('HTTP '+res.status);
+   payload=await res.json();
+   if(payload.month!==ym||!Array.isArray(payload.records))throw Error('月別JSON形式が不正です');
+   imbalanceMonthCache.set(ym,payload);
+  }
+  imbalanceData=payload;
+  $('imbUpdated').textContent='選択月更新：'+(payload.updated||meta.updated||'---')+' / '+ym+' / '+(meta.count||payload.records.length)+'件';
+  renderImbalance();
+ }catch(e){
+  imbalanceData={month:ym,records:[]};
+  $('imbStatus').textContent='月別データ取得失敗';
+  $('imbStatus').className='status warn';
+  $('imbHoverTitle').textContent=ym+' のデータを読み込めません：'+e.message;
  }
 }
 function renderImbalance(){
- if(!imbalanceData)return;
+ if(!imbalanceIndex)return;
  const today=imbJstDate(),min='2022-04-01';
  if(imbSelectedDate>today)imbSelectedDate=today;
  if(imbSelectedDate<min)imbSelectedDate=min;
@@ -895,7 +921,7 @@ function showImbalanceDetail(period){
 }
 function bindImbalance(){
  if(imbBound)return;imbBound=true;
- $('imbDate').addEventListener('change',e=>{if(e.target.value){imbSelectedDate=e.target.value;imbHoverPeriod=null;imbStartPeriod=1;renderImbalance()}});
+ $('imbDate').addEventListener('change',e=>{if(e.target.value){const oldMonth=imbMonth(imbSelectedDate);imbSelectedDate=e.target.value;imbHoverPeriod=null;imbStartPeriod=1;if(imbMonth(imbSelectedDate)!==oldMonth)loadImbalanceMonth(imbMonth(imbSelectedDate));else renderImbalance()}});
  $('imbPrevDay').addEventListener('click',()=>shiftImbDay(-1));
  $('imbNextDay').addEventListener('click',()=>shiftImbDay(1));
  $('imbArea').addEventListener('change',()=>{imbHoverPeriod=null;drawImbalance()});
@@ -915,7 +941,7 @@ function bindImbalance(){
 function shiftImbDay(days){
  const next=imbShiftDate(imbSelectedDate,days),today=imbJstDate();
  if(next<'2022-04-01'||next>today)return;
- imbSelectedDate=next;imbHoverPeriod=null;imbStartPeriod=1;renderImbalance();
+ const oldMonth=imbMonth(imbSelectedDate);imbSelectedDate=next;imbHoverPeriod=null;imbStartPeriod=1;if(imbMonth(next)!==oldMonth)loadImbalanceMonth(imbMonth(next));else renderImbalance();
 }
 
 async function autoLoad(){
