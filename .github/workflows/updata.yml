@@ -13,7 +13,7 @@ permissions:
 
 # 同じブランチでの重複実行・push競合を防止
 concurrency:
-  group: update-power-data-\${{ github.ref }}
+  group: update-power-data-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
