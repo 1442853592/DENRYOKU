@@ -1,116 +1,269 @@
 #!/usr/bin/env python3
-"""Fetch official ICS imbalance price and basis CSVs and publish a monthly JSON cache."""
+"""Fetch official ICS imbalance price/basis CSVs and publish a monthly JSON cache."""
 from __future__ import annotations
-import csv, io, json, time, sys
+
+import csv
+import io
+import json
+import math
+import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
-from datetime import date
 from urllib.request import Request, urlopen
 from urllib.error import HTTPError
 
-BASE="https://www.imbalanceprices-cs.jp/api/1.0/imb"
-AREAS=["北海道","東北","東京","中部","北陸","関西","中国","四国","九州"]
-OUT=Path("imbalance_data.json")
-START=(2022,4)
+JST = timezone(timedelta(hours=9))
+BASE = "https://www.imbalanceprices-cs.jp/api/1.0/imb"
+AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"]
+OUT = Path("imbalance_data.json")
+START_YEAR, START_MONTH = 2022, 4
+REFRESH_MINUTES = 25
+MAX_ATTEMPTS = 5
+RETRY_SECONDS = 30
 
-def decode_csv(body):
-    for enc in ("cp932","utf-8-sig","shift_jis"):
-        try: return list(csv.reader(io.StringIO(body.decode(enc))))
-        except UnicodeDecodeError: pass
-    raise RuntimeError("CSV encoding is not supported")
 
-def fetch(kind, ym):
-    url=f"{BASE}/{kind}/{ym}"
-    for attempt in range(5):
+def decode_csv(body: bytes) -> list[list[str]]:
+    for encoding in ("cp932", "utf-8-sig", "shift_jis", "utf-8"):
         try:
-            req=Request(url,headers={"User-Agent":"DENRYOKU-Monitor/1.0 (GitHub Actions)","Accept":"text/csv"})
-            with urlopen(req,timeout=45) as r:
-                if r.status==204: return None
-                body=r.read()
-            rows=decode_csv(body)
-            if not rows or rows[-1][0].strip()!="E":
-                raise RuntimeError(f"{kind}/{ym}: incomplete CSV (missing E row)")
+            return list(csv.reader(io.StringIO(body.decode(encoding))))
+        except UnicodeDecodeError:
+            continue
+    raise RuntimeError("ICS CSVの文字コードを判定できません")
+
+
+def fetch(kind: str, ym: str) -> list[list[str]] | None:
+    url = f"{BASE}/{kind}/{ym}"
+    for attempt in range(1, MAX_ATTEMPTS + 1):
+        try:
+            request = Request(
+                url,
+                headers={
+                    "User-Agent": "DENRYOKU-Monitor/1.0 (GitHub Actions)",
+                    "Accept": "text/csv",
+                    "Accept-Language": "ja,en;q=0.8",
+                },
+            )
+            with urlopen(request, timeout=60) as response:
+                if response.status == 204:
+                    print(f"[INFO] {kind}/{ym}: 公表データなし (204)")
+                    return None
+                body = response.read()
+
+            rows = decode_csv(body)
+            # ICS specifies H/T/D rows and a final E row. An absent E means
+            # the file may have been downloaded while it was being generated.
+            if not rows or not rows[-1] or rows[-1][0].strip() != "E":
+                if attempt < MAX_ATTEMPTS:
+                    print(f"[RETRY] {kind}/{ym}: 終端Eなし。{RETRY_SECONDS}秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
+                    time.sleep(RETRY_SECONDS)
+                    continue
+                raise RuntimeError(f"{kind}/{ym}: 不完全CSV（最終行Eなし）")
+
+            if not any(row and row[0].strip() == "D" for row in rows):
+                raise RuntimeError(f"{kind}/{ym}: データ行Dがありません")
             return rows
-        except HTTPError as e:
-            if e.code==204: return None
-            if e.code==503 and attempt<4:
-                time.sleep(30); continue
+
+        except HTTPError as exc:
+            if exc.code == 204:
+                return None
+            if exc.code == 503 and attempt < MAX_ATTEMPTS:
+                print(f"[RETRY] {kind}/{ym}: API 503。{RETRY_SECONDS}秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
+                time.sleep(RETRY_SECONDS)
+                continue
             raise
     return None
 
-def n(v):
-    v=(v or "").strip().replace(",","").replace("−","-")
-    if not v or v in ("-","***","N/A"): return None
-    try: return float(v)
-    except ValueError: return None
 
-def data_rows(rows):
-    return [r for r in rows if r and r[0].strip()=="D"]
+def number(value: str | None) -> float | None:
+    raw = (value or "").strip().replace(",", "").replace("−", "-")
+    if not raw or raw in {"-", "--", "—", "***", "N/A", "n/a", "null"}:
+        return None
+    try:
+        result = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
 
-def parse_price(rows):
-    out={}
-    for r in data_rows(rows):
-        if len(r)<32: continue
-        d=r[1].strip()
-        try: day=f"{d[:4]}-{d[4:6]}-{d[6:8]}"
-        except Exception: continue
-        period=r[2].strip()
-        try: p=int(period)
-        except ValueError: continue
-        for i,a in enumerate(AREAS):
-            out[(day,p,a)]={"surplus":n(r[5+i]),"shortage":n(r[23+i]),"volume":None}
-    return out
 
-def parse_basis(rows, out):
-    for r in data_rows(rows):
-        if len(r)<14: continue
-        d=r[1].strip()
-        try: day=f"{d[:4]}-{d[4:6]}-{d[6:8]}"; p=int(r[2].strip())
-        except Exception: continue
-        for i,a in enumerate(AREAS):
-            key=(day,p,a)
-            if key in out: out[key]["volume"]=n(r[5+i])
+def date_key(value: str) -> str | None:
+    raw = (value or "").strip()
+    if len(raw) != 8 or not raw.isdigit():
+        return None
+    try:
+        return datetime.strptime(raw, "%Y%m%d").strftime("%Y-%m-%d")
+    except ValueError:
+        return None
 
-def month_iter():
-    today=date.today()
-    y,m=START
-    while (y,m)<=(today.year,today.month):
-        yield f"{y:04d}{m:02d}"
-        m+=1
-        if m==13: y+=1; m=1
 
-def main():
-    old={}
+def data_rows(rows: list[list[str]]) -> list[list[str]]:
+    return [row for row in rows if row and row[0].strip() == "D"]
+
+
+def parse_price(rows: list[list[str]]) -> dict[tuple[str, int, str], dict]:
+    parsed = {}
+    for row in data_rows(rows):
+        # D,date,period,start,end, surplus[9], surplus-revision[9],
+        # shortage[9], shortage-revision[9] = 41 columns.
+        if len(row) < 41:
+            continue
+        day = date_key(row[1])
+        try:
+            period = int(row[2].strip())
+        except (ValueError, IndexError):
+            continue
+        if day is None or not 1 <= period <= 48:
+            continue
+        for index, area in enumerate(AREAS):
+            parsed[(day, period, area)] = {
+                "surplus": number(row[5 + index]),
+                "shortage": number(row[23 + index]),
+                "volume": None,
+            }
+    return parsed
+
+
+def parse_basis(rows: list[list[str]], parsed: dict) -> None:
+    for row in data_rows(rows):
+        # D,date,period,start,end, imbalance-volume[9], ...
+        if len(row) < 14:
+            continue
+        day = date_key(row[1])
+        try:
+            period = int(row[2].strip())
+        except (ValueError, IndexError):
+            continue
+        if day is None or not 1 <= period <= 48:
+            continue
+        for index, area in enumerate(AREAS):
+            key = (day, period, area)
+            if key in parsed:
+                parsed[key]["volume"] = number(row[5 + index])
+
+
+def month_iter(now: datetime):
+    year, month = START_YEAR, START_MONTH
+    while (year, month) <= (now.year, now.month):
+        yield f"{year:04d}{month:02d}"
+        month += 1
+        if month == 13:
+            year += 1
+            month = 1
+
+
+def previous_month(ym: str) -> str:
+    year, month = int(ym[:4]), int(ym[4:])
+    if month == 1:
+        return f"{year - 1:04d}12"
+    return f"{year:04d}{month - 1:02d}"
+
+
+def is_fresh(cache: dict, now: datetime) -> bool:
+    stamp = cache.get("fetchedAt")
+    if not stamp:
+        return False
+    try:
+        fetched = datetime.fromisoformat(stamp)
+        if fetched.tzinfo is None:
+            fetched = fetched.replace(tzinfo=JST)
+        return now - fetched.astimezone(JST) < timedelta(minutes=REFRESH_MINUTES)
+    except (TypeError, ValueError):
+        return False
+
+
+def self_test() -> None:
+    price_row = ["D", "20261220", "01", "00:00", "00:30"]
+    price_row += [str(i + 1) for i in range(9)]
+    price_row += ["0"] * 9
+    price_row += [str(i + 11) for i in range(9)]
+    price_row += ["0"] * 9
+    price = parse_price([["H", "sample"], price_row, ["E"]])
+    assert len(price) == 9
+    assert price[("2026-12-20", 1, "北海道")]["surplus"] == 1
+    assert price[("2026-12-20", 1, "九州")]["surplus"] == 9
+    assert price[("2026-12-20", 1, "北海道")]["shortage"] == 11
+
+    basis_row = ["D", "20261220", "01", "00:00", "00:30"]
+    basis_row += ["-10"] + [str(i) for i in range(1, 9)]
+    parse_basis([basis_row], price)
+    assert price[("2026-12-20", 1, "北海道")]["volume"] == -10
+    assert price[("2026-12-20", 1, "東北")]["volume"] == 1
+    assert date_key("20260230") is None
+    assert number("***") is None
+    assert number("−1,234.5") == -1234.5
+    print("[OK] ICS価格・算定根拠CSVパーサーテスト成功")
+
+
+def main() -> int:
+    now = datetime.now(JST)
+    current = now.strftime("%Y%m")
+    refresh_months = {current, previous_month(current)}
+
+    old_months = {}
     if OUT.exists():
-        try: old=json.loads(OUT.read_text(encoding="utf-8")).get("months",{})
-        except Exception: old={}
-    months={}
-    current=f"{date.today():%Y%m}"
-    for ym in month_iter():
-        cached=old.get(ym)
-        if cached and ym!=current:
-            months[ym]=cached
-            continue
-        price=fetch("price",ym)
-        basis=fetch("basis",ym)
-        if price is None:
-            if cached: months[ym]=cached
-            continue
-        parsed=parse_price(price)
-        if basis: parse_basis(basis,parsed)
-        rows=[]
-        for (day,p,area),v in sorted(parsed.items()):
-            rows.append({"date":day,"period":p,"area":area,**v})
-        if rows:
-            months[ym]={"updated":date.today().isoformat(),"records":rows}
-            print(f"[OK] {ym}: {len(rows)} price records")
-        elif cached:
-            months[ym]=cached
-    payload={"updated":date.today().isoformat(),"source":"ICS official WebAPI","sourceUrl":BASE,"unit":"円/kWh (税抜) / kWh","areas":AREAS,"months":months}
-    tmp=OUT.with_suffix(".tmp")
-    tmp.write_text(json.dumps(payload,ensure_ascii=False,separators=(",",":"))+"\n",encoding="utf-8")
-    tmp.replace(OUT)
-    total=sum(len(v.get("records",[])) for v in months.values())
-    print(f"[OK] published {len(months)} months / {total} rows")
+        try:
+            old_months = json.loads(OUT.read_text(encoding="utf-8")).get("months", {})
+        except (OSError, json.JSONDecodeError, AttributeError):
+            old_months = {}
 
-if __name__=="__main__":
-    main()
+    months = {}
+    for ym in month_iter(now):
+        cached = old_months.get(ym)
+        if cached and ym not in refresh_months:
+            months[ym] = cached
+            continue
+        if cached and is_fresh(cached, now):
+            months[ym] = cached
+            continue
+
+        price_rows = fetch("price", ym)
+        if price_rows is None:
+            if cached:
+                months[ym] = cached
+            continue
+
+        parsed = parse_price(price_rows)
+        basis_rows = fetch("basis", ym)
+        if basis_rows:
+            parse_basis(basis_rows, parsed)
+
+        records = [
+            {"date": day, "period": period, "area": area, **values}
+            for (day, period, area), values in sorted(parsed.items())
+        ]
+        if records:
+            months[ym] = {
+                "updated": now.date().isoformat(),
+                "fetchedAt": now.isoformat(timespec="seconds"),
+                "records": records,
+            }
+            print(f"[OK] {ym}: {len(records)} records")
+        elif cached:
+            months[ym] = cached
+        else:
+            print(f"[WARN] {ym}: 価格データ行がありません")
+
+    total = sum(len(month.get("records", [])) for month in months.values())
+    if total == 0:
+        raise RuntimeError("インバランス料金データが1件も取得できませんでした")
+
+    payload = {
+        "updated": now.isoformat(timespec="seconds"),
+        "source": "ICS official WebAPI",
+        "sourceUrl": BASE,
+        "unit": "円/kWh (税抜) / kWh",
+        "areas": AREAS,
+        "months": months,
+    }
+    temp = OUT.with_suffix(".tmp")
+    temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    temp.replace(OUT)
+    print(f"[OK] {len(months)} months / {total} records -> {OUT}")
+    return 0
+
+
+if __name__ == "__main__":
+    import sys
+    if "--self-test" in sys.argv:
+        self_test()
+    else:
+        raise SystemExit(main())
