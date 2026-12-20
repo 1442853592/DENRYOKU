@@ -119,12 +119,11 @@ jobs:
           for attempt in 1 2 3; do
             echo "電力データ取得（試行 $attempt/3）"
 
-            # fetch_power.py は既存 data.json があると、取得失敗時でも
-            # 既存ファイルを維持して終了コード0を返すため、毎回削除して実行する。
-            # 失敗時はGitHub上のファイルを変更せず、このジョブを失敗させる。
+            # 前回データを退避してから新しいJSONを生成する。
+            # 更新停止エリアはfetch_power.py側で前回データから補完する。
             rm -f data.json
 
-            if python fetch_power.py; then
+            if python fetch_power.py --previous-data "$previous_data"; then
               success=1
               break
             fi
@@ -171,6 +170,12 @@ jobs:
               raise SystemExit("data.json に areaStatus がありません")
           if {item.get("area") for item in payload["areaStatus"] if isinstance(item, dict)} != expected_areas:
               raise SystemExit("9エリアすべての取得ステータスがありません")
+          allowed_statuses = {"ok", "stale", "fallback"}
+          if any(
+              not isinstance(item, dict) or item.get("status") not in allowed_statuses
+              for item in payload["areaStatus"]
+          ):
+              raise SystemExit("エリア別の取得ステータスが不正です")
 
           for index, record in enumerate(records):
               if not isinstance(record, dict):
@@ -222,11 +227,14 @@ jobs:
           previous = json.loads(previous_path.read_text(encoding="utf-8"))
           current = json.loads(current_path.read_text(encoding="utf-8"))
 
-          if previous.get("records") == current.get("records"):
+          if (
+              previous.get("records") == current.get("records")
+              and previous.get("areaStatus") == current.get("areaStatus")
+          ):
               shutil.copy2(previous_path, current_path)
-              print("需給レコードに変更がないため、既存の data.json を維持します。")
+              print("需給レコード・エリア別取得状態に変更がないため、既存の data.json を維持します。")
           else:
-              print("需給レコードに変更があります。更新をコミットします。")
+              print("需給レコードまたはエリア別取得状態に変更があります。更新をコミットします。")
           PY
           fi
 
