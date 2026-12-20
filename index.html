@@ -165,7 +165,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
     <span class="status good" id="occtoWideCurrentSlot">現在のコマ：--:--〜--:--</span>
   </div>
   <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
-    <table class="occto-history">
+    <table class="occto-history occto-wide-history">
       <thead id="occtoWideHistoryHead"><tr><th>広域ブロック</th></tr></thead>
       <tbody id="occtoWideHistoryRows"><tr><td class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
@@ -677,13 +677,13 @@ function renderOcctoWideHistory(data){
   return;
  }
  const slotEndMinutes=time=>{const [h,m]=time.split(':').map(Number);return h*60+m};
- head.innerHTML='<tr><th>エリア</th>'+timeLabels.map(time=>'<th data-slot-end="'+slotEndMinutes(time)+'">'+time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+timeLabels.map(time=>'<th data-slot-end="'+slotEndMinutes(time)+'" data-target-date="'+targetDateForTime(time)+'" title="'+targetDateForTime(time)+' '+time+'">'+time+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=timeLabels.map(time=>{
    const rate=timeMap.get(time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td data-slot-end="'+slotEndMinutes(time)+'">'+cell+'</td>';
+   return '<td data-slot-end="'+slotEndMinutes(time)+'" data-target-date="'+targetDateForTime(time)+'" title="'+targetDateForTime(time)+' '+time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
@@ -796,8 +796,12 @@ function updateOcctoHistoryLights(){
   const end=Number(cell.dataset.slotEnd);
   const targetDate=String(cell.dataset.targetDate||'');
   cell.classList.remove('is-past','is-current','is-future');
-  if(targetDate&&targetDate>todayKey){
-   // 翌日データは時刻が現在より早くても未来として表示する。
+  const isWideHistory=!!cell.closest('.occto-wide-history');
+  if(isWideHistory&&targetDate!==todayKey){
+   // 広域予備率は本日対象の列だけ点灯。翌日列は日付が変わるまで消灯。
+   cell.classList.add('is-past');
+  }else if(targetDate&&targetDate>todayKey){
+   // エリア予備率では翌日分を未来として表示する。
    cell.classList.add('is-future');
   }else if(targetDate&&targetDate<todayKey){
    cell.classList.add('is-past');
