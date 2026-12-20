@@ -689,11 +689,10 @@ function occtoHistoryTimeline(){
  });
  return {slots,todayKey,tomorrowKey,currentEnd};
 }
-function renderOcctoWideHistory(data){
+function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoWideHistoryHead'),body=$('occtoWideHistoryRows'),summary=$('occtoWideHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const timeline=occtoHistoryTimeline();
  const slots=timeline.slots;
  const targetDateByTime=new Map(slots.map(slot=>[slot.time,slot.targetDate]));
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
@@ -728,14 +727,13 @@ function renderOcctoWideHistory(data){
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO公表の広域予備率(%)をエリア別に表示／対象日 '+timeline.todayKey+'・翌日 '+timeline.tomorrowKey+'。9エリア・30分ごと48コマ。データ '+total+' 件。';
+ summary.textContent='OCCTO公表の広域予備率(%)を構成エリア名ごとに表示／対象日 '+timeline.todayKey+'・翌日 '+timeline.tomorrowKey+'。9エリア・30分ごと48コマ。データ '+total+' 件。';
  updateOcctoHistoryLights();
 }
-function renderOcctoHistory(data){
+function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoHistoryHead'),body=$('occtoHistoryRows'),summary=$('occtoHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const timeline=occtoHistoryTimeline();
  const slots=timeline.slots;
  const targetDateByTime=new Map(slots.map(slot=>[slot.time,slot.targetDate]));
  if(!raw.length){
@@ -822,8 +820,9 @@ function updateOcctoHistoryLights(){
 }
 function renderOcctoReserve(data=occtoReserve){
  if(!data)return;
- renderOcctoHistory(data);
- renderOcctoWideHistory(data);
+ const timeline=occtoHistoryTimeline();
+ renderOcctoHistory(data,timeline);
+ renderOcctoWideHistory(data,timeline);
  const blocks=data.blocks||[], areas=data.areas||[];
  $('occtoSelectedAt').textContent=data.selectedAt||'時刻不明';
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
