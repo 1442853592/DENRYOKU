@@ -377,47 +377,108 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
     return sorted(unique.values(), key=lambda item: item[0])
 
 
-def build_payload() -> dict[str, Any]:
+def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
     now = datetime.now(JST).replace(tzinfo=None)
     cutoff = now - timedelta(days=HISTORY_DAYS)
     stale_before = now - timedelta(hours=MAX_STALENESS_HOURS)
     records: list[dict[str, Any]] = []
     area_status: list[dict[str, Any]] = []
 
+    # 前回正常に公開したデータを、取得元が停止したエリアの補完に使う。
+    cached_by_area: dict[str, list[tuple[datetime, dict[str, Any]]]] = {
+        area: [] for area, _english, _filename in AREAS
+    }
+    if previous_data_path:
+        try:
+            with open(previous_data_path, encoding="utf-8") as file:
+                previous_payload = json.load(file)
+            for record in previous_payload.get("records", []):
+                if not isinstance(record, dict):
+                    continue
+                area = record.get("area")
+                stamp = parse_datetime(record.get("ts", ""))
+                if area in cached_by_area and stamp is not None and stamp >= cutoff:
+                    cached_by_area[area].append((stamp, record))
+        except (OSError, json.JSONDecodeError, TypeError) as exc:
+            print(f"[WARN] 前回データを読み込めません。取得元データのみで処理します: {exc}")
+
     for area, _english, filename in AREAS:
         url = BASE_URL + filename
-        print(f"[GET] {area}: {url}")
-        text = download(url)
-        parsed = parse_feed(text, area)
-        latest_stamp = parsed[-1][0]
+        cached = cached_by_area[area]
+        try:
+            print(f"[GET] {area}: {url}")
+            text = download(url)
+            parsed = parse_feed(text, area)
+            latest_stamp = parsed[-1][0]
 
-        if latest_stamp < stale_before:
-            age = now - latest_stamp
-            raise RuntimeError(
-                f"{area}: 最新データが古すぎます（{latest_stamp:%Y-%m-%d %H:%M} JST / 約{age.total_seconds() / 3600:.1f}時間前）"
+            if latest_stamp > now + timedelta(hours=6):
+                raise RuntimeError(
+                    f"データ時刻が未来になっています（{latest_stamp:%Y-%m-%d %H:%M}）"
+                )
+
+            selected = [
+                record for stamp, record in parsed
+                if stamp >= cutoff
+            ]
+            if not selected:
+                raise RuntimeError(f"直近{HISTORY_DAYS}日間のデータがありません")
+
+            status = "ok"
+            warning = None
+            if latest_stamp < stale_before:
+                age_hours = (now - latest_stamp).total_seconds() / 3600
+                status = "stale"
+                warning = (
+                    f"取得元の更新が遅れています（最終データから約{age_hours:.1f}時間）"
+                )
+
+                # 前回保存分の方が新しければ、古い取得元データで上書きしない。
+                cached_latest = max((stamp for stamp, _ in cached), default=None)
+                if cached_latest is not None and cached_latest > latest_stamp:
+                    selected = [record for _stamp, record in cached]
+                    latest_stamp = cached_latest
+                    status = "fallback"
+                    warning += "。前回保存したデータで補完しています"
+
+            records.extend(selected)
+            area_status.append({
+                "area": area,
+                "source": url,
+                "latest": latest_stamp.strftime("%Y-%m-%d %H:%M"),
+                "records": len(selected),
+                "status": status,
+                "warning": warning,
+            })
+            if status == "ok":
+                print(
+                    f"[OK] {area}: {len(selected)}件 / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST"
+                )
+            else:
+                print(
+                    f"[WARN] {area}: {status} / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST / {warning}"
+                )
+
+        except Exception as exc:
+            if not cached:
+                raise RuntimeError(
+                    f"{area}: 取得に失敗し、補完用の前回データもありません: {exc}"
+                ) from exc
+
+            cached_latest = max(stamp for stamp, _record in cached)
+            cached_records = [record for _stamp, record in cached]
+            records.extend(cached_records)
+            warning = f"取得元データを利用できないため、前回保存データで補完しています: {exc}"
+            area_status.append({
+                "area": area,
+                "source": url,
+                "latest": cached_latest.strftime("%Y-%m-%d %H:%M"),
+                "records": len(cached_records),
+                "status": "fallback",
+                "warning": warning,
+            })
+            print(
+                f"[WARN] {area}: 前回データで補完 / 最新 {cached_latest:%Y-%m-%d %H:%M} JST / {exc}"
             )
-        if latest_stamp > now + timedelta(hours=6):
-            raise RuntimeError(
-                f"{area}: データ時刻が未来になっています（{latest_stamp:%Y-%m-%d %H:%M}）"
-            )
-
-        selected = [
-            record for stamp, record in parsed
-            if stamp >= cutoff
-        ]
-        if not selected:
-            raise RuntimeError(f"{area}: 直近{HISTORY_DAYS}日間のデータがありません")
-
-        records.extend(selected)
-        area_status.append({
-            "area": area,
-            "source": url,
-            "latest": latest_stamp.strftime("%Y-%m-%d %H:%M"),
-            "records": len(selected),
-        })
-        print(
-            f"[OK] {area}: {len(selected)}件 / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST"
-        )
 
     records.sort(key=lambda record: (record["ts"], record["area"]))
     return {
@@ -432,7 +493,6 @@ def build_payload() -> dict[str, Any]:
         "areaStatus": area_status,
         "records": records,
     }
-
 
 def self_test() -> None:
     english = """Date and Time,Area Demand (MW),Nuclear,Thermal (LNG),Thermal (Coal),Thermal (Oil),Thermal (Other),Hydroelectric,Geothermal,Biomass,Solar PV Output,Solar PV Curtailment,Wind Power Output,Wind Power Curtailment,Pumped Storage,Battery Storage,Interconnected Lines,Others,Total
@@ -464,7 +524,13 @@ def main() -> int:
         return 0
 
     try:
-        payload = build_payload()
+        previous_data_path = None
+        if "--previous-data" in sys.argv:
+            option_index = sys.argv.index("--previous-data")
+            if option_index + 1 >= len(sys.argv):
+                raise ValueError("--previous-data の後にファイルパスが必要です")
+            previous_data_path = sys.argv[option_index + 1]
+        payload = build_payload(previous_data_path)
     except Exception as exc:
         print(f"[ERROR] 全国9エリアのデータ取得に失敗しました: {exc}", file=sys.stderr)
         return 1
