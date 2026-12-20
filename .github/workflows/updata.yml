@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
+      - "fetch_occto_reserve.py"
       - "index.html"
+      - "README.md"
       - ".github/workflows/updata.yml"
   schedule:
-    # 日本時間で毎時05分・35分に実行（30分間隔）
-    - cron: "5,35 * * * *"
+    # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
+    - cron: "*/5 * * * *"
       timezone: "Asia/Tokyo"
   workflow_dispatch:
 
@@ -42,7 +44,9 @@ jobs:
           python-version: "3.12"
 
       - name: Run parser self-tests
-        run: python fetch_power.py --self-test
+        run: |
+          python fetch_power.py --self-test
+          python fetch_occto_reserve.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
@@ -185,6 +189,91 @@ jobs:
           PY
           fi
 
+      - name: Fetch and validate OCCTO reserve-rate CSV
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          previous_reserve="$RUNNER_TEMP/previous-occto-reserve.json"
+          if [[ -f occto_reserve.json ]]; then
+            cp occto_reserve.json "$previous_reserve"
+          else
+            rm -f "$previous_reserve"
+          fi
+
+          success=0
+          for attempt in 1 2 3; do
+            echo "OCCTO広域予備率取得（試行 $attempt/3）"
+            rm -f occto_reserve.json
+            if python fetch_occto_reserve.py; then
+              success=1
+              break
+            fi
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep $((attempt * 20))
+            fi
+          done
+
+          if [[ "$success" -ne 1 ]]; then
+            echo "::error::OCCTO広域予備率の取得に3回失敗しました。既存のデータは変更しません。"
+            exit 1
+          fi
+
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          path = Path("occto_reserve.json")
+          payload = json.loads(path.read_text(encoding="utf-8"))
+          required_columns = {
+              "対象年月日", "時刻", "ブロックNo", "エリア名",
+              "広域ブロック需要(MW)", "広域ブロック供給力(MW)",
+              "広域ブロック予備力(MW)", "広域予備率(%)",
+              "広域使用率(%)", "エリア需要(MW)", "エリア供給力(MW)",
+              "エリア予備力(MW)",
+          }
+          if payload.get("dataType") != "02":
+              raise SystemExit("OCCTOデータ種別が翌日・当日(02)ではありません")
+          if not payload.get("sourcePageUrl", "").startswith("https://web-kohyo.occto.or.jp/"):
+              raise SystemExit("OCCTO公式ページのURLが不正です")
+          if required_columns - set(payload.get("csvColumns", [])):
+              raise SystemExit("OCCTO CSVの必要な列が不足しています")
+          if not payload.get("blocks"):
+              raise SystemExit("広域予備率ブロック情報がありません")
+          if any("沖縄" in block.get("areas", []) for block in payload["blocks"]):
+              raise SystemExit("沖縄が除外されていません")
+          if not any(block.get("reserveRate") is not None for block in payload["blocks"]):
+              raise SystemExit("有効な広域予備率がありません")
+          print(
+              f"OCCTO検証OK: {len(payload['blocks'])}ブロック / "
+              f"{len(payload['areas'])}エリア / {payload['selectedAt']}"
+          )
+          print(f"CSV: {payload['downloadedFileName']}")
+          print("列: " + " | ".join(payload["csvColumns"]))
+          PY
+
+          if [[ -f "$previous_reserve" ]]; then
+            PREVIOUS_RESERVE="$previous_reserve" python - <<'PY'
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          old_path = Path(os.environ["PREVIOUS_RESERVE"])
+          new_path = Path("occto_reserve.json")
+          old = json.loads(old_path.read_text(encoding="utf-8"))
+          new = json.loads(new_path.read_text(encoding="utf-8"))
+          if (
+              old.get("records") == new.get("records")
+              and old.get("sourceDataUpdated") == new.get("sourceDataUpdated")
+          ):
+              shutil.copy2(old_path, new_path)
+              print("OCCTOの公表データに変更がないため、既存ファイルを維持します。")
+          else:
+              print("OCCTOの公表データが更新されています。")
+          PY
+          fi
+
       - name: Commit and push when data changes
         shell: bash
         run: |
@@ -192,7 +281,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -- data.json
+          git add -- data.json occto_reserve.json
 
           if git diff --cached --quiet; then
             echo "データに変更がないためコミットをスキップします。"
