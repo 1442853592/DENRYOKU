@@ -9,7 +9,12 @@
 header{min-height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:16px 26px;gap:16px;background:#091625ef;position:sticky;top:0;z-index:4}
 .brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #2b7994;border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-weight:800;font-size:19px}.brand b{font-size:16px;letter-spacing:.06em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em}
 .topright{display:flex;gap:12px;align-items:center;color:var(--muted);font-size:12px}.pill{border:1px solid #27634f;color:var(--green);padding:5px 9px;border-radius:99px;font-size:11px}.pill.warn{border-color:#725c2b;color:var(--yellow)}
-main{max-width:1500px;margin:auto;padding:22px 26px 40px}.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px;flex-wrap:wrap}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.16em;font-weight:700}.heading h1{font-size:25px;margin:4px 0}.sub{color:var(--muted);font-size:12px}
+main{max-width:1600px;margin:auto;padding:24px clamp(12px,2.4vw,34px) 44px}
+.panel{padding:clamp(13px,1.5vw,20px);border-radius:12px}
+.kpi-value{font-variant-numeric:tabular-nums}
+table{font-variant-numeric:tabular-nums}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+::selection{background:#17617b;color:#fff}.heading{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:18px;flex-wrap:wrap}.eyebrow{color:var(--cyan);font-size:11px;letter-spacing:.16em;font-weight:700}.heading h1{font-size:25px;margin:4px 0}.sub{color:var(--muted);font-size:12px}
 .actions{display:flex;gap:8px;flex-wrap:wrap}button,.btn{background:#18324b;border:1px solid #31516d;color:var(--text);padding:9px 12px;border-radius:7px;cursor:pointer;font-size:12px}button:hover,.btn:hover{border-color:var(--cyan)}button.primary{background:#0c526a;border-color:#167f9c}button.ghost{background:transparent}button.danger{border-color:#7a2e3b;color:#ffb3bd}
 .notice{padding:10px 13px;background:#332b19;border:1px solid #725c2b;color:#f4d58e;border-radius:8px;font-size:12px;margin-bottom:16px}
 .notice.ok{background:#123c35;border-color:#27634f;color:#a9f0d8}.notice.err{background:#421f2b;border-color:#7a2e3b;color:#ffc2cb}
@@ -30,7 +35,16 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 .occto-history th{position:sticky;top:0;background:#12243a;z-index:2;text-align:center}
 .occto-history th:first-child,.occto-history td:first-child{position:sticky;left:0;background:#0d1d2d;z-index:1;min-width:88px}
 .occto-history th:first-child{z-index:3;text-align:left}
-.occto-history td{vertical-align:middle;padding:8px 7px;text-align:center;min-width:72px}
+.occto-history td{vertical-align:middle;padding:9px 8px;text-align:center;min-width:76px}
+.occto-history thead th{font-size:11px}
+.occto-history tbody tr:nth-child(even) td:not(.is-current){background:#102033}
+.occto-history td b{font-size:12px;font-variant-numeric:tabular-nums}
+.occto-history td:first-child{font-size:12px}
+.occto-history .is-past{opacity:.26}
+.occto-history .is-current{outline:1px solid #36c5e8;outline-offset:-1px}
+#occtoHistorySummary{max-width:100%;line-height:1.7}
+.source small{line-height:1.6;overflow-wrap:anywhere}
+#occtoFileName,#occtoColumns{overflow-wrap:anywhere}
 .occto-history td:first-child{text-align:left;font-weight:700}
 .occto-history td b{font-size:12px;font-variant-numeric:tabular-nums}
 .occto-history th,.occto-history td{transition:background-color .25s ease,opacity .25s ease,filter .25s ease}
@@ -41,7 +55,18 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 .occto-history td.is-current b{color:#8af0ff!important;text-shadow:0 0 9px #36c5e8aa;font-size:13px}
 .occto-history .good{color:var(--green)}.occto-history .warn{color:var(--yellow)}.occto-history .bad{color:var(--red)}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}header{padding:13px 16px}main{padding:18px 14px}.topright .hide{display:none}}
-@media(max-width:480px){.kpi-value{font-size:24px}.brand b{font-size:13px}}
+@media(max-width:600px){
+ main{padding:14px 10px 28px}
+ header{padding:10px 12px}
+ .brand{gap:8px}.mark{width:32px;height:32px}
+ .heading h1{font-size:21px}
+ .kpis{gap:8px}.panel{padding:12px}
+ .kpi-value{font-size:22px}
+ .occto-history td{min-width:70px;padding:8px 6px}
+ .occto-history th:first-child,.occto-history td:first-child{min-width:76px}
+ .source{align-items:flex-start;flex-direction:column}
+}
+@media(max-width:480px){.kpi-value{font-size:21px}.brand b{font-size:12px}.topright{gap:6px;font-size:10px}}
 </style>
 </head>
 <body>
@@ -53,7 +78,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 <section class="kpis">
 <div class="panel"><div class="kpi-label">データ取得エリア数</div><div class="kpi-value" id="kReserve">---<span class="unit"> %</span></div><div class="kpi-foot" id="kReserveFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">全国エリア需要</div><div class="kpi-value" id="kDemand">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kDemandFoot">データ未取得</div></div>
-<div class="panel"><div class="kpi-label">太陽光出力制御量</div><div class="kpi-value" id="kCurtail">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kCurtailFoot">データ未取得</div></div>
+<div class="panel"><div class="kpi-label">再エネ出力制御量</div><div class="kpi-value" id="kCurtail">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kCurtailFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">データ最終更新</div><div class="kpi-value" id="kUpdated" style="font-size:20px">未接続</div><div class="kpi-foot" id="kUpdatedFoot">取得元・取得時刻</div></div>
 </section>
 
@@ -67,7 +92,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
     <div>
       <div class="eyebrow">OCCTO / WIDE-AREA RESERVE RATE</div>
       <h2 style="font-size:16px;margin:4px 0">広域予備率（OCCTO公式） <span id="occtoSelectedAt">データ未取得</span></h2>
-      <div class="small">ブロック単位の広域予備率。OCCTO公表CSVの「広域予備率(%)」をそのまま表示します。取得・画面再読込は5分間隔（公表更新自体はOCCTOの更新時刻に依存）。</div>
+      <div class="small">ブロック単位の広域予備率。OCCTO公式CSVの公表値をそのまま表示します。取得処理は5分間隔ですが、公表データ自体の更新時刻とは異なります。</div>
     </div>
     <span class="status warn" id="occtoStatus">未取得</span>
   </div>
@@ -82,7 +107,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
       <tbody id="occtoWideRows"><tr><td colspan="6" class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
-  <h2 style="margin-top:18px">エリア別 広域予備率（当日推移：0:00〜24:00）</h2>
+  <h2 style="margin-top:18px">エリア別予備率（当日推移：0:00〜24:00）</h2>
   <div class="fieldrow" style="justify-content:space-between;margin:0 0 8px">
     <div class="small" id="occtoHistorySummary">北海道・東北・東京・中部・北陸・関西・中国・四国・九州を行ごとに表示します。</div>
     <span class="status good" id="occtoCurrentSlot">現在のコマ：--:--〜--:--</span>
@@ -100,7 +125,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
       <tbody id="occtoAreaRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody>
     </table>
   </div>
-  <div class="small" style="margin-top:10px">※広域予備率はブロック値です。エリア別予備率は同じCSVの「エリア予備力(MW) ÷ エリア需要(MW) × 100」で参考計算しています。沖縄は表示対象外です。</div>
+  <div class="small" style="margin-top:10px">※上段はOCCTO公表の広域ブロック予備率、下段と履歴表はエリア別予備率です。エリア別予備率はOCCTO CSVの「エリア予備力(MW) ÷ エリア需要(MW) × 100」で算出しています。沖縄は対象外です。</div>
   <div style="border-top:1px solid var(--line);margin-top:13px;padding-top:11px">
     <h2>取得元・ファイル情報</h2>
     <div class="source-list">
@@ -147,7 +172,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 <section class="view" id="alerts">
 <div class="grid2"><div class="panel"><h2>監視アラート <span>しきい値: 予備率3%未満=逼迫 / 8%未満=注意</span></h2><div id="alertList"><div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">データ未取得</small></div></div></div></div>
 <div class="panel"><h2>データ取込</h2><div class="drop" id="drop">ここにCSVをドロップ、またはクリックして選択<br><span class="small">対応列: 日時, エリア, 需要, 供給力, 太陽光, 風力, 水力, 火力, その他, 連系線, 太陽光制御, 風力制御</span></div><div class="fieldrow" style="margin-top:12px"><button class="primary" onclick="loadSample()">サンプルデータを投入</button><button class="ghost danger" onclick="clearData()">データを消去</button></div><p class="small">文字コードはUTF-8 / Shift_JISを自動判定します。ヘッダー名から列を自動マッピングします。</p></div></div>
-<div class="panel"><h2>データ取得元・公式情報</h2><div class="source-list"><div class="source"><div>OCCTO 系統情報・広域予備率<small>広域予備率、系統情報、発電実績</small></div><a target="_blank" href="https://www.occto.or.jp/institution/keitoujouhou/">公式サイト ↗</a></div><div class="source"><div>資源エネルギー庁 なるほど！グリッド<small>出力制御・需要/送配電情報</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式サイト ↗</a></div><div class="source"><div>東京電力PG 需給実績<small>電源種別・30分値・CSV</small></div><a target="_blank" href="https://www4.tepco.co.jp/forecast/html/area_data-j.html">公式サイト ↗</a></div><div class="source"><div>資源エネルギー庁 出力制御実績の公開先一覧<small>各エリアの至近・過去の制御実績</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公式サイト ↗</a></div></div></div>
+<div class="panel"><h2>データ取得元・参考リンク</h2><div class="source-list"><div class="source"><div>OCCTO 広域予備率（実取得元）<small>広域ブロック予備率・エリア別需要／供給力／予備力</small></div><a target="_blank" rel="noopener" href="https://web-kohyo.occto.or.jp/kks-web-public/">公式公表画面 ↗</a></div><div class="source"><div>資源エネルギー庁 なるほど！グリッド<small>出力制御・需要/送配電情報</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式サイト ↗</a></div><div class="source"><div>需給・発電実績データの実取得元<small>Japanese Electricity Market Data Hub（地域別CSVを集約した外部データセット。各送配電会社の公式サイトから直接取得しているわけではありません）</small></div><a target="_blank" rel="noopener" href="https://japanesepower.org/downloadJapanesePowerMarketData.html">データページ ↗</a></div><div class="source"><div>資源エネルギー庁 出力制御実績の公開先一覧<small>各エリアの至近・過去の制御実績</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公式サイト ↗</a></div></div></div>
 </section>
 </main><footer>POWER GRID MONITOR · CSV駆動版 · データはブラウザ内(localStorage)に保存されます。実運用時は取得元・対象時刻・取得時刻・欠損状態を確認してください。</footer>
 
@@ -281,7 +306,7 @@ function renderKPI(){
  $('kCurtail').innerHTML=(cut==null?'---':fmt(cut,1))+'<span class="unit"> 万kW</span>';
  $('kCurtailFoot').textContent=cut==null?'全9エリア同時刻のデータなし':'全9エリア共通時刻 '+common[0].ts;
  $('kUpdated').textContent=datasetUpdated?new Date(datasetUpdated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):(latestTs()||'未接続');
- $('kUpdatedFoot').textContent=datasetUpdated?'データセット取得時刻（日本時間）':'各エリアの最終データ時刻';
+ $('kUpdatedFoot').textContent=datasetUpdated?'需給データセット取得時刻（日本時間）':'各エリアの最終データ時刻';
 }
 function renderOverview(){
  const lat=atLatest();
@@ -535,8 +560,13 @@ function renderOcctoHistory(data){
   const area=String(row.area||'').trim();
   const time=String(row.time||'').trim();
   if(!ratesByArea.has(area)||!timeLabels.includes(time))return;
-  const rate=row.wide_reserve_rate;
-  if(rate!=null)ratesByArea.get(area).set(time,Number(rate));
+  const demand=Number(row.area_demand_mw);
+  const reserve=Number(row.area_reserve_mw);
+  // OCCTO area reserve rate = area reserve MW / area demand MW * 100.
+  // Do not substitute the block-wide rate: several areas share one block rate.
+  if(row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)){
+   ratesByArea.get(area).set(time,reserve/demand*100);
+  }
  });
  const slotEndMinutes=time=>{
   const [hour,minute]=time.split(':').map(Number);
@@ -555,7 +585,7 @@ function renderOcctoHistory(data){
  }).join('');
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0).length;
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='9エリアを行別表示／30分ごと・48コマ（00:30〜24:00）。データ '+total+' 件・'+populated+' エリア。終了したコマは消灯します。';
+ summary.textContent='OCCTOエリア別予備率（エリア予備力÷エリア需要）／9エリア・30分ごと48コマ。データ '+total+' 件・'+populated+' エリア。終了したコマは消灯します。';
  updateOcctoHistoryLights();
 }
 function updateOcctoHistoryLights(){
@@ -591,8 +621,11 @@ function renderOcctoReserve(data=occtoReserve){
  $('occtoSelectedAt').textContent=data.selectedAt||'時刻不明';
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
- $('occtoStatus').textContent=blocks.length?'● OCCTO LIVE':'未取得';
- $('occtoStatus').className='status '+(blocks.length?'good':'warn');
+ const sourceStamp=data.sourceDataUpdated?new Date(data.sourceDataUpdated):null;
+ const sourceAge=sourceStamp&&!Number.isNaN(sourceStamp.getTime())?(Date.now()-sourceStamp.getTime())/60000:null;
+ const stale=sourceAge!=null&&sourceAge>90;
+ $('occtoStatus').textContent=!blocks.length?'未取得':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
+ $('occtoStatus').className='status '+(!blocks.length||stale?'warn':'good');
 
  $('occtoWideRows').innerHTML=blocks.length?blocks.map(b=>{
   const rate=b.reserveRate==null?null:Number(b.reserveRate);
