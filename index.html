@@ -692,14 +692,33 @@ function renderOcctoHistory(data){
   return;
  }
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
+ // recordsには当日・翌日の同じ時刻が含まれるため、表示する時刻に対応する対象日を選ぶ。
+ const nowParts=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ }).formatToParts(new Date());
+ const part=name=>nowParts.find(item=>item.type===name)?.value||'';
+ const todayKey=part('year')+'-'+part('month')+'-'+part('day');
+ const tomorrowDate=new Date(todayKey+'T00:00:00+09:00');
+ tomorrowDate.setDate(tomorrowDate.getDate()+1);
+ const tomorrowKey=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'
+ }).format(tomorrowDate);
+ const nowMinutes=Number(part('hour'))*60+Number(part('minute'));
+ const currentEnd=Math.floor(nowMinutes/30)*30+30;
+ const targetDateForTime=time=>{
+  const [hour,minute]=time.split(':').map(Number);
+  const end=hour*60+minute;
+  return end<currentEnd&&end!==0?tomorrowKey:todayKey;
+ };
  raw.forEach(row=>{
   const area=String(row.area||'').trim();
   const time=String(row.time||'').trim();
   if(!ratesByArea.has(area)||!timeLabels.includes(time))return;
+  if(String(row.targetDate||'')!==targetDateForTime(time))return;
   const demand=Number(row.area_demand_mw);
   const reserve=Number(row.area_reserve_mw);
-  // OCCTO area reserve rate = area reserve MW / area demand MW * 100.
-  // Do not substitute the block-wide rate: several areas share one block rate.
+  // エリア別予備率 = エリア予備力 / エリア需要 × 100。
   if(row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)){
    ratesByArea.get(area).set(time,reserve/demand*100);
   }
