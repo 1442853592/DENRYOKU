@@ -67,6 +67,17 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
  .source{align-items:flex-start;flex-direction:column}
 }
 @media(max-width:480px){.kpi-value{font-size:21px}.brand b{font-size:12px}.topright{gap:6px;font-size:10px}}
+
+/* Highlight the selected area in the imbalance detail table. */
+#imbDetailRows tr.imb-selected-row td{
+ background:#17465a!important;
+ color:#e7faff;
+ font-weight:800;
+ box-shadow:inset 0 1px 0 #36c5e8,inset 0 -1px 0 #36c5e8;
+}
+#imbDetailRows tr.imb-selected-row td:first-child{
+ box-shadow:inset 3px 0 0 #36c5e8,inset 0 1px 0 #36c5e8,inset 0 -1px 0 #36c5e8;
+}
 </style>
 </head>
 <body>
@@ -83,7 +94,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 </section>
 
 <nav class="tabs">
-<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button>
+<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button>
 </nav>
 
 <section class="view active" id="overview">
@@ -990,7 +1001,11 @@ function showImbalanceDetail(period){
  const startMin=(period-1)*30,hh=String(Math.floor(startMin/60)).padStart(2,'0'),mm=String(startMin%60).padStart(2,'0');
  const dt=new Date(imbSelectedDate+'T12:00:00Z'),weekday=['日','月','火','水','木','金','土'][dt.getUTCDay()];
  $('imbHoverTitle').textContent=imbSelectedDate+'（'+weekday+'） '+hh+':'+mm+'〜'+String(Math.floor((startMin+30)/60)).padStart(2,'0')+':'+String((startMin+30)%60).padStart(2,'0')+' / 第'+period+'コマ';
- $('imbDetailRows').innerHTML=rows.map(r=>'<tr><td>'+escapeHtml(r.area)+'</td><td class="num">'+imbFmt(r.surplus)+'</td><td class="num">'+imbFmt(r.shortage)+'</td><td class="num">'+imbFmt(r.volume,0)+'</td></tr>').join('')||'<tr><td colspan="4">該当データなし</td></tr>';
+ const selectedArea=$('imbArea').value;
+ $('imbDetailRows').innerHTML=rows.map(r=>{
+  const selectedClass=selectedArea&&r.area===selectedArea?' class="imb-selected-row"':'';
+  return '<tr'+selectedClass+'><td>'+escapeHtml(r.area)+'</td><td class="num">'+imbFmt(r.surplus)+'</td><td class="num">'+imbFmt(r.shortage)+'</td><td class="num">'+imbFmt(r.volume,0)+'</td></tr>';
+ }).join('')||'<tr><td colspan="4">該当データなし</td></tr>';
  drawImbalance();
 }
 function bindImbalance(){
@@ -998,7 +1013,7 @@ function bindImbalance(){
  $('imbDate').addEventListener('change',e=>{if(e.target.value){const oldMonth=imbMonth(imbSelectedDate);imbSelectedDate=e.target.value;imbHoverPeriod=null;imbStartPeriod=1;if(imbMonth(imbSelectedDate)!==oldMonth)loadImbalanceMonth(imbMonth(imbSelectedDate));else renderImbalance()}});
  $('imbPrevDay').addEventListener('click',()=>shiftImbDay(-1));
  $('imbNextDay').addEventListener('click',()=>shiftImbDay(1));
- $('imbArea').addEventListener('change',()=>{imbHoverPeriod=null;drawImbalance()});
+ $('imbArea').addEventListener('change',()=>{if(imbHoverPeriod!=null)showImbalanceDetail(imbHoverPeriod);else drawImbalance()});
  ['imbOnly','imbShowSurplus','imbShowShortage','imbShowVolume'].forEach(id=>$(id).addEventListener('change',drawImbalance));
  $('imbBack3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod-7+48)%48)+1;drawImbalance()});
  $('imbForward3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod+5)%48)+1;drawImbalance()});
