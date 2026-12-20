@@ -873,6 +873,7 @@ function drawImbalance(){
  const L=62,R=66,T=20,B=42,PW=w-L-R,PH=h-T-B;
  const x=i=>L+(i+.5)*PW/48,y=v=>T+(maxP-v)/(maxP-minP)*PH,yv=v=>T+(maxV-v)/(2*maxV)*PH;
  ctx.font='10px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#263b52';ctx.fillStyle='#8da3ba';
+ ctx.fillText('円/kWh',L,T-7);ctx.fillText('kWh',w-R+5,T-7);
  for(let k=0;k<=5;k++){
   const val=minP+(maxP-minP)*k/5,yy=y(val),vv=-maxV+2*maxV*k/5;
   ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();
