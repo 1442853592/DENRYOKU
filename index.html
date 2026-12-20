@@ -555,15 +555,28 @@ function escapeHtml(value){
 function fmtMW(value){
  return value==null?'---':Number(value).toLocaleString('ja-JP',{maximumFractionDigits:0})+' MW';
 }
+function orderedOcctoTimeLabels(){
+ const labels=[];
+ for(let end=30;end<=1440;end+=30){
+  const hour=Math.floor(end/60),minute=end%60;
+  labels.push(String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'));
+ }
+ const parts=new Intl.DateTimeFormat('en-GB',{
+  timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ }).formatToParts(new Date());
+ const hour=Number(parts.find(part=>part.type==='hour')?.value||0);
+ const minute=Number(parts.find(part=>part.type==='minute')?.value||0);
+ const currentEnd=Math.floor((hour*60+minute)/30)*30+30;
+ const currentLabel=currentEnd===1440?'24:00':
+  String(Math.floor(currentEnd/60)).padStart(2,'0')+':'+String(currentEnd%60).padStart(2,'0');
+ const start=labels.indexOf(currentLabel);
+ return start<0?labels:labels.slice(start).concat(labels.slice(0,start));
+}
 function renderOcctoWideHistory(data){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoWideHistoryHead'),body=$('occtoWideHistoryRows'),summary=$('occtoWideHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const timeLabels=[];
- for(let end=30;end<=1440;end+=30){
-  const hour=Math.floor(end/60),minute=end%60;
-  timeLabels.push(String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'));
- }
+ const timeLabels=orderedOcctoTimeLabels();
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
  const blockByArea=new Map();
  raw.forEach(row=>{
@@ -602,11 +615,7 @@ function renderOcctoHistory(data){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoHistoryHead'),body=$('occtoHistoryRows'),summary=$('occtoHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const timeLabels=[];
- for(let end=30;end<=1440;end+=30){
-  const hour=Math.floor(end/60),minute=end%60;
-  timeLabels.push(String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'));
- }
+ const timeLabels=orderedOcctoTimeLabels();
  if(!raw.length){
   head.innerHTML='<tr><th>エリア</th></tr>';
   body.innerHTML='<tr><td class="small">当日履歴データがありません。</td></tr>';
