@@ -64,6 +64,30 @@ jobs:
           view_ids = set(re.findall(r'<section class="view(?: active)?" id="([^"]+)"', html))
           if tab_views != view_ids:
               raise SystemExit(f"タブと画面IDが一致しません: tabs={sorted(tab_views)} views={sorted(view_ids)}")
+
+          # Every tab view must remain within main, and the footer must follow it.
+          main_open = html.find("<main>")
+          main_close = html.find("</main>", main_open + 6)
+          footer_open = html.find("<footer>", main_close + 7)
+          footer_close = html.find("</footer>", footer_open + 8)
+          if html.count("<main>") != 1 or html.count("</main>") != 1:
+              raise SystemExit("mainタグの開始・終了数が不正です")
+          if main_open < 0 or main_close < main_open or footer_open < main_close:
+              raise SystemExit("mainまたはfooterの配置が不正です")
+          if footer_close < footer_open or footer_close > html.find("<script"):
+              raise SystemExit("footerが画面スクリプトより前に正しく閉じられていません")
+          view_matches = list(re.finditer(r'<section class="view(?: active)?" id="([^"]+)"', html))
+          outside_views = [
+              match.group(1) for match in view_matches
+              if not (main_open < match.start() < main_close)
+          ]
+          if outside_views:
+              raise SystemExit(f"main外にあるタブ画面があります: {outside_views}")
+          all_ids = re.findall(r'\\sid="([^"]+)"', html)
+          duplicates = sorted({item for item in all_ids if all_ids.count(item) > 1})
+          if duplicates:
+              raise SystemExit(f"HTMLのidが重複しています: {duplicates}")
+
           required_ids = [
               "imbChart", "imbDate", "imbArea", "imbOnly",
               "imbShowSurplus", "imbShowShortage", "imbShowVolume",
