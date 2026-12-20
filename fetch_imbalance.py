@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetch official ICS imbalance price/basis CSVs and publish a monthly JSON cache."""
+"""Fetch official ICS monthly CSVs and publish month-sized JSON files."""
 from __future__ import annotations
 
 import csv
@@ -15,9 +15,11 @@ from urllib.error import HTTPError
 JST = timezone(timedelta(hours=9))
 BASE = "https://www.imbalanceprices-cs.jp/api/1.0/imb"
 AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"]
-OUT = Path("imbalance_data.json")
+OUT_DIR = Path("imbalance_data")
+INDEX_PATH = Path("imbalance_index.json")
 START_YEAR, START_MONTH = 2022, 4
 REFRESH_MINUTES = 25
+HISTORICAL_REFRESH_DAYS = 30
 MAX_ATTEMPTS = 5
 RETRY_SECONDS = 30
 
@@ -50,24 +52,20 @@ def fetch(kind: str, ym: str) -> list[list[str]] | None:
                 body = response.read()
 
             rows = decode_csv(body)
-            # ICS specifies H/T/D rows and a final E row. An absent E means
-            # the file may have been downloaded while it was being generated.
             if not rows or not rows[-1] or rows[-1][0].strip() != "E":
                 if attempt < MAX_ATTEMPTS:
-                    print(f"[RETRY] {kind}/{ym}: 終端Eなし。{RETRY_SECONDS}秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
+                    print(f"[RETRY] {kind}/{ym}: 終端Eなし。30秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
                     time.sleep(RETRY_SECONDS)
                     continue
                 raise RuntimeError(f"{kind}/{ym}: 不完全CSV（最終行Eなし）")
-
             if not any(row and row[0].strip() == "D" for row in rows):
                 raise RuntimeError(f"{kind}/{ym}: データ行Dがありません")
             return rows
-
         except HTTPError as exc:
             if exc.code == 204:
                 return None
             if exc.code == 503 and attempt < MAX_ATTEMPTS:
-                print(f"[RETRY] {kind}/{ym}: API 503。{RETRY_SECONDS}秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
+                print(f"[RETRY] {kind}/{ym}: API 503。30秒後に再取得 ({attempt}/{MAX_ATTEMPTS})")
                 time.sleep(RETRY_SECONDS)
                 continue
             raise
@@ -152,22 +150,20 @@ def month_iter(now: datetime):
 
 def previous_month(ym: str) -> str:
     year, month = int(ym[:4]), int(ym[4:])
-    if month == 1:
-        return f"{year - 1:04d}12"
-    return f"{year:04d}{month - 1:02d}"
+    return f"{year - 1:04d}12" if month == 1 else f"{year:04d}{month - 1:02d}"
 
 
-def is_fresh(cache: dict, now: datetime) -> bool:
-    stamp = cache.get("fetchedAt")
+def cache_age_minutes(meta: dict, now: datetime) -> float | None:
+    stamp = meta.get("fetchedAt")
     if not stamp:
-        return False
+        return None
     try:
         fetched = datetime.fromisoformat(stamp)
         if fetched.tzinfo is None:
             fetched = fetched.replace(tzinfo=JST)
-        return now - fetched.astimezone(JST) < timedelta(minutes=REFRESH_MINUTES)
+        return (now - fetched.astimezone(JST)).total_seconds() / 60
     except (TypeError, ValueError):
-        return False
+        return None
 
 
 def self_test() -> None:
@@ -197,28 +193,34 @@ def main() -> int:
     now = datetime.now(JST)
     current = now.strftime("%Y%m")
     refresh_months = {current, previous_month(current)}
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    old_months = {}
-    if OUT.exists():
+    old_index = {}
+    if INDEX_PATH.exists():
         try:
-            old_months = json.loads(OUT.read_text(encoding="utf-8")).get("months", {})
+            old_index = json.loads(INDEX_PATH.read_text(encoding="utf-8")).get("months", {})
         except (OSError, json.JSONDecodeError, AttributeError):
-            old_months = {}
+            old_index = {}
 
     months = {}
     for ym in month_iter(now):
-        cached = old_months.get(ym)
-        if cached and ym not in refresh_months:
+        month_path = OUT_DIR / f"{ym}.json"
+        cached = old_index.get(ym, {})
+        file_exists = month_path.is_file()
+        age = cache_age_minutes(cached, now)
+        historical_ttl = HISTORICAL_REFRESH_DAYS * 24 * 60
+
+        if file_exists and ym not in refresh_months and age is not None and age < historical_ttl:
             months[ym] = cached
             continue
-        if cached and is_fresh(cached, now):
+        if file_exists and ym in refresh_months and age is not None and age < REFRESH_MINUTES:
             months[ym] = cached
             continue
 
         price_rows = fetch("price", ym)
         if price_rows is None:
-            if cached:
-                months[ym] = cached
+            if file_exists:
+                months[ym] = cached or {"count": 0}
             continue
 
         parsed = parse_price(price_rows)
@@ -230,19 +232,29 @@ def main() -> int:
             {"date": day, "period": period, "area": area, **values}
             for (day, period, area), values in sorted(parsed.items())
         ]
-        if records:
-            months[ym] = {
-                "updated": now.date().isoformat(),
-                "fetchedAt": now.isoformat(timespec="seconds"),
-                "records": records,
-            }
-            print(f"[OK] {ym}: {len(records)} records")
-        elif cached:
-            months[ym] = cached
-        else:
-            print(f"[WARN] {ym}: 価格データ行がありません")
+        if not records:
+            if file_exists:
+                months[ym] = cached or {"count": 0}
+            else:
+                print(f"[WARN] {ym}: 価格データ行がありません")
+            continue
 
-    total = sum(len(month.get("records", [])) for month in months.values())
+        month_payload = {
+            "month": ym,
+            "updated": now.isoformat(timespec="seconds"),
+            "records": records,
+        }
+        temp = month_path.with_suffix(".tmp")
+        temp.write_text(json.dumps(month_payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+        temp.replace(month_path)
+        months[ym] = {
+            "updated": now.isoformat(timespec="seconds"),
+            "fetchedAt": now.isoformat(timespec="seconds"),
+            "count": len(records),
+        }
+        print(f"[OK] {ym}: {len(records)} records")
+
+    total = sum(int(meta.get("count", 0)) for meta in months.values())
     if total == 0:
         raise RuntimeError("インバランス料金データが1件も取得できませんでした")
 
@@ -254,10 +266,10 @@ def main() -> int:
         "areas": AREAS,
         "months": months,
     }
-    temp = OUT.with_suffix(".tmp")
+    temp = INDEX_PATH.with_suffix(".tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-    temp.replace(OUT)
-    print(f"[OK] {len(months)} months / {total} records -> {OUT}")
+    temp.replace(INDEX_PATH)
+    print(f"[OK] {len(months)} months / {total} records -> {INDEX_PATH}")
     return 0
 
 
