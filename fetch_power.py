@@ -264,6 +264,9 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
     date_index = find_column(headers, DATE_ALIASES)
     time_index = find_column(headers, TIME_ALIASES)
     period_index = find_column(headers, PERIOD_ALIASES)
+    # "時刻コード" partially matches "時刻"; treat it as PeriodID, not HH:MM.
+    if period_index is not None and time_index == period_index:
+        time_index = None
 
     # The hub documents these feeds in MW. Convert MW to the dashboard's
     # 10,000 kW unit (万kW) using 1 MW = 0.1 万kW.
