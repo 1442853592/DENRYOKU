@@ -226,8 +226,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
    <canvas id="imbChart" height="390" style="width:100%;height:390px;display:block;touch-action:pan-y"></canvas>
   </div>
   <div class="legend">
-   <span><i class="dot" style="background:#36c5e8"></i>余剰単価（実線）</span>
-   <span><i class="dot" style="background:#ff6577"></i>不足単価（点線）</span>
+   <span><i class="dot" style="background:#36c5e8"></i>エリア別カラー：余剰（実線）／不足（点線）</span>
    <span><i class="dot" style="background:#f4c45e"></i>インバランス量（右軸）</span>
   </div>
   <div class="panel" style="background:var(--panel2);margin-top:10px">
@@ -638,7 +637,6 @@ function renderOcctoWideHistory(data){
   const rate=row.wide_reserve_rate;
   if(rate!=null&&Number.isFinite(Number(rate))){
    ratesByArea.get(area).set(time,Number(rate));
-   if(row.blockNo!=null)blockByArea.set(area,String(row.blockNo));
   }
  });
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0);
@@ -657,8 +655,7 @@ function renderOcctoWideHistory(data){
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
    return '<td data-slot-end="'+slotEndMinutes(time)+'">'+cell+'</td>';
   }).join('');
-  const block=blockByArea.get(area);
-  return '<tr><td><b>'+area+'</b><small class="small" style="display:block">ブロック '+escapeHtml(block||'---')+'</small></td>'+cells+'</tr>';
+  return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
  summary.textContent='OCCTO公表の広域予備率(%)を構成エリアごとに表示／9エリア・30分ごと48コマ。 同一ブロック内のエリアには同じ広域予備率が表示されます。データ '+total+' 件。';
@@ -871,7 +868,7 @@ function drawImbalance(){
    ctx.globalAlpha=1;
   }
   const line=(key,dash)=>{
-   ctx.beginPath();ctx.strokeStyle=imbColors[ai%imbColors.length];ctx.lineWidth=active?2.8:1.35;ctx.globalAlpha=alpha;ctx.setLineDash(dash);
+   ctx.beginPath();ctx.strokeStyle=active?'#ffffff':imbColors[ai%imbColors.length];ctx.lineWidth=active?2.8:1.35;ctx.globalAlpha=alpha;ctx.setLineDash(dash);
    let started=false;
    series.forEach((r,i)=>{const v=r?.[key];if(v==null||!Number.isFinite(Number(v))){started=false;return}if(!started){ctx.moveTo(x(i),y(Number(v)));started=true}else ctx.lineTo(x(i),y(Number(v)))});
    ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
