@@ -558,42 +558,44 @@ function fmtMW(value){
 function renderOcctoWideHistory(data){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoWideHistoryHead'),body=$('occtoWideHistoryRows'),summary=$('occtoWideHistorySummary');
+ const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
  const timeLabels=[];
  for(let end=30;end<=1440;end+=30){
   const hour=Math.floor(end/60),minute=end%60;
   timeLabels.push(String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'));
  }
- const blockMap=new Map();
+ const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
+ const blockByArea=new Map();
  raw.forEach(row=>{
-  if(row.area==='沖縄'||row.blockNo==null)return;
-  const blockNo=Number(row.blockNo);
-  if(!Number.isFinite(blockNo)||!timeLabels.includes(String(row.time||'')))return;
-  if(!blockMap.has(blockNo))blockMap.set(blockNo,{areas:new Set(),rates:new Map()});
-  const block=blockMap.get(blockNo);
-  if(row.area)block.areas.add(row.area);
+  const area=String(row.area||'').trim(),time=String(row.time||'').trim();
+  if(!ratesByArea.has(area)||!timeLabels.includes(time))return;
   const rate=row.wide_reserve_rate;
-  if(rate!=null&&Number.isFinite(Number(rate)))block.rates.set(String(row.time),Number(rate));
+  if(rate!=null&&Number.isFinite(Number(rate))){
+   ratesByArea.get(area).set(time,Number(rate));
+   if(row.blockNo!=null)blockByArea.set(area,String(row.blockNo));
+  }
  });
- const blocks=[...blockMap.entries()].sort((a,b)=>a[0]-b[0]);
- if(!blocks.length){
-  head.innerHTML='<tr><th>広域ブロック</th></tr>';
+ const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0);
+ if(!populated.length){
+  head.innerHTML='<tr><th>エリア</th></tr>';
   body.innerHTML='<tr><td class="small">広域予備率の当日履歴データがありません。</td></tr>';
   summary.textContent='履歴データなし';
   return;
  }
  const slotEndMinutes=time=>{const [h,m]=time.split(':').map(Number);return h*60+m};
- head.innerHTML='<tr><th>広域ブロック</th>'+timeLabels.map(time=>'<th data-slot-end="'+slotEndMinutes(time)+'">'+time+'</th>').join('')+'</tr>';
- body.innerHTML=blocks.map(([no,block])=>{
-  const areas=[...block.areas].sort((a,b)=>['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'].indexOf(a)-['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'].indexOf(b));
+ head.innerHTML='<tr><th>エリア</th>'+timeLabels.map(time=>'<th data-slot-end="'+slotEndMinutes(time)+'">'+time+'</th>').join('')+'</tr>';
+ body.innerHTML=areaOrder.map(area=>{
+  const timeMap=ratesByArea.get(area);
   const cells=timeLabels.map(time=>{
-   const rate=block.rates.get(time);
+   const rate=timeMap.get(time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
    return '<td data-slot-end="'+slotEndMinutes(time)+'">'+cell+'</td>';
   }).join('');
-  return '<tr><td><b>ブロック '+escapeHtml(no)+'</b><small class="small" style="display:block">'+escapeHtml(areas.join('・'))+'</small></td>'+cells+'</tr>';
+  const block=blockByArea.get(area);
+  return '<tr><td><b>'+area+'</b><small class="small" style="display:block">ブロック '+escapeHtml(block||'---')+'</small></td>'+cells+'</tr>';
  }).join('');
- const total=blocks.reduce((sum,[,block])=>sum+block.rates.size,0);
- summary.textContent='OCCTO公表の広域予備率(%)／'+blocks.length+'ブロック・30分ごと48コマ。データ '+total+' 件。終了したコマは消灯します。';
+ const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
+ summary.textContent='OCCTO公表の広域予備率(%)を構成エリアごとに表示／9エリア・30分ごと48コマ。 同一ブロック内のエリアには同じ広域予備率が表示されます。データ '+total+' 件。';
  updateOcctoHistoryLights();
 }
 function renderOcctoHistory(data){
