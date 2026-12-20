@@ -2,35 +2,160 @@ name: Update power grid data
 
 on:
   schedule:
-    - cron: "*/30 * * * *"
-  workflow_dispatch: {}
+    # 日本時間で毎時05分・35分に実行（30分間隔）
+    - cron: "5,35 * * * *"
+      timezone: "Asia/Tokyo"
+  workflow_dispatch:
 
+# data.json の自動コミットに必要な最小権限
 permissions:
   contents: write
 
-jobs:
-  fetch:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+# 同じブランチでの重複実行・push競合を防止
+concurrency:
+  group: update-power-data-\${{ github.ref }}
+  cancel-in-progress: false
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+jobs:
+  update:
+    name: Fetch and publish power data
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TZ: Asia/Tokyo
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
 
-      - name: Fetch and build data.json
-        run: python fetch_power.py
-
-      - name: Commit if changed
+      - name: Fetch and validate data.json
+        shell: bash
         run: |
-          git config user.name  "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          if [[ -n "$(git status --porcelain data.json)" ]]; then
-            git add data.json
-            git commit -m "chore: update power data $(date -u +'%Y-%m-%dT%H:%MZ')"
-            git push
+          set -Eeuo pipefail
+
+          previous_data="$RUNNER_TEMP/previous-data.json"
+          if [[ -f data.json ]]; then
+            cp data.json "$previous_data"
           else
-            echo "no changes"
+            rm -f "$previous_data"
+          fi
+
+          success=0
+          for attempt in 1 2 3; do
+            echo "電力データ取得（試行 $attempt/3）"
+
+            # fetch_power.py は既存 data.json があると、取得失敗時でも
+            # 既存ファイルを維持して終了コード0を返すため、毎回削除して実行する。
+            # 失敗時はGitHub上のファイルを変更せず、このジョブを失敗させる。
+            rm -f data.json
+
+            if python fetch_power.py; then
+              success=1
+              break
+            fi
+
+            if [[ "$attempt" -lt 3 ]]; then
+              sleep $((attempt * 15))
+            fi
+          done
+
+          if [[ "$success" -ne 1 ]]; then
+            echo "::error::電力データの取得に3回失敗しました。既存のGitHub上のデータは変更しません。"
+            exit 1
+          fi
+
+          # JSONの形式と最低限必要な値を検証してから公開する。
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          path = Path("data.json")
+          if not path.is_file():
+              raise SystemExit("data.json が生成されていません")
+
+          try:
+              payload = json.loads(path.read_text(encoding="utf-8"))
+          except (OSError, json.JSONDecodeError) as exc:
+              raise SystemExit(f"data.json の読み込みに失敗しました: {exc}")
+
+          if not isinstance(payload, dict):
+              raise SystemExit("data.json の最上位はJSONオブジェクトである必要があります")
+          if not isinstance(payload.get("updated"), str) or not payload["updated"].strip():
+              raise SystemExit("data.json に updated がありません")
+
+          records = payload.get("records")
+          if not isinstance(records, list) or not records:
+              raise SystemExit("data.json の records が空、または不正です")
+
+          for index, record in enumerate(records):
+              if not isinstance(record, dict):
+                  raise SystemExit(f"records[{index}] がオブジェクトではありません")
+              if not isinstance(record.get("ts"), str) or not record["ts"].strip():
+                  raise SystemExit(f"records[{index}] に有効な ts がありません")
+              if not isinstance(record.get("area"), str) or not record["area"].strip():
+                  raise SystemExit(f"records[{index}] に有効な area がありません")
+
+              demand = record.get("demand")
+              if (isinstance(demand, bool)
+                      or not isinstance(demand, (int, float))
+                      or not math.isfinite(demand)
+                      or demand < 0):
+                  raise SystemExit(f"records[{index}] の demand が不正です")
+
+              supply = record.get("supply")
+              if supply is not None and (
+                  isinstance(supply, bool)
+                  or not isinstance(supply, (int, float))
+                  or not math.isfinite(supply)
+                  or supply < 0
+              ):
+                  raise SystemExit(f"records[{index}] の supply が不正です")
+
+          print(f"検証OK: {len(records)}件 / 更新時刻: {payload['updated']}")
+          PY
+
+          # 需給レコードに変化がなければ、updated の時刻だけを更新した
+          # 不要なコミットを避けるため、前回の data.json に戻す。
+          if [[ -f "$previous_data" ]]; then
+            PREVIOUS_DATA="$previous_data" python - <<'PY'
+          import json
+          import os
+          import shutil
+          from pathlib import Path
+
+          previous_path = Path(os.environ["PREVIOUS_DATA"])
+          current_path = Path("data.json")
+          previous = json.loads(previous_path.read_text(encoding="utf-8"))
+          current = json.loads(current_path.read_text(encoding="utf-8"))
+
+          if previous.get("records") == current.get("records"):
+              shutil.copy2(previous_path, current_path)
+              print("需給レコードに変更がないため、既存の data.json を維持します。")
+          else:
+              print("需給レコードに変更があります。更新をコミットします。")
+          PY
+          fi
+
+      - name: Commit and push when data changes
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add -- data.json
+
+          if git diff --cached --quiet; then
+            echo "データに変更がないためコミットをスキップします。"
+          else
+            git commit -m "chore: update power data $(date '+%Y-%m-%d %H:%M JST')"
+            git push origin "HEAD:$GITHUB_REF_NAME"
           fi
