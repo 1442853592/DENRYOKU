@@ -26,6 +26,14 @@ table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;colo
 .diffpos{color:var(--red)}.diffneg{color:var(--blue)}.diffok{color:var(--green)}
 footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);font-size:10px;text-align:center}
 .drop{border:1px dashed #31516d;border-radius:10px;padding:22px;text-align:center;color:var(--muted);font-size:12px;cursor:pointer;transition:.15s}.drop.over{border-color:var(--cyan);background:#0c2233;color:var(--text)}
+.occto-history th{position:sticky;top:0;background:#12243a;z-index:2}
+.occto-history th:first-child,.occto-history td:first-child{position:sticky;left:0;background:#0d1d2d;z-index:1}
+.occto-history th:first-child{z-index:3}
+.occto-history td{vertical-align:middle;padding:7px 8px}
+.occto-history td:not(:first-child){text-align:center;min-width:135px}
+.occto-history td b{font-size:14px;font-variant-numeric:tabular-nums}
+.occto-history td small{display:block;white-space:normal;max-width:180px;min-width:110px;color:var(--muted);font-size:10px}
+.occto-history .good{color:var(--green)}.occto-history .warn{color:var(--yellow)}.occto-history .bad{color:var(--red)}
 @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}header{padding:13px 16px}main{padding:18px 14px}.topright .hide{display:none}}
 @media(max-width:480px){.kpi-value{font-size:24px}.brand b{font-size:13px}}
 </style>
@@ -61,11 +69,19 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
     公表更新：<b id="occtoSourceUpdated">---</b>
     <span style="margin-left:12px">取得時刻：<b id="occtoFetchedAt">---</b></span>
   </div>
-  <h2>広域ブロック別 広域予備率</h2>
+  <h2>最新コマの広域ブロック別 広域予備率</h2>
   <div style="overflow-x:auto">
     <table>
       <thead><tr><th>ブロックNo</th><th>構成エリア</th><th class="num">広域予備率</th><th class="num">ブロック需要</th><th class="num">ブロック供給力</th><th class="num">ブロック予備力</th></tr></thead>
       <tbody id="occtoWideRows"><tr><td colspan="6" class="small">OCCTOデータを取得していません。</td></tr></tbody>
+    </table>
+  </div>
+  <h2 style="margin-top:18px">広域ブロック別 広域予備率（当日推移：0:00〜24:00）</h2>
+  <div class="small" id="occtoHistorySummary" style="margin:0 0 8px">OCCTO公表時刻を30分単位で表示します。</div>
+  <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
+    <table class="occto-history">
+      <thead id="occtoHistoryHead"><tr><th>対象時間帯</th></tr></thead>
+      <tbody id="occtoHistoryRows"><tr><td class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
   <h2 style="margin-top:16px">エリア別予備率（参考）</h2>
@@ -490,8 +506,63 @@ function escapeHtml(value){
 function fmtMW(value){
  return value==null?'---':Number(value).toLocaleString('ja-JP',{maximumFractionDigits:0})+' MW';
 }
+function renderOcctoHistory(data){
+ const raw=Array.isArray(data.records)?data.records:[];
+ const head=$('occtoHistoryHead'),body=$('occtoHistoryRows'),summary=$('occtoHistorySummary');
+ if(!raw.length){
+  head.innerHTML='<tr><th>対象時間帯</th></tr>';
+  body.innerHTML='<tr><td class="small">当日履歴データがありません。</td></tr>';
+  summary.textContent='履歴データなし';
+  return;
+ }
+ const byTime=new Map();
+ let maxBlock=0;
+ raw.forEach(row=>{
+  const time=String(row.time||'').trim();
+  const blockNo=Number(row.blockNo);
+  if(!time||!Number.isFinite(blockNo))return;
+  maxBlock=Math.max(maxBlock,blockNo);
+  if(!byTime.has(time))byTime.set(time,new Map());
+  const blocks=byTime.get(time);
+  if(!blocks.has(blockNo)){
+   blocks.set(blockNo,{rate:row.wide_reserve_rate,areas:[]});
+  }
+  const block=blocks.get(blockNo);
+  if(block.rate==null&&row.wide_reserve_rate!=null)block.rate=row.wide_reserve_rate;
+  if(row.area&&!block.areas.includes(row.area))block.areas.push(row.area);
+ });
+ const blockNumbers=Array.from({length:maxBlock},(_,i)=>i+1);
+ head.innerHTML='<tr><th>対象時間帯</th>'+
+  blockNumbers.map(n=>'<th>ブロック '+n+'</th>').join('')+'</tr>';
+ const clockLabel=minutes=>{
+  if(minutes>=1440)return '24:00';
+  const h=Math.floor(minutes/60),m=minutes%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
+ };
+ const rows=[];
+ for(let end=30;end<=1440;end+=30){
+  const sourceTime=clockLabel(end);
+  const blocks=byTime.get(sourceTime)||new Map();
+  const interval=clockLabel(end-30)+'〜'+clockLabel(end);
+  const cells=blockNumbers.map(n=>{
+   const block=blocks.get(n);
+   if(!block)return '<td class="small">---</td>';
+   const rate=block.rate==null?null:Number(block.rate);
+   const cls=rate==null?'':rate<3?'bad':rate<8?'warn':'good';
+   const rateText=rate==null?'---':rate.toFixed(2)+'%';
+   const areas=block.areas.slice().sort((a,b)=>a.localeCompare(b,'ja')).join('・');
+   return '<td><b class="'+cls+'">'+rateText+'</b><small>'+escapeHtml(areas)+'</small></td>';
+  }).join('');
+  rows.push('<tr><td>'+interval+'</td>'+cells+'</tr>');
+ }
+ body.innerHTML=rows.join('');
+ const slotCount=byTime.size;
+ const areaCount=new Set(raw.map(r=>r.area).filter(Boolean)).size;
+ summary.textContent='30分ごと・全48コマ（公表時刻 00:30〜24:00）／履歴データ '+slotCount+' 時刻分・'+areaCount+' エリア。ブロック構成は時間帯により変わります。';
+}
 function renderOcctoReserve(data=occtoReserve){
  if(!data)return;
+ renderOcctoHistory(data);
  const blocks=data.blocks||[], areas=data.areas||[];
  $('occtoSelectedAt').textContent=data.selectedAt||'時刻不明';
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
