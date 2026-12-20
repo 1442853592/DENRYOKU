@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
+      - "index.html"
       - ".github/workflows/updata.yml"
   schedule:
     # 日本時間で毎時05分・35分に実行（30分間隔）
@@ -42,6 +43,20 @@ jobs:
 
       - name: Run parser self-tests
         run: python fetch_power.py --self-test
+
+      - name: Check dashboard JavaScript syntax
+        run: |
+          python - <<'PY'
+          import re
+          from pathlib import Path
+
+          html = Path("index.html").read_text(encoding="utf-8")
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S | re.I)
+          if not scripts:
+              raise SystemExit("index.html にインラインスクリプトがありません")
+          Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
+          PY
+          node --check /tmp/dashboard.js
 
       - name: Fetch and validate data.json
         shell: bash
