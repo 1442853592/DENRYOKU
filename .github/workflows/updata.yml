@@ -315,23 +315,27 @@ jobs:
           import math
           from pathlib import Path
 
-          path = Path("imbalance_data.json")
-          if not path.is_file():
-              raise SystemExit("imbalance_data.json が生成されていません")
-          payload = json.loads(path.read_text(encoding="utf-8"))
+          index_path = Path("imbalance_index.json")
+          if not index_path.is_file():
+              raise SystemExit("imbalance_index.json が生成されていません")
+          index = json.loads(index_path.read_text(encoding="utf-8"))
           expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
-          if set(payload.get("areas", [])) != expected:
+          if set(index.get("areas", [])) != expected:
               raise SystemExit("対象エリアが9エリアと一致しません")
-          months = payload.get("months")
+          months = index.get("months")
           if not isinstance(months, dict) or not months:
               raise SystemExit("収録月がありません")
           total = 0
-          for ym, month in months.items():
+          for ym, meta in months.items():
               if len(ym) != 6 or not ym.isdigit():
                   raise SystemExit(f"年月キーが不正です: {ym}")
-              records = month.get("records") if isinstance(month, dict) else None
-              if not isinstance(records, list):
-                  raise SystemExit(f"{ym}: records がありません")
+              month_path = Path("imbalance_data") / f"{ym}.json"
+              if not month_path.is_file():
+                  raise SystemExit(f"{ym}: 月別JSONがありません")
+              month = json.loads(month_path.read_text(encoding="utf-8"))
+              records = month.get("records")
+              if not isinstance(records, list) or len(records) != meta.get("count"):
+                  raise SystemExit(f"{ym}: レコード数がindexと一致しません")
               for i, row in enumerate(records):
                   if row.get("area") not in expected:
                       raise SystemExit(f"{ym}/{i}: 対象外エリアです")
@@ -356,7 +360,7 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -- data.json occto_reserve.json imbalance_data.json
+          rm -f imbalance_data.json\n          git add -A
 
           if git diff --cached --quiet; then
             echo "データに変更がないためコミットをスキップします。"
