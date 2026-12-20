@@ -409,7 +409,7 @@ function loadSample(){
    const thermal=Math.round(sup*0.52),hydro=Math.round(sup*0.12);
    const other=Math.max(sup-solar-wind-thermal-hydro,0);
    let sc=0;if(sun>0.85&&(a==='九州'||a==='四国'||a==='中国'))sc=Math.round(solar*0.15);
-   rows.push({ts:t,area:a,demand:Math.round(dem),supply:Math.round(sup),solar,wind,hydro,thermal,other,tie:Math.round((Math.random()-0.5)*80),solarCut:sc,windCut:0});
+   rows.push({ts:t,area:a,demand:Math.round(dem),supply:null,generation:Math.round(solar+wind+hydro+thermal+other),solar,wind,hydro,thermal,other,tie:Math.round((Math.random()-0.5)*80),solarCut:sc,windCut:0});
   });
  });
  ingest(rows,'サンプルデータ');
