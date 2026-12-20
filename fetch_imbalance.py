@@ -99,8 +99,8 @@ def data_rows(rows: list[list[str]]) -> list[list[str]]:
 def parse_price(rows: list[list[str]]) -> dict[tuple[str, int, str], dict]:
     parsed = {}
     for row in data_rows(rows):
-        # D,date,period,start,end, surplus[9], surplus-revision[9],
-        # shortage[9], shortage-revision[9] = 41 columns.
+        # D,date,period,start,end, then (area price, revision) pairs:
+        # surplus[9] followed by shortage[9] = 41 columns.
         if len(row) < 41:
             continue
         day = date_key(row[1])
@@ -112,8 +112,8 @@ def parse_price(rows: list[list[str]]) -> dict[tuple[str, int, str], dict]:
             continue
         for index, area in enumerate(AREAS):
             parsed[(day, period, area)] = {
-                "surplus": number(row[5 + index]),
-                "shortage": number(row[23 + index]),
+                "surplus": number(row[5 + 2 * index]),
+                "shortage": number(row[23 + 2 * index]),
                 "volume": None,
             }
     return parsed
@@ -121,8 +121,8 @@ def parse_price(rows: list[list[str]]) -> dict[tuple[str, int, str], dict]:
 
 def parse_basis(rows: list[list[str]], parsed: dict) -> None:
     for row in data_rows(rows):
-        # D,date,period,start,end, imbalance-volume[9], ...
-        if len(row) < 14:
+        # D,date,period,start,end, then (imbalance volume, revision) pairs.
+        if len(row) < 23:
             continue
         day = date_key(row[1])
         try:
@@ -134,7 +134,7 @@ def parse_basis(rows: list[list[str]], parsed: dict) -> None:
         for index, area in enumerate(AREAS):
             key = (day, period, area)
             if key in parsed:
-                parsed[key]["volume"] = number(row[5 + index])
+                parsed[key]["volume"] = number(row[5 + 2 * index])
 
 
 def month_iter(now: datetime):
@@ -167,10 +167,10 @@ def cache_age_minutes(meta: dict, now: datetime) -> float | None:
 
 def self_test() -> None:
     price_row = ["D", "20261220", "01", "00:00", "00:30"]
-    price_row += [str(i + 1) for i in range(9)]
-    price_row += ["0"] * 9
-    price_row += [str(i + 11) for i in range(9)]
-    price_row += ["0"] * 9
+    for i in range(9):
+        price_row += [str(i + 1), "0"]
+    for i in range(9):
+        price_row += [str(i + 11), "0"]
     price = parse_price([["H", "sample"], price_row, ["E"]])
     assert len(price) == 9
     assert price[("2026-12-20", 1, "北海道")]["surplus"] == 1
@@ -178,7 +178,8 @@ def self_test() -> None:
     assert price[("2026-12-20", 1, "北海道")]["shortage"] == 11
 
     basis_row = ["D", "20261220", "01", "00:00", "00:30"]
-    basis_row += ["-10"] + [str(i) for i in range(1, 9)]
+    for i in range(9):
+        basis_row += [str(-10 if i == 0 else i), "0"]
     parse_basis([basis_row], price)
     assert price[("2026-12-20", 1, "北海道")]["volume"] == -10
     assert price[("2026-12-20", 1, "東北")]["volume"] == 1
