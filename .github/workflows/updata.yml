@@ -83,7 +83,7 @@ jobs:
           ]
           if outside_views:
               raise SystemExit(f"main外にあるタブ画面があります: {outside_views}")
-          all_ids = re.findall(r'\\sid="([^"]+)"', html)
+          all_ids = re.findall(r' id="([^"]+)"', html)
           duplicates = sorted({item for item in all_ids if all_ids.count(item) > 1})
           if duplicates:
               raise SystemExit(f"HTMLのidが重複しています: {duplicates}")
