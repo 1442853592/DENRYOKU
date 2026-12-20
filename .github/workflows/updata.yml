@@ -328,6 +328,7 @@ jobs:
           python - <<'PY'
           import json
           import math
+          from collections import defaultdict
           from pathlib import Path
 
           index_path = Path("imbalance_index.json")
@@ -351,6 +352,7 @@ jobs:
               records = month.get("records")
               if not isinstance(records, list) or len(records) != meta.get("count"):
                   raise SystemExit(f"{ym}: レコード数がindexと一致しません")
+              seen_slots = defaultdict(set)
               for i, row in enumerate(records):
                   if row.get("area") not in expected:
                       raise SystemExit(f"{ym}/{i}: 対象外エリアです")
@@ -358,10 +360,17 @@ jobs:
                       raise SystemExit(f"{ym}/{i}: 日付と年月キーが一致しません")
                   if isinstance(row.get("period"), bool) or not isinstance(row.get("period"), int) or not 1 <= row["period"] <= 48:
                       raise SystemExit(f"{ym}/{i}: コマ番号が1〜48の範囲外です")
+                  slot_key = (row["date"], row["period"])
+                  if row["area"] in seen_slots[slot_key]:
+                      raise SystemExit(f"{ym}/{i}: 同じ日時・エリアの重複データです")
+                  seen_slots[slot_key].add(row["area"])
                   for key in ("surplus", "shortage", "volume"):
                       value = row.get(key)
                       if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value)):
                           raise SystemExit(f"{ym}/{i}: {key} が数値ではありません")
+              for slot_key, areas in seen_slots.items():
+                  if areas != expected:
+                      raise SystemExit(f"{ym}/{slot_key}: 9エリアのデータが揃っていません")
               total += len(records)
           if total == 0:
               raise SystemExit("インバランスデータが0件です")
