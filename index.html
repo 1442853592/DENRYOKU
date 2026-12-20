@@ -176,6 +176,17 @@ function atLatest(){
   return rows.length?rows[rows.length-1]:null;
  }).filter(Boolean);
 }
+function commonLatestTs(){
+ // 全国合計や構成比は、全9エリアが揃う共通時刻だけで計算する。
+ const sets=AREAS.map(area=>new Set(records.filter(r=>r.area===area).map(r=>r.ts)));
+ if(sets.some(set=>set.size===0))return null;
+ const common=[...sets[0]].filter(ts=>sets.every(set=>set.has(ts))).sort();
+ return common.length?common[common.length-1]:null;
+}
+function atCommonLatest(){
+ const ts=commonLatestTs();
+ return ts?records.filter(r=>r.ts===ts&&AREAS.includes(r.area)):[];
+}
 function reserveOf(r){
  if(r.supply==null||r.demand==null||r.demand<=0)return null;
  return (r.supply-r.demand)/r.demand*100;
@@ -194,18 +205,18 @@ function renderMeta(){
  $('modePill').classList.toggle('warn',!records.length);
 }
 function renderKPI(){
- const lat=atLatest();
+ const lat=atLatest(), common=atCommonLatest();
  const count=lat.length;
  $('kReserve').innerHTML=count+'<span class="unit"> / 9 エリア</span>';
  $('kReserveFoot').textContent=count===9?'全エリア取得済み':'取得済み '+count+' / 9 エリア';
- const dem=lat.reduce((s,r)=>s+(Number(r.demand)||0),0);
- $('kDemand').innerHTML=(count?fmt(dem,0):'---')+'<span class="unit"> 万kW</span>';
- $('kDemandFoot').textContent=count?count+'エリアの最新値合計':'データ未取得';
- const cut=lat.reduce((s,r)=>s+(Number(r.solarCut)||0)+(Number(r.windCut)||0),0);
- $('kCurtail').innerHTML=(count?fmt(cut,1):'---')+'<span class="unit"> 万kW</span>';
- $('kCurtailFoot').textContent=count?'太陽光+風力の出力制御実績':'データ未取得';
+ const dem=common.length===9?common.reduce((s,r)=>s+(Number(r.demand)||0),0):null;
+ $('kDemand').innerHTML=(dem==null?'---':fmt(dem,1))+'<span class="unit"> 万kW</span>';
+ $('kDemandFoot').textContent=dem==null?'全9エリア同時刻のデータなし':'全9エリア共通時刻 '+common[0].ts;
+ const cut=common.length===9?common.reduce((s,r)=>s+(Number(r.solarCut)||0)+(Number(r.windCut)||0),0):null;
+ $('kCurtail').innerHTML=(cut==null?'---':fmt(cut,1))+'<span class="unit"> 万kW</span>';
+ $('kCurtailFoot').textContent=cut==null?'全9エリア同時刻のデータなし':'全9エリア共通時刻 '+common[0].ts;
  $('kUpdated').textContent=datasetUpdated?new Date(datasetUpdated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):(latestTs()||'未接続');
- $('kUpdatedFoot').textContent=datasetUpdated?'データセット更新時刻（日本時間）':'各エリアの最終データ時刻';
+ $('kUpdatedFoot').textContent=datasetUpdated?'データセット取得時刻（日本時間）':'各エリアの最終データ時刻';
 }
 function renderOverview(){
  const lat=atLatest();
@@ -231,21 +242,29 @@ function renderOverview(){
 }
 function drawBalance(){
  if(!records.length){clearChart('balanceChart');return}
- const tsList=[...new Set(records.map(r=>r.ts))].sort();
+ const areaByTime=new Map();
+ records.forEach(r=>{
+  if(!areaByTime.has(r.ts))areaByTime.set(r.ts,[]);
+  areaByTime.get(r.ts).push(r);
+ });
+ const tsList=[...areaByTime.keys()].filter(ts=>{
+  const rows=areaByTime.get(ts);
+  return new Set(rows.map(r=>r.area)).size===9;
+ }).sort();
  const dem=[],gen=[];
  tsList.forEach(ts=>{
-  const at=records.filter(r=>r.ts===ts);
+  const at=areaByTime.get(ts);
   const demandRows=at.filter(r=>r.demand!=null);
   const generationRows=at.filter(r=>r.generation!=null);
-  dem.push(demandRows.length?demandRows.reduce((s,r)=>s+Number(r.demand),0):null);
-  gen.push(generationRows.length?generationRows.reduce((s,r)=>s+Number(r.generation),0):null);
+  dem.push(demandRows.length===9?demandRows.reduce((s,r)=>s+Number(r.demand),0):null);
+  gen.push(generationRows.length===9?generationRows.reduce((s,r)=>s+Number(r.generation),0):null);
  });
  lineChart('balanceChart',[{color:'#36c5e8',vals:dem},{color:'#35d39a',vals:gen}]);
 }
 function drawMix(){
- const lat=atLatest();if(!lat.length){clearChart('mixChart');return}
+ const lat=atCommonLatest();if(lat.length!==9){clearChart('mixChart');return}
  const parts=[['太陽光','solar','#f4c45e'],['火力','thermal','#6d9cff'],['水力','hydro','#35d39a'],['風力','wind','#7ee0c8'],['その他','other','#8da3ba']];
- const vals=parts.map(p=>lat.reduce((s,r)=>s+(r[p[1]]||0),0));
+ const vals=parts.map(p=>lat.reduce((s,r)=>s+(Number(r[p[1]])||0),0));
  pieChart('mixChart',vals,parts.map(p=>p[2]));
  $('mixLegend').innerHTML=parts.map(p=>'<span><i class="dot" style="background:'+p[2]+'"></i>'+p[0]+'</span>').join('');
 }
@@ -281,8 +300,8 @@ function renderArea(){
   line('データ時刻',r.ts,'JST');
 }
 function renderRenewable(){
- const lat=atLatest();
- const sc=lat.reduce((s,r)=>s+(r.solarCut||0),0), wc=lat.reduce((s,r)=>s+(r.windCut||0),0);
+ const lat=atCommonLatest();
+ const sc=lat.reduce((s,r)=>s+(Number(r.solarCut)||0),0), wc=lat.reduce((s,r)=>s+(Number(r.windCut)||0),0);
  const base=lat.reduce((s,r)=>s+(r.solar||0)+(r.solarCut||0),0);
  const rate=base>0?sc/base*100:null;
  const nArea=lat.filter(r=>(r.solarCut||0)+(r.windCut||0)>0).length;
@@ -322,7 +341,7 @@ function renderBG(){
  }).join('');
 }
 function renderPlanning(){
- const lat=atLatest();
+ const lat=atCommonLatest();
  const rows=[['需要','demand'],['太陽光','solar'],['風力','wind'],['火力','thermal']];
  const hasPlan=lat.some(r=>r.plan!=null);
  const tb=$('planRows');
