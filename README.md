@@ -84,6 +84,13 @@ python fetch_power.py
 python fetch_occto_reserve.py
 python fetch_imbalance.py
 
+python - <<'PY'
+import re
+from pathlib import Path
+html = Path('index.html').read_text(encoding='utf-8')
+scripts = re.findall(r'<script[^>]*>(.*?)</script>', html, flags=re.S | re.I)
+Path('/tmp/dashboard.js').write_text('\n'.join(scripts), encoding='utf-8')
+PY
 node --check /tmp/dashboard.js
 ```
 
