@@ -762,7 +762,7 @@ function renderOcctoHistory(data){
  }).join('');
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0).length;
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO CSVのエリア予備力÷エリア需要で算出。対象日 '+timeline.todayKey+'／翌日 '+timeline.tomorrowKey、9エリア・30分ごと48コマ。データ '+total+' 件・'+populated+' エリア。各時刻に対応する対象日はセルにカーソルを合わせると確認できます。';
+ summary.textContent='OCCTO CSVのエリア予備力÷エリア需要で算出。対象日 '+timeline.todayKey+'／翌日 '+timeline.tomorrowKey+'、9エリア・30分ごと48コマ。データ '+total+' 件・'+populated+' エリア。各時刻に対応する対象日はセルにカーソルを合わせると確認できます。';
  updateOcctoHistoryLights();
 }
 function updateOcctoHistoryLights(){
