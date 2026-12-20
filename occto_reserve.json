@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-20T16:44:40+09:00",
+  "updated": "2026-12-20T16:46:11+09:00",
   "sourceDataUpdated": "2026-12-20T16:28+09:00",
   "selectedAt": "2026-12-20 16:30",
   "sourcePageTitle": "広域予備率情報表示（翌日・当日）",
@@ -11,7 +11,7 @@
   "dataTypeName": "広域予備率ブロック情報（翌日・当日）",
   "queryDateFrom": "2026/12/20",
   "queryDateTo": "2026/12/20",
-  "downloadedFileName": "広域予備率ブロック情報(翌日・当日)_20261220164441109.csv",
+  "downloadedFileName": "広域予備率ブロック情報(翌日・当日)_20261220164611919.csv",
   "downloadedFileNameSource": "HTTP Content-Disposition",
   "suggestedFileName": "OCCTO_広域予備率ブロック情報（翌日・当日）_20261220.csv",
   "contentType": "application/csv",
@@ -349,21 +349,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "00:30",
-      "ts": "2026-12-20 00:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 810.0,
-      "block_supply_mw": 1229.082,
-      "block_reserve_mw": 419.082,
-      "wide_reserve_rate": 51.74,
-      "wide_usage_rate": 65.9,
-      "area_demand_mw": 810.0,
-      "area_supply_mw": 1229.082,
-      "area_reserve_mw": 419.082
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "01:00",
       "ts": "2026-12-20 01:00",
       "blockNo": 1,
@@ -496,21 +481,6 @@
       "area_demand_mw": 2316.928,
       "area_supply_mw": 2977.632,
       "area_reserve_mw": 660.704
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "01:00",
-      "ts": "2026-12-20 01:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 787.0,
-      "block_supply_mw": 1229.414,
-      "block_reserve_mw": 442.414,
-      "wide_reserve_rate": 56.22,
-      "wide_usage_rate": 64.01,
-      "area_demand_mw": 787.0,
-      "area_supply_mw": 1229.414,
-      "area_reserve_mw": 442.414
     },
     {
       "targetDate": "2026-12-20",
@@ -649,21 +619,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "01:30",
-      "ts": "2026-12-20 01:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 772.0,
-      "block_supply_mw": 1229.994,
-      "block_reserve_mw": 457.994,
-      "wide_reserve_rate": 59.33,
-      "wide_usage_rate": 62.76,
-      "area_demand_mw": 772.0,
-      "area_supply_mw": 1229.994,
-      "area_reserve_mw": 457.994
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "02:00",
       "ts": "2026-12-20 02:00",
       "blockNo": 1,
@@ -796,21 +751,6 @@
       "area_demand_mw": 2341.822,
       "area_supply_mw": 2943.678,
       "area_reserve_mw": 601.856
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "02:00",
-      "ts": "2026-12-20 02:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 755.0,
-      "block_supply_mw": 1230.086,
-      "block_reserve_mw": 475.086,
-      "wide_reserve_rate": 62.93,
-      "wide_usage_rate": 61.38,
-      "area_demand_mw": 755.0,
-      "area_supply_mw": 1230.086,
-      "area_reserve_mw": 475.086
     },
     {
       "targetDate": "2026-12-20",
@@ -949,21 +889,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "02:30",
-      "ts": "2026-12-20 02:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 746.0,
-      "block_supply_mw": 1229.938,
-      "block_reserve_mw": 483.938,
-      "wide_reserve_rate": 64.87,
-      "wide_usage_rate": 60.65,
-      "area_demand_mw": 746.0,
-      "area_supply_mw": 1229.938,
-      "area_reserve_mw": 483.938
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "03:00",
       "ts": "2026-12-20 03:00",
       "blockNo": 1,
@@ -1096,21 +1021,6 @@
       "area_demand_mw": 2494.196,
       "area_supply_mw": 3087.17,
       "area_reserve_mw": 592.974
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "03:00",
-      "ts": "2026-12-20 03:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 754.0,
-      "block_supply_mw": 1230.042,
-      "block_reserve_mw": 476.042,
-      "wide_reserve_rate": 63.14,
-      "wide_usage_rate": 61.3,
-      "area_demand_mw": 754.0,
-      "area_supply_mw": 1230.042,
-      "area_reserve_mw": 476.042
     },
     {
       "targetDate": "2026-12-20",
@@ -1249,21 +1159,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "03:30",
-      "ts": "2026-12-20 03:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 746.0,
-      "block_supply_mw": 1233.994,
-      "block_reserve_mw": 487.994,
-      "wide_reserve_rate": 65.41,
-      "wide_usage_rate": 60.45,
-      "area_demand_mw": 746.0,
-      "area_supply_mw": 1233.994,
-      "area_reserve_mw": 487.994
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "04:00",
       "ts": "2026-12-20 04:00",
       "blockNo": 1,
@@ -1396,21 +1291,6 @@
       "area_demand_mw": 8646.0,
       "area_supply_mw": 10476.87,
       "area_reserve_mw": 1830.87
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "04:00",
-      "ts": "2026-12-20 04:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 745.0,
-      "block_supply_mw": 1235.438,
-      "block_reserve_mw": 490.438,
-      "wide_reserve_rate": 65.83,
-      "wide_usage_rate": 60.3,
-      "area_demand_mw": 745.0,
-      "area_supply_mw": 1235.438,
-      "area_reserve_mw": 490.438
     },
     {
       "targetDate": "2026-12-20",
@@ -1549,21 +1429,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "04:30",
-      "ts": "2026-12-20 04:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 747.0,
-      "block_supply_mw": 1238.482,
-      "block_reserve_mw": 491.482,
-      "wide_reserve_rate": 65.79,
-      "wide_usage_rate": 60.32,
-      "area_demand_mw": 747.0,
-      "area_supply_mw": 1238.482,
-      "area_reserve_mw": 491.482
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "05:00",
       "ts": "2026-12-20 05:00",
       "blockNo": 1,
@@ -1696,21 +1561,6 @@
       "area_demand_mw": 8969.0,
       "area_supply_mw": 10562.02,
       "area_reserve_mw": 1593.02
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "05:00",
-      "ts": "2026-12-20 05:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 750.0,
-      "block_supply_mw": 1240.052,
-      "block_reserve_mw": 490.052,
-      "wide_reserve_rate": 65.34,
-      "wide_usage_rate": 60.48,
-      "area_demand_mw": 750.0,
-      "area_supply_mw": 1240.052,
-      "area_reserve_mw": 490.052
     },
     {
       "targetDate": "2026-12-20",
@@ -1849,21 +1699,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "05:30",
-      "ts": "2026-12-20 05:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 752.0,
-      "block_supply_mw": 1238.956,
-      "block_reserve_mw": 486.956,
-      "wide_reserve_rate": 64.75,
-      "wide_usage_rate": 60.7,
-      "area_demand_mw": 752.0,
-      "area_supply_mw": 1238.956,
-      "area_reserve_mw": 486.956
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "06:00",
       "ts": "2026-12-20 06:00",
       "blockNo": 1,
@@ -1996,21 +1831,6 @@
       "area_demand_mw": 9013.0,
       "area_supply_mw": 10468.3,
       "area_reserve_mw": 1455.3
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "06:00",
-      "ts": "2026-12-20 06:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 769.0,
-      "block_supply_mw": 1238.172,
-      "block_reserve_mw": 469.172,
-      "wide_reserve_rate": 61.01,
-      "wide_usage_rate": 62.11,
-      "area_demand_mw": 769.0,
-      "area_supply_mw": 1238.172,
-      "area_reserve_mw": 469.172
     },
     {
       "targetDate": "2026-12-20",
@@ -2149,21 +1969,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "06:30",
-      "ts": "2026-12-20 06:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 761.0,
-      "block_supply_mw": 1237.074,
-      "block_reserve_mw": 476.074,
-      "wide_reserve_rate": 62.56,
-      "wide_usage_rate": 61.52,
-      "area_demand_mw": 761.0,
-      "area_supply_mw": 1237.074,
-      "area_reserve_mw": 476.074
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "07:00",
       "ts": "2026-12-20 07:00",
       "blockNo": 1,
@@ -2296,21 +2101,6 @@
       "area_demand_mw": 8757.0,
       "area_supply_mw": 10674.55,
       "area_reserve_mw": 1917.55
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "07:00",
-      "ts": "2026-12-20 07:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 765.0,
-      "block_supply_mw": 1240.714,
-      "block_reserve_mw": 475.714,
-      "wide_reserve_rate": 62.18,
-      "wide_usage_rate": 61.66,
-      "area_demand_mw": 765.0,
-      "area_supply_mw": 1240.714,
-      "area_reserve_mw": 475.714
     },
     {
       "targetDate": "2026-12-20",
@@ -2449,21 +2239,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "07:30",
-      "ts": "2026-12-20 07:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 776.0,
-      "block_supply_mw": 1242.016,
-      "block_reserve_mw": 466.016,
-      "wide_reserve_rate": 60.05,
-      "wide_usage_rate": 62.48,
-      "area_demand_mw": 776.0,
-      "area_supply_mw": 1242.016,
-      "area_reserve_mw": 466.016
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "08:00",
       "ts": "2026-12-20 08:00",
       "blockNo": 1,
@@ -2596,21 +2371,6 @@
       "area_demand_mw": 2716.096,
       "area_supply_mw": 3327.722,
       "area_reserve_mw": 611.626
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "08:00",
-      "ts": "2026-12-20 08:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 796.0,
-      "block_supply_mw": 1247.128,
-      "block_reserve_mw": 451.128,
-      "wide_reserve_rate": 56.67,
-      "wide_usage_rate": 63.83,
-      "area_demand_mw": 796.0,
-      "area_supply_mw": 1247.128,
-      "area_reserve_mw": 451.128
     },
     {
       "targetDate": "2026-12-20",
@@ -2749,21 +2509,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "08:30",
-      "ts": "2026-12-20 08:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 841.0,
-      "block_supply_mw": 1252.974,
-      "block_reserve_mw": 411.974,
-      "wide_reserve_rate": 48.99,
-      "wide_usage_rate": 67.12,
-      "area_demand_mw": 841.0,
-      "area_supply_mw": 1252.974,
-      "area_reserve_mw": 411.974
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "09:00",
       "ts": "2026-12-20 09:00",
       "blockNo": 1,
@@ -2896,21 +2641,6 @@
       "area_demand_mw": 2739.544,
       "area_supply_mw": 3436.762,
       "area_reserve_mw": 697.218
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "09:00",
-      "ts": "2026-12-20 09:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 870.0,
-      "block_supply_mw": 1270.446,
-      "block_reserve_mw": 400.446,
-      "wide_reserve_rate": 46.03,
-      "wide_usage_rate": 68.48,
-      "area_demand_mw": 870.0,
-      "area_supply_mw": 1270.446,
-      "area_reserve_mw": 400.446
     },
     {
       "targetDate": "2026-12-20",
@@ -3049,21 +2779,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "09:30",
-      "ts": "2026-12-20 09:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 874.0,
-      "block_supply_mw": 1291.04,
-      "block_reserve_mw": 417.04,
-      "wide_reserve_rate": 47.72,
-      "wide_usage_rate": 67.7,
-      "area_demand_mw": 874.0,
-      "area_supply_mw": 1291.04,
-      "area_reserve_mw": 417.04
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "10:00",
       "ts": "2026-12-20 10:00",
       "blockNo": 1,
@@ -3196,21 +2911,6 @@
       "area_demand_mw": 2747.53,
       "area_supply_mw": 3454.282,
       "area_reserve_mw": 706.752
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "10:00",
-      "ts": "2026-12-20 10:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 889.0,
-      "block_supply_mw": 1308.322,
-      "block_reserve_mw": 419.322,
-      "wide_reserve_rate": 47.17,
-      "wide_usage_rate": 67.95,
-      "area_demand_mw": 889.0,
-      "area_supply_mw": 1308.322,
-      "area_reserve_mw": 419.322
     },
     {
       "targetDate": "2026-12-20",
@@ -3349,21 +3049,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "10:30",
-      "ts": "2026-12-20 10:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 898.0,
-      "block_supply_mw": 1319.916,
-      "block_reserve_mw": 421.916,
-      "wide_reserve_rate": 46.98,
-      "wide_usage_rate": 68.03,
-      "area_demand_mw": 898.0,
-      "area_supply_mw": 1319.916,
-      "area_reserve_mw": 421.916
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "11:00",
       "ts": "2026-12-20 11:00",
       "blockNo": 1,
@@ -3496,21 +3181,6 @@
       "area_demand_mw": 2861.34,
       "area_supply_mw": 3496.18,
       "area_reserve_mw": 634.84
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "11:00",
-      "ts": "2026-12-20 11:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 895.0,
-      "block_supply_mw": 1305.852,
-      "block_reserve_mw": 410.852,
-      "wide_reserve_rate": 45.91,
-      "wide_usage_rate": 68.54,
-      "area_demand_mw": 895.0,
-      "area_supply_mw": 1305.852,
-      "area_reserve_mw": 410.852
     },
     {
       "targetDate": "2026-12-20",
@@ -3649,21 +3319,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "11:30",
-      "ts": "2026-12-20 11:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 895.0,
-      "block_supply_mw": 1278.788,
-      "block_reserve_mw": 383.788,
-      "wide_reserve_rate": 42.88,
-      "wide_usage_rate": 69.99,
-      "area_demand_mw": 895.0,
-      "area_supply_mw": 1278.788,
-      "area_reserve_mw": 383.788
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "12:00",
       "ts": "2026-12-20 12:00",
       "blockNo": 1,
@@ -3796,21 +3451,6 @@
       "area_demand_mw": 2996.818,
       "area_supply_mw": 3553.048,
       "area_reserve_mw": 556.23
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "12:00",
-      "ts": "2026-12-20 12:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 896.0,
-      "block_supply_mw": 1272.542,
-      "block_reserve_mw": 376.542,
-      "wide_reserve_rate": 42.02,
-      "wide_usage_rate": 70.41,
-      "area_demand_mw": 896.0,
-      "area_supply_mw": 1272.542,
-      "area_reserve_mw": 376.542
     },
     {
       "targetDate": "2026-12-20",
@@ -3949,21 +3589,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "12:30",
-      "ts": "2026-12-20 12:30",
-      "blockNo": 3,
-      "area": "沖縄",
-      "block_demand_mw": 863.0,
-      "block_supply_mw": 1287.05,
-      "block_reserve_mw": 424.05,
-      "wide_reserve_rate": 49.14,
-      "wide_usage_rate": 67.05,
-      "area_demand_mw": 863.0,
-      "area_supply_mw": 1287.05,
-      "area_reserve_mw": 424.05
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "13:00",
       "ts": "2026-12-20 13:00",
       "blockNo": 1,
@@ -4096,21 +3721,6 @@
       "area_demand_mw": 2947.942,
       "area_supply_mw": 3612.088,
       "area_reserve_mw": 664.146
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "13:00",
-      "ts": "2026-12-20 13:00",
-      "blockNo": 3,
-      "area": "沖縄",
-      "block_demand_mw": 850.0,
-      "block_supply_mw": 1275.944,
-      "block_reserve_mw": 425.944,
-      "wide_reserve_rate": 50.11,
-      "wide_usage_rate": 66.62,
-      "area_demand_mw": 850.0,
-      "area_supply_mw": 1275.944,
-      "area_reserve_mw": 425.944
     },
     {
       "targetDate": "2026-12-20",
@@ -4249,21 +3859,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "13:30",
-      "ts": "2026-12-20 13:30",
-      "blockNo": 3,
-      "area": "沖縄",
-      "block_demand_mw": 845.0,
-      "block_supply_mw": 1279.862,
-      "block_reserve_mw": 434.862,
-      "wide_reserve_rate": 51.46,
-      "wide_usage_rate": 66.02,
-      "area_demand_mw": 845.0,
-      "area_supply_mw": 1279.862,
-      "area_reserve_mw": 434.862
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "14:00",
       "ts": "2026-12-20 14:00",
       "blockNo": 1,
@@ -4396,21 +3991,6 @@
       "area_demand_mw": 9653.0,
       "area_supply_mw": 11218.86,
       "area_reserve_mw": 1565.86
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "14:00",
-      "ts": "2026-12-20 14:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 838.0,
-      "block_supply_mw": 1264.698,
-      "block_reserve_mw": 426.698,
-      "wide_reserve_rate": 50.92,
-      "wide_usage_rate": 66.26,
-      "area_demand_mw": 838.0,
-      "area_supply_mw": 1264.698,
-      "area_reserve_mw": 426.698
     },
     {
       "targetDate": "2026-12-20",
@@ -4549,21 +4129,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "14:30",
-      "ts": "2026-12-20 14:30",
-      "blockNo": 3,
-      "area": "沖縄",
-      "block_demand_mw": 846.0,
-      "block_supply_mw": 1259.056,
-      "block_reserve_mw": 413.056,
-      "wide_reserve_rate": 48.82,
-      "wide_usage_rate": 67.19,
-      "area_demand_mw": 846.0,
-      "area_supply_mw": 1259.056,
-      "area_reserve_mw": 413.056
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "15:00",
       "ts": "2026-12-20 15:00",
       "blockNo": 1,
@@ -4696,21 +4261,6 @@
       "area_demand_mw": 2913.14,
       "area_supply_mw": 3568.914,
       "area_reserve_mw": 655.774
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "15:00",
-      "ts": "2026-12-20 15:00",
-      "blockNo": 3,
-      "area": "沖縄",
-      "block_demand_mw": 847.0,
-      "block_supply_mw": 1259.182,
-      "block_reserve_mw": 412.182,
-      "wide_reserve_rate": 48.66,
-      "wide_usage_rate": 67.27,
-      "area_demand_mw": 847.0,
-      "area_supply_mw": 1259.182,
-      "area_reserve_mw": 412.182
     },
     {
       "targetDate": "2026-12-20",
@@ -4849,21 +4399,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "15:30",
-      "ts": "2026-12-20 15:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 836.0,
-      "block_supply_mw": 1262.986,
-      "block_reserve_mw": 426.986,
-      "wide_reserve_rate": 51.07,
-      "wide_usage_rate": 66.19,
-      "area_demand_mw": 836.0,
-      "area_supply_mw": 1262.986,
-      "area_reserve_mw": 426.986
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "16:00",
       "ts": "2026-12-20 16:00",
       "blockNo": 1,
@@ -4996,21 +4531,6 @@
       "area_demand_mw": 2838.766,
       "area_supply_mw": 3419.958,
       "area_reserve_mw": 581.192
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "16:00",
-      "ts": "2026-12-20 16:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 834.0,
-      "block_supply_mw": 1259.838,
-      "block_reserve_mw": 425.838,
-      "wide_reserve_rate": 51.06,
-      "wide_usage_rate": 66.2,
-      "area_demand_mw": 834.0,
-      "area_supply_mw": 1259.838,
-      "area_reserve_mw": 425.838
     },
     {
       "targetDate": "2026-12-20",
@@ -5149,21 +4669,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "16:30",
-      "ts": "2026-12-20 16:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 830.0,
-      "block_supply_mw": 1256.158,
-      "block_reserve_mw": 426.158,
-      "wide_reserve_rate": 51.34,
-      "wide_usage_rate": 66.07,
-      "area_demand_mw": 830.0,
-      "area_supply_mw": 1256.158,
-      "area_reserve_mw": 426.158
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "17:00",
       "ts": "2026-12-20 17:00",
       "blockNo": 1,
@@ -5296,21 +4801,6 @@
       "area_demand_mw": 9947.0,
       "area_supply_mw": 11845.14,
       "area_reserve_mw": 1898.14
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "17:00",
-      "ts": "2026-12-20 17:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 842.0,
-      "block_supply_mw": 1250.27,
-      "block_reserve_mw": 408.27,
-      "wide_reserve_rate": 48.49,
-      "wide_usage_rate": 67.35,
-      "area_demand_mw": 842.0,
-      "area_supply_mw": 1250.27,
-      "area_reserve_mw": 408.27
     },
     {
       "targetDate": "2026-12-20",
@@ -5449,21 +4939,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "17:30",
-      "ts": "2026-12-20 17:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 864.0,
-      "block_supply_mw": 1245.344,
-      "block_reserve_mw": 381.344,
-      "wide_reserve_rate": 44.14,
-      "wide_usage_rate": 69.38,
-      "area_demand_mw": 864.0,
-      "area_supply_mw": 1245.344,
-      "area_reserve_mw": 381.344
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "18:00",
       "ts": "2026-12-20 18:00",
       "blockNo": 1,
@@ -5596,21 +5071,6 @@
       "area_demand_mw": 10744.0,
       "area_supply_mw": 12839.22,
       "area_reserve_mw": 2095.22
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "18:00",
-      "ts": "2026-12-20 18:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 896.0,
-      "block_supply_mw": 1486.186,
-      "block_reserve_mw": 590.186,
-      "wide_reserve_rate": 65.87,
-      "wide_usage_rate": 60.29,
-      "area_demand_mw": 896.0,
-      "area_supply_mw": 1486.186,
-      "area_reserve_mw": 590.186
     },
     {
       "targetDate": "2026-12-20",
@@ -5749,21 +5209,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "18:30",
-      "ts": "2026-12-20 18:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 913.0,
-      "block_supply_mw": 1486.176,
-      "block_reserve_mw": 573.176,
-      "wide_reserve_rate": 62.78,
-      "wide_usage_rate": 61.43,
-      "area_demand_mw": 913.0,
-      "area_supply_mw": 1486.176,
-      "area_reserve_mw": 573.176
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "19:00",
       "ts": "2026-12-20 19:00",
       "blockNo": 1,
@@ -5896,21 +5341,6 @@
       "area_demand_mw": 10859.0,
       "area_supply_mw": 12976.27,
       "area_reserve_mw": 2117.27
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "19:00",
-      "ts": "2026-12-20 19:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 914.0,
-      "block_supply_mw": 1463.058,
-      "block_reserve_mw": 549.058,
-      "wide_reserve_rate": 60.07,
-      "wide_usage_rate": 62.47,
-      "area_demand_mw": 914.0,
-      "area_supply_mw": 1463.058,
-      "area_reserve_mw": 549.058
     },
     {
       "targetDate": "2026-12-20",
@@ -6049,21 +5479,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "19:30",
-      "ts": "2026-12-20 19:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 912.0,
-      "block_supply_mw": 1462.462,
-      "block_reserve_mw": 550.462,
-      "wide_reserve_rate": 60.36,
-      "wide_usage_rate": 62.36,
-      "area_demand_mw": 912.0,
-      "area_supply_mw": 1462.462,
-      "area_reserve_mw": 550.462
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "20:00",
       "ts": "2026-12-20 20:00",
       "blockNo": 1,
@@ -6196,21 +5611,6 @@
       "area_demand_mw": 10604.0,
       "area_supply_mw": 12670.87,
       "area_reserve_mw": 2066.87
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "20:00",
-      "ts": "2026-12-20 20:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 902.0,
-      "block_supply_mw": 1462.578,
-      "block_reserve_mw": 560.578,
-      "wide_reserve_rate": 62.15,
-      "wide_usage_rate": 61.67,
-      "area_demand_mw": 902.0,
-      "area_supply_mw": 1462.578,
-      "area_reserve_mw": 560.578
     },
     {
       "targetDate": "2026-12-20",
@@ -6349,21 +5749,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "20:30",
-      "ts": "2026-12-20 20:30",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 885.0,
-      "block_supply_mw": 1462.558,
-      "block_reserve_mw": 577.558,
-      "wide_reserve_rate": 65.26,
-      "wide_usage_rate": 60.51,
-      "area_demand_mw": 885.0,
-      "area_supply_mw": 1462.558,
-      "area_reserve_mw": 577.558
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "21:00",
       "ts": "2026-12-20 21:00",
       "blockNo": 1,
@@ -6496,21 +5881,6 @@
       "area_demand_mw": 10288.0,
       "area_supply_mw": 12293.55,
       "area_reserve_mw": 2005.55
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "21:00",
-      "ts": "2026-12-20 21:00",
-      "blockNo": 4,
-      "area": "沖縄",
-      "block_demand_mw": 867.0,
-      "block_supply_mw": 1218.736,
-      "block_reserve_mw": 351.736,
-      "wide_reserve_rate": 40.57,
-      "wide_usage_rate": 71.14,
-      "area_demand_mw": 867.0,
-      "area_supply_mw": 1218.736,
-      "area_reserve_mw": 351.736
     },
     {
       "targetDate": "2026-12-20",
@@ -6649,21 +6019,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "21:30",
-      "ts": "2026-12-20 21:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 849.0,
-      "block_supply_mw": 1218.808,
-      "block_reserve_mw": 369.808,
-      "wide_reserve_rate": 43.56,
-      "wide_usage_rate": 69.66,
-      "area_demand_mw": 849.0,
-      "area_supply_mw": 1218.808,
-      "area_reserve_mw": 369.808
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "22:00",
       "ts": "2026-12-20 22:00",
       "blockNo": 1,
@@ -6796,21 +6151,6 @@
       "area_demand_mw": 2831.09,
       "area_supply_mw": 3531.35,
       "area_reserve_mw": 700.26
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "22:00",
-      "ts": "2026-12-20 22:00",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 828.0,
-      "block_supply_mw": 1218.788,
-      "block_reserve_mw": 390.788,
-      "wide_reserve_rate": 47.2,
-      "wide_usage_rate": 67.94,
-      "area_demand_mw": 828.0,
-      "area_supply_mw": 1218.788,
-      "area_reserve_mw": 390.788
     },
     {
       "targetDate": "2026-12-20",
@@ -6949,21 +6289,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "22:30",
-      "ts": "2026-12-20 22:30",
-      "blockNo": 5,
-      "area": "沖縄",
-      "block_demand_mw": 803.0,
-      "block_supply_mw": 1218.66,
-      "block_reserve_mw": 415.66,
-      "wide_reserve_rate": 51.76,
-      "wide_usage_rate": 65.89,
-      "area_demand_mw": 803.0,
-      "area_supply_mw": 1218.66,
-      "area_reserve_mw": 415.66
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "23:00",
       "ts": "2026-12-20 23:00",
       "blockNo": 1,
@@ -7099,21 +6424,6 @@
     },
     {
       "targetDate": "2026-12-20",
-      "time": "23:00",
-      "ts": "2026-12-20 23:00",
-      "blockNo": 6,
-      "area": "沖縄",
-      "block_demand_mw": 781.0,
-      "block_supply_mw": 1218.476,
-      "block_reserve_mw": 437.476,
-      "wide_reserve_rate": 56.01,
-      "wide_usage_rate": 64.1,
-      "area_demand_mw": 781.0,
-      "area_supply_mw": 1218.476,
-      "area_reserve_mw": 437.476
-    },
-    {
-      "targetDate": "2026-12-20",
       "time": "23:30",
       "ts": "2026-12-20 23:30",
       "blockNo": 1,
@@ -7246,21 +6556,6 @@
       "area_demand_mw": 2613.11,
       "area_supply_mw": 3340.32,
       "area_reserve_mw": 727.21
-    },
-    {
-      "targetDate": "2026-12-20",
-      "time": "23:30",
-      "ts": "2026-12-20 23:30",
-      "blockNo": 6,
-      "area": "沖縄",
-      "block_demand_mw": 761.0,
-      "block_supply_mw": 1218.36,
-      "block_reserve_mw": 457.36,
-      "wide_reserve_rate": 60.1,
-      "wide_usage_rate": 62.46,
-      "area_demand_mw": 761.0,
-      "area_supply_mw": 1218.36,
-      "area_reserve_mw": 457.36
     }
   ]
 }
