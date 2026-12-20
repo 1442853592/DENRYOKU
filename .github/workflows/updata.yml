@@ -276,19 +276,40 @@ jobs:
           expected_times.add("24:00")
           expected_times.discard("00:00")
           records = payload.get("records", [])
-          actual_times = {row.get("time") for row in records}
-          if actual_times != expected_times:
-              missing = sorted(expected_times - actual_times)
-              extra = sorted(actual_times - expected_times)
-              raise SystemExit(f"OCCTOの48コマが揃っていません。欠落={missing} 余分={extra}")
-          for time in expected_times:
-              rows = [row for row in records if row.get("time") == time]
-              actual = {row.get("area") for row in rows}
-              if actual != expected_areas or len(rows) != 9:
-                  raise SystemExit(f"{time}: 9エリアのデータが揃っていません: {sorted(actual)}")
-              for row in rows:
-                  if row.get("area_demand_mw") is None or row.get("area_reserve_mw") is None:
-                      raise SystemExit(f"{time}/{row.get('area')}: エリア需要または予備力が欠損しています")
+          # 当日・翌日を同時に保持するため、時刻だけでなく対象日も含めて検証する。
+          # 翌日データはOCCTO未公表の場合があるので、存在する日だけ完全性を確認する。
+          from collections import defaultdict
+          records_by_day_time = defaultdict(list)
+          for row in records:
+              target_date = row.get("targetDate")
+              time = row.get("time")
+              if not isinstance(target_date, str) or not target_date:
+                  raise SystemExit("OCCTOレコードに targetDate がありません")
+              records_by_day_time[(target_date, time)].append(row)
+
+          today = payload.get("queryDateFrom", "").replace("/", "-")
+          tomorrow = payload.get("queryDateTo", "").replace("/", "-")
+          if not today:
+              raise SystemExit("OCCTOの queryDateFrom がありません")
+          available_days = sorted({day for day, _ in records_by_day_time})
+          if today not in available_days:
+              raise SystemExit(f"当日 {today} のOCCTOデータがありません")
+          for day in available_days:
+              if day not in {today, tomorrow}:
+                  raise SystemExit(f"想定外の対象日です: {day}")
+              day_times = {time for (record_day, time) in records_by_day_time if record_day == day}
+              if day_times != expected_times:
+                  missing = sorted(expected_times - day_times)
+                  extra = sorted(day_times - expected_times)
+                  raise SystemExit(f"{day}: OCCTOの48コマが揃っていません。欠落={missing} 余分={extra}")
+              for time in expected_times:
+                  rows = records_by_day_time[(day, time)]
+                  actual = {row.get("area") for row in rows}
+                  if actual != expected_areas or len(rows) != 9:
+                      raise SystemExit(f"{day} {time}: 9エリアのデータが揃っていません: {sorted(actual)}")
+                  for row in rows:
+                      if row.get("area_demand_mw") is None or row.get("area_reserve_mw") is None:
+                          raise SystemExit(f"{day} {time}/{row.get('area')}: エリア需要または予備力が欠損しています")
 
           print(
               f"OCCTO検証OK: {len(payload['blocks'])}ブロック / "
