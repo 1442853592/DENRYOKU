@@ -5,7 +5,8 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
-      - "fetch_occto_reserve.py"\n      - "fetch_imbalance.py"
+      - "fetch_occto_reserve.py"
+      - "fetch_imbalance.py"
       - "index.html"
       - ".github/workflows/updata.yml"
   schedule:
@@ -58,7 +59,8 @@ jobs:
           scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S | re.I)
           if not scripts:
               raise SystemExit("index.html にインラインスクリプトがありません")
-          Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
+          Path("/tmp/dashboard.js").write_text("
+".join(scripts), encoding="utf-8")
           PY
           node --check /tmp/dashboard.js
 
@@ -303,7 +305,10 @@ jobs:
           PY
           fi
 
-      - name: Fetch official imbalance prices and basis data\n        run: python fetch_imbalance.py\n\n      - name: Commit and push when data changes
+      - name: Fetch official imbalance prices and basis data
+        run: python fetch_imbalance.py
+
+      - name: Commit and push when data changes
         shell: bash
         run: |
           set -Eeuo pipefail
