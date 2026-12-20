@@ -196,14 +196,18 @@ def main() -> int:
     old_index = {}
     if INDEX_PATH.exists():
         try:
-            old_index = json.loads(INDEX_PATH.read_text(encoding="utf-8")).get("months", {})
+            old_index = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError, AttributeError):
             old_index = {}
+    old_months = old_index.get("months", {})
+    if not isinstance(old_months, dict):
+        old_months = {}
 
     months = {}
+    data_changed = False
     for ym in month_iter(now):
         month_path = OUT_DIR / f"{ym}.json"
-        cached = old_index.get(ym, {})
+        cached = old_months.get(ym, {})
         file_exists = month_path.is_file()
         age = cache_age_minutes(cached, now)
         historical_ttl = HISTORICAL_REFRESH_DAYS * 24 * 60
@@ -237,27 +241,49 @@ def main() -> int:
                 print(f"[WARN] {ym}: 価格データ行がありません")
             continue
 
-        month_payload = {
-            "month": ym,
-            "updated": now.isoformat(timespec="seconds"),
-            "records": records,
-        }
-        temp = month_path.with_suffix(".tmp")
-        temp.write_text(json.dumps(month_payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
-        temp.replace(month_path)
+        previous_payload = {}
+        if file_exists:
+            try:
+                previous_payload = json.loads(month_path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                previous_payload = {}
+
+        if previous_payload.get("records") != records:
+            month_payload = {
+                "month": ym,
+                "updated": now.isoformat(timespec="seconds"),
+                "records": records,
+            }
+            temp = month_path.with_suffix(".tmp")
+            temp.write_text(
+                json.dumps(month_payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+            temp.replace(month_path)
+            data_changed = True
+            updated = month_payload["updated"]
+            print(f"[UPDATE] {ym}: {len(records)} records (new/changed)")
+        else:
+            updated = previous_payload.get("updated") or cached.get("updated") or now.isoformat(timespec="seconds")
+            print(f"[OK] {ym}: {len(records)} records (no content change)")
+
         months[ym] = {
-            "updated": now.isoformat(timespec="seconds"),
+            "updated": updated,
             "fetchedAt": now.isoformat(timespec="seconds"),
             "count": len(records),
         }
-        print(f"[OK] {ym}: {len(records)} records")
 
     total = sum(int(meta.get("count", 0)) for meta in months.values())
     if total == 0:
         raise RuntimeError("インバランス料金データが1件も取得できませんでした")
 
+    index_updated = (
+        now.isoformat(timespec="seconds")
+        if data_changed or not old_index.get("updated")
+        else old_index["updated"]
+    )
     payload = {
-        "updated": now.isoformat(timespec="seconds"),
+        "updated": index_updated,
         "source": "ICS official WebAPI",
         "sourceUrl": BASE,
         "unit": "円/kWh (税抜) / kWh",
@@ -265,11 +291,13 @@ def main() -> int:
         "months": months,
     }
     temp = INDEX_PATH.with_suffix(".tmp")
-    temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    temp.write_text(
+        json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n",
+        encoding="utf-8",
+    )
     temp.replace(INDEX_PATH)
     print(f"[OK] {len(months)} months / {total} records -> {INDEX_PATH}")
     return 0
-
 
 if __name__ == "__main__":
     import sys
