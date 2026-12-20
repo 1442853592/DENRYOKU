@@ -37,7 +37,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div>
 
 <section class="kpis">
-<div class="panel"><div class="kpi-label">全国最小広域予備率</div><div class="kpi-value" id="kReserve">---<span class="unit"> %</span></div><div class="kpi-foot" id="kReserveFoot">データ未取得</div></div>
+<div class="panel"><div class="kpi-label">データ取得エリア数</div><div class="kpi-value" id="kReserve">---<span class="unit"> %</span></div><div class="kpi-foot" id="kReserveFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">全国エリア需要</div><div class="kpi-value" id="kDemand">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kDemandFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">太陽光出力制御量</div><div class="kpi-value" id="kCurtail">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kCurtailFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">データ最終更新</div><div class="kpi-value" id="kUpdated" style="font-size:20px">未接続</div><div class="kpi-foot" id="kUpdatedFoot">取得元・取得時刻</div></div>
@@ -49,8 +49,8 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 
 <section class="view active" id="overview">
 <div class="grid2">
-<div class="panel"><h2>エリア別 広域予備率 <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">広域予備率</th><th>水準</th><th class="num">状況</th></tr></thead><tbody id="reserveRows"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※予備率 =（供給力 − 需要）÷ 需要 × 100。最新コマの値を表示。</div></div>
-<div class="panel"><h2>需給バランス推移 <span>当日系列</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>供給力</span></div></div>
+<div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。供給力データとは異なるため、予備率は算出していません。</div></div>
+<div class="panel"><h2>需要・発電実績の推移 <span>9エリア合計</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -88,16 +88,16 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 </main><footer>POWER GRID MONITOR · CSV駆動版 · データはブラウザ内(localStorage)に保存されます。実運用時は取得元・対象時刻・取得時刻・欠損状態を確認してください。</footer>
 
 <script>
-const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州','沖縄'];
+const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', BSTORE='pgm_bg_v1';
-let records=[], bgs=[];
+let records=[], bgs=[], datasetUpdated='', dataSourceNote='';
 
 const $=id=>document.getElementById(id);
 const num=v=>{v=parseFloat(String(v).replace(/[,\s]/g,''));return isFinite(v)?v:null};
 const fmt=(v,d=1)=>v==null?'---':(+v).toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d});
 
 function save(){localStorage.setItem(STORE,JSON.stringify(records));localStorage.setItem(BSTORE,JSON.stringify(bgs))}
-function load(){try{records=JSON.parse(localStorage.getItem(STORE)||'[]');bgs=JSON.parse(localStorage.getItem(BSTORE)||'[]')}catch(e){records=[];bgs=[]}}
+function load(){try{records=JSON.parse(localStorage.getItem(STORE)||'[]').filter(r=>AREAS.includes(r.area));bgs=JSON.parse(localStorage.getItem(BSTORE)||'[]')}catch(e){records=[];bgs=[]}}
 
 const ALIASES={
  ts:['日時','時刻','date','datetime','時間','コマ'],
@@ -108,7 +108,11 @@ const ALIASES={
  wind:['風力','wind'],
  hydro:['水力','hydro'],
  thermal:['火力','thermal'],
- other:['その他','other'],
+ other:['その他','others','other generation'],
+ nuclear:['原子力','nuclear'],
+ geothermal:['地熱','geothermal'],
+ biomass:['バイオマス','biomass'],
+ generation:['発電実績合計','generation','total generation'],
  tie:['連系線','連系','tie'],
  solarCut:['太陽光制御','太陽光制御量','pv_curtail'],
  windCut:['風力制御','風力制御量','wind_curtail'],
@@ -165,7 +169,13 @@ function latestTs(){
  if(!records.length)return null;
  return records.map(r=>r.ts).sort().slice(-1)[0];
 }
-function atLatest(){const t=latestTs();return records.filter(r=>r.ts===t)}
+function atLatest(){
+ // 9エリアの更新コマは必ずしも一致しないため、各エリアの最新行を個別に採用する。
+ return AREAS.map(area=>{
+  const rows=records.filter(r=>r.area===area).sort((a,b)=>a.ts.localeCompare(b.ts));
+  return rows.length?rows[rows.length-1]:null;
+ }).filter(Boolean);
+}
 function reserveOf(r){
  if(r.supply==null||r.demand==null||r.demand<=0)return null;
  return (r.supply-r.demand)/r.demand*100;
@@ -185,39 +195,52 @@ function renderMeta(){
 }
 function renderKPI(){
  const lat=atLatest();
- const rs=lat.map(reserveOf).filter(v=>v!=null);
- const min=rs.length?Math.min(...rs):null;
- $('kReserve').innerHTML=(min==null?'---':fmt(min))+'<span class="unit"> %</span>';
- $('kReserveFoot').textContent=min==null?'データ未取得':(statusOf(min)[0]+' / '+lat.filter(r=>reserveOf(r)!=null).length+'エリア');
- const dem=lat.reduce((s,r)=>s+(r.demand||0),0);
- $('kDemand').innerHTML=(lat.length?fmt(dem,0):'---')+'<span class="unit"> 万kW</span>';
- $('kDemandFoot').textContent=lat.length?lat.length+'エリア合計':'データ未取得';
- const cut=lat.reduce((s,r)=>s+(r.solarCut||0)+(r.windCut||0),0);
- $('kCurtail').innerHTML=(lat.length?fmt(cut,0):'---')+'<span class="unit"> 万kW</span>';
- $('kCurtailFoot').textContent=lat.length?'太陽光+風力の制御量':'データ未取得';
- const t=latestTs();
- $('kUpdated').textContent=t||'未接続';
- $('kUpdatedFoot').textContent=t?('対象時刻 / 全'+records.length+'行'):'取得元・取得時刻';
+ const count=lat.length;
+ $('kReserve').innerHTML=count+'<span class="unit"> / 9 エリア</span>';
+ $('kReserveFoot').textContent=count===9?'全エリア取得済み':'取得済み '+count+' / 9 エリア';
+ const dem=lat.reduce((s,r)=>s+(Number(r.demand)||0),0);
+ $('kDemand').innerHTML=(count?fmt(dem,0):'---')+'<span class="unit"> 万kW</span>';
+ $('kDemandFoot').textContent=count?count+'エリアの最新値合計':'データ未取得';
+ const cut=lat.reduce((s,r)=>s+(Number(r.solarCut)||0)+(Number(r.windCut)||0),0);
+ $('kCurtail').innerHTML=(count?fmt(cut,1):'---')+'<span class="unit"> 万kW</span>';
+ $('kCurtailFoot').textContent=count?'太陽光+風力の出力制御実績':'データ未取得';
+ $('kUpdated').textContent=datasetUpdated?new Date(datasetUpdated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):(latestTs()||'未接続');
+ $('kUpdatedFoot').textContent=datasetUpdated?'データセット更新時刻（日本時間）':'各エリアの最終データ時刻';
 }
 function renderOverview(){
  const lat=atLatest();
- const tb=$('reserveRows');
  $('ovTime').textContent=latestTs()||'LATEST';
- const rows=AREAS.filter(a=>lat.some(r=>r.area===a)).map(a=>{
-  const r=lat.filter(x=>x.area===a).slice(-1)[0];const v=reserveOf(r);const[w,c]=statusOf(v);
-  const pct=v==null?0:Math.min(v/15*100,100);
-  return '<tr><td class="area">'+a+'</td><td class="num">'+(v==null?'---':fmt(v)+'%')+'</td><td><div class="bar '+(v==null?'':v<3?'low':v<8?'mid':'')+'"><i style="width:'+pct+'%"></i></div></td><td class="num"><span class="status '+c+'">'+w+'</span></td></tr>';
+ const rows=AREAS.map(area=>{
+  const r=lat.find(x=>x.area===area);
+  if(!r)return '<tr><td class="area">'+area+'</td><td colspan="5"><span class="status warn">未取得</span></td></tr>';
+  const stamp=String(r.ts||'').slice(5);
+  return '<tr><td class="area">'+area+'</td>'+
+   '<td class="num">'+fmt(r.demand,1)+'</td>'+
+   '<td class="num">'+fmt(r.generation,1)+'</td>'+
+   '<td class="num">'+fmt(r.solar,1)+'</td>'+
+   '<td class="num">'+fmt(r.solarCut,1)+'</td>'+
+   '<td>'+stamp+'</td></tr>';
  });
- tb.innerHTML=rows.length?rows.join(''):'<tr><td colspan="4" class="small">データ未取得</td></tr>';
- $('ovCurtail').textContent=lat.length?fmt(lat.reduce((s,r)=>s+(r.solarCut||0)+(r.windCut||0),0),0)+' 万kW':'データ未取得';
+ $('reserveRows').innerHTML=rows.join('');
+ const known=lat.filter(r=>r.solarCut!=null||r.windCut!=null);
+ $('ovCurtail').textContent=known.length?fmt(lat.reduce((s,r)=>s+(Number(r.solarCut)||0)+(Number(r.windCut)||0),0),1)+' 万kW':'データ未取得';
+ $('ovCurtailNote').textContent=known.length+'エリアの公開実績を集計。各エリアの最終データ時刻は異なる場合があります。';
+ $('ovCurtailBadge').textContent=known.length?'公開実績':'未取得';
+ $('ovCurtailBadge').className='status '+(known.length?'good':'warn');
  drawBalance();drawMix();
 }
 function drawBalance(){
- const t=latestTs();if(!t){clearChart('balanceChart');return}
+ if(!records.length){clearChart('balanceChart');return}
  const tsList=[...new Set(records.map(r=>r.ts))].sort();
- const dem=[],sup=[];
- tsList.forEach(t=>{const lat=records.filter(r=>r.ts===t);dem.push(lat.reduce((s,r)=>s+(r.demand||0),0));sup.push(lat.reduce((s,r)=>s+(r.supply||0),0))});
- lineChart('balanceChart',[{color:'#36c5e8',vals:dem},{color:'#35d39a',vals:sup}]);
+ const dem=[],gen=[];
+ tsList.forEach(ts=>{
+  const at=records.filter(r=>r.ts===ts);
+  const demandRows=at.filter(r=>r.demand!=null);
+  const generationRows=at.filter(r=>r.generation!=null);
+  dem.push(demandRows.length?demandRows.reduce((s,r)=>s+Number(r.demand),0):null);
+  gen.push(generationRows.length?generationRows.reduce((s,r)=>s+Number(r.generation),0):null);
+ });
+ lineChart('balanceChart',[{color:'#36c5e8',vals:dem},{color:'#35d39a',vals:gen}]);
 }
 function drawMix(){
  const lat=atLatest();if(!lat.length){clearChart('mixChart');return}
@@ -230,15 +253,32 @@ function renderArea(){
  const sel=$('areaSelect'),tsel=$('areaTime');
  const areas=AREAS.filter(a=>records.some(r=>r.area===a));
  if(!areas.length){sel.innerHTML='';tsel.innerHTML='';$('areaDetail').innerHTML='<tr><td colspan="4" class="small">データ未取得</td></tr>';return}
- if(!sel.value||!areas.includes(sel.value))sel.value=areas[0];
- sel.innerHTML=areas.map(a=>'<option>'+a+'</option>').join('');
+ const previousArea=sel.value;
+ sel.innerHTML=areas.map(a=>'<option value="'+a+'">'+a+'</option>').join('');
+ sel.value=areas.includes(previousArea)?previousArea:areas[0];
  const tsList=[...new Set(records.filter(r=>r.area===sel.value).map(r=>r.ts))].sort().reverse();
- tsel.innerHTML=tsList.map(t=>'<option>'+t+'</option>').join('');
- const r=records.filter(x=>x.area===sel.value&&x.ts===(tsel.value||tsList[0]))[0];
+ const previousTime=tsel.value;
+ tsel.innerHTML=tsList.map(t=>'<option value="'+t+'">'+t+'</option>').join('');
+ tsel.value=tsList.includes(previousTime)?previousTime:tsList[0];
+ const r=records.find(x=>x.area===sel.value&&x.ts===tsel.value);
  if(!r){$('areaDetail').innerHTML='<tr><td colspan="4" class="small">該当データなし</td></tr>';return}
- const line=(l,v,u)=>'<tr><td>'+l+'</td><td class="num">'+(v==null?'---':fmt(v))+'</td><td>'+u+'</td><td>'+(v==null?'未取得':'取得済')+'</td></tr>';
- const res=reserveOf(r);
- $('areaDetail').innerHTML=line('エリア需要',r.demand,'万kW')+line('供給力',r.supply,'万kW')+line('エリア予備力',r.supply!=null&&r.demand!=null?r.supply-r.demand:null,'万kW')+line('広域予備率',res,'%')+line('太陽光発電',r.solar,'万kW')+line('風力発電',r.wind,'万kW')+line('火力発電',r.thermal,'万kW')+line('水力発電',r.hydro,'万kW')+line('連系線受電・送電',r.tie,'万kW');
+ const line=(label,value,unit)=>'<tr><td>'+label+'</td><td class="num">'+(value==null?'---':fmt(value))+'</td><td>'+unit+'</td><td>'+(value==null?'未提供':'取得済')+'</td></tr>';
+ $('areaDetail').innerHTML=
+  line('エリア需要',r.demand,'万kW')+
+  line('発電実績合計',r.generation,'万kW')+
+  line('供給力',r.supply,'万kW')+
+  line('太陽光発電',r.solar,'万kW')+
+  line('太陽光出力制御量',r.solarCut,'万kW')+
+  line('風力発電',r.wind,'万kW')+
+  line('風力出力制御量',r.windCut,'万kW')+
+  line('火力発電',r.thermal,'万kW')+
+  line('水力発電',r.hydro,'万kW')+
+  line('原子力発電',r.nuclear,'万kW')+
+  line('地熱発電',r.geothermal,'万kW')+
+  line('バイオマス発電',r.biomass,'万kW')+
+  line('その他',r.other,'万kW')+
+  line('連系線',r.tie,'万kW')+
+  line('データ時刻',r.ts,'JST');
 }
 function renderRenewable(){
  const lat=atLatest();
@@ -287,45 +327,49 @@ function renderPlanning(){
  const hasPlan=lat.some(r=>r.plan!=null);
  const tb=$('planRows');
  if(!lat.length){tb.innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';return}
- tb.innerHTML=rows.map(([l,k])=>{
-  const plan=lat.reduce((s,r)=>s+(r.plan!=null&&k==='demand'?r.plan:0),0);
-  const act=lat.reduce((s,r)=>s+(r[k]||0),0);
-  const usePlan=k==='demand'&&hasPlan?plan:null;
+ tb.innerHTML=rows.map(([label,key])=>{
+  const plan=lat.reduce((s,r)=>s+(r.plan!=null&&key==='demand'?Number(r.plan):0),0);
+  const values=lat.map(r=>r[key]).filter(v=>v!=null);
+  const act=values.reduce((s,v)=>s+Number(v),0);
+  const usePlan=key==='demand'&&hasPlan?plan:null;
   const diff=usePlan!=null?act-usePlan:null;
   const rate=usePlan?diff/usePlan*100:null;
   const cls=diff==null?'':diff>0?'diffpos':diff<0?'diffneg':'diffok';
-  return '<tr><td>'+l+'</td><td class="num">'+(usePlan==null?'---':fmt(usePlan))+'</td><td class="num">'+fmt(act)+'</td><td class="num '+cls+'">'+(diff==null?'---':(diff>0?'+':'')+fmt(diff))+'</td><td class="num '+cls+'">'+(rate==null?'---':(rate>0?'+':'')+fmt(rate)+'%')+'</td></tr>';
+  return '<tr><td>'+label+'</td><td class="num">'+(usePlan==null?'---':fmt(usePlan))+'</td><td class="num">'+(values.length?fmt(act):'---')+'</td><td class="num '+cls+'">'+(diff==null?'---':(diff>0?'+':'')+fmt(diff))+'</td><td class="num '+cls+'">'+(rate==null?'---':(rate>0?'+':'')+fmt(rate)+'%')+'</td></tr>';
  }).join('');
- const c=$('consistency');const checks=[];
+ const c=$('consistency'),checks=[];
  const latTs=latestTs();
- const dup=records.filter(r=>r.ts===latTs).length;
+ const currentRows=records.filter(r=>r.ts===latTs);
+ const dup=currentRows.length;
  const areaCount=lat.filter(r=>r.demand!=null).length;
- checks.push(['需要・供給の取得状況', areaCount>0?'OK':'不足', areaCount>0?'good':'bad']);
- const neg=lat.filter(r=>(r.demand!=null&&r.demand<0)||(r.supply!=null&&r.supply<0)).length;
- checks.push(['負値チェック', neg?neg+'件':'異常なし', neg?'bad':'good']);
- const miss=lat.filter(r=>r.demand==null||r.supply==null).length;
- checks.push(['欠損値（需要/供給）', miss?miss+'件':'なし', miss?'warn':'good']);
- const over=lat.filter(r=>r.supply!=null&&r.demand!=null&&r.supply<r.demand).length;
- checks.push(['供給<需要のコマ', over?over+'件':'なし', over?'bad':'good']);
- checks.push(['重複キー(最新コマ)', dup===new Set(records.filter(r=>r.ts===latTs).map(r=>r.area)).size?'なし':'あり', 'good']);
- c.innerHTML=checks.map(([l,v,cl])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(cl==='bad'?'red':cl==='warn'?'yellow':'green')+')"></i><div>'+l+'<small class="small" style="display:block">'+v+'</small></div></div>').join('');
+ checks.push(['需要データ取得',areaCount===9?'9/9エリア':areaCount+'/9エリア',areaCount===9?'good':'warn']);
+ const neg=lat.filter(r=>(r.demand!=null&&r.demand<0)||(r.generation!=null&&r.generation<0)).length;
+ checks.push(['負値チェック',neg?neg+'件':'異常なし',neg?'bad':'good']);
+ const miss=lat.filter(r=>r.demand==null||r.generation==null).length;
+ checks.push(['需要・発電実績の欠損',miss?miss+'件':'なし',miss?'warn':'good']);
+ checks.push(['供給力・予備率','取得元データに含まれないため未算出','warn']);
+ const uniqueAreas=new Set(currentRows.map(r=>r.area)).size;
+ checks.push(['同一時刻の重複キー',dup===uniqueAreas?'なし':'あり',dup===uniqueAreas?'good':'warn']);
+ c.innerHTML=checks.map(([label,value,cl])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(cl==='bad'?'red':cl==='warn'?'yellow':'green')+')"></i><div>'+label+'<small class="small" style="display:block">'+value+'</small></div></div>').join('');
 }
 function renderAlerts(){
- const lat=atLatest();const out=[];
- lat.forEach(r=>{const v=reserveOf(r);if(v!=null&&v<3)out.push(['bad','広域予備率 逼迫: '+r.area+' '+fmt(v)+'%']);else if(v!=null&&v<8)out.push(['warn','広域予備率 注意: '+r.area+' '+fmt(v)+'%'])});
- lat.forEach(r=>{if((r.solarCut||0)+(r.windCut||0)>0)out.push(['warn','再エネ出力制御 実施: '+r.area])});
- if(records.length&&!lat.length)out.push(['warn','最新コマのデータ欠損']);
+ const lat=atLatest(),out=[];
+ const missing=AREAS.filter(area=>!lat.some(r=>r.area===area));
+ if(missing.length)out.push(['warn','データ未取得エリア: '+missing.join('・')]);
+ lat.forEach(r=>{
+  if((Number(r.solarCut)||0)+(Number(r.windCut)||0)>0)out.push(['warn','再エネ出力制御 実績: '+r.area]);
+  if(r.demand==null||r.generation==null)out.push(['warn','需給データ欠損: '+r.area]);
+ });
  const list=$('alertList');
- if(!records.length){list.innerHTML='<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">データ未取得</small></div></div>';}
- else if(!out.length){list.innerHTML='<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">全エリア通常</small></div></div>';}
- else{list.innerHTML=out.map(([c,t])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(c==='bad'?'red':'yellow')+')"></i><div>'+t+'</div></div>').join('')}
+ if(!records.length){list.innerHTML='<div class="alertrow"><i class="alerticon"></i><div>データ未取得<small class="small" style="display:block">data.json の更新を確認してください。</small></div></div>';}
+ else if(!out.length){list.innerHTML='<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>データ取得正常<small class="small" style="display:block">沖縄を除く9エリアのデータがあります。供給力・予備率は対象外です。</small></div></div>';}
+ else{list.innerHTML=out.map(([kind,label])=>'<div class="alertrow"><i class="alerticon" style="background:var(--'+(kind==='bad'?'red':'yellow')+')"></i><div>'+label+'</div></div>').join('');}
  const sm=$('sysMonitor');
  sm.innerHTML=records.length?
-  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>データ投入済み<small class="small" style="display:block">'+records.length+'行 / 最終 '+latestTs()+'</small></div></div>'+
-  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>画面デモ正常<small class="small" style="display:block">ローカル画面は動作中</small></div></div>'
-  :'<div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込またはサンプル投入で開始</small></div></div>';
+  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>データ投入済み<small class="small" style="display:block">'+records.length+'行 / 最新 '+latestTs()+'</small></div></div>'+
+  '<div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>地域別CSV取得<small class="small" style="display:block">'+lat.length+' / 9 エリア</small></div></div>'
+  :'<div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込または自動更新で開始</small></div></div>';
 }
-
 function toast(kind,msg){const n=$('notice');n.className='notice '+(kind==='ok'?'ok':kind==='err'?'err':'');n.textContent=(kind==='ok'?'✔ ':kind==='err'?'✖ ':'⚠ ')+msg}
 
 function clearChart(id){const c=$(id);if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
@@ -356,7 +400,7 @@ drop.addEventListener('drop',e=>{const f=e.dataTransfer.files[0];if(!f)return;co
 
 function loadSample(){
  const tsList=['2026-12-13 09:00','2026-12-13 09:30','2026-12-13 10:00','2026-12-13 10:30','2026-12-13 11:00','2026-12-13 11:30','2026-12-13 12:00','2026-12-13 12:30'];
- const base={'北海道':[420,470],'東北':[780,860],'東京':[3600,3900],'中部':[1550,1680],'北陸':[330,370],'関西':[1750,1900],'中国':[720,800],'四国':[360,410],'九州':[980,1080],'沖縄':[160,175]};
+ const base={'北海道':[420,470],'東北':[780,860],'東京':[3600,3900],'中部':[1550,1680],'北陸':[330,370],'関西':[1750,1900],'中国':[720,800],'四国':[360,410],'九州':[980,1080]};
  const rows=[];tsList.forEach((t,ti)=>{
   const sun=[0.2,0.4,0.6,0.8,0.95,1.0,0.98,0.9][ti];
   AREAS.forEach(a=>{
@@ -373,8 +417,8 @@ function loadSample(){
 function clearData(){if(!confirm('保存済みの需給データを全て消去しますか？'))return;records=[];save();renderAll();toast('ok','需給データを消去しました。')}
 function exportCSV(){
  if(!records.length){toast('err','書き出せるデータがありません。');return}
- const cols=['ts','area','demand','supply','solar','wind','hydro','thermal','other','tie','solarCut','windCut'];
- const head=['日時','エリア','需要','供給力','太陽光','風力','水力','火力','その他','連系線','太陽光制御','風力制御'];
+ const cols=['ts','area','demand','supply','generation','solar','wind','hydro','thermal','nuclear','geothermal','biomass','other','tie','solarCut','windCut'];
+ const head=['日時','エリア','需要','供給力','発電実績合計','太陽光','風力','水力','火力','原子力','地熱','バイオマス','その他','連系線','太陽光制御','風力制御'];
  const body=records.map(r=>cols.map(k=>r[k]==null?'':r[k]).join(','));
  const blob=new Blob(['\uFEFF'+head.join(',')+'\n'+body.join('\n')],{type:'text/csv'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='power_grid_export.csv';a.click();
@@ -388,7 +432,7 @@ async function autoLoad(){
     const j=await res.json();
     const rows=Array.isArray(j)?j:(j.records||[]);
     if(!rows.length)throw new Error('空データ');
-    records=rows;bgs=bgs||[];save();renderAll();
+    records=rows.filter(row=>AREAS.includes(row.area));datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';bgs=bgs||[];save();renderAll();
     toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
   }catch(e){
     if(records.length){renderAll();}
@@ -397,19 +441,9 @@ async function autoLoad(){
 }
 load();
 autoLoad();
-setInterval(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});const j=await r.json();const rows=Array.isArray(j)?j:(j.records||[]);if(rows.length){records=rows;save();renderAll();}}catch(e){}},30*60*1000);
+setInterval(async()=>{try{const r=await fetch('data.json',{cache:'no-store'});const j=await r.json();const rows=Array.isArray(j)?j:(j.records||[]);if(rows.length){records=rows.filter(row=>AREAS.includes(row.area));datasetUpdated=j.updated||datasetUpdated;dataSourceNote=j.sourceNote||dataSourceNote;save();renderAll();}}catch(e){}},30*60*1000);
 window.addEventListener('resize',()=>{drawBalance();drawMix()});
 
-fetch('reserve.json?'+Date.now()).then(r=>r.json()).then(d=>{
-  const rows=document.getElementById('reserveRows'); rows.innerHTML='';
-  d.areas.filter(a=>a.reserve_rate!=null).forEach(a=>{
-    const v=a.reserve_rate,
-      s=v<3?'逼迫':v<8?'注意':'通常', c=v<3?'bad':v<8?'warn':'good',
-      w=Math.min(v/15*100,100);
-    rows.innerHTML+=`<tr><td class="area">${a.area}</td><td class="num">${v.toFixed(1)}%</td><td><div class="bar ${v<3?'low':v<8?'mid':''}"><i style="width:${w}%"></i></div></td><td class="num"><span class="status ${c}">${s}</span></td></tr>`;
-  });
-  document.getElementById('kReserve').innerHTML=Math.min(...d.areas.map(a=>a.reserve_rate).filter(x=>x!=null)).toFixed(1)+'<span class="unit"> %</span>';
-}).catch(()=>{});
 
 </script>
 </body></html>
