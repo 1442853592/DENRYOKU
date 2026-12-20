@@ -293,12 +293,30 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(JST)
     today = now.astimezone(JST).date()
     target_midnight = datetime(today.year, today.month, today.day)
-    text, metadata = fetch_raw_csv(target_midnight)
-    columns, records, source_update = parse_csv_text(text)
+    # Fetch both the current day and the next day so the wide-reserve timeline
+    # can continue past 24:00 using OCCTO's actual next-day published values.
+    tomorrow = today + timedelta(days=1)
+    day_records: list[dict[str, Any]] = []
+    columns: list[str] = []
+    source_updates: list[str] = []
+    metadata_by_day: list[dict[str, str]] = []
+    for target_day in (today, tomorrow):
+        target_midnight = datetime(target_day.year, target_day.month, target_day.day)
+        text, metadata = fetch_raw_csv(target_midnight)
+        day_columns, records_for_day, source_update = parse_csv_text(text)
+        if not columns:
+            columns = day_columns
+        day_records.extend(records_for_day)
+        if source_update:
+            source_updates.append(source_update)
+        metadata_by_day.append(metadata)
 
-    today_records = [r for r in records if r["targetDate"] == today.isoformat()]
+    today_records = [r for r in day_records if r["targetDate"] == today.isoformat()]
+    tomorrow_records = [r for r in day_records if r["targetDate"] == tomorrow.isoformat()]
     if not today_records:
         raise RuntimeError(f"対象日 {today:%Y/%m/%d} の広域予備率データがありません")
+    if not tomorrow_records:
+        print(f"[WARN] 翌日 {tomorrow:%Y/%m/%d} の公表データはまだ取得できません。翌日分は欠損表示になります。")
 
     # Use the latest published 30-minute time not later than the current JST time.
     now_naive = now.astimezone(JST).replace(tzinfo=None)
@@ -376,7 +394,7 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
 
     return {
         "updated": now.astimezone(JST).isoformat(timespec="seconds"),
-        "sourceDataUpdated": source_update,
+        "sourceDataUpdated": max(source_updates) if source_updates else None,
         "selectedAt": selected_ts,
         "sourcePageTitle": "広域予備率情報表示（翌日・当日）",
         "sourcePageUrl": MAIN_PAGE,
@@ -386,19 +404,20 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         "dataType": DATA_TYPE,
         "dataTypeName": DATA_TYPE_NAME,
         "queryDateFrom": today.strftime("%Y/%m/%d"),
-        "queryDateTo": today.strftime("%Y/%m/%d"),
-        "downloadedFileName": metadata["downloadedFileName"],
-        "downloadedFileNameSource": metadata["downloadedFileNameSource"],
-        "suggestedFileName": metadata["suggestedFileName"],
-        "contentType": metadata["contentType"],
-        "requestUrl": metadata["requestUrl"],
+        "queryDateTo": tomorrow.strftime("%Y/%m/%d"),
+        "downloadedFileName": metadata_by_day[0]["downloadedFileName"],
+        "downloadedFileNameSource": metadata_by_day[0]["downloadedFileNameSource"],
+        "suggestedFileName": metadata_by_day[0]["suggestedFileName"],
+        "contentType": metadata_by_day[0]["contentType"],
+        "requestUrl": metadata_by_day[0]["requestUrl"],
+        "nextDayRequestUrl": metadata_by_day[1]["requestUrl"],
         "unit": "MW / %",
         "excludedAreas": ["沖縄"],
         "csvColumns": columns,
         "columnsUsed": list(COLUMN_ALIASES.keys()),
         "blocks": blocks,
         "areas": area_rates,
-        "records": [row for row in today_records if row["area"] != "沖縄"],
+        "records": [row for row in day_records if row["area"] != "沖縄"],
     }
 
 
