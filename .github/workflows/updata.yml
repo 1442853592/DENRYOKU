@@ -360,7 +360,8 @@ jobs:
 
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          rm -f imbalance_data.json\n          git add -A
+          rm -f imbalance_data.json
+          git add -A
 
           if git diff --cached --quiet; then
             echo "データに変更がないためコミットをスキップします。"
