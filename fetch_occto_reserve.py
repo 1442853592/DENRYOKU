@@ -374,7 +374,7 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         "columnsUsed": list(COLUMN_ALIASES.keys()),
         "blocks": blocks,
         "areas": area_rates,
-        "records": today_records,
+        "records": [row for row in today_records if row["area"] != "沖縄"],
     }
 
 
