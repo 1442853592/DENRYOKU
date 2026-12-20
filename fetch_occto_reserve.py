@@ -12,7 +12,7 @@ from datetime import datetime, timedelta, timezone
 from email.message import Message
 from pathlib import Path
 from typing import Any
-from urllib.parse import quote, urlencode
+from urllib.parse import quote, urlencode, unquote
 from urllib.request import Request, urlopen
 
 JST = timezone(timedelta(hours=9))
@@ -191,7 +191,8 @@ def response_filename(headers: Any) -> str | None:
         return None
     message = Message()
     message["content-disposition"] = disposition
-    return message.get_filename()
+    name = message.get_filename()
+    return unquote(name) if name else None
 
 
 def fetch_raw_csv(target_date: datetime) -> tuple[str, dict[str, str]]:
