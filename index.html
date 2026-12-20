@@ -630,12 +630,31 @@ function renderOcctoWideHistory(data){
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
  const timeLabels=orderedOcctoTimeLabels();
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
- const blockByArea=new Map();
+ const nowParts=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+ }).formatToParts(new Date());
+ const part=name=>nowParts.find(item=>item.type===name)?.value||'';
+ const todayKey=part('year')+'-'+part('month')+'-'+part('day');
+ const todayDate=new Date(todayKey+'T00:00:00+09:00');
+ todayDate.setDate(todayDate.getDate()+1);
+ const tomorrowKey=new Intl.DateTimeFormat('en-CA',{
+  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'
+ }).format(todayDate);
+ const nowMinutes=Number(part('hour'))*60+Number(part('minute'));
+ const currentEnd=Math.floor(nowMinutes/30)*30+30;
+ const targetDateForTime=time=>{
+  const [h,m]=time.split(':').map(Number);
+  const end=h*60+m;
+  // The wrapped section after today's 24:00 is tomorrow's actual OCCTO forecast.
+  return end<currentEnd&&end!==0?tomorrowKey:todayKey;
+ };
  raw.forEach(row=>{
   const area=String(row.area||'').trim(),time=String(row.time||'').trim();
   if(!ratesByArea.has(area)||!timeLabels.includes(time))return;
+  const targetDate=String(row.targetDate||'');
   const rate=row.wide_reserve_rate;
-  if(rate!=null&&Number.isFinite(Number(rate))){
+  if(targetDate===targetDateForTime(time)&&rate!=null&&Number.isFinite(Number(rate))){
    ratesByArea.get(area).set(time,Number(rate));
   }
  });
