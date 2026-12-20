@@ -138,7 +138,7 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
   </div>
 </section>
 <div class="grid2">
-<div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。供給力データとは異なるため、予備率は算出していません。</div></div>
+<div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。需要・発電実績は外部集約データセット由来です。供給力データとは異なるため、この表から予備率は算出していません。</div></div>
 <div class="panel"><h2>需要・発電実績の推移 <span>9エリア合計</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
 </div>
 <div class="grid3">
@@ -291,7 +291,7 @@ function statusOf(v){
 function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta()}
 
 function renderMeta(){
- $('modePill').textContent=records.length?'● LIVE DATA':'● READY';
+ $('modePill').textContent=records.length?'● DATA SET':'● READY';
  $('modePill').classList.toggle('warn',!records.length);
 }
 function renderKPI(){
@@ -314,7 +314,7 @@ function renderOverview(){
  const rows=AREAS.map(area=>{
   const r=lat.find(x=>x.area===area);
   if(!r)return '<tr><td class="area">'+area+'</td><td colspan="5"><span class="status warn">未取得</span></td></tr>';
-  const stamp=String(r.ts||'').slice(5);
+  const stamp=String(r.ts||'').slice(5)+' JST';
   return '<tr><td class="area">'+area+'</td>'+
    '<td class="num">'+fmt(r.demand,1)+'</td>'+
    '<td class="num">'+fmt(r.generation,1)+'</td>'+
