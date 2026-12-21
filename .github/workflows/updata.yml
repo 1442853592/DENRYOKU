@@ -14,6 +14,8 @@ on:
       - "advanced-monitor.css"
       - "tepcon-widget.js"
       - "tepcon-widget.css"
+      - "tepcon-chat-config.js"
+      - "worker/tepcon-chat.js"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -146,6 +148,7 @@ jobs:
           node --check /tmp/dashboard.js
           if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
+          if [[ -f worker/tepcon-chat.js ]]; then node --check worker/tepcon-chat.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
 
       - name: Fetch and validate data.json
