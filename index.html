@@ -3111,9 +3111,10 @@ async function loadSolarOutlook(){
   });
   const ok=payload.areas.filter(x=>x.fetchStatus==='ok').length;
   const stale=payload.areas.filter(x=>x.fetchStatus==='stale').length;
+  const failed=payload.areas.filter(x=>['error','unparsed'].includes(x.fetchStatus)).length;
   const status=document.getElementById('solarOutlookStatus');
   if(status){
-   status.textContent='公式見通し取得 '+ok+'/10'+(stale?' / 前回値 '+stale:'');
+   status.textContent='公式見通し取得 '+ok+'/10'+(stale?' / 前回値 '+stale:'')+(failed?' / 未取得 '+failed:'');
    status.className='status '+(ok===10?'good':'warn');
   }
   const updated=document.getElementById('solarOutlookUpdated');
