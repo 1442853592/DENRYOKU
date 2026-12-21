@@ -25,7 +25,7 @@ from typing import Any
 JST = timezone(timedelta(hours=9))
 OUT = "data.json"
 SOURCE_PAGE = "https://japanesepower.org/downloadJapanesePowerMarketData.html"
-MAX_STALENESS_HOURS = 72
+MAX_STALENESS_HOURS = 3
 HISTORY_DAYS = 7
 USER_AGENT = "Mozilla/5.0 (compatible; DenryokuMonitor/2.0)"
 
@@ -378,6 +378,7 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
 
 
 def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
+    checked_at = datetime.now(JST).isoformat(timespec="seconds")
     now = datetime.now(JST).replace(tzinfo=None)
     cutoff = now - timedelta(days=HISTORY_DAYS)
     stale_before = now - timedelta(hours=MAX_STALENESS_HOURS)
@@ -388,10 +389,16 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
     cached_by_area: dict[str, list[tuple[datetime, dict[str, Any]]]] = {
         area: [] for area, _english, _filename in AREAS
     }
+    previous_status_by_area: dict[str, dict[str, Any]] = {}
     if previous_data_path:
         try:
             with open(previous_data_path, encoding="utf-8") as file:
                 previous_payload = json.load(file)
+            previous_status_by_area = {
+                item.get("area"): item
+                for item in previous_payload.get("areaStatus", [])
+                if isinstance(item, dict) and item.get("area")
+            }
             for record in previous_payload.get("records", []):
                 if not isinstance(record, dict):
                     continue
@@ -448,6 +455,10 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 "records": len(selected),
                 "status": status,
                 "warning": warning,
+                "fetchedAt": checked_at,
+                "lastAttemptAt": checked_at,
+                "fetchState": "success",
+                "fetchError": None,
             })
             if status == "ok":
                 print(
@@ -459,10 +470,23 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 )
 
         except Exception as exc:
+            previous_status = previous_status_by_area.get(area, {})
             if not cached:
-                raise RuntimeError(
-                    f"{area}: 取得に失敗し、補完用の前回データもありません: {exc}"
-                ) from exc
+                warning = f"取得失敗・補完データなし: {exc}"
+                area_status.append({
+                    "area": area,
+                    "source": url,
+                    "latest": None,
+                    "records": 0,
+                    "status": "error",
+                    "warning": warning,
+                    "fetchedAt": previous_status.get("fetchedAt"),
+                    "lastAttemptAt": checked_at,
+                    "fetchState": "error",
+                    "fetchError": str(exc)[:500],
+                })
+                print(f"[ERROR] {area}: {warning}")
+                continue
 
             cached_latest = max(stamp for stamp, _record in cached)
             cached_records = [record for _stamp, record in cached]
@@ -475,6 +499,10 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 "records": len(cached_records),
                 "status": "fallback",
                 "warning": warning,
+                "fetchedAt": previous_status.get("fetchedAt"),
+                "lastAttemptAt": checked_at,
+                "fetchState": "error",
+                "fetchError": str(exc)[:500],
             })
             print(
                 f"[WARN] {area}: 前回データで補完 / 最新 {cached_latest:%Y-%m-%d %H:%M} JST / {exc}"
