@@ -2044,6 +2044,75 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  #imbalance .imb-detail-table{min-width:540px}
 }
 
+
+/* OCCTO highlighted interval is the first sticky column; area names sit just after it. */
+.occto-history{--occto-slot-col-width:76px}
+.occto-history .occto-slot-anchor{
+ position:sticky!important;left:0!important;z-index:5!important;
+ width:var(--occto-slot-col-width)!important;min-width:var(--occto-slot-col-width)!important;
+ background:#1e4a31!important;box-shadow:inset 0 0 0 1px #5add8a,0 0 12px rgba(69,212,131,.12);
+}
+.occto-history thead .occto-slot-anchor{top:0!important;z-index:8!important}
+.occto-history .occto-area-after-highlight,
+.occto-history .occto-area-left-edge{
+ position:sticky!important;min-width:88px!important;width:88px;
+ text-align:left!important;font-weight:750;
+ background:#202729!important;z-index:4!important;
+}
+.occto-history .occto-area-after-highlight{left:var(--occto-slot-col-width)!important}
+.occto-history .occto-area-left-edge{left:0!important}
+.occto-history thead .occto-area-after-highlight,
+.occto-history thead .occto-area-left-edge{top:0!important;z-index:7!important}
+.occto-history .occto-slot-anchor,
+.occto-history .occto-area-after-highlight{will-change:transform}
+@media(max-width:600px){.occto-history{--occto-slot-col-width:72px}.occto-history .occto-area-after-highlight,.occto-history .occto-area-left-edge{min-width:76px!important;width:76px}}
+
+/* Character-only mascot: no visible name, label or speech bubble. */
+.tepcon-card{
+ position:absolute!important;z-index:4;right:18px!important;top:50%!important;bottom:auto!important;
+ transform:translateY(-50%)!important;width:94px!important;height:100px!important;min-height:0!important;
+ padding:0!important;display:grid!important;place-items:center!important;gap:0!important;
+ border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;
+ overflow:visible!important;text-decoration:none!important;
+}
+.tepcon-card:hover{transform:translateY(-50%) scale(1.05)!important;background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+.tepcon-speech,.tepcon-kicker,.tepcon-card strong,.tepcon-open{display:none!important}
+.tepcon-bunny{
+ display:flex!important;align-items:center;justify-content:center;
+ width:82px!important;height:90px!important;flex:0 0 82px!important;
+ overflow:visible!important;background:none!important;border:0!important;
+ animation:tepcon-hop 2.9s ease-in-out infinite;
+ filter:drop-shadow(0 7px 7px rgba(0,0,0,.35));
+}
+.tepcon3d-stage{width:48px!important;height:52px!important;transform:scale(1.58);transform-origin:center}
+.tepcon3d-model{animation:tepcon3d-float 3.2s ease-in-out infinite,tepcon3d-turn 6s ease-in-out infinite,tepcon-walk 4.2s ease-in-out infinite!important}
+.tepcon3d-eye{transform-origin:center;animation:tepcon-blink 4.8s ease-in-out infinite}
+.tepcon3d-eye-right{animation-delay:.08s}
+.tepcon3d-head{animation:tepcon-head-talk 3.5s ease-in-out infinite}
+.tepcon3d-ear-left{animation:tepcon-ear-left 3.8s ease-in-out infinite}
+.tepcon3d-ear-right{animation:tepcon-ear-right 3.4s ease-in-out infinite}
+@keyframes tepcon-hop{0%,100%{translate:0 0}45%,55%{translate:0 -7px}}
+@keyframes tepcon-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
+@media(max-width:900px){
+ .tepcon-card{right:12px!important;width:82px!important;height:90px!important}
+ .tepcon-bunny{width:74px!important;height:82px!important;flex-basis:74px!important}
+ .tepcon3d-stage{transform:scale(1.43)}
+}
+@media(max-width:600px){
+ .tepcon-card{right:9px!important;top:48%!important;width:76px!important;height:84px!important}
+ .tepcon-bunny{width:68px!important;height:76px!important;flex-basis:68px!important}
+ .tepcon3d-stage{transform:scale(1.3)}
+ main>.heading:first-child h1{padding-right:94px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ .tepcon-bunny,.tepcon3d-model,.tepcon3d-eye,.tepcon3d-head,.tepcon3d-ear-left,.tepcon3d-ear-right{animation:none!important}
+}
+
+/* Touch-friendly free tab rearrangement on phones and tablets. */
+.tabs.reorder-mode .tab-item{touch-action:none;cursor:grab;user-select:none}
+.tabs.reorder-mode .tab-item.is-dragging{opacity:.42;cursor:grabbing}
+.tabs.reorder-mode{overscroll-behavior-x:contain}
+
 </style>
 </head>
 <body>
@@ -2051,9 +2120,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
 
-<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター テプコンの紹介ページを開く">
- <span class="tepcon-speech" id="tepconSpeech" role="button" tabindex="0" aria-label="テプコンのコメント。クリックで次のコメント">こんにちは！電力の状況を一緒にチェックしよう！</span>
- <span class="tepcon-kicker">TEPCO CHARACTER</span>
+<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター紹介ページを開く">
  <span class="tepcon-bunny" aria-hidden="true">
   <span class="tepcon3d-stage">
    <span class="tepcon3d-shadow"></span>
@@ -2070,8 +2137,6 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    </span>
   </span>
  </span>
- <strong>テプコン</strong>
- <span class="tepcon-open">公式紹介ページ ↗</span>
 </a>
 <div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
@@ -2854,6 +2919,43 @@ function setupTabReordering(){
    saveTabOrder();
   });
  });
+ // Native drag-and-drop is unreliable on touch screens. Add pointer dragging
+ // for touch/pen while retaining desktop drag and the arrow controls.
+ let pointerDrag=null;
+ nav.addEventListener('pointerdown',event=>{
+  if(!nav.classList.contains('reorder-mode')||event.pointerType==='mouse')return;
+  if(event.target.closest('.tab-move-controls'))return;
+  const item=event.target.closest('.tab-item');
+  if(!item||!nav.contains(item))return;
+  pointerDrag={item,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,active:false};
+  try{nav.setPointerCapture(event.pointerId)}catch(error){}
+  event.preventDefault();
+ });
+ nav.addEventListener('pointermove',event=>{
+  if(!pointerDrag||pointerDrag.pointerId!==event.pointerId)return;
+  if(!pointerDrag.active){
+   if(Math.hypot(event.clientX-pointerDrag.startX,event.clientY-pointerDrag.startY)<8)return;
+   pointerDrag.active=true;
+   pointerDrag.item.classList.add('is-dragging');
+  }
+  const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('.tab-item');
+  if(!target||!nav.contains(target)||target===pointerDrag.item)return;
+  const rect=target.getBoundingClientRect();
+  const insertAfter=event.clientX>rect.left+rect.width/2;
+  nav.insertBefore(pointerDrag.item,insertAfter?target.nextSibling:target);
+  nav.querySelectorAll('.tab-item').forEach(item=>item.classList.toggle('is-drop-target',item===target));
+  event.preventDefault();
+ });
+ const finishPointerDrag=event=>{
+  if(!pointerDrag||pointerDrag.pointerId!==event.pointerId)return;
+  const moved=pointerDrag.active;
+  nav.querySelectorAll('.tab-item').forEach(item=>item.classList.remove('is-dragging','is-drop-target'));
+  pointerDrag=null;
+  if(moved)saveTabOrder();
+  try{nav.releasePointerCapture(event.pointerId)}catch(error){}
+ };
+ nav.addEventListener('pointerup',finishPointerDrag);
+ nav.addEventListener('pointercancel',finishPointerDrag);
  let saved=[];
  try{saved=JSON.parse(localStorage.getItem(TAB_ORDER_STORE)||'[]')}catch(e){saved=[]}
  if(Array.isArray(saved)){
@@ -2889,7 +2991,7 @@ function setupTabReordering(){
   toolbar.classList.toggle('editing',editing);
   toggle.setAttribute('aria-pressed',String(editing));
   toggle.textContent=editing?'✓ 並べ替え完了':'↕ タブを並べ替え';
-  hint.textContent=editing?'ドラッグ、または ← → で順番変更':'並び順はこのブラウザに保存されます';
+  hint.textContent=editing?'PC・スマホでドラッグ、または ← → で順番変更':'並び順はこのブラウザに保存されます';
   nav.querySelectorAll('.tab').forEach(tab=>tab.draggable=editing);
   updateMoveButtons();
  });
@@ -3047,26 +3149,55 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep the highlighted column fixed at the far left of both history tables.
- // In day-after mode (or when viewing another date), restore normal time order.
- const firstEnd=horizon!=null&&horizon<=1440?horizon:30;
- document.querySelectorAll('table.occto-history').forEach(table=>{
-  const headRow=table.tHead?.rows?.[0];
-  if(!headRow)return;
-  const dataHeaders=[...headRow.cells].filter(cell=>cell.hasAttribute('data-slot-end'));
-  const ordered=dataHeaders.sort((a,b)=>{
-   const da=(Number(a.dataset.slotEnd)-firstEnd+1440)%1440;
-   const db=(Number(b.dataset.slotEnd)-firstEnd+1440)%1440;
-   return da-db;
+ // Slide the highlighted 30-minute column to the absolute left edge,
+ // immediately before the area-name column. Restore normal order outside today mode.
+ const pinned=horizon!=null&&horizon<=1440;
+ const firstEnd=pinned?horizon:30;
+ const previousLeft=new Map();
+ if(pinned){
+  document.querySelectorAll('.occto-history [data-slot-end="'+firstEnd+'"]').forEach(cell=>{
+   previousLeft.set(cell,cell.getBoundingClientRect().left);
   });
-  const rows=[headRow,...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
+ }
+ document.querySelectorAll('table.occto-history').forEach(table=>{
+  const rows=[...(table.tHead?[...table.tHead.rows]:[]),...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
   rows.forEach(row=>{
-   const dataCells=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end'));
-   if(!dataCells.length)return;
-   const byEnd=new Map(dataCells.map(cell=>[cell.dataset.slotEnd,cell]));
-   ordered.forEach(header=>{const cell=byEnd.get(header.dataset.slotEnd);if(cell)row.appendChild(cell)});
+   const rowCells=[...row.cells];
+   const areaCell=rowCells.find(cell=>!cell.hasAttribute('data-slot-end'));
+   const timeCells=rowCells.filter(cell=>cell.hasAttribute('data-slot-end'));
+   if(!areaCell||!timeCells.length)return;
+   const ordered=timeCells.sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
+   ordered.forEach(cell=>cell.classList.remove('occto-slot-anchor'));
+   areaCell.classList.remove('occto-area-after-highlight','occto-area-left-edge');
+   if(pinned){
+    const highlight=ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd);
+    if(highlight){
+     highlight.classList.add('occto-slot-anchor');
+     areaCell.classList.add('occto-area-after-highlight');
+     row.insertBefore(highlight,areaCell);
+     ordered.filter(cell=>cell!==highlight).forEach(cell=>row.appendChild(cell));
+     return;
+    }
+   }
+   areaCell.classList.add('occto-area-left-edge');
+   row.insertBefore(areaCell,row.firstChild);
+   ordered.forEach(cell=>row.appendChild(cell));
   });
  });
+ if(pinned&&previousLeft.size){
+  previousLeft.forEach((oldLeft,cell)=>{
+   if(!cell.isConnected)return;
+   const delta=oldLeft-cell.getBoundingClientRect().left;
+   if(Math.abs(delta)<2)return;
+   cell.style.transition='none';
+   cell.style.transform='translateX('+delta+'px)';
+   requestAnimationFrame(()=>{
+    cell.style.transition='transform .42s cubic-bezier(.2,.78,.25,1)';
+    cell.style.transform='translateX(0)';
+    window.setTimeout(()=>{cell.style.transition='';cell.style.transform=''},480);
+   });
+  });
+ }
  const targetLabel=horizon==null?'':' / 1時間後のコマ：'+(horizon>1440?'翌日':occtoSlotLabel(horizon));
  const indicator=$('occtoCurrentSlot');
  if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
@@ -3632,35 +3763,6 @@ updateOcctoHistoryLights();
 window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
-
-/* Tepcon comments: informational, non-audio speech bubbles */
-(()=>{
- const bubble=document.getElementById('tepconSpeech');
- if(!bubble)return;
- const lines=[
-  'こんにちは！今日も電力の状況をチェックしよう！',
-  '広域予備率は、エリアごとの需給余力を確認する目安だよ。',
-  'インバランス価格は、エリアと時間帯を選んで見てね！',
-  '太陽光の出力制御見通しも、当日・翌日・翌々日で確認できるよ。',
-  'データの更新時刻もチェックして、古い情報に気をつけよう！',
-  '数字が「未取得」のときは、まだ公表されていない場合もあるよ。',
-  '気になるエリアを選んで、需給の変化を追いかけてみよう！',
-  '今日も安全・安定な電力供給を目指していこう！'
- ];
- let index=0;
- const speak=()=>{
-  index=(index+1)%lines.length;
-  bubble.textContent=lines[index];
-  bubble.classList.remove('is-speaking');
-  void bubble.offsetWidth;
-  bubble.classList.add('is-speaking');
- };
- bubble.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();speak()});
- bubble.addEventListener('keydown',event=>{
-  if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();speak()}
- });
- window.setInterval(speak,8500);
-})();
 
 </script>
 </body></html>
