@@ -336,6 +336,33 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
         except Exception as exc:
             print(f"[DEBUG] {area} loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
 
+    if area == "中部":
+        inspected = {url for _, url in candidates}
+        for raw_url in parser.resources:
+            if not raw_url.lower().split("?", 1)[0].endswith(".js"):
+                continue
+            resource_url = urllib.parse.urljoin(page_url, raw_url)
+            path = urllib.parse.urlparse(resource_url).path.lower()
+            if "/denkiyoho/resource/js/" not in path or resource_url in inspected:
+                continue
+            try:
+                code = decode(get_url(resource_url))
+                lines = code.splitlines()
+                hits = [
+                    (index, line.strip())
+                    for index, line in enumerate(lines)
+                    if re.search(
+                        r"output.?control|curtail|saiene|forecast|outlook|制御見通し|出力制御|json|ajax|fetch\\(|url\\s*:",
+                        line,
+                        re.I,
+                    )
+                ]
+                print(f"[DEBUG] 中部 related-loader {resource_url} lines={len(lines)} hits={len(hits)}")
+                for index, line in hits[:35]:
+                    print(f"[DEBUG] 中部 related-loader L{index+1}: {line[:700]}")
+            except Exception as exc:
+                print(f"[DEBUG] 中部 related-loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
+
 
 def parse_kansai_csv_text(
     csv_text: str,
