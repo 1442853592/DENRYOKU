@@ -2111,9 +2111,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
     <b class="small">時間断面</b>
-    <button type="button" id="occtoModeAuto" class="primary">自動（翌々日優先）</button>
     <button type="button" id="occtoModeNext" class="ghost">翌日・当日</button>
-    <button type="button" id="occtoModeDayAfter" class="ghost">翌々日</button>
+    <button type="button" id="occtoModeDayAfter" class="primary">翌々日</button>
     <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら翌日・当日データを表示します。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
@@ -2271,7 +2270,7 @@ let occtoReserve=null;
 let occtoReserveDayAfter=null;
 let occtoDisplayOverride=null;
 let occtoFallbackNotice='';
-let occtoMode='auto';
+let occtoMode='day-after';
 let occtoResolvedMode='next';
 let occtoLoadPromises={auto:null,next:null,'day-after':null};
 function currentOcctoDataMode(){return occtoResolvedMode;}
@@ -2280,8 +2279,6 @@ function activeOcctoReserve(){
 }
 function updateOcctoModeControls(){
  const actual=currentOcctoDataMode();
- $('occtoModeAuto').classList.toggle('primary',occtoMode==='auto');
- $('occtoModeAuto').classList.toggle('ghost',occtoMode!=='auto');
  $('occtoModeNext').classList.toggle('primary',occtoMode==='next');
  $('occtoModeNext').classList.toggle('ghost',occtoMode!=='next');
  $('occtoModeDayAfter').classList.toggle('primary',occtoMode==='day-after');
@@ -2290,12 +2287,10 @@ function updateOcctoModeControls(){
  $('occtoDataType').textContent=actual==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（翌日・当日） / 02';
  if(occtoFallbackNotice){
   $('occtoModeHint').textContent=occtoFallbackNotice;
- }else if(occtoMode==='auto'){
-  $('occtoModeHint').textContent=actual==='day-after'
-   ?'翌々日データを取得済みのため優先表示中（jhSybt=05）。'
-   :'翌々日データが未公表または未取得のため、翌日データを表示中（jhSybt=02）。';
  }else if(occtoMode==='day-after'){
-  $('occtoModeHint').textContent='翌々日データを優先し、未公表時は翌日データをこの画面内に表示します。';
+  $('occtoModeHint').textContent=actual==='day-after'
+   ?'OCCTOの翌々日専用CSV（jhSybt=05）を表示中。'
+   :'翌々日CSVが未公表のため、翌日データをこの画面内に表示します。';
  }else{
   $('occtoModeHint').textContent='翌日・当日データを表示しています（jhSybt=02）。';
  }
@@ -2982,8 +2977,9 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const sourceAge=sourceStamp&&!Number.isNaN(sourceStamp.getTime())?(Date.now()-sourceStamp.getTime())/60000:null;
  const stale=sourceAge!=null&&sourceAge>90;
  const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const expectedTarget=currentOcctoDataMode()==='day-after'?shiftIsoDate(todayKey,2):todayKey;
- const oldTarget=!occtoFallbackNotice&&!!data.defaultTargetDate&&data.defaultTargetDate!==expectedTarget;
+ const futureTargets=occtoDates(data).filter(date=>date>todayKey);
+ const expectedTarget=data.dataType==='05'?(futureTargets[futureTargets.length-1]||''):todayKey;
+ const oldTarget=!occtoFallbackNotice&&!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
  $('occtoStatus').textContent=!blocks.length?'未取得':occtoFallbackNotice?'● 翌日データで代替表示':oldTarget?'● 最新の対象日データ未公表（前回分）':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
  $('occtoStatus').className='status '+(!blocks.length||stale||oldTarget||occtoFallbackNotice?'warn':'good');
 
@@ -3077,12 +3073,13 @@ async function loadOcctoReserve(){
   let payload=null,actualMode=requestedMode,nextCache=null,dayAfterCache=null;
   let displayOverride=null,fallbackNotice='';
   try{
-   if(requestedMode==='day-after'||requestedMode==='auto'){
+   if(requestedMode==='day-after'){
     try{
      const dayAfter=await fetchOcctoDataset('day-after');
      const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-     const target=shiftIsoDate(today,2);
-     if(!dayAfter.records.some(row=>row.targetDate===target))throw new Error('翌々日対象日の公表データがありません');
+     const futureDates=occtoDates(dayAfter).filter(date=>date>today);
+     const target=futureDates[futureDates.length-1]||'';
+     if(!target)throw new Error('翌々日CSVに未到来の対象日がありません');
      payload=occtoMakeDateView(dayAfter,target);
      actualMode='day-after';
      dayAfterCache=dayAfter;
@@ -3129,7 +3126,7 @@ async function loadOcctoReserve(){
     $('occtoWideHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';
-    if(requestedMode==='auto'||requestedMode==='day-after'){
+    if(requestedMode==='day-after'){
      $('occtoModeHint').textContent='翌々日データと翌日・当日データの両方が取得できませんでした。';
     }
    }
@@ -3138,20 +3135,20 @@ async function loadOcctoReserve(){
  return occtoLoadPromises[requestedMode];
 }
 function setOcctoMode(mode){
- if(!['auto','next','day-after'].includes(mode)||mode===occtoMode)return;
+ if(!['next','day-after'].includes(mode)||mode===occtoMode)return;
  occtoMode=mode;
  occtoFallbackNotice='';
  occtoDisplayOverride=null;
- occtoResolvedMode=mode==='next'?'next':'day-after';
+ occtoResolvedMode=mode;
  const data=activeOcctoReserve();
  const input=$('occtoHistoryDate');
  if(input)input.value=data?.defaultTargetDate||'';
  updateOcctoModeControls();
  if(data)renderOcctoReserve(data);
  else{
-  $('occtoStatus').textContent=mode==='day-after'?'翌々日データを確認中':mode==='auto'?'翌々日データを確認中':'翌日・当日データ取得中';
+  $('occtoStatus').textContent=mode==='day-after'?'翌々日CSVを確認中':'翌日・当日データ取得中';
   $('occtoStatus').className='status warn';
-  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日優先（未公表時は翌日を表示）':mode==='auto'?'自動選択中':'翌日・当日計画';
+  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日優先（未公表時は翌日を表示）':'翌日・当日計画';
   $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">選択したデータを確認しています。</td></tr>';
   $('occtoWideHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
   $('occtoHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
@@ -3159,7 +3156,6 @@ function setOcctoMode(mode){
  }
  loadOcctoReserve();
 }
-$('occtoModeAuto')?.addEventListener('click',()=>setOcctoMode('auto'));
 $('occtoModeNext')?.addEventListener('click',()=>setOcctoMode('next'));
 $('occtoModeDayAfter')?.addEventListener('click',()=>setOcctoMode('day-after'));
 
