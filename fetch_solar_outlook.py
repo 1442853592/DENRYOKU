@@ -471,6 +471,21 @@ def parse_tokyo(today: date) -> dict[str, Any]:
             html = decode(raw)
             parser = HtmlTables()
             parser.feed(html)
+            for raw_resource in parser.resources:
+                if "output-control.js" not in raw_resource:
+                    continue
+                script_url = urllib.parse.urljoin(url, raw_resource)
+                try:
+                    script_lines = decode(get_url(script_url)).splitlines()
+                    hit_indexes = set()
+                    for index, line in enumerate(script_lines):
+                        low = line.lower()
+                        if any(term in low for term in ("ajax", "fetch(", ".csv", ".json", "url:", "forecast", "output-control")):
+                            hit_indexes.update(range(max(0, index - 2), min(len(script_lines), index + 5)))
+                    for index in sorted(hit_indexes)[:120]:
+                        print(f"[DEBUG] 東京 output-control.js L{index+1}: {script_lines[index].strip()[:900]}")
+                except Exception as exc:
+                    print(f"[DEBUG] 東京 output-control.js取得失敗: {type(exc).__name__}: {exc}")
             if url == candidate_urls[0]:
                 flat_text = clean(" ".join(parser.all_text))
                 position = flat_text.find("出力制御")
