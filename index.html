@@ -2120,21 +2120,25 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
       <tbody id="occtoWideRows"><tr><td colspan="6" class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
-  <h2 style="margin-top:18px">広域予備率（当日推移：0:00〜24:00）</h2>
-  <div class="fieldrow" style="justify-content:space-between;margin:0 0 8px">
-    <div class="small" id="occtoWideHistorySummary">広域ブロックごとの広域予備率を表示します。</div>
-    <span class="status good" id="occtoWideCurrentSlot">現在のコマ：--:--〜--:--</span>
+  <h2 style="margin-top:18px">広域予備率（日別推移：0:00〜24:00）</h2>
+  <div class="fieldrow" style="align-items:end;gap:8px;margin:0 0 8px">
+    <div style="min-width:180px;flex:0 1 230px"><label for="occtoHistoryDate" class="small">確認する日付</label><input type="date" id="occtoHistoryDate" style="width:100%"></div>
+    <button class="btn" id="occtoPrevDate" type="button">← 前日</button>
+    <button class="btn" id="occtoToday" type="button">当日</button>
+    <button class="btn" id="occtoNextDate" type="button">翌日 →</button>
+    <span class="status good" id="occtoWideCurrentSlot">対象日：---</span>
   </div>
+  <div class="small" id="occtoWideHistorySummary" style="margin-bottom:8px">過去30日分〜翌日分を日付ごとに確認できます。</div>
   <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
     <table class="occto-history occto-wide-history">
       <thead id="occtoWideHistoryHead"><tr><th>広域ブロック</th></tr></thead>
       <tbody id="occtoWideHistoryRows"><tr><td class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
-  <h2 style="margin-top:18px">エリア別予備率（当日推移：0:00〜24:00）</h2>
+  <h2 style="margin-top:18px">エリア別予備率（日別推移：0:00〜24:00）</h2>
   <div class="fieldrow" style="justify-content:space-between;margin:0 0 8px">
-    <div class="small" id="occtoHistorySummary">北海道・東北・東京・中部・北陸・関西・中国・四国・九州を行ごとに表示します。</div>
-    <span class="status good" id="occtoCurrentSlot">現在のコマ：--:--〜--:--</span>
+    <div class="small" id="occtoHistorySummary">選択した日付の9エリア・30分ごとの予備率を表示します。</div>
+    <span class="status good" id="occtoCurrentSlot">対象日：---</span>
   </div>
   <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
     <table class="occto-history">
@@ -2796,162 +2800,130 @@ function escapeHtml(value){
 function fmtMW(value){
  return value==null?'---':Number(value).toLocaleString('ja-JP',{maximumFractionDigits:0})+' MW';
 }
-function occtoHistoryTimeline(){
- const parts=new Intl.DateTimeFormat('en-CA',{
-  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- }).formatToParts(new Date());
+function occtoHistoryTimeline(dateKey){
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
  const part=name=>parts.find(item=>item.type===name)?.value||'';
  const todayKey=part('year')+'-'+part('month')+'-'+part('day');
- const [year,month,day]=todayKey.split('-').map(Number);
- const tomorrowKey=new Date(Date.UTC(year,month-1,day+1)).toISOString().slice(0,10);
- const nowMinutes=Number(part('hour'))*60+Number(part('minute'));
- const currentEnd=Math.floor(nowMinutes/30)*30+30;
- const labels=[];
+ const selectedDate=dateKey||todayKey;
+ const slots=[];
  for(let end=30;end<=1440;end+=30){
   const hour=Math.floor(end/60),minute=end%60;
-  labels.push(String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'));
+  slots.push({time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'),targetDate:selectedDate});
  }
- const currentLabel=currentEnd===1440?'24:00':
-  String(Math.floor(currentEnd/60)).padStart(2,'0')+':'+String(currentEnd%60).padStart(2,'0');
- const start=labels.indexOf(currentLabel);
- const ordered=start<0?labels:labels.slice(start).concat(labels.slice(0,start));
- const slots=ordered.map(time=>{
-  const [hour,minute]=time.split(':').map(Number);
-  const end=hour*60+minute;
-  return {time,targetDate:end<currentEnd&&end!==0?tomorrowKey:todayKey};
- });
- return {slots,todayKey,tomorrowKey,currentEnd};
+ return {slots,todayKey,selectedDate,currentEnd:Math.floor((new Date().getHours()*60+new Date().getMinutes())/30)*30+30};
 }
 function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoWideHistoryHead'),body=$('occtoWideHistoryRows'),summary=$('occtoWideHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const slots=timeline.slots;
- const targetDateByTime=new Map(slots.map(slot=>[slot.time,slot.targetDate]));
+ const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
  raw.forEach(row=>{
   const area=String(row.area||'').trim(),time=String(row.time||'').trim();
-  if(!ratesByArea.has(area)||!targetDateByTime.has(time))return;
-  if(String(row.targetDate||'')!==targetDateByTime.get(time))return;
+  if(!ratesByArea.has(area)||String(row.targetDate||'')!==selectedDate)return;
   const rate=row.wide_reserve_rate;
   if(rate!=null&&Number.isFinite(Number(rate)))ratesByArea.get(area).set(time,Number(rate));
  });
- const slotEndMinutes=time=>{
-  const [hour,minute]=time.split(':').map(Number);
-  return hour*60+minute;
- };
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0);
  if(!populated.length){
   head.innerHTML='<tr><th>エリア</th></tr>';
-  body.innerHTML='<tr><td class="small">広域予備率の履歴データがありません。</td></tr>';
-  summary.textContent='履歴データなし';
+  body.innerHTML='<tr><td class="small">選択した日付の広域予備率データはありません（未公表または取得対象期間外）。</td></tr>';
+  summary.textContent='対象日 '+selectedDate+'：データなし';
   return;
  }
- head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>
-  '<th data-slot-end="'+slotEndMinutes(slot.time)+'" data-target-date="'+slot.targetDate+'" title="'+slot.targetDate+' '+slot.time+'">'+slot.time+'</th>'
- ).join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
    const rate=timeMap.get(slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td data-slot-end="'+slotEndMinutes(slot.time)+'" data-target-date="'+slot.targetDate+'" title="'+slot.targetDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO公表の広域予備率(%)を構成エリア名ごとに表示／対象日 '+timeline.todayKey+'・翌日 '+timeline.tomorrowKey+'。9エリア・30分ごと48コマ。データ '+total+' 件。';
- updateOcctoHistoryLights();
+ summary.textContent='OCCTO公表の広域予備率(%)／対象日 '+selectedDate+'・9エリア・30分ごと最大48コマ。データ '+total+' 件。';
+ updateOcctoHistoryLights(timeline);
 }
 function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoHistoryHead'),body=$('occtoHistoryRows'),summary=$('occtoHistorySummary');
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
- const slots=timeline.slots;
- const targetDateByTime=new Map(slots.map(slot=>[slot.time,slot.targetDate]));
- if(!raw.length){
-  head.innerHTML='<tr><th>エリア</th></tr>';
-  body.innerHTML='<tr><td class="small">当日履歴データがありません。</td></tr>';
-  summary.textContent='履歴データなし';
-  return;
- }
+ const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
  raw.forEach(row=>{
-  const area=String(row.area||'').trim();
-  const time=String(row.time||'').trim();
-  if(!ratesByArea.has(area)||!targetDateByTime.has(time))return;
-  // 同じ時刻の当日・翌日データを、CSVの対象年月日で正確に区別する。
-  if(String(row.targetDate||'')!==targetDateByTime.get(time))return;
-  const demand=Number(row.area_demand_mw);
-  const reserve=Number(row.area_reserve_mw);
-  // エリア別予備率 = エリア予備力 / エリア需要 × 100。
+  const area=String(row.area||'').trim(),time=String(row.time||'').trim();
+  if(!ratesByArea.has(area)||String(row.targetDate||'')!==selectedDate)return;
+  const demand=Number(row.area_demand_mw),reserve=Number(row.area_reserve_mw);
   if(row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)){
    ratesByArea.get(area).set(time,reserve/demand*100);
   }
  });
- const slotEndMinutes=time=>{
-  const [hour,minute]=time.split(':').map(Number);
-  return hour*60+minute;
- };
- head.innerHTML='<tr><th>エリア</th>'+
-  slots.map(slot=>'<th data-slot-end="'+slotEndMinutes(slot.time)+'" data-target-date="'+slot.targetDate+'" title="'+slot.targetDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
    const rate=timeMap.get(slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td data-slot-end="'+slotEndMinutes(slot.time)+'" data-target-date="'+slot.targetDate+'" title="'+slot.targetDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
- const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0).length;
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO CSVのエリア予備力÷エリア需要で算出。対象日 '+timeline.todayKey+'／翌日 '+timeline.tomorrowKey+'、9エリア・30分ごと48コマ。データ '+total+' 件・'+populated+' エリア。各時刻に対応する対象日はセルにカーソルを合わせると確認できます。';
- updateOcctoHistoryLights();
+ const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0).length;
+ summary.textContent='エリア予備率＝エリア予備力÷エリア需要×100。対象日 '+selectedDate+'、データ '+total+' 件・'+populated+' エリア。';
+ updateOcctoHistoryLights(timeline);
 }
-function updateOcctoHistoryLights(){
- const parts=new Intl.DateTimeFormat('en-GB',{
-  timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',
-  hour:'2-digit',minute:'2-digit',hourCycle:'h23'
- }).formatToParts(new Date());
- const part=name=>parts.find(item=>item.type===name)?.value||'';
- const todayKey=part('year')+'-'+part('month')+'-'+part('day');
- const hour=Number(part('hour'));
- const minute=Number(part('minute'));
- const currentMinutes=hour*60+minute;
- const currentStart=Math.floor(currentMinutes/30)*30;
- const currentEnd=currentStart+30;
- const formatMinutes=value=>{
-  const h=Math.floor(value/60),m=value%60;
-  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0');
- };
- document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
-  const end=Number(cell.dataset.slotEnd);
-  const targetDate=String(cell.dataset.targetDate||'');
-  cell.classList.remove('is-past','is-current','is-future');
-  const isWideHistory=!!cell.closest('.occto-wide-history');
-  if(targetDate&&targetDate!==todayKey){
-   // 広域・エリア予備率とも、本日以外の対象日は日付が切り替わるまで消灯。
-   cell.classList.add('is-past');
-  }else if(targetDate&&targetDate<todayKey){
-   cell.classList.add('is-past');
-  }else if(end===currentEnd){
-   cell.classList.add('is-current');
-  }else if(end<=currentStart){
-   cell.classList.add('is-past');
-  }else{
-   cell.classList.add('is-future');
-  }
- });
+function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
+ const selectedDate=timeline.selectedDate;
+ const todayKey=timeline.todayKey;
+ document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>cell.classList.remove('is-past','is-current','is-future'));
  const indicator=$('occtoCurrentSlot');
- if(indicator)indicator.textContent='現在のコマ：'+formatMinutes(currentStart)+'〜'+formatMinutes(currentEnd);
+ if(indicator)indicator.textContent='対象日：'+selectedDate;
  const wideIndicator=$('occtoWideCurrentSlot');
- if(wideIndicator)wideIndicator.textContent='現在のコマ：'+formatMinutes(currentStart)+'〜'+formatMinutes(currentEnd);
+ if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate;
+ const dateInput=$('occtoHistoryDate');
+ if(dateInput){
+  const keys=[...new Set((occtoReserve?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
+  if(keys.length){dateInput.min=keys[0];dateInput.max=keys[keys.length-1];}
+  if(dateInput.value!==selectedDate)dateInput.value=selectedDate;
+ }
 }
+function changeOcctoHistoryDate(nextDate){
+ const input=$('occtoHistoryDate');
+ if(!input||!nextDate)return;
+ const min=input.min,max=input.max;
+ if((min&&nextDate<min)||(max&&nextDate>max))return;
+ input.value=nextDate;
+ if(occtoReserve){
+  const timeline=occtoHistoryTimeline(nextDate);
+  renderOcctoHistory(occtoReserve,timeline);
+  renderOcctoWideHistory(occtoReserve,timeline);
+ }
+}
+function bindOcctoHistoryDate(){
+ const input=$('occtoHistoryDate');
+ if(!input||input.dataset.bound)return;
+ input.dataset.bound='1';
+ input.addEventListener('change',()=>changeOcctoHistoryDate(input.value));
+ $('occtoPrevDate')?.addEventListener('click',()=>{if(input.value)changeOcctoHistoryDate(shiftIsoDate(input.value,-1));});
+ $('occtoNextDate')?.addEventListener('click',()=>{if(input.value)changeOcctoHistoryDate(shiftIsoDate(input.value,1));});
+ $('occtoToday')?.addEventListener('click',()=>{
+  const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  changeOcctoHistoryDate(now);
+ });
+}
+function shiftIsoDate(value,days){
+ const [y,m,d]=value.split('-').map(Number);
+ return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);
+}
+
 function renderOcctoReserve(data=occtoReserve){
  if(!data)return;
- const timeline=occtoHistoryTimeline();
+ bindOcctoHistoryDate();
+ const input=$('occtoHistoryDate');
+ const selected=input?.value||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
  const blocks=data.blocks||[], areas=data.areas||[];
