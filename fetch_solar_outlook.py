@@ -1084,6 +1084,45 @@ def self_test() -> int:
     assert three_day["tomorrowDate"] == "2026-12-22"
     assert three_day["dayAfterTomorrowDate"] == "2026-12-23"
     assert three_day["dayAfterTomorrow"]["kind"] == "none"
+    assert three_day["fetchedAt"] == "2026-12-21T17:00:00+09:00"
+    assert three_day["fetchState"] == "success"
+
+    # A failed fetch preserves still-relevant official values, but marks them as old.
+    previous = {
+        "sourceUpdated": "2026-12-21 17:00",
+        "fetchedAt": "2026-12-21T17:00:00+09:00",
+        "forecastByDate": {
+            "2026-12-22": normalize_status("可能性あり"),
+            "2026-12-23": normalize_status("－"),
+        },
+    }
+    stale = build_area_output(
+        "沖縄",
+        {"available": False, "fetchStatus": "error", "error": "HTTP 403", "forecast": {}},
+        today,
+        previous,
+        fetched_at="2026-12-22T02:00:00+09:00",
+    )
+    assert stale["available"] is True
+    assert stale["fetchStatus"] == "stale"
+    assert stale["fetchState"] == "error"
+    assert stale["fetchedAt"] == previous["fetchedAt"]
+    assert stale["lastAttemptAt"] == "2026-12-22T02:00:00+09:00"
+    assert stale["today"]["kind"] == "possible"
+
+    # Okinawa source fallback must proceed to the next official page candidate.
+    from unittest.mock import patch
+    calls = []
+    def fake_regular(area, url, aliases, current_day, extra_headers=None):
+        calls.append(url)
+        if len(calls) == 1:
+            return {"area": area, "available": False, "fetchStatus": "unparsed", "forecast": {}}
+        return {"area": area, "available": True, "fetchStatus": "ok", "forecast": {today: normalize_status("－")}}
+    with patch("fetch_solar_outlook.parse_regular_source", side_effect=fake_regular):
+        okinawa = parse_okinawa(today)
+    assert len(calls) == 2
+    assert okinawa["available"] is True
+    assert okinawa["sourcePageUrl"].startswith("https://www.okiden.co.jp/")
 
     # Some utilities publish tomorrow as the first column before midnight.
     next_day_start = build_area_output(
