@@ -344,6 +344,7 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
                 continue
             try:
                 lines = decode(get_url(resource_url)).splitlines()
+                print("[DEBUG] 中部 get-data renewable loader lines 695-738:\\n" + "\\n".join(f"L{i+1}: {lines[i]}" for i in range(694, min(738, len(lines)))))
                 indexes = set()
                 for i, line in enumerate(lines):
                     if "$.ajax" in line or "fetch(" in line or "getCsvEndpoint" in line or ".post(" in line or "url:" in line:
@@ -397,6 +398,13 @@ def parse_tokyo(today: date) -> dict[str, Any]:
             html = decode(raw)
             parser = HtmlTables()
             parser.feed(html)
+            if url == candidate_urls[0]:
+                flat_text = clean(" ".join(parser.all_text))
+                position = flat_text.find("出力制御")
+                snippet = flat_text[max(0, position - 180):position + 1100] if position >= 0 else flat_text[:800]
+                print(f"[DEBUG] 東京 tables={parser.tables[:3]} resources={parser.resources[:40]} text={snippet}")
+                marker = html.find("出力制御")
+                print(f"[DEBUG] 東京 HTML snippet: {html[max(0, marker-1600):marker+6500] if marker >= 0 else html[:5000]}")
             page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
             published_dates = parse_day_matches(page_updated or "", today)
             forecast, available = get_rows_forecast(
