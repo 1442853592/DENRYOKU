@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 00:01:28 JST",
+  "updated": "2026-12-22 00:09:39 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -194,8 +194,8 @@
       "sourceUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
       "sourceUpdated": null,
       "available": false,
-      "fetchStatus": "unparsed",
-      "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
+      "fetchStatus": "error",
+      "error": "RuntimeError: 関西公式ページの forecast-label 形式が不正です",
       "forecastByDate": {},
       "today": {
         "status": "",
