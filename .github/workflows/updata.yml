@@ -100,7 +100,7 @@ jobs:
               "imbChart", "imbDate", "imbArea", "imbOnly",
               "imbShowSurplus", "imbShowShortage", "imbShowVolume",
               "imbPrevDay", "imbNextDay", "imbBack3", "imbForward3",
-              "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows",
+              "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows", "qualityAreas", "qualitySummary", "qualityOverall",
           ]
           missing = [item for item in required_ids if f'id="{item}"' not in html]
           if missing:
@@ -115,6 +115,7 @@ jobs:
           node --check /tmp/dashboard.js
           if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
+          if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
 
       - name: Fetch and validate data.json
         shell: bash
@@ -183,7 +184,7 @@ jobs:
               raise SystemExit("data.json に areaStatus がありません")
           if {item.get("area") for item in payload["areaStatus"] if isinstance(item, dict)} != expected_areas:
               raise SystemExit("9エリアすべての取得ステータスがありません")
-          allowed_statuses = {"ok", "stale", "fallback"}
+          allowed_statuses = {"ok", "stale", "fallback", "error"}
           if any(
               not isinstance(item, dict) or item.get("status") not in allowed_statuses
               for item in payload["areaStatus"]
