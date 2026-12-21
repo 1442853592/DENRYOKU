@@ -1981,6 +1981,27 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 @media(max-width:600px){.tepcon-card{gap:3px}.tepcon-bunny{width:35px!important;height:40px!important;flex-basis:35px}.tepcon3d-stage{--tepcon-scale:.74;width:35px;height:40px}}
 @media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-shadow,.tepcon3d-flame,.tepcon3d-spark{animation:none!important}}
 
+
+/* Tepcon animated movement and speech bubble */
+.tepcon-card{overflow:visible}
+.tepcon3d-model{animation:tepcon3d-float 3.8s ease-in-out infinite,tepcon-walk 5.6s ease-in-out infinite!important}
+.tepcon3d-head{animation:tepcon-head-talk 2.8s ease-in-out infinite;transform-origin:50% 85%}
+.tepcon3d-mouth{animation:tepcon-mouth 1.05s steps(2,end) infinite;transform-origin:center}
+.tepcon3d-ear-left{animation:tepcon-ear-left 3.4s ease-in-out infinite}
+.tepcon3d-ear-right{animation:tepcon-ear-right 3.1s ease-in-out infinite}
+.tepcon-speech{display:block;position:relative;z-index:8;max-width:154px;min-width:112px;margin:0 0 5px;padding:7px 9px;border:1px solid #a7d6bd;border-radius:10px;background:linear-gradient(145deg,#fff,#e8f7ed);color:#174533;font-size:10px;font-weight:750;line-height:1.45;text-align:center;box-shadow:0 4px 12px #001a1230;cursor:pointer;white-space:normal}
+.tepcon-speech:after{content:"";position:absolute;left:calc(50% - 5px);bottom:-6px;width:9px;height:9px;background:#e8f7ed;border-right:1px solid #a7d6bd;border-bottom:1px solid #a7d6bd;transform:rotate(45deg)}
+.tepcon-speech:focus-visible{outline:2px solid #39b77a;outline-offset:2px}
+.tepcon-speech.is-speaking{animation:tepcon-bubble-pop .32s ease}
+@keyframes tepcon-walk{0%,100%{translate:0 0;rotate:0deg}22%{translate:-2px -2px;rotate:-4deg}45%{translate:2px 0;rotate:3deg}68%{translate:-1px -1px;rotate:-2deg}}
+@keyframes tepcon-head-talk{0%,100%{rotate:0deg}30%{rotate:-4deg}62%{rotate:3deg}}
+@keyframes tepcon-mouth{0%,100%{height:3px}50%{height:5px;border-radius:50%}}
+@keyframes tepcon-ear-left{0%,85%,100%{rotate:-13deg}92%{rotate:-23deg}}
+@keyframes tepcon-ear-right{0%,78%,100%{rotate:13deg}88%{rotate:22deg}}
+@keyframes tepcon-bubble-pop{0%{transform:scale(.94)}65%{transform:scale(1.04)}100%{transform:scale(1)}}
+@media(max-width:600px){.tepcon-speech{max-width:126px;min-width:100px;font-size:9px;padding:5px 7px;margin-bottom:3px}}
+@media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-head,.tepcon3d-mouth,.tepcon3d-ear-left,.tepcon3d-ear-right,.tepcon-speech{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1989,6 +2010,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
 
 <a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター テプコンの紹介ページを開く">
+ <span class="tepcon-speech" id="tepconSpeech" role="button" tabindex="0" aria-label="テプコンのコメント。クリックで次のコメント">こんにちは！電力の状況を一緒にチェックしよう！</span>
  <span class="tepcon-kicker">TEPCO CHARACTER</span>
  <span class="tepcon-bunny" aria-hidden="true">
   <span class="tepcon3d-stage">
@@ -3526,6 +3548,36 @@ document.addEventListener('visibilitychange',()=>{
 updateOcctoHistoryLights();
 window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
+
+
+/* Tepcon comments: informational, non-audio speech bubbles */
+(()=>{
+ const bubble=document.getElementById('tepconSpeech');
+ if(!bubble)return;
+ const lines=[
+  'こんにちは！今日も電力の状況をチェックしよう！',
+  '広域予備率は、エリアごとの需給余力を確認する目安だよ。',
+  'インバランス価格は、エリアと時間帯を選んで見てね！',
+  '太陽光の出力制御見通しも、当日・翌日・翌々日で確認できるよ。',
+  'データの更新時刻もチェックして、古い情報に気をつけよう！',
+  '数字が「未取得」のときは、まだ公表されていない場合もあるよ。',
+  '気になるエリアを選んで、需給の変化を追いかけてみよう！',
+  '今日も安全・安定な電力供給を目指していこう！'
+ ];
+ let index=0;
+ const speak=()=>{
+  index=(index+1)%lines.length;
+  bubble.textContent=lines[index];
+  bubble.classList.remove('is-speaking');
+  void bubble.offsetWidth;
+  bubble.classList.add('is-speaking');
+ };
+ bubble.addEventListener('click',event=>{event.preventDefault();event.stopPropagation();speak()});
+ bubble.addEventListener('keydown',event=>{
+  if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();speak()}
+ });
+ window.setInterval(speak,8500);
+})();
 
 </script>
 </body></html>
