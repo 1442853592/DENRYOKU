@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 00:09:39 JST",
+  "updated": "2026-12-22 00:11:49 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -191,28 +191,45 @@
     },
     {
       "area": "関西",
-      "sourceUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
-      "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "error",
-      "error": "RuntimeError: 関西公式ページの forecast-label 形式が不正です",
-      "forecastByDate": {},
+      "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
+      "sourceUpdated": "2026年12月22日 00:09",
+      "available": true,
+      "fetchStatus": "ok",
+      "error": null,
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
+      },
+      "sourcePageUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
       "today": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "todayDate": "2026-12-22",
       "tomorrow": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "dayAfterTomorrowDate": "2026-12-24"
     },
