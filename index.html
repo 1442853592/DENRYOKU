@@ -3226,8 +3226,8 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep the highlighted time slot immediately to the left of the area column.
- // Earlier slots remain to its left and later slots remain to its right.
+ // Keep the area column at the far left and pin the highlighted time slot
+ // immediately to its right. Remaining time slots follow in chronological order.
  const pinned=horizon!=null&&horizon<=1440;
  const firstEnd=pinned?horizon:30;
  document.querySelectorAll('table.occto-history').forEach(table=>{
@@ -3237,35 +3237,26 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    const areaCell=[...row.cells].find(cell=>!cell.hasAttribute('data-slot-end'));
    const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
    if(!areaCell||!ordered.length)return;
-   areaCell.classList.remove('occto-area-left-edge');
+   areaCell.classList.add('occto-area-left-edge');
    const fragment=document.createDocumentFragment();
-   let areaInserted=!pinned;
-   if(!pinned)fragment.appendChild(areaCell);
-   ordered.forEach(cell=>{
-    fragment.appendChild(cell);
-    if(pinned&&!areaInserted&&Number(cell.dataset.slotEnd)===firstEnd){
-     hasAnchor=true;
-     areaInserted=true;
-     areaCell.classList.add('occto-area-left-edge');
-     fragment.appendChild(areaCell);
-    }
-   });
-   if(!areaInserted)fragment.appendChild(areaCell);
+   fragment.appendChild(areaCell);
+   const highlighted=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd):null;
+   if(highlighted){
+    hasAnchor=true;
+    fragment.appendChild(highlighted);
+   }
+   ordered.forEach(cell=>{if(cell!==highlighted)fragment.appendChild(cell);});
    row.appendChild(fragment);
   });
-  table.classList.toggle('timeline-pinned',pinned);
+  table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
   const anchorKey=pinned&&hasAnchor?selectedDate+'|'+firstEnd:'';
   const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
   table.dataset.occtoAnchorKey=anchorKey;
   if(anchorChanged&&anchorKey){
    requestAnimationFrame(()=>{
     const wrapper=table.parentElement;
-    const anchor=table.tHead?.rows?.[0]?.querySelector('[data-slot-end="'+firstEnd+'"]');
-    if(!wrapper||!anchor)return;
-    const cellRect=anchor.getBoundingClientRect();
-    const wrapRect=wrapper.getBoundingClientRect();
-    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-anchor.offsetWidth*2;
-    wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
+    if(!wrapper)return;
+    wrapper.scrollTo({left:0,behavior:'smooth'});
    });
   }
  });
