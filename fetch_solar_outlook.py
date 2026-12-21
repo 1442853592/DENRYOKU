@@ -475,7 +475,7 @@ def _previous_forecast_by_date(previous: dict[str, Any] | None) -> dict[str, dic
         result = {
             str(key): dict(value)
             for key, value in raw.items()
-            if isinstance(value, dict) and value.get("label") != "未取得"
+            if isinstance(value, dict) and value.get("label") not in {"未取得", "未掲載"}
         }
         if result:
             return result
@@ -490,7 +490,7 @@ def _previous_forecast_by_date(previous: dict[str, Any] | None) -> dict[str, dic
         target = previous.get(date_key)
         if (
             isinstance(value, dict)
-            and value.get("label") != "未取得"
+            and value.get("label") not in {"未取得", "未掲載"}
             and isinstance(target, str)
         ):
             result[target] = dict(value)
@@ -648,7 +648,7 @@ def run() -> int:
         if not item.get("available"):
             continue
         values = [item.get(slot, {}) for slot in ("today", "tomorrow", "dayAfterTomorrow")]
-        if not any(isinstance(value, dict) and value.get("label") != "未取得" for value in values):
+        if not any(isinstance(value, dict) and value.get("label") not in {"未取得", "未掲載"} for value in values):
             continue
         start_key = item.get("todayDate")
         if isinstance(start_key, str):
