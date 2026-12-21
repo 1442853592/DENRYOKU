@@ -2941,6 +2941,7 @@ function renderOcctoReserve(data=activeOcctoReserve()){
   const selected=current&&dateKeys.includes(current)?current:suggested;
   if(input)input.value=selected;
  $('occtoToday').textContent=occtoMode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
+ $('occtoToday').textContent=occtoMode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
  const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
@@ -3003,6 +3004,7 @@ async function loadOcctoReserve(){
    if(mode==='day-after')occtoReserveDayAfter=payload;else occtoReserve=payload;
    if(mode===occtoMode)renderOcctoReserve(payload);
   }catch(error){
+   if(mode!==occtoMode)return;
    if(mode!==occtoMode)return;
    const existing=activeOcctoReserve();
    if(existing){
