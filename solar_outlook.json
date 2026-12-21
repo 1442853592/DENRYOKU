@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-21 22:00:44 JST",
+  "updated": "2026-12-21 22:02:46 JST",
   "today": "2026-12-21",
   "tomorrow": "2026-12-22",
   "areas": [
@@ -30,7 +30,7 @@
       "sourceUpdated": null,
       "available": false,
       "fetchStatus": "error",
-      "error": "RuntimeError: 公式お知らせ一覧から出力制御見通しPDFを検出できませんでした",
+      "error": "RuntimeError: PDFから対象日と出力制御ステータスを抽出できませんでした",
       "today": {
         "status": "",
         "label": "未取得",
@@ -109,8 +109,8 @@
       "sourceUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
       "sourceUpdated": null,
       "available": false,
-      "fetchStatus": "unparsed",
-      "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
+      "fetchStatus": "error",
+      "error": "HTTPError: HTTP Error 403: Forbidden",
       "today": {
         "status": "",
         "label": "未取得",
