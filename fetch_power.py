@@ -555,7 +555,7 @@ def self_test() -> None:
         if "TohokuHalfHourlyData.csv" in url:
             raise OSError("simulated source outage")
         return live_csv
-    with patch("fetch_power.download", side_effect=mocked_download):
+    with patch.object(sys.modules[__name__], "download", side_effect=mocked_download):
         isolated = build_payload()
     assert len(isolated["areaStatus"]) == 9
     assert isolated["areaStatus"][1]["area"] == "東北"
