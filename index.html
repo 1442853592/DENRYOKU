@@ -3074,9 +3074,9 @@ async function loadOcctoReserve(){
  const requestedMode=occtoMode;
  if(occtoLoadPromises[requestedMode])return occtoLoadPromises[requestedMode];
  occtoLoadPromises[requestedMode]=(async()=>{
+  let payload=null,actualMode=requestedMode,nextCache=null,dayAfterCache=null;
+  let displayOverride=null,fallbackNotice='';
   try{
-   let payload=null,actualMode=requestedMode;
-   occtoFallbackNotice='';
    if(requestedMode==='day-after'||requestedMode==='auto'){
     try{
      const dayAfter=await fetchOcctoDataset('day-after');
@@ -3085,8 +3085,7 @@ async function loadOcctoReserve(){
      if(!dayAfter.records.some(row=>row.targetDate===target))throw new Error('翌々日対象日の公表データがありません');
      payload=occtoMakeDateView(dayAfter,target);
      actualMode='day-after';
-     occtoReserveDayAfter=dayAfter;
-     occtoDisplayOverride=null;
+     dayAfterCache=dayAfter;
     }catch(dayAfterError){
      const nextData=await fetchOcctoDataset('next');
      const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -3096,22 +3095,24 @@ async function loadOcctoReserve(){
      if(!target)throw new Error('翌日・当日データに表示可能な対象日がありません');
      payload=occtoMakeDateView(nextData,target);
      actualMode='next';
-     occtoReserve=nextData;
-     occtoDisplayOverride=payload;
-     if(target===tomorrow){
-      occtoFallbackNotice='翌々日データは未公表のため、翌日（'+target+'）のデータをこの「翌々日」画面内に表示しています。';
-     }else{
-      occtoFallbackNotice='翌々日データは未公表で、翌日分も未掲載のため、翌日・当日データの最新対象日（'+target+'）を代わりに表示しています。';
-     }
+     nextCache=nextData;
+     displayOverride=payload;
+     fallbackNotice=target===tomorrow
+      ?'翌々日データは未公表のため、翌日（'+target+'）のデータをこの「翌々日」画面内に表示しています。'
+      :'翌々日データは未公表で、翌日分も未掲載のため、翌日・当日データの最新対象日（'+target+'）を代わりに表示しています。';
     }
    }else{
     payload=await fetchOcctoDataset('next');
     actualMode='next';
-    occtoReserve=payload;
-    occtoDisplayOverride=null;
+    nextCache=payload;
    }
+   // Do not let an older request overwrite the tab the user has since selected.
    if(requestedMode!==occtoMode)return;
    occtoResolvedMode=actualMode;
+   if(nextCache)occtoReserve=nextCache;
+   if(dayAfterCache)occtoReserveDayAfter=dayAfterCache;
+   occtoDisplayOverride=displayOverride;
+   occtoFallbackNotice=fallbackNotice;
    updateOcctoModeControls();
    renderOcctoReserve(payload);
   }catch(error){
