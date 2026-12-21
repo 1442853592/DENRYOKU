@@ -2920,8 +2920,9 @@ function bindOcctoHistoryDate(){
  $('occtoPrevDate')?.addEventListener('click',()=>{if(input.value)changeOcctoHistoryDate(shiftIsoDate(input.value,-1));});
  $('occtoNextDate')?.addEventListener('click',()=>{if(input.value)changeOcctoHistoryDate(shiftIsoDate(input.value,1));});
  $('occtoToday')?.addEventListener('click',()=>{
-  const now=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  changeOcctoHistoryDate(now);
+  const data=activeOcctoReserve();
+  const target=data?.defaultTargetDate||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  changeOcctoHistoryDate(target);
  });
 }
 function shiftIsoDate(value,days){
@@ -2939,6 +2940,7 @@ function renderOcctoReserve(data=activeOcctoReserve()){
   const current=input?.value;
   const selected=current&&dateKeys.includes(current)?current:suggested;
   if(input)input.value=selected;
+ $('occtoToday').textContent=occtoMode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
  const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
@@ -3001,6 +3003,7 @@ async function loadOcctoReserve(){
    if(mode==='day-after')occtoReserveDayAfter=payload;else occtoReserve=payload;
    if(mode===occtoMode)renderOcctoReserve(payload);
   }catch(error){
+   if(mode!==occtoMode)return;
    const existing=activeOcctoReserve();
    if(existing){
     renderOcctoReserve(existing);
@@ -3025,7 +3028,7 @@ function setOcctoMode(mode){
  const data=activeOcctoReserve();
  const input=$('occtoHistoryDate');
  const dates=new Set((data?.records||[]).map(row=>row.targetDate));
- if(input&&!dates.has(oldDate))input.value=data?.defaultTargetDate||'';
+ if(input)input.value=data?.defaultTargetDate||(dates.has(oldDate)?oldDate:'');
  $('occtoModeNext').classList.toggle('primary',mode==='next');
  $('occtoModeNext').classList.toggle('ghost',mode!=='next');
  $('occtoModeDayAfter').classList.toggle('primary',mode==='day-after');
