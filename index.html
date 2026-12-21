@@ -3027,6 +3027,11 @@ function setOcctoMode(mode){
  if(!['next','day-after'].includes(mode)||mode===occtoMode)return;
  const oldDate=$('occtoHistoryDate')?.value||'';
  occtoMode=mode;
+ $('occtoToday').textContent=mode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
+ const modeType=mode==='day-after'?'05':'02';
+ $('occtoDataCode').textContent='jhSybt='+modeType;
+ $('occtoDataType').textContent=mode==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（翌日・当日） / 02';
+ $('occtoModeHint').textContent=mode==='day-after'?'OCCTO公式の翌々日計画（jhSybt=05）。未公表時は公表待ちと表示します。':'OCCTO公式の翌日・当日計画（jhSybt=02）。';
  const data=activeOcctoReserve();
  const input=$('occtoHistoryDate');
  const dates=new Set((data?.records||[]).map(row=>row.targetDate));
