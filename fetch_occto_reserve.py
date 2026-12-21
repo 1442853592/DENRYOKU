@@ -298,6 +298,27 @@ def fetch_raw_csv(target_date: datetime, end_date: datetime | None = None, *, da
     return decoded, metadata
 
 
+def select_target_date(
+    records: list[dict[str, Any]], today: datetime.date, *, day_after: bool
+) -> str:
+    """Select the published day-after horizon from the actual CSV dates."""
+    if not day_after:
+        return today.isoformat()
+    today_text = today.isoformat()
+    future_dates = sorted({
+        str(row.get("targetDate", ""))
+        for row in records
+        if str(row.get("targetDate", "")) > today_text
+    })
+    if not future_dates:
+        raise DataNotPublished(
+            f"翌々日CSVに未到来の対象日がありません（基準日 {today_text}）"
+        )
+    # At midnight the active 05 plan may target tomorrow; after the next
+    # planning publication it advances to the latest future date in the CSV.
+    return future_dates[-1]
+
+
 def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict[str, Any]:
     if data_type not in {item[0] for item in DATA_TYPES.values()}:
         raise ValueError(f"未対応のOCCTO情報種別です: {data_type}")
@@ -316,8 +337,8 @@ def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict
     )
     columns, day_records, source_update = parse_csv_text(csv_text)
 
-    display_date = today + timedelta(days=2) if is_day_after else today
-    display_date_text = display_date.isoformat()
+    display_date_text = select_target_date(day_records, today, day_after=is_day_after)
+    display_date = datetime.strptime(display_date_text, "%Y-%m-%d").date()
     display_records = [
         row for row in day_records
         if row["targetDate"] == display_date_text and row["area"] != "沖縄"
@@ -458,7 +479,24 @@ def self_test() -> None:
     assert day_rows[0]["category"] == "***"
     assert day_rows[0]["wide_reserve_rate"] == 20.0
     assert day_update == "2026-12-20T18:05+09:00"
-    print("[OK] OCCTO CSV parser self-test passed (02 / 05 layouts)")
+
+    # The currently active 05 horizon can move from tomorrow to the next
+    # future date at the OCCTO planning publication cutoff.
+    base_day = datetime.strptime("2026-12-22", "%Y-%m-%d").date()
+    assert select_target_date(
+        [{"targetDate": "2026-12-21"}, {"targetDate": "2026-12-23"}],
+        base_day, day_after=True
+    ) == "2026-12-23"
+    assert select_target_date(
+        [{"targetDate": "2026-12-22"}, {"targetDate": "2026-12-23"},
+         {"targetDate": "2026-12-24"}],
+        base_day, day_after=True
+    ) == "2026-12-24"
+    assert select_target_date(
+        [{"targetDate": "2026-12-22"}, {"targetDate": "2026-12-23"}],
+        base_day, day_after=False
+    ) == "2026-12-22"
+    print("[OK] OCCTO CSV parser self-test passed (02 / 05 layouts and dynamic target date)")
 
 
 def main() -> int:
