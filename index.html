@@ -2111,9 +2111,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
     <b class="small">時間断面</b>
-    <button type="button" id="occtoModeNext" class="primary">翌日・当日</button>
+    <button type="button" id="occtoModeAuto" class="primary">自動（翌々日優先）</button>
+    <button type="button" id="occtoModeNext" class="ghost">翌日・当日</button>
     <button type="button" id="occtoModeDayAfter" class="ghost">翌々日</button>
-    <span class="small" id="occtoModeHint">OCCTO公式の翌日・当日データ（jhSybt=02）</span>
+    <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら翌日・当日データを表示します。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
     公表更新：<b id="occtoSourceUpdated">---</b>
@@ -2268,9 +2269,34 @@ const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_
 let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='';
 let occtoReserve=null;
 let occtoReserveDayAfter=null;
-let occtoMode='next';
-let occtoLoadPromises={next:null,'day-after':null};
-function activeOcctoReserve(){return occtoMode==='day-after'?occtoReserveDayAfter:occtoReserve;}
+let occtoMode='auto';
+let occtoResolvedMode='next';
+let occtoLoadPromises={auto:null,next:null,'day-after':null};
+function currentOcctoDataMode(){return occtoMode==='auto'?occtoResolvedMode:occtoMode;}
+function activeOcctoReserve(){return currentOcctoDataMode()==='day-after'?occtoReserveDayAfter:occtoReserve;}
+function updateOcctoModeControls(){
+ const actual=currentOcctoDataMode();
+ $('occtoModeAuto').classList.toggle('primary',occtoMode==='auto');
+ $('occtoModeAuto').classList.toggle('ghost',occtoMode!=='auto');
+ $('occtoModeAuto').classList.toggle('primary',occtoMode==='auto');
+ $('occtoModeAuto').classList.toggle('ghost',occtoMode!=='auto');
+ $('occtoModeNext').classList.toggle('primary',occtoMode==='next');
+ $('occtoModeNext').classList.toggle('ghost',occtoMode!=='next');
+ $('occtoModeDayAfter').classList.toggle('primary',currentOcctoDataMode()==='day-after');
+ $('occtoModeDayAfter').classList.toggle('ghost',currentOcctoDataMode()!=='day-after');
+ $('occtoDataCode').textContent='jhSybt='+(actual==='day-after'?'05':'02');
+ $('occtoDataType').textContent=actual==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（翌日・当日） / 02';
+ if(occtoMode==='auto'){
+  $('occtoModeHint').textContent=actual==='day-after'
+   ?'翌々日データを取得済みのため優先表示中（jhSybt=05）。'
+   :'翌々日データが未公表または未取得のため、翌日・当日データを表示中（jhSybt=02）。';
+ }else{
+  $('occtoModeHint').textContent=actual==='day-after'
+   ?'翌々日のデータを手動で表示しています（jhSybt=05）。'
+   :'翌日・当日のデータを手動で表示しています（jhSybt=02）。';
+ }
+ $('occtoToday').textContent=actual==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
+}
 
 const $=id=>document.getElementById(id);
 const num=v=>{
@@ -2940,20 +2966,20 @@ function renderOcctoReserve(data=activeOcctoReserve()){
   const current=input?.value;
   const selected=current&&dateKeys.includes(current)?current:suggested;
   if(input)input.value=selected;
- $('occtoToday').textContent=occtoMode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
- $('occtoToday').textContent=occtoMode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
+ $('occtoToday').textContent=actual==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
+ $('occtoToday').textContent=currentOcctoDataMode()==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
  const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
  const blocks=data.blocks||[], areas=data.areas||[];
- $('occtoSelectedAt').textContent=(occtoMode==='day-after'?'翌々日計画 / ':'翌日・当日計画 / ')+(data.selectedAt||'時刻不明');
+ $('occtoSelectedAt').textContent=(currentOcctoDataMode()==='day-after'?'翌々日計画 / ':'翌日・当日計画 / ')+(data.selectedAt||'時刻不明');
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
  const sourceStamp=data.sourceDataUpdated?new Date(data.sourceDataUpdated):null;
  const sourceAge=sourceStamp&&!Number.isNaN(sourceStamp.getTime())?(Date.now()-sourceStamp.getTime())/60000:null;
  const stale=sourceAge!=null&&sourceAge>90;
   const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-  const expectedTarget=occtoMode==='day-after'?shiftIsoDate(todayKey,2):todayKey;
+  const expectedTarget=currentOcctoDataMode()==='day-after'?shiftIsoDate(todayKey,2):todayKey;
   const oldTarget=!!data.defaultTargetDate&&data.defaultTargetDate!==expectedTarget;
   $('occtoStatus').textContent=!blocks.length?'未取得':oldTarget?'● 最新の対象日データ未公表（前回分）':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
   $('occtoStatus').className='status '+(!blocks.length||stale||oldTarget?'warn':'good');
@@ -2979,79 +3005,103 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  $('occtoDownloadPage').textContent=data.downloadPageTitle||'情報ダウンロード';
  $('occtoDataType').textContent=(data.dataTypeName||'広域予備率ブロック情報（翌日・当日）')+' / '+(data.dataType||'02');
   $('occtoDataCode').textContent='jhSybt='+(data.dataType||'02');
-  $('occtoModeHint').textContent=oldTarget?'最新の対象日 '+expectedTarget+' は未公表。前回取得データを表示中。':(occtoMode==='day-after'?'翌々日計画（jhSybt=05）':'翌日・当日計画（jhSybt=02）');
+  $('occtoModeHint').textContent=oldTarget?'最新の対象日 '+expectedTarget+' は未公表。前回取得データを表示中。':(currentOcctoDataMode()==='day-after'?'翌々日計画（jhSybt=05）':'翌日・当日計画（jhSybt=02）');
   $('occtoModeNext').classList.toggle('primary',occtoMode==='next');
   $('occtoModeNext').classList.toggle('ghost',occtoMode!=='next');
-  $('occtoModeDayAfter').classList.toggle('primary',occtoMode==='day-after');
-  $('occtoModeDayAfter').classList.toggle('ghost',occtoMode!=='day-after');
+  $('occtoModeDayAfter').classList.toggle('primary',currentOcctoDataMode()==='day-after');
+  $('occtoModeDayAfter').classList.toggle('ghost',currentOcctoDataMode()!=='day-after');
  $('occtoFileName').textContent=data.downloadedFileName||'取得ファイル名なし';
  $('occtoFileNameSource').textContent=data.downloadedFileNameSource||'HTTP応答ヘッダー確認';
  const columns=data.csvColumns||[];
  $('occtoColumns').textContent=['更新日時（CSV先頭行）',...columns].join('、');
  $('occtoContentType').textContent='形式: '+(data.contentType||'CSV')+' / 対象日: '+(data.queryDateFrom||'---')+'〜'+(data.queryDateTo||'---');
 }
+async function fetchOcctoDataset(mode){
+ const isDayAfter=mode==='day-after';
+ const file=isDayAfter?'occto_reserve_dayafter.json':'occto_reserve.json';
+ const response=await fetch(file,{cache:'no-cache'});
+ if(!response.ok)throw new Error(file+' HTTP '+response.status);
+ const payload=await response.json();
+ const expected=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const target=isDayAfter?shiftIsoDate(expected,2):expected;
+ if(payload.dataType!==(isDayAfter?'05':'02'))throw new Error(file+' の情報種別が一致しません');
+ if(payload.defaultTargetDate!==target)throw new Error(file+' は対象日 '+target+' のデータではありません');
+ if(!Array.isArray(payload.records)||!payload.records.some(row=>row.targetDate===target))throw new Error(file+' に対象日のレコードがありません');
+ if(!Array.isArray(payload.blocks)||!payload.blocks.length)throw new Error(file+' のブロック情報が空です');
+ return payload;
+}
 async function loadOcctoReserve(){
- const mode=occtoMode;
- if(occtoLoadPromises[mode])return occtoLoadPromises[mode];
- const file=mode==='day-after'?'occto_reserve_dayafter.json':'occto_reserve.json';
- occtoLoadPromises[mode]=(async()=>{
+ const requestedMode=occtoMode;
+ if(occtoLoadPromises[requestedMode])return occtoLoadPromises[requestedMode];
+ occtoLoadPromises[requestedMode]=(async()=>{
   try{
-   const response=await fetch(file,{cache:'no-cache'});
-   if(!response.ok)throw new Error('HTTP '+response.status);
-   const payload=await response.json();
-   if(!Array.isArray(payload.records))throw new Error('レコード形式が不正です');
-   if(!Array.isArray(payload.blocks)||!payload.blocks.length)throw new Error('ブロック情報が空です');
-   if(mode==='day-after')occtoReserveDayAfter=payload;else occtoReserve=payload;
-   if(mode===occtoMode)renderOcctoReserve(payload);
+   let payload=null,actualMode=requestedMode,dayAfterError=null;
+   if(requestedMode==='auto'){
+    try{
+     payload=await fetchOcctoDataset('day-after');
+     actualMode='day-after';
+    }catch(error){
+     dayAfterError=error;
+     payload=await fetchOcctoDataset('next');
+     actualMode='next';
+    }
+   }else{
+    payload=await fetchOcctoDataset(requestedMode);
+   }
+   if(requestedMode!==occtoMode)return;
+   occtoResolvedMode=actualMode;
+   if(actualMode==='day-after')occtoReserveDayAfter=payload;
+   else occtoReserve=payload;
+   updateOcctoModeControls();
+   renderOcctoReserve(payload);
+   if(requestedMode==='auto'&&actualMode==='next'){
+    $('occtoModeHint').textContent='翌々日データは未公表または未取得のため、翌日・当日データを自動表示中。';
+   }
   }catch(error){
-   if(mode!==occtoMode)return;
-   if(mode!==occtoMode)return;
+   if(requestedMode!==occtoMode)return;
    const existing=activeOcctoReserve();
    if(existing){
     renderOcctoReserve(existing);
     $('occtoStatus').textContent='● 更新失敗・前回取得値を表示';
     $('occtoStatus').className='status warn';
    }else{
-    $('occtoStatus').textContent=mode==='day-after'?'翌々日データ未公表／未取得':'取得データなし';
+    $('occtoStatus').textContent=requestedMode==='day-after'?'翌々日データ未公表／未取得':'取得データなし';
     $('occtoStatus').className='status warn';
-    $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">'+escapeHtml(file)+' を取得できません（'+escapeHtml(error.message)+'）。</td></tr>';
+    $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">'+escapeHtml(error.message)+'。データを取得できません。</td></tr>';
     $('occtoWideHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';
+    if(requestedMode==='auto'&&dayAfterError){
+     $('occtoModeHint').textContent='翌々日データは未取得、翌日・当日データも取得できませんでした。';
+    }
    }
-  }finally{occtoLoadPromises[mode]=null;}
+  }finally{occtoLoadPromises[requestedMode]=null;}
  })();
- return occtoLoadPromises[mode];
+ return occtoLoadPromises[requestedMode];
 }
 function setOcctoMode(mode){
- if(!['next','day-after'].includes(mode)||mode===occtoMode)return;
+ if(!['auto','next','day-after'].includes(mode)||mode===occtoMode)return;
  const oldDate=$('occtoHistoryDate')?.value||'';
  occtoMode=mode;
- $('occtoToday').textContent=mode==='day-after'?'翌々日の対象日へ':'当日の対象日へ';
- const modeType=mode==='day-after'?'05':'02';
- $('occtoDataCode').textContent='jhSybt='+modeType;
- $('occtoDataType').textContent=mode==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（翌日・当日） / 02';
- $('occtoModeHint').textContent=mode==='day-after'?'OCCTO公式の翌々日計画（jhSybt=05）。未公表時は公表待ちと表示します。':'OCCTO公式の翌日・当日計画（jhSybt=02）。';
+ if(mode==='auto')occtoResolvedMode='next';
  const data=activeOcctoReserve();
  const input=$('occtoHistoryDate');
  const dates=new Set((data?.records||[]).map(row=>row.targetDate));
  if(input)input.value=data?.defaultTargetDate||(dates.has(oldDate)?oldDate:'');
- $('occtoModeNext').classList.toggle('primary',mode==='next');
- $('occtoModeNext').classList.toggle('ghost',mode!=='next');
- $('occtoModeDayAfter').classList.toggle('primary',mode==='day-after');
- $('occtoModeDayAfter').classList.toggle('ghost',mode!=='day-after');
+ updateOcctoModeControls();
  if(data)renderOcctoReserve(data);
  else{
-  $('occtoStatus').textContent=mode==='day-after'?'翌々日データ未公表／取得待ち':'取得中';
+  $('occtoStatus').textContent=mode==='day-after'?'翌々日データ取得中':mode==='auto'?'翌々日データを確認中':'翌日・当日データ取得中';
   $('occtoStatus').className='status warn';
-  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日計画':'翌日・当日計画';
-  $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">この時間断面のデータを読み込んでいます。</td></tr>';
-  $('occtoWideHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータを読み込んでいます。</td></tr>';
-  $('occtoHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータを読み込んでいます。</td></tr>';
-  $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">この時間断面のデータを読み込んでいます。</td></tr>';
+  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日計画':mode==='auto'?'自動選択中':'翌日・当日計画';
+  $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">選択したデータを確認しています。</td></tr>';
+  $('occtoWideHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
+  $('occtoHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
+  $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">選択したデータを確認しています。</td></tr>';
  }
  loadOcctoReserve();
 }
+$('occtoModeAuto')?.addEventListener('click',()=>setOcctoMode('auto'));
 $('occtoModeNext')?.addEventListener('click',()=>setOcctoMode('next'));
 $('occtoModeDayAfter')?.addEventListener('click',()=>setOcctoMode('day-after'));
 
