@@ -1,129 +1,141 @@
-/* Draggable animated Tepcon widget with rotating comment bubbles. */
-(()=>{
+/* Tepcon: expressive mascot with live Tokyo power-system commentary. */
+(function(){
 'use strict';
-const card=document.querySelector('.tepcon-card');
+var card=document.querySelector('.tepcon-card');
 if(!card||card.dataset.widgetReady==='1')return;
-const bunny=card.querySelector('.tepcon-bunny');
-const bubble=card.querySelector('.tepcon-speech');
+var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
 card.dataset.widgetReady='1';
-const STORE='denryoku_tepcon_position_v2';
-const messages=[
- 'こんにちは！今日の電力需給を一緒にチェックしよう！',
- '広域予備率は、需給の余力を確認する大切な指標だよ。',
- 'インバランス価格は、エリアと30分コマごとに確認してね！',
- '太陽光の出力制御見通しは、当日・翌日・翌々日を確認できるよ。',
- 'データの更新時刻も見てね。取得時刻と公式の公表時刻は違うことがあるよ。',
- '「未取得」は「抑制なし」とは違うよ。公表元の状況も確認してね。',
- '気になるエリアを選んで、需要や予備率の変化を追いかけよう！',
- '今日も安定した電力供給を目指していこう！'
+var STORE='denryoku_tepcon_position_v2',messageIndex=0,refreshStamp='';
+var staticLines=[
+ ['おはよう！今日も東京の電力需給をいっしょに見守ろうね！','happy'],
+ ['予備率は「供給の余力」を見る数字だよ。需要と供給力もセットで確認しよう！','thinking'],
+ ['インバランス価格は30分ごとに変わるよ。東京エリアの最新コマをチェックしてね！','curious'],
+ ['データの「取得時刻」と「対象時刻」は別もの。ここを分けて見るのが監視のコツだよ！','wink'],
+ ['太陽光の出力制御は、当日だけじゃなく翌日・翌々日の見通しも大切なんだ！','excited'],
+ ['数字が更新されていないときは、需給が変わっていないのではなく、公表待ちかもしれないよ。','concerned'],
+ ['北海道から九州まで、エリアを切り替えて比べてみよう！','happy'],
+ ['ぼくの吹き出しをクリックすると、別のお話に切り替わるよ。たくさん聞いてね！','playful'],
+ ['古い実績を「今の値」と思い込まないように、データの鮮度も確認しようね！','serious']
 ];
-let messageIndex=0;
-let x=0,y=110,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0;
-function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
-function limits(){
- const rect=card.getBoundingClientRect();
- return {maxX:Math.max(8,window.innerWidth-rect.width-8),maxY:Math.max(8,window.innerHeight-rect.height-8),width:rect.width,height:rect.height};
-}
-function position(xValue,yValue,persist){
- const lim=limits();
- x=clamp(xValue,8,lim.maxX);
- y=clamp(yValue,8,lim.maxY);
- card.style.setProperty('left',x+'px','important');
- card.style.setProperty('top',y+'px','important');
- card.style.setProperty('right','auto','important');
- card.style.setProperty('bottom','auto','important');
- card.style.setProperty('transform','none','important');
- if(persist){
-  xRatio=lim.maxX?x/lim.maxX:1;
-  yRatio=lim.maxY?y/lim.maxY:0.15;
-  try{localStorage.setItem(STORE,JSON.stringify({xRatio,yRatio}))}catch(e){}
- }
+var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0;
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function limits(){var r=card.getBoundingClientRect();return {maxX:Math.max(8,innerWidth-r.width-8),maxY:Math.max(8,innerHeight-r.height-8),width:r.width,height:r.height}}
+function position(px,py,persist){
+ var l=limits();x=clamp(px,8,l.maxX);y=clamp(py,8,l.maxY);
+ card.style.setProperty('left',x+'px','important');card.style.setProperty('top',y+'px','important');
+ card.style.setProperty('right','auto','important');card.style.setProperty('bottom','auto','important');card.style.setProperty('transform','none','important');
+ if(persist){xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15;try{localStorage.setItem(STORE,JSON.stringify({xRatio:xRatio,yRatio:yRatio}))}catch(e){}}
 }
 function restorePosition(){
- let saved=null;
- try{saved=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
- const lim=limits();
- if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){
-  xRatio=clamp(saved.xRatio,0,1);
-  yRatio=clamp(saved.yRatio,0,1);
-  position(xRatio*lim.maxX,yRatio*lim.maxY,false);
- }else{
-  position(window.innerWidth-lim.width-18,Math.max(90,Math.min(150,window.innerHeight*.16)),false);
-  const initial=limits();
-  xRatio=initial.maxX?x/initial.maxX:1;
-  yRatio=initial.maxY?y/initial.maxY:0.15;
- }
+ var saved=null;try{saved=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
+ var l=limits();
+ if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);position(xRatio*l.maxX,yRatio*l.maxY,false)}
+ else{position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15}
 }
-function nextMessage(){
- messageIndex=(messageIndex+1)%messages.length;
- bubble.textContent=messages[messageIndex];
- bubble.classList.remove('is-speaking');
- void bubble.offsetWidth;
- bubble.classList.add('is-speaking');
+function showMessage(i){
+ if(!messages.length)return;
+ messageIndex=(i+messages.length)%messages.length;
+ var item=messages[messageIndex];bubble.textContent=item[0];card.dataset.mood=item[1]||'happy';
+ card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
+ card.setAttribute('aria-label','テプコン：'+item[0]);
 }
-bubble.addEventListener('click',event=>{
- event.preventDefault();
- event.stopPropagation();
- nextMessage();
+function nextMessage(){showMessage(messageIndex+1)}
+bubble.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();nextMessage()});
+bubble.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();nextMessage()}});
+bubble.setAttribute('role','button');bubble.setAttribute('tabindex','0');bubble.setAttribute('aria-live','polite');
+bubble.setAttribute('aria-label','クリックするとテプコンの話が切り替わるよ');
+bunny.setAttribute('title','ドラッグしてテプコンを移動');bunny.style.cursor='grab';
+var face=card.querySelector('.tepcon3d-head');
+if(face){['left','right'].forEach(function(side){
+ var brow=document.createElement('span');brow.className='tepcon3d-brow tepcon3d-brow-'+side;face.insertBefore(brow,face.firstChild);
+ var cheek=document.createElement('span');cheek.className='tepcon3d-cheek tepcon3d-cheek-'+side;face.appendChild(cheek);
+})}
+bunny.addEventListener('pointerdown',function(e){
+ if(e.pointerType==='mouse'&&e.button!==0)return;
+ var r=card.getBoundingClientRect();drag={id:e.pointerId,dx:e.clientX-r.left,dy:e.clientY-r.top,sx:e.clientX,sy:e.clientY,moved:false};
+ try{bunny.setPointerCapture(e.pointerId)}catch(err){}e.preventDefault();
 });
-bubble.addEventListener('keydown',event=>{
- if(event.key==='Enter'||event.key===' '){
-  event.preventDefault();
-  event.stopPropagation();
-  nextMessage();
- }
+bunny.addEventListener('pointermove',function(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ if(!drag.moved&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<4)return;
+ drag.moved=true;card.classList.add('is-dragging');position(e.clientX-drag.dx,e.clientY-drag.dy,false);e.preventDefault();
 });
-bubble.setAttribute('role','button');
-bubble.setAttribute('tabindex','0');
-bubble.setAttribute('aria-label','テプコンのコメント。クリックすると次のコメント');
-bunny.setAttribute('title','ドラッグしてテプコンを移動');
-bunny.style.cursor='grab';
-bunny.addEventListener('pointerdown',event=>{
- if(event.pointerType==='mouse'&&event.button!==0)return;
- const rect=card.getBoundingClientRect();
- drag={id:event.pointerId,offsetX:event.clientX-rect.left,offsetY:event.clientY-rect.top,startX:event.clientX,startY:event.clientY,moved:false};
- try{bunny.setPointerCapture(event.pointerId)}catch(e){}
- event.preventDefault();
-});
-bunny.addEventListener('pointermove',event=>{
- if(!drag||drag.id!==event.pointerId)return;
- const distance=Math.hypot(event.clientX-drag.startX,event.clientY-drag.startY);
- if(!drag.moved&&distance<4)return;
- drag.moved=true;
- card.classList.add('is-dragging');
- position(event.clientX-drag.offsetX,event.clientY-drag.offsetY,false);
- event.preventDefault();
-});
-function finishDrag(event){
- if(!drag||drag.id!==event.pointerId)return;
- const moved=drag.moved;
- drag=null;
- card.classList.remove('is-dragging');
- if(moved){
-  position(x,y,true);
-  suppressClick=true;
-  window.setTimeout(()=>{suppressClick=false},260);
- }
- try{bunny.releasePointerCapture(event.pointerId)}catch(e){}
+function endDrag(e){
+ if(!drag||drag.id!==e.pointerId)return;
+ var moved=drag.moved;drag=null;card.classList.remove('is-dragging');
+ if(moved){position(x,y,true);suppressClick=true;setTimeout(function(){suppressClick=false},260)}
+ try{bunny.releasePointerCapture(e.pointerId)}catch(err){}
 }
-bunny.addEventListener('pointerup',finishDrag);
-bunny.addEventListener('pointercancel',finishDrag);
-card.addEventListener('click',event=>{
- if(suppressClick){
-  event.preventDefault();
-  event.stopPropagation();
-  suppressClick=false;
+bunny.addEventListener('pointerup',endDrag);bunny.addEventListener('pointercancel',endDrag);
+card.addEventListener('click',function(e){if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}},true);
+window.addEventListener('resize',function(){if(resizeFrame)return;resizeFrame=requestAnimationFrame(function(){resizeFrame=0;var l=limits();position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false)})});
+function jstDate(){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return o.year+'-'+o.month+'-'+o.day}
+function parseDate(v){
+ var s=String(v||'');if(!s)return NaN;
+ if(/[zZ]|[+-]\d\d:?\d\d$/.test(s))return new Date(s).getTime();
+ if(/^\d{4}-\d\d-\d\d \d\d:\d\d$/.test(s))return new Date(s.replace(' ','T')+':00+09:00').getTime();
+ return new Date(s).getTime();
+}
+function dateLabel(v){var s=String(v||'').replace('T',' ').replace(/[+-]\d\d:\d\d$/,'');var m=s.match(/(\d{4})-(\d\d)-(\d\d)\s*(\d\d:\d\d)?/);return m?(Number(m[2])+'/'+Number(m[3])+(m[4]?' '+m[4]:'')):s}
+function ageLabel(v){var t=parseDate(v);if(!Number.isFinite(t))return '時刻不明';var n=Math.max(0,Math.floor((Date.now()-t)/60000));return n<60?n+'分前':Math.floor(n/60)+'時間'+(n%60)+'分前'}
+function fmt(v,d){var n=Number(v);return Number.isFinite(n)?n.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'}
+function periodLabel(p){var a=(Number(p)-1)*30,b=a+30;function f(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}return f(a)+'〜'+(b===1440?'24:00':f(b))}
+async function json(path){var r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json()}
+function add(list,text,mood){list.push([text,mood])}
+function makeLive(power,occto,idx,solar,month){
+ var out=[],today=jstDate(),now=new Date(),h=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
+ add(out,'やっほー！今日は'+today.replace(/-/g,'年')+' '+h+'。東京の電力データを見ていくよ！','happy');
+ if(occto&&Array.isArray(occto.areas)){
+  var t=occto.areas.find(function(a){return a.area==='東京'});
+  if(t){
+   var rate=Number(t.reserveRate),demand=Number(t.demandMW),supply=Number(t.supplyMW),reserve=Number(t.reserveMW);
+   add(out,'東京エリアの最新公表値！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand,0)+'MW、供給力は'+fmt(supply,0)+'MW。余力は'+fmt(reserve,0)+'MWだよ。','happy');
+   var ranks=occto.areas.filter(function(a){return Number.isFinite(Number(a.reserveRate))}).sort(function(a,b){return Number(b.reserveRate)-Number(a.reserveRate)});
+   var rank=ranks.findIndex(function(a){return a.area==='東京'})+1;
+   if(rank>0)add(out,'東京のエリア予備率は'+fmt(rate,2)+'％。掲載されている9エリアの中では高い方から'+rank+'番目だよ。','curious');
+  }
+  var block=(occto.blocks||[]).find(function(b){return Array.isArray(b.areas)&&b.areas.includes('東京')});
+  if(block)add(out,'東京が属する第3ブロックの広域予備率は'+fmt(block.reserveRate,2)+'％。東京単独のエリア予備率とは別の数字だから、見比べるときは注意してね！','thinking');
  }
-},true);
-window.addEventListener('resize',()=>{
- if(resizeFrame)return;
- resizeFrame=window.requestAnimationFrame(()=>{
-  resizeFrame=0;
-  const lim=limits();
-  position((xRatio??0.9)*lim.maxX,(yRatio??0.15)*lim.maxY,false);
- });
-});
-restorePosition();
-window.setInterval(nextMessage,8500);
+ if(idx&&month&&Array.isArray(month.records)){
+  var rows=month.records.filter(function(r){return r.area==='東京'&&r.date===today&&Number(r.period)>=1&&Number(r.period)<=48}).sort(function(a,b){return Number(a.period)-Number(b.period)});
+  var r=rows[rows.length-1];
+  if(r){
+   add(out,'東京のインバランス価格、最新掲載コマは'+periodLabel(r.period)+'。不足側 '+fmt(r.shortage,2)+'円/kWh、余剰側 '+fmt(r.surplus,2)+'円/kWhだよ！','curious');
+   add(out,'東京の価格データは'+r.period+'コマ目（'+periodLabel(r.period)+'）。30分ごとに動くから、ひとつ前のコマと比べるのもおすすめ！','thinking');
+  }else add(out,'東京の本日分インバランス価格は、まだ掲載コマが見つからないよ。更新時刻も確認してね。','concerned');
+  if(idx.updated)add(out,'インバランス価格データの更新時刻は'+dateLabel(idx.updated)+'。価格の対象コマと取得・更新時刻は分けて見るんだよ！','thinking');
+ }
+ if(power&&Array.isArray(power.records)){
+  var pr=power.records.filter(function(r){return r.area==='東京'&&r.ts}).sort(function(a,b){return String(b.ts).localeCompare(String(a.ts))})[0];
+  if(pr){
+   var old=Date.now()-parseDate(pr.ts)>3*60*60*1000;
+   if(old)add(out,'東京の需給実績は'+dateLabel(pr.ts)+'が最新で、'+ageLabel(pr.ts)+'前のデータ。需要 '+fmt(pr.demand,1)+'万kW、発電 '+fmt(pr.generation,1)+'万kWだよ。今の実績ではなく、更新遅れとして見てね。','concerned');
+   else add(out,'東京の最新需給実績は'+dateLabel(pr.ts)+'。需要 '+fmt(pr.demand,1)+'万kW、発電 '+fmt(pr.generation,1)+'万kWだよ！','happy');
+  }
+ }
+ if(solar&&Array.isArray(solar.areas)){
+  var st=solar.areas.find(function(a){return a.area==='東京'});
+  if(st){
+   function label(k){var v=st[k]||{};return v.label||v.status||'未掲載'}
+   add(out,'東京の太陽光出力制御見通しは、当日「'+label('today')+'」、翌日「'+label('tomorrow')+'」、翌々日「'+label('dayAfterTomorrow')+'」だよ。','happy');
+   if(st.sourceUpdated)add(out,'東京の太陽光見通しは東京電力の公表データを参照。元データの更新時刻は'+st.sourceUpdated+'だよ。','thinking');
+  }
+ }
+ if(power&&Array.isArray(power.areaStatus)){
+  var ts=power.areaStatus.find(function(a){return a.area==='東京'});
+  if(ts&&ts.latest&&Date.now()-parseDate(ts.latest)>3*60*60*1000)add(out,'東京の実績データは'+ts.latest+'以降の値がまだ届いていないよ。ファイルの取得成功と、データ自体の新しさは別々に確認しようね。','concerned');
+ }
+ return out.concat(staticLines);
+}
+async function refresh(){
+ try{
+  var date=jstDate(),key=date.slice(0,4)+date.slice(5,7);
+  var all=await Promise.all([json('data.json'),json('occto_reserve.json'),json('imbalance_index.json'),json('solar_outlook.json'),json('imbalance_data/'+key+'.json')]);
+  var stamp=all.map(function(v){return v&&v.updated||''}).join('|');
+  if(stamp!==refreshStamp){messages=makeLive(all[0],all[1],all[2],all[3],all[4]);refreshStamp=stamp;showMessage(Math.min(messageIndex,messages.length-1))}
+ }catch(e){/* Keep last good values and never invent live statistics. */}
+}
+restorePosition();showMessage(0);refresh();setInterval(nextMessage,9500);setInterval(refresh,300000);
 })();
