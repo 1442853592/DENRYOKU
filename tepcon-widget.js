@@ -152,7 +152,7 @@ var chatHistory=[];
 var chatApiUrl=String(window.TEPCON_CHAT_API_URL||'').trim();
 try{if(!chatApiUrl)chatApiUrl=String(localStorage.getItem('denryoku_tepcon_chat_endpoint_v1')||'').trim()}catch(e){}
 function setChatStatus(text,kind){if(chatStatus){chatStatus.textContent=text;chatStatus.dataset.state=kind||'info'}}
-function openChat(){if(!chatPanel)return;chatPanel.hidden=false;card.classList.add('chat-open');setTimeout(function(){if(chatInput)chatInput.focus()},60);if(!chatApiUrl)setChatStatus('AI接続先が未設定です。READMEの初期設定を行ってください。','warn');else setChatStatus('AI接続先を設定済み。質問を送信できます。','ok')}
+function openChat(){if(window.__tepconOpenChat){window.__tepconOpenChat();return}if(!chatPanel)return;chatPanel.hidden=false;card.classList.add('chat-open');setTimeout(function(){if(chatInput)chatInput.focus()},60);if(!chatApiUrl)setChatStatus('AI接続先が未設定です。READMEの初期設定を行ってください。','warn');else setChatStatus('接続先設定済み。質問送信時にChatGPTへ接続します。','ok')}
 function closeChat(){if(window.__tepconCloseChat){window.__tepconCloseChat();return}if(chatPanel)chatPanel.hidden=true;card.classList.remove('chat-open')}
 if(chatLaunch)chatLaunch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.__tepconToggleChat){window.__tepconToggleChat();return}if(chatPanel&&chatPanel.hidden)openChat();else closeChat()});
 if(bubble)bubble.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();openChat()});
