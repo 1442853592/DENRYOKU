@@ -119,7 +119,7 @@ jobs:
           updater = html[update_start:update_end]
           if update_start < 0 or "fragment.appendChild(areaCell)" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
-          if "ordered.forEach(cell=>" not in updater or "anchor.getBoundingClientRect()" not in updater or "wrapper.scrollTo" not in updater:
+          if "ordered.forEach(cell=>" not in updater or "anchor.offsetLeft-areaWidth" not in updater or "wrapper.scrollTo" not in updater:
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
           if "function occtoMergeNextDay(" not in html or "occtoMergeNextDay(nextData,dayAfterCache,tomorrow)" not in html:
               raise SystemExit("翌日0時以降のOCCTO補完データ連携がありません")
