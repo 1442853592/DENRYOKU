@@ -129,3 +129,87 @@
  .tepcon-card .tepcon3d-model{animation:tepcon3d-float 2.7s ease-in-out infinite,tepcon3d-turn 5.2s ease-in-out infinite,tepcon-walk 3.4s ease-in-out infinite!important}
  .tepcon-card .tepcon3d-head,.tepcon-card .tepcon3d-mouth,.tepcon-card .tepcon3d-ear-left,.tepcon-card .tepcon3d-ear-right,.tepcon-card .tepcon3d-eye{animation-iteration-count:infinite!important;animation-duration:initial!important}
 }
+
+/* Expressive kawaii face and brighter speech styling. */
+.tepcon-card{width:190px!important;gap:7px!important}
+.tepcon-card .tepcon-speech{
+ padding:10px 12px;border:1px solid #8fd4a8;border-radius:15px 15px 15px 7px;
+ background:linear-gradient(145deg,#fff 0%,#effff3 54%,#d9f5e2 100%);color:#123b29;
+ font-size:11px;line-height:1.55;box-shadow:0 7px 20px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.9);
+ transition:background .25s,border-color .25s,box-shadow .25s;
+}
+.tepcon-card .tepcon-speech:before{
+ content:"♪";position:absolute;right:8px;top:-7px;width:17px;height:17px;border-radius:50%;
+ display:grid;place-items:center;background:#5dca88;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 7px rgba(0,0,0,.22);
+}
+.tepcon-card .tepcon-bunny{position:relative;width:112px!important;height:120px!important;min-width:112px;min-height:120px;flex-basis:120px!important}
+.tepcon-card .tepcon3d-stage{transform:scale(1.95)!important}
+.tepcon-card .tepcon3d-head{transition:transform .3s ease}
+.tepcon-card .tepcon3d-brow{
+ position:absolute;z-index:8;top:7px;width:7px;height:1.7px;border-radius:99px;background:#667d70;opacity:.78;
+ transform-origin:center;pointer-events:none;
+}
+.tepcon-card .tepcon3d-brow-left{left:7px;transform:rotate(-8deg)}
+.tepcon-card .tepcon3d-brow-right{right:7px;transform:rotate(8deg)}
+.tepcon-card .tepcon3d-cheek{
+ position:absolute;z-index:7;top:20px;width:5px;height:2.5px;border-radius:50%;background:rgba(244,143,151,.82);
+ filter:blur(.5px);opacity:0;transition:opacity .25s;pointer-events:none;
+}
+.tepcon-card .tepcon3d-cheek-left{left:3px}
+.tepcon-card .tepcon3d-cheek-right{right:3px}
+.tepcon-card[data-mood="happy"] .tepcon3d-cheek,.tepcon-card[data-mood="excited"] .tepcon3d-cheek,
+.tepcon-card[data-mood="shy"] .tepcon3d-cheek,.tepcon-card[data-mood="playful"] .tepcon3d-cheek{opacity:1}
+.tepcon-card[data-mood="happy"] .tepcon3d-eye,.tepcon-card[data-mood="excited"] .tepcon3d-eye{animation:tepcon-eye-smile 1.7s ease-in-out infinite!important}
+.tepcon-card[data-mood="curious"] .tepcon3d-eye-left,.tepcon-card[data-mood="thinking"] .tepcon3d-eye-left{animation:tepcon-eye-look 2.2s ease-in-out infinite!important}
+.tepcon-card[data-mood="surprised"] .tepcon3d-eye{animation:tepcon-eye-wide 1.2s ease-in-out infinite!important}
+.tepcon-card[data-mood="concerned"] .tepcon3d-eye{animation:tepcon-eye-worried 2.1s ease-in-out infinite!important}
+.tepcon-card[data-mood="serious"] .tepcon3d-eye{animation:tepcon-eye-serious 2s ease-in-out infinite!important}
+.tepcon-card[data-mood="wink"] .tepcon3d-eye-right{animation:tepcon-eye-wink 2.4s ease-in-out infinite!important}
+.tepcon-card[data-mood="happy"] .tepcon3d-brow-left,.tepcon-card[data-mood="happy"] .tepcon3d-brow-right,
+.tepcon-card[data-mood="excited"] .tepcon3d-brow-left,.tepcon-card[data-mood="excited"] .tepcon3d-brow-right{transform:translateY(-1px)}
+.tepcon-card[data-mood="curious"] .tepcon3d-brow-left{transform:translateY(-2px) rotate(-22deg)}
+.tepcon-card[data-mood="curious"] .tepcon3d-brow-right{transform:translateY(1px) rotate(8deg)}
+.tepcon-card[data-mood="surprised"] .tepcon3d-brow-left{transform:translateY(-3px) rotate(-10deg)}
+.tepcon-card[data-mood="surprised"] .tepcon3d-brow-right{transform:translateY(-3px) rotate(10deg)}
+.tepcon-card[data-mood="concerned"] .tepcon3d-brow-left{transform:translateY(2px) rotate(22deg)}
+.tepcon-card[data-mood="concerned"] .tepcon3d-brow-right{transform:translateY(2px) rotate(-22deg)}
+.tepcon-card[data-mood="happy"] .tepcon3d-mouth,.tepcon-card[data-mood="excited"] .tepcon3d-mouth{
+ width:5px;height:5px;left:14px;top:19px;border-left:1.5px solid #687d70;border-bottom:1.5px solid #687d70;
+ border-radius:0 0 0 5px;background:transparent;
+}
+.tepcon-card[data-mood="surprised"] .tepcon3d-mouth{
+ width:4px;height:6px;left:14px;top:19px;border:1px solid #77554f;border-radius:50%;background:#9e6561;
+}
+.tepcon-card[data-mood="concerned"] .tepcon3d-mouth,.tepcon-card[data-mood="serious"] .tepcon3d-mouth{
+ width:5px;height:2px;left:14px;top:22px;border:0;border-radius:50%;background:#856a65;
+}
+.tepcon-card[data-mood="thinking"] .tepcon3d-head{transform:translateZ(15px) rotateY(-7deg) rotate(-6deg)}
+.tepcon-card[data-mood="shy"] .tepcon3d-head{transform:translateZ(15px) rotateY(-7deg) rotate(5deg)}
+.tepcon-card[data-mood="concerned"] .tepcon-speech{border-color:#e7b46b;background:linear-gradient(145deg,#fffdf7,#fff0dc)}
+.tepcon-card[data-mood="excited"] .tepcon-speech{border-color:#85d9a4;background:linear-gradient(145deg,#fff,#e4ffeb)}
+.tepcon-card.is-speaking .tepcon-bunny{animation:tepcon-happy-hop 1.2s ease-in-out 1!important}
+.tepcon-card.is-speaking .tepcon-speech{animation:tepcon-bubble-arrive .36s cubic-bezier(.2,.8,.25,1)}
+.tepcon-card[data-mood="happy"] .tepcon-bunny:after,.tepcon-card[data-mood="excited"] .tepcon-bunny:after,
+.tepcon-card[data-mood="playful"] .tepcon-bunny:after{
+ content:"♡";position:absolute;right:9px;top:3px;z-index:9;color:#ff91a7;font-size:20px;font-weight:900;
+ text-shadow:0 2px 5px rgba(255,145,167,.5);animation:tepcon-heart-float 1.7s ease-in-out infinite;
+}
+@keyframes tepcon-eye-smile{0%,100%{transform:scaleY(.48) rotate(0)}50%{transform:scaleY(.3) rotate(-5deg)}}
+@keyframes tepcon-eye-look{0%,100%{transform:translateX(-1px) scaleY(1)}50%{transform:translateX(1.5px) scaleY(.9)}}
+@keyframes tepcon-eye-wide{0%,100%{transform:scale(1.12)}50%{transform:scale(1.28)}}
+@keyframes tepcon-eye-worried{0%,100%{transform:scaleY(1) translateY(0)}50%{transform:scaleY(.88) translateY(1px)}}
+@keyframes tepcon-eye-serious{0%,100%{transform:scaleY(.82)}50%{transform:scaleY(.72)}}
+@keyframes tepcon-eye-wink{0%,42%,52%,100%{transform:scaleY(1)}46%,49%{transform:scaleY(.08)}}
+@keyframes tepcon-happy-hop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-15px) rotate(-6deg)}62%{transform:translateY(-4px) rotate(4deg)}}
+@keyframes tepcon-heart-float{0%,100%{opacity:.55;transform:translateY(2px) scale(.82) rotate(-8deg)}50%{opacity:1;transform:translateY(-7px) scale(1.12) rotate(8deg)}}
+@media(max-width:900px){
+ .tepcon-card{width:174px!important}
+ .tepcon-card .tepcon-bunny{width:100px!important;height:108px!important;min-width:100px;flex-basis:108px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.82)!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:158px!important;gap:5px!important}
+ .tepcon-card .tepcon-speech{font-size:10px;padding:8px 9px}
+ .tepcon-card .tepcon-bunny{width:88px!important;height:96px!important;min-width:88px;flex-basis:96px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.62)!important}
+}
