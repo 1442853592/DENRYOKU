@@ -476,7 +476,17 @@ def parse_tokyo(today: date) -> dict[str, Any]:
                     continue
                 script_url = urllib.parse.urljoin(url, raw_resource)
                 try:
-                    script_lines = decode(get_url(script_url)).splitlines()
+                    script_lines = decode(get_url(
+                        script_url,
+                        extra_headers={
+                            "Referer": url,
+                            "Origin": "https://www.tepco.co.jp",
+                            "Accept": "application/javascript,text/javascript,*/*;q=0.8",
+                            "Sec-Fetch-Dest": "script",
+                            "Sec-Fetch-Mode": "no-cors",
+                            "Sec-Fetch-Site": "same-origin",
+                        },
+                    )).splitlines()
                     hit_indexes = set()
                     for index, line in enumerate(script_lines):
                         low = line.lower()
