@@ -998,7 +998,7 @@ def run() -> int:
     old_areas = {item.get("area"): item for item in previous.get("areas", []) if isinstance(item, dict)}
     results: dict[str, dict[str, Any] | None] = {}
 
-    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+    with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
         futures = {pool.submit(fetch_one, area, today): area for area in SOURCES}
         for future in concurrent.futures.as_completed(futures):
             area, result = future.result()
