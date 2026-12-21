@@ -18,8 +18,9 @@ AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国"
 OUT_DIR = Path("imbalance_data")
 INDEX_PATH = Path("imbalance_index.json")
 START_YEAR, START_MONTH = 2022, 4
-# Re-fetch the current and previous month on every scheduled workflow run (5-minute cadence).
-REFRESH_MINUTES = 0
+# ICS is polled by Actions every 5 minutes; avoid repeatedly downloading full months.
+CURRENT_MONTH_REFRESH_MINUTES = 10
+PREVIOUS_MONTH_REFRESH_MINUTES = 60
 HISTORICAL_REFRESH_DAYS = 30
 MAX_ATTEMPTS = 5
 RETRY_SECONDS = 30
@@ -217,9 +218,15 @@ def main() -> int:
         if file_exists and ym not in refresh_months and age is not None and age < historical_ttl:
             months[ym] = cached
             continue
-        if file_exists and ym in refresh_months and age is not None and age < REFRESH_MINUTES:
-            months[ym] = cached
-            continue
+        if file_exists and ym in refresh_months and age is not None:
+            refresh_ttl = (
+                CURRENT_MONTH_REFRESH_MINUTES
+                if ym == current
+                else PREVIOUS_MONTH_REFRESH_MINUTES
+            )
+            if age < refresh_ttl:
+                months[ym] = cached
+                continue
 
         price_rows = fetch("price", ym)
         if price_rows is None:
