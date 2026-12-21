@@ -321,16 +321,21 @@ jobs:
                   raise SystemExit("OCCTOレコードに targetDate がありません")
               records_by_day_time[(target_date, time)].append(row)
 
-          today = payload.get("queryDateFrom", "").replace("/", "-")
-          tomorrow = payload.get("queryDateTo", "").replace("/", "-")
-          if not today:
-              raise SystemExit("OCCTOの queryDateFrom がありません")
+          today = payload.get("selectedAt", "").split(" ")[0]
+          date_from = payload.get("queryDateFrom", "").replace("/", "-")
+          date_to = payload.get("queryDateTo", "").replace("/", "-")
+          if not today or not date_from or not date_to:
+              raise SystemExit("OCCTOの対象日・取得期間情報がありません")
+          if (date_to_obj := __import__("datetime").date.fromisoformat(date_to)) < __import__("datetime").date.fromisoformat(date_from):
+              raise SystemExit("OCCTOの取得期間が逆転しています")
+          if (date_to_obj - __import__("datetime").date.fromisoformat(date_from)).days > 30:
+              raise SystemExit("OCCTOの取得期間が31日を超えています")
           available_days = sorted({day for day, _ in records_by_day_time})
           if today not in available_days:
               raise SystemExit(f"当日 {today} のOCCTOデータがありません")
           for day in available_days:
-              if day not in {today, tomorrow}:
-                  raise SystemExit(f"想定外の対象日です: {day}")
+              if not (date_from <= day <= date_to):
+                  raise SystemExit(f"取得期間外の対象日です: {day}")
               day_times = {time for (record_day, time) in records_by_day_time if record_day == day}
               if day_times != expected_times:
                   missing = sorted(expected_times - day_times)
@@ -344,6 +349,7 @@ jobs:
                   for row in rows:
                       if row.get("area_demand_mw") is None or row.get("area_reserve_mw") is None:
                           raise SystemExit(f"{day} {time}/{row.get('area')}: エリア需要または予備力が欠損しています")
+
 
           print(
               f"OCCTO検証OK: {len(payload['blocks'])}ブロック / "
