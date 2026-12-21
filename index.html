@@ -3174,7 +3174,7 @@ function occtoHistoryTimeline(dateKey){
  const todayKey=part(parts,'year')+'-'+part(parts,'month')+'-'+part(parts,'day');
  const currentMinutes=Number(part(clock,'hour'))*60+Number(part(clock,'minute'));
  // The interval end one hour ahead; values after 24:00 use the next day's rows.
- const oneHourAheadEnd=Math.floor((currentMinutes+60)/30)*30+30;
+ const oneHourAheadEnd=Math.ceil((currentMinutes+60)/30)*30;
  const selectedDate=dateKey||todayKey;
  const slots=[];
  for(let end=30;end<=2880;end+=30){
