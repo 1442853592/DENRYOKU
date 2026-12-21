@@ -1,0 +1,7 @@
+name = "tepcon-chat"
+main = "src/index.js"
+compatibility_date = "2026-12-22"
+
+[vars]
+ALLOWED_ORIGIN = "https://1442853592.github.io"
+OPENAI_MODEL = "gpt-5.4-mini"
