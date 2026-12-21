@@ -66,3 +66,33 @@ table{max-width:100%}
  button:hover,.btn:hover{border-color:inherit}
  button:active,.btn:active{filter:brightness(1.16)}
 }
+
+/* Recovery panel */
+.self-recovery-panel{margin:0 0 14px;background:linear-gradient(145deg,#101f25,#0b1722);border-color:#315344}
+.recovery-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.recovery-head h2{margin:3px 0 4px;font-size:14px}
+.recovery-head p{margin:0;line-height:1.6}
+.recovery-summary{margin:12px 0;padding:9px 11px;border:1px solid #29463b;border-radius:7px;background:#0a1b19;color:#c6e8d2;font-size:11px;line-height:1.6}
+.recovery-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.recovery-check-row{display:grid;grid-template-columns:8px minmax(80px,auto) minmax(0,1fr);align-items:center;gap:7px;padding:8px;border:1px solid #263b3a;border-radius:6px;background:#0b1720;font-size:10px;min-width:0}
+.recovery-check-row b{color:#d9e8df}
+.recovery-check-row>span:last-child{color:#9eb1a8;overflow-wrap:anywhere}
+.recovery-dot{width:7px;height:7px;border-radius:50%;background:#e4bb62}
+.recovery-dot.ok{background:#65d99a;box-shadow:0 0 8px #65d99a66}
+.recovery-dot.bad{background:#ff7885;box-shadow:0 0 8px #ff788566}
+.recovery-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}
+.recovery-actions button{min-height:42px}
+.recovery-events{display:grid;gap:5px;margin-top:10px}
+.recovery-event{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:6px 8px;border-top:1px solid #263b3a;font-size:10px;min-width:0}
+.recovery-event b{color:#b8d9c4}
+.recovery-event span{color:#9eafa7;overflow-wrap:anywhere}
+.recovery-event time{color:#71877c;white-space:nowrap}
+@media(max-width:600px){
+ .recovery-head{align-items:flex-start}
+ .recovery-checks{grid-template-columns:minmax(0,1fr)}
+ .recovery-actions{display:grid;grid-template-columns:1fr 1fr}
+ .recovery-actions #recoveryRun{grid-column:1/-1}
+ .recovery-actions button{width:100%;white-space:normal}
+ .recovery-event{grid-template-columns:auto minmax(0,1fr)}
+ .recovery-event time{grid-column:2}
+}
