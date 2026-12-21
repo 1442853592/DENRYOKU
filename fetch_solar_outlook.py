@@ -65,7 +65,7 @@ class HtmlTables(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_map = dict(attrs)
         if tag in {"script", "iframe"} and attrs_map.get("src"):
-            self.resources.append(urllib.parse.urljoin("https://invalid.local/", attrs_map["src"] or ""))
+            self.resources.append(attrs_map["src"] or "")
         elif tag == "link" and attrs_map.get("href"):
             self.resources.append(attrs_map.get("href") or "")
         if tag == "table":
@@ -293,27 +293,18 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
                 continue
             if "cache.dga.jp" in raw_url:
                 continue
-            resolved = (
-                urllib.parse.urljoin(page_url, raw_url.replace("https://invalid.local/", ""))
-                if raw_url.startswith("https://invalid.local/")
-                else urllib.parse.urljoin(page_url, raw_url)
-            )
+            resolved = urllib.parse.urljoin(page_url, raw_url)
             interesting.append(resolved)
     for resource_url in interesting[:8]:
         try:
             code = decode(get_url(resource_url))
             lines = code.splitlines()
-            selected = [
-                line.strip()[:700] for line in lines
-                if re.search(
-                    r"ajax|fetch\(|\.load\(|getJSON|XMLHttpRequest|\.csv|\.json|forecast|datelist|forecastlist|control|output|outlook",
-                    line,
-                    re.I,
-                )
-            ]
             print(f"[DEBUG] {area} JS {resource_url} lines={len(lines)}")
-            for line in selected[:35]:
-                print(f"[DEBUG] {area} JS> {line}")
+            # Keep short loader scripts intact; their request URLs often sit on
+            # the line following $.ajax({ or fetch(.
+            for line in lines[:45]:
+                if line.strip():
+                    print(f"[DEBUG] {area} JS> {line.strip()[:700]}")
         except Exception as exc:
             print(f"[DEBUG] {area} JS取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
 
