@@ -1178,6 +1178,146 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
+
+/* ── DENRYOKU / CHAMPAGNE GOLD THEME ── */
+:root{
+ --bg:#11110e;
+ --panel:#1b1a16;
+ --panel2:#242219;
+ --line:#403a2b;
+ --muted:#c0b9a8;
+ --text:#f5f1e7;
+ --cyan:#e8d59a;
+ --green:#d8b96b;
+ --yellow:#ffd36e;
+ --red:#ff7884;
+ --blue:#9dbbdf;
+ --grid:rgba(213,181,105,.035);
+}
+body{
+ color:var(--text);
+ background-color:var(--bg);
+ background-image:
+  radial-gradient(ellipse at 10% 0%,rgba(153,116,43,.15),transparent 34%),
+  linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:auto,42px 42px,42px 42px;
+}
+header{
+ background:rgba(16,15,12,.97);
+ border-bottom:1px solid rgba(213,181,105,.3);
+}
+header:after{
+ background:#d8b96b;
+ box-shadow:0 0 9px rgba(216,185,107,.38);
+}
+.mark{
+ border-color:#816b3d;
+ background:linear-gradient(145deg,#44351c,#211d13);
+ color:#f2d99a;
+}
+.brand small{color:#c2b99f}
+#clock{color:#eee5ce}
+.pill{
+ border-color:rgba(216,185,107,.42);
+ color:#f0d99b;background:rgba(153,116,43,.15);
+}
+main>.heading:first-child{
+ border-color:#55482d;
+ background:linear-gradient(110deg,#292316 0%,#1e1b14 68%,#191811 100%);
+}
+main>.heading:first-child h1{color:#f6eedb}
+.eyebrow{color:#e2c77f}
+.sub{color:#c9c0ac}
+button,.btn{
+ border-color:#685735;
+ color:#f5eedc;
+ background:#2c2619;
+}
+button:hover,.btn:hover{
+ border-color:#c6a65b;background:#39301e;
+}
+button.primary{
+ color:#21190b;background:linear-gradient(135deg,#f0d894,#d3ad5e);
+ border-color:#e6cb89;
+}
+button.primary:hover{
+ color:#1b1509;background:linear-gradient(135deg,#f8e5b0,#dfbd72);
+ border-color:#f2d997;
+}
+.panel{
+ border-color:#393326;background:#1b1a15;
+}
+.panel:hover{border-color:#695a39}
+.panel h2{color:#f1ead9}
+.panel h2:before{background:#d8b96b}
+.panel h2 span{color:#c0b7a1}
+.kpis>.panel{background:#211e16;border-color:#4b402a}
+.kpis>.panel:before{background:#d8b96b}
+.kpis>.panel:nth-child(2):before{background:#d8c18a}
+.kpis>.panel:nth-child(3):before{background:#c4a35a}
+.kpis>.panel:nth-child(4):before{background:#eee0b7}
+.kpi-value{color:#fff9eb;text-shadow:none}
+.kpi-label,.kpi-foot{color:#c6bead}
+.tabs{border-bottom-color:#4a402d}
+.tab{color:#c5bdab}
+.tab:hover{color:#fff5dc;background:rgba(216,185,107,.07)}
+.tab.active{
+ color:#f0d99b;border-bottom-color:#d8b96b;background:transparent;box-shadow:none;
+}
+th{color:#d7cba9;background:#252116;border-bottom-color:#51452f}
+td{color:#f1ede3;border-bottom-color:#393326}
+tbody tr:hover td{background:rgba(216,185,107,.055)}
+/* Keep operational status colors distinct from the gold brand accent. */
+.good{color:#91e8b3;background:#173a28;border:1px solid #2e6846}
+.warn{color:#ffdf91;background:#3c321b;border:1px solid #745f30}
+.bad{color:#ff9ba3;background:#3b2025;border:1px solid #713840}
+.bar{background:#403824}
+.bar i{background:linear-gradient(90deg,#ad8940,#e3c77c)}
+.chart{background:#15140f}
+.source{border-bottom-color:#403827}
+.source a{color:#e8cf8e}
+select,input{background:#17150f;border-color:#625337;color:#f6f0e2}
+select:hover,input:hover{border-color:#b29452}
+select:focus,input:focus{border-color:#d8b96b;box-shadow:0 0 0 2px rgba(216,185,107,.14)}
+.drop{background:#201c13;border-color:#76623b}
+.drop:hover,.drop.over{border-color:#e2c77f;box-shadow:none}
+footer{background:#100f0c;border-top-color:#403827}
+.quality-chip,.quality-area{background:#19170f;border-color:#403827}
+.quality-area.good{background:#173a28;border-color:#2e6846}
+.quality-area.warn{background:#3c321b;border-color:#745f30}
+.quality-area.bad{background:#3b2025;border-color:#713840}
+.solar-source-card{background:#1d1a13}
+.solar-outlook-item{background:#14120d;border-color:#49402d}
+.occto-history th{background:#302719}
+.occto-history th:first-child,.occto-history td:first-child{background:#201b11}
+.occto-history tbody tr:nth-child(even) td:not(.is-current){background:#252015}
+.occto-history .is-past{background:#17140e!important}
+.occto-history th.is-current,.occto-history td.is-current{
+ background:#51401e!important;box-shadow:inset 0 0 0 1px #e0c37c;
+}
+#imbDetailRows tr.imb-selected-row td{
+ background:#4b3b1c!important;
+ box-shadow:inset 0 1px 0 #e0c37c,inset 0 -1px 0 #e0c37c;
+}
+#imbDetailRows tr.imb-selected-row td:first-child{
+ box-shadow:inset 3px 0 0 #e0c37c,inset 0 1px 0 #e0c37c,inset 0 -1px 0 #e0c37c;
+}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
+ outline:2px solid #e3c77f;outline-offset:2px;
+}
+::selection{background:#715a2b;color:#fff}
+
+/* Tepcon remains a small, understated official-page shortcut. */
+.tepcon-card{
+ border-color:#625337;background:#292316;color:#f3e3b3;
+}
+.tepcon-card:hover{background:#382d19;border-color:#d8b96b}
+.tepcon-card strong{color:#f3e3b3}
+@media(prefers-reduced-motion:reduce){
+ *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
 </style>
 </head>
 <body>
