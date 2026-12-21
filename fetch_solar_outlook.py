@@ -376,6 +376,79 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
                 print(f"[DEBUG] 中部 related-loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
 
 
+def _date_from_chubu_cell(value: str) -> date:
+    digits = re.sub(r"\\D", "", clean(value))
+    match = re.search(r"(20\\d{2})(\\d{2})(\\d{2})", digits)
+    if not match:
+        raise RuntimeError(f"中部公式CSVの日付形式が不正です: {value!r}")
+    return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+
+
+def parse_chubu_csv_text(csv_text: str, source_url: str, page_url: str) -> dict[str, Any]:
+    """Parse the exact CSV and columns used by Chubu PG's official page JavaScript."""
+    rows = list(csv.reader(io.StringIO(csv_text.lstrip("\\ufeff"))))
+    if len(rows) < 4:
+        raise RuntimeError(f"中部公式出力制御CSVの行数が不足しています: {len(rows)}")
+    forecast: dict[date, dict[str, str]] = {}
+    for row_index in range(1, 4):
+        row = rows[row_index]
+        if len(row) < 4:
+            raise RuntimeError(f"中部公式CSV {row_index + 1}行目の列数が不足しています: {row!r}")
+        target = _date_from_chubu_cell(row[1])
+        raw_status = clean(row[3])
+        if not raw_status:
+            value = empty_slot("未掲載")
+        else:
+            value = normalize_status(raw_status)
+        forecast[target] = value
+    if not forecast:
+        raise RuntimeError("中部公式CSVに3日分の見通しがありません")
+
+    update_text = clean(rows[0][0]) if rows[0] else ""
+    updated = update_text or None
+    if update_text:
+        match = re.search(r"(20\\d{2})(\\d{2})(\\d{2})(\\d{2})?(\\d{2})?", re.sub(r"\\D", "", update_text))
+        if match:
+            updated = f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
+            if match.group(4) and match.group(5):
+                updated += f" {match.group(4)}:{match.group(5)}"
+
+    return {
+        "area": "中部",
+        "sourceUrl": source_url,
+        "sourcePageUrl": page_url,
+        "sourceUpdated": updated,
+        "available": True,
+        "forecast": forecast,
+        "fetchStatus": "ok",
+        "error": None,
+    }
+
+
+def parse_chubu(today: date) -> dict[str, Any]:
+    """Fetch saiene_shutsuryoku_seigyo.csv via Chubu PG's official CSV endpoint."""
+    page_url = SOURCES["中部"][0]
+    endpoint = urllib.parse.urljoin(page_url, "/denkiyoho/resource/php/getCsv.php")
+    source_url = endpoint + "?" + urllib.parse.urlencode({"file": "saiene_shutsuryoku_seigyo.csv"})
+    raw = get_url(
+        source_url,
+        extra_headers={
+            "Referer": page_url,
+            "X-Requested-With": "XMLHttpRequest",
+        },
+    )
+    csv_text = decode(raw)
+    result = parse_chubu_csv_text(csv_text, source_url, page_url)
+    print(
+        "[OK] 中部: 公式出力制御CSV "
+        + ", ".join(
+            f"{key.isoformat()}={value['label']}"
+            for key, value in sorted(result["forecast"].items())
+        )
+    )
+    return result
+
+
 def parse_tokyo(today: date) -> dict[str, Any]:
     """Try TEPCO's official outlook endpoint variants with a browser-like same-site request."""
     candidate_urls = [
@@ -824,6 +897,8 @@ def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
             result = parse_tohoku(today)
         elif area == "東京":
             result = parse_tokyo(today)
+        elif area == "中部":
+            result = parse_chubu(today)
         elif area == "関西":
             result = parse_kansai(today)
         else:
@@ -997,6 +1072,14 @@ def self_test() -> int:
         SOURCES["関西"][0],
     )
     assert kansai_array["forecast"][date(2026, 12, 23)]["kind"] == "instruction"
+    chubu = parse_chubu_csv_text(
+        "202612211700\r\n,20261222,火曜日,－\r\n,20261223,水曜日,可能性あり\r\n,20261224,木曜日,当日指示予定\r\n",
+        "https://powergrid.chuden.co.jp/denkiyoho/resource/php/getCsv.php?file=saiene_shutsuryoku_seigyo.csv",
+        SOURCES["中部"][0],
+    )
+    assert chubu["forecast"][date(2026, 12, 22)]["kind"] == "none"
+    assert chubu["forecast"][date(2026, 12, 23)]["kind"] == "possible"
+    assert chubu["forecast"][date(2026, 12, 24)]["kind"] == "instruction"
     assert all_status_tokens("東北エリア - - - 佐渡 - - -")[:3] == ["-", "-", "-"]
     print("solar outlook parser self-test: OK")
     return 0
