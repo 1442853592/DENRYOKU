@@ -2301,32 +2301,40 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
       <tbody id="occtoWideRows"><tr><td colspan="6" class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
-  <h2 style="margin-top:18px">広域予備率（日別推移：0:00〜24:00）</h2>
-  <div class="fieldrow" style="align-items:end;gap:8px;margin:0 0 8px">
-    <div style="min-width:180px;flex:0 1 230px"><label for="occtoHistoryDate" class="small">確認する日付</label><input type="date" id="occtoHistoryDate" style="width:100%"></div>
-    <button class="btn" id="occtoPrevDate" type="button">← 前日</button>
-    <button class="btn" id="occtoToday" type="button">当日</button>
-    <button class="btn" id="occtoNextDate" type="button">翌日 →</button>
-    <span class="status good" id="occtoWideCurrentSlot">対象日：---</span>
-  </div>
-  <div class="small" id="occtoWideHistorySummary" style="margin-bottom:8px">取得した時間断面の公表日別データを確認できます。</div>
-  <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
+  <section class="occto-history-panel">
+   <div class="occto-section-heading">
+    <div><span class="occto-kicker">WIDE-AREA RESERVE</span><h2>広域予備率の時間推移</h2><p>30分単位の予備率を時系列で表示します。横にスライドして過去・先の時間帯を確認できます。</p></div>
+    <span class="occto-live-mark">OCCTO DATA</span>
+   </div>
+   <div class="occto-toolbar">
+    <div class="occto-date-control"><label for="occtoHistoryDate">表示対象日</label><input type="date" id="occtoHistoryDate"></div>
+    <div class="occto-date-buttons"><button class="btn" id="occtoPrevDate" type="button">← 前日</button><button class="btn" id="occtoToday" type="button">当日</button><button class="btn" id="occtoNextDate" type="button">翌日 →</button></div>
+    <span class="status good occto-target-status" id="occtoWideCurrentSlot">対象日：---</span>
+   </div>
+   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>エリア名は左端に固定</span><span>表を左右にスワイプして時間を移動</span></div>
+   <div class="small occto-table-summary" id="occtoWideHistorySummary">取得した時間断面の公表日別データを確認できます。</div>
+   <div class="occto-scroll-shell occto-wide-shell">
     <table class="occto-history occto-wide-history">
       <thead id="occtoWideHistoryHead"><tr><th>広域ブロック</th></tr></thead>
       <tbody id="occtoWideHistoryRows"><tr><td class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
   </div>
-  <h2 style="margin-top:18px">エリア別予備率（日別推移：0:00〜24:00）</h2>
-  <div class="fieldrow" style="justify-content:space-between;margin:0 0 8px">
-    <div class="small" id="occtoHistorySummary">選択した日付の9エリア・30分ごとの予備率を表示します。</div>
-    <span class="status good" id="occtoCurrentSlot">対象日：---</span>
-  </div>
-  <div style="overflow:auto;max-height:590px;border:1px solid var(--line);border-radius:7px">
+   </div>
+  </section>
+  <section class="occto-history-panel occto-area-panel">
+   <div class="occto-section-heading">
+    <div><span class="occto-kicker">AREA RESERVE</span><h2>エリア別予備率の時間推移</h2><p>北海道から九州まで、エリアごとの予備率を同じ時間軸で比較できます。</p></div>
+    <span class="occto-live-mark">9 AREAS</span>
+   </div>
+   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>左端：エリア名</span><span>左右スワイプ対応</span></div>
+   <div class="occto-table-summary"><span class="small" id="occtoHistorySummary">選択した日付の9エリア・30分ごとの予備率を表示します。</span><span class="status good" id="occtoCurrentSlot">対象日：---</span></div>
+   <div class="occto-scroll-shell occto-area-shell">
     <table class="occto-history">
       <thead id="occtoHistoryHead"><tr><th>エリア</th></tr></thead>
       <tbody id="occtoHistoryRows"><tr><td class="small">OCCTOデータを取得していません。</td></tr></tbody>
     </table>
-  </div>
+   </div>
+  </section>
   <h2 style="margin-top:16px">エリア別予備率（参考）</h2>
   <div style="overflow-x:auto">
     <table>
