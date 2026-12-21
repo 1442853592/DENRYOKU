@@ -2,7 +2,7 @@
 
 GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・広域予備率・インバランス料金の監視画面です。
 
-公開サイト: https://1442853592.github.io/DENRYOKU/
+公開サイト: https://1442853592.github.io/EIT-Electricity-Information-Tool-/
 
 ## 表示エリア
 
@@ -95,3 +95,28 @@ node --check /tmp/dashboard.js
 ```
 
 GitHub Actionsにはデータファイルのコミット用に `contents: write` 権限が必要です。
+
+
+## テプコン AI チャット（文字チャット）
+
+テプコンの「チャット」ボタンから、監視画面の最新データを参照した質問ができます。GitHub Pagesは静的ホスティングのため、OpenAI APIキーを保護するCloudflare Workers等のバックエンドが別途必要です。
+
+### 初回接続設定
+
+1. Cloudflareにログインし、Workers & PagesでWorkerを新規作成します。
+2. リポジトリの `worker/tepcon-chat.js` をWorkerのコードとして配置してデプロイします。
+3. WorkerのSettings → Variables and Secretsで、Secret `OPENAI_API_KEY` にOpenAI APIキーを登録します。
+4. 通常の環境変数 `TEPCON_ALLOWED_ORIGIN` に `https://1442853592.github.io` を設定します。必要に応じて `TEPCON_MODEL` を設定できます（既定値：`gpt-6.3-astra`）。
+5. 発行されたWorker URLを `tepcon-chat-config.js` の `TEPCON_CHAT_API_URL` に設定してGitHubへコミットします。
+6. Pagesの再デプロイ後、テプコンの「チャット」から接続を確認します。
+
+APIキーはWorkerのSecretにのみ保存し、GitHubリポジトリやブラウザ側JavaScriptには記載しないでください。チャットは会話履歴をブラウザ内で保持し、APIリクエストごとに現在の需給・広域予備率・当日インバランス価格・太陽光抑制見通しの要約を送ります。Worker側ではResponses APIの `store:false` を指定します。
+
+### 連携データ
+
+- `data.json`：エリア別需要・発電実績と元データ更新時刻
+- `occto_reserve.json`：エリア別・広域予備率
+- `imbalance_index.json` と当月 `imbalance_data/YYYYMM.json`：当日インバランス価格
+- `solar_outlook.json`：当日・翌日・翌々日の太陽光出力制御見通し
+
+取得できない項目は推測で補わず、未取得・公表待ちとして回答するよう指示しています。
