@@ -543,7 +543,28 @@ def self_test() -> None:
     rows = parse_feed(japanese, "関西")
     assert rows[0][0] == datetime(2026, 12, 20, 12, 30)
     assert rows[0][1]["demand"] == 1000.0
-    print("[OK] 英語・日本語CSVのパーサーテストに成功しました")
+
+    # A single area's HTTP failure must not discard the other eight areas.
+    from unittest.mock import patch
+    now = datetime.now(JST).replace(tzinfo=None).replace(second=0, microsecond=0)
+    live_csv = (
+        "Date and Time,Area Demand (MW),Solar PV Output,Total\\n"
+        f"{now:%Y-%m-%d %H:%M},10000,2500,10000\\n"
+    )
+    def mocked_download(url: str) -> str:
+        if "TohokuHalfHourlyData.csv" in url:
+            raise OSError("simulated source outage")
+        return live_csv
+    with patch("fetch_power.download", side_effect=mocked_download):
+        isolated = build_payload()
+    assert len(isolated["areaStatus"]) == 9
+    assert isolated["areaStatus"][1]["area"] == "東北"
+    assert isolated["areaStatus"][1]["status"] == "error"
+    assert len([r for r in isolated["records"] if r["area"] == "東北"]) == 0
+    assert len({r["area"] for r in isolated["records"]}) == 8
+    assert all(item.get("lastAttemptAt") for item in isolated["areaStatus"])
+    assert all(item.get("fetchedAt") for item in isolated["areaStatus"] if item["status"] == "ok")
+    print("[OK] 英語・日本語CSV / エリア個別障害分離 / 取得時刻メタデータのテストに成功しました")
 
 
 def main() -> int:
