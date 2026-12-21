@@ -201,34 +201,34 @@ def get_rows_forecast(
     for rows in tables:
         if not rows or not is_relevant_table(rows):
             continue
-        table_dates: list[date] = []
-        for row in rows:
-            for cell in row:
-                for day in parse_day_matches(cell, today):
-                    if day not in table_dates:
-                        table_dates.append(day)
-        table_dates = [d for d in table_dates if 0 <= (d - today).days <= 5]
-        table_dates.sort()
-        candidates: list[tuple[int, list[str]]] = []
-        for row in rows:
+        candidates: list[tuple[int, int, list[str]]] = []
+        for row_index, row in enumerate(rows):
             statuses: list[str] = []
             for cell in row:
                 statuses.extend(status_from_cell(cell))
             if not statuses:
                 continue
             if row_matches_area(row, aliases):
-                candidates.append((3, statuses))
+                candidates.append((3, row_index, statuses))
             elif allow_unlabelled_single_row:
-                candidates.append((1, statuses))
+                candidates.append((1, row_index, statuses))
         if candidates:
             candidates.sort(key=lambda item: item[0], reverse=True)
-            best_score = candidates[0][0]
-            best = next(statuses for score, statuses in candidates if score == best_score)
+            best_score, best_index, best = candidates[0]
             # Avoid interpreting several unrelated legend rows as one forecast.
             if best_score == 1:
-                top = [statuses for score, statuses in candidates if score == 1]
+                top = [item for item in candidates if item[0] == 1]
                 if len(top) != 1:
                     continue
+            # Forecast dates live in table headers before the area/status row.
+            # Excluding date text in PDF links/updated labels prevents date shifts.
+            table_dates: list[date] = []
+            for header_row in rows[:best_index]:
+                for cell in header_row:
+                    for day in parse_day_matches(cell, today):
+                        if day not in table_dates and 0 <= (day - today).days <= 5:
+                            table_dates.append(day)
+            table_dates.sort()
             if table_dates and len(best) >= 1:
                 mapping: dict[date, dict[str, str]] = {}
                 for target, status in zip(table_dates, best):
