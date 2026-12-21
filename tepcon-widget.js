@@ -150,11 +150,13 @@ var chatStatus=document.getElementById('tepconChatStatus');
 var chatSend=document.getElementById('tepconChatSend');
 var chatHistory=[];
 var chatApiUrl=String(window.TEPCON_CHAT_API_URL||'').trim();
+try{if(!chatApiUrl)chatApiUrl=String(localStorage.getItem('denryoku_tepcon_chat_endpoint_v1')||'').trim()}catch(e){}
 function setChatStatus(text,kind){if(chatStatus){chatStatus.textContent=text;chatStatus.dataset.state=kind||'info'}}
 function openChat(){if(!chatPanel)return;chatPanel.hidden=false;card.classList.add('chat-open');setTimeout(function(){if(chatInput)chatInput.focus()},60);if(!chatApiUrl)setChatStatus('AI接続先が未設定です。READMEの初期設定を行ってください。','warn');else setChatStatus('AI接続先を設定済み。質問を送信できます。','ok')}
-function closeChat(){if(chatPanel)chatPanel.hidden=true;card.classList.remove('chat-open')}
-if(chatLaunch)chatLaunch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(chatPanel&&chatPanel.hidden)openChat();else closeChat()});
+function closeChat(){if(window.__tepconCloseChat){window.__tepconCloseChat();return}if(chatPanel)chatPanel.hidden=true;card.classList.remove('chat-open')}
+if(chatLaunch)chatLaunch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.__tepconToggleChat){window.__tepconToggleChat();return}if(chatPanel&&chatPanel.hidden)openChat();else closeChat()});
 if(bubble)bubble.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();openChat()});
+bunny.addEventListener('click',function(e){if(suppressClick)return;if(window.__tepconOpenChat)window.__tepconOpenChat()});
 if(chatClose)chatClose.addEventListener('click',closeChat);
 function appendChat(role,text){
  if(!chatMessages)return;
@@ -219,7 +221,7 @@ function setupChat(){
  var config=el('div','tepcon-chat-config');config.hidden=true;
  config.appendChild(el('label','','AI接続先（Cloudflare Worker URL）'));
  var endpoint=el('input','tepcon-chat-endpoint');endpoint.type='url';endpoint.placeholder='https://your-worker.workers.dev/api/chat';
- try{endpoint.value=localStorage.getItem(CHAT_ENDPOINT_KEY)||''}catch(e){}
+ try{endpoint.value=localStorage.getItem(CHAT_ENDPOINT_KEY)||chatApiUrl||''}catch(e){}
  var save=el('button','tepcon-chat-save','接続先を保存');save.type='button';
  config.append(endpoint,save,el('p','tepcon-chat-help','APIキーはここに入力しないでください。APIキーはWorker側のSecretに安全に保管します。'));
  var form=el('form','tepcon-chat-form'),input=el('textarea','tepcon-chat-input');input.rows=2;input.maxLength=2000;input.placeholder='例：東京エリアの最新予備率は？';input.setAttribute('aria-label','テプコンへのメッセージ');
@@ -227,12 +229,15 @@ function setupChat(){
  panel.append(head,status,config,feed,form);
  document.body.appendChild(toggle);document.body.appendChild(panel);
  function setStatus(t,kind){status.textContent=t;status.dataset.state=kind||'info'}
+ function openPanel(){panel.hidden=false;card.classList.add('chat-open');setStatus(endpointValue()?'接続先設定済み。質問送信時にChatGPTへ接続します。':'AI接続先未設定：最初にWorker URLを一度だけ登録してください。',endpointValue()?'ok':'warn');setTimeout(function(){input.focus()},80)}
+ function closePanel(){panel.hidden=true;card.classList.remove('chat-open')}
+ window.__tepconOpenChat=openPanel;window.__tepconCloseChat=closePanel;window.__tepconToggleChat=function(){if(panel.hidden)openPanel();else closePanel()};
  function appendMessage(text,who){var n=el('div','tepcon-chat-msg '+who,text);feed.appendChild(n);feed.scrollTop=feed.scrollHeight;return n}
  function endpointValue(){return (endpoint.value||'').trim()}
- toggle.addEventListener('click',function(){panel.hidden=!panel.hidden;if(!panel.hidden){input.focus();setStatus(endpointValue()?'接続先設定済み。質問できます。':'接続先未設定：⚙からWorker URLを登録してください。',endpointValue()?'ok':'warn')}});
- close.addEventListener('click',function(){panel.hidden=true});
+ toggle.addEventListener('click',function(){if(panel.hidden)openPanel();else closePanel()});
+ close.addEventListener('click',closePanel);
  settings.addEventListener('click',function(){config.hidden=!config.hidden});
- save.addEventListener('click',function(){var v=endpointValue();if(v&&!/^https:\/\/[^/]+\/api\/chat(?:\?.*)?$/.test(v)){setStatus('https:// で始まるWorkerの /api/chat URLを入力してください。','error');return}try{localStorage.setItem(CHAT_ENDPOINT_KEY,v)}catch(e){}setStatus(v?'接続先を保存しました。API接続テストは質問送信時に行います。':'接続先をクリアしました。','ok');config.hidden=!v});
+ save.addEventListener('click',function(){var v=endpointValue();if(v&&!/^https:\/\/[^/]+\/api\/chat(?:\?.*)?$/.test(v)){setStatus('https:// で始まるWorkerの /api/chat URLを入力してください。','error');return}try{localStorage.setItem(CHAT_ENDPOINT_KEY,v)}catch(e){}chatApiUrl=v;setStatus(v?'接続先を保存しました。以後は自動接続します。':'接続先をクリアしました。','ok');config.hidden=!v});
  async function dashboardSnapshot(){
   var date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).format(new Date()).replace('-','');
   var paths=['data.json','occto_reserve.json','occto_reserve_dayafter.json','imbalance_index.json','imbalance_data/'+date+'.json','solar_outlook.json'];
@@ -261,8 +266,8 @@ function setupChat(){
    if(!response.ok)throw Error(payload.error||('API接続エラー（HTTP '+response.status+'）'));
    var reply=String(payload.reply||'').trim();if(!reply)throw Error('AIから回答が返りませんでした。');
    waiting.remove();appendMessage(reply,'bot');history.push({role:'user',content:message},{role:'assistant',content:reply});history=history.slice(-12);
-   setStatus('AI接続中 · データ連携済み','ok');card.dataset.mood='happy';
-  }catch(err){waiting.remove();appendMessage('ごめんね、うまく回答できなかったよ。'+(err&&err.message?'\n'+err.message:''),'bot error');setStatus('接続エラー：Worker URL・デプロイ・APIキーを確認してください。','error')}
+   setStatus('ChatGPT接続済み · 電力需給データ連携済み','ok');card.dataset.mood='happy';
+  }catch(err){waiting.remove();appendMessage('ごめんね、うまく回答できなかったよ。'+(err&&err.message?'\n'+err.message:''),'bot error');setStatus('接続エラー：自動再接続できませんでした。Worker URL・デプロイ・APIキーを確認してください。','error')}
   finally{input.disabled=false;send.disabled=false;send.textContent='送信';input.focus()}
  });
  input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
