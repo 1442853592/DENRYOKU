@@ -2923,7 +2923,7 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
 function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const selectedDate=timeline.selectedDate;
  const todayKey=timeline.todayKey;
- const horizon=selectedDate===todayKey?timeline.oneHourAheadEnd:null;
+ const horizon=selectedDate>=todayKey?timeline.oneHourAheadEnd:null;
  document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
   cell.classList.remove('is-past','is-current','is-future');
   if(horizon==null)return;
