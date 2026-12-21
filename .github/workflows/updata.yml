@@ -10,6 +10,8 @@ on:
       - "fetch_imbalance.py"
       - "fetch_solar_outlook.py"
       - "index.html"
+      - "advanced-monitor.js"
+      - "advanced-monitor.css"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
