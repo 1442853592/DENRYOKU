@@ -2045,27 +2045,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 }
 
 
-/* OCCTO highlighted interval is the first sticky column; area names sit just after it. */
-.occto-history{--occto-slot-col-width:76px}
-.occto-history .occto-slot-anchor{
- position:sticky!important;left:0!important;z-index:5!important;
- width:var(--occto-slot-col-width)!important;min-width:var(--occto-slot-col-width)!important;
- background:#1e4a31!important;box-shadow:inset 0 0 0 1px #5add8a,0 0 12px rgba(69,212,131,.12);
-}
-.occto-history thead .occto-slot-anchor{top:0!important;z-index:8!important}
-.occto-history .occto-area-after-highlight,
+/* OCCTO area names stay pinned at the far left; time columns remain chronological. */
 .occto-history .occto-area-left-edge{
- position:sticky!important;min-width:88px!important;width:88px;
- text-align:left!important;font-weight:750;
- background:#202729!important;z-index:4!important;
+ position:sticky!important;left:0!important;min-width:88px!important;width:88px;
+ text-align:left!important;font-weight:750;background:#202729!important;z-index:4!important;
 }
-.occto-history .occto-area-after-highlight{left:var(--occto-slot-col-width)!important}
-.occto-history .occto-area-left-edge{left:0!important}
-.occto-history thead .occto-area-after-highlight,
 .occto-history thead .occto-area-left-edge{top:0!important;z-index:7!important}
-.occto-history .occto-slot-anchor,
-.occto-history .occto-area-after-highlight{will-change:transform}
-@media(max-width:600px){.occto-history{--occto-slot-col-width:72px}.occto-history .occto-area-after-highlight,.occto-history .occto-area-left-edge{min-width:76px!important;width:76px}}
+@media(max-width:600px){.occto-history .occto-area-left-edge{min-width:76px!important;width:76px}}
 
 /* Character-only mascot: no visible name, label or speech bubble. */
 .tepcon-card{
@@ -3240,8 +3226,7 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep all half-hour slots in chronological order. Place the highlighted
- // time column immediately before the area-name column; elapsed slots stay to its left.
+ // Keep the area-name column at the far left; all half-hour slots follow chronologically.
  const pinned=horizon!=null&&horizon<=1440;
  const firstEnd=pinned?horizon:30;
  document.querySelectorAll('table.occto-history').forEach(table=>{
@@ -3251,25 +3236,16 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    const areaCell=[...row.cells].find(cell=>!cell.hasAttribute('data-slot-end'));
    const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
    if(!areaCell||!ordered.length)return;
-   ordered.forEach(cell=>cell.classList.remove('occto-slot-anchor'));
-   areaCell.classList.remove('occto-area-after-highlight','occto-area-left-edge');
-   const highlight=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd):null;
+   areaCell.classList.add('occto-area-left-edge');
    const fragment=document.createDocumentFragment();
-   if(highlight){
-    hasAnchor=true;
-    areaCell.classList.add('occto-area-after-highlight');
-    ordered.forEach(cell=>{
-     fragment.appendChild(cell);
-     if(cell===highlight)fragment.appendChild(areaCell);
-    });
-   }else{
-    areaCell.classList.add('occto-area-left-edge');
-    fragment.appendChild(areaCell);
-    ordered.forEach(cell=>fragment.appendChild(cell));
-   }
+   fragment.appendChild(areaCell);
+   ordered.forEach(cell=>{
+    if(pinned&&Number(cell.dataset.slotEnd)===firstEnd)hasAnchor=true;
+    fragment.appendChild(cell);
+   });
    row.appendChild(fragment);
   });
-  table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
+  table.classList.remove('timeline-pinned');
   const anchorKey=pinned&&hasAnchor?selectedDate+'|'+firstEnd:'';
   const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
   table.dataset.occtoAnchorKey=anchorKey;
@@ -3280,7 +3256,9 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
     if(!wrapper||!anchor)return;
     const cellRect=anchor.getBoundingClientRect();
     const wrapRect=wrapper.getBoundingClientRect();
-    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-anchor.offsetWidth*2;
+    const area=table.tHead?.rows?.[0]?.querySelector('.occto-area-left-edge');
+    const areaWidth=area?.getBoundingClientRect().width||88;
+    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-areaWidth-anchor.offsetWidth*2;
     wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
    });
   }
