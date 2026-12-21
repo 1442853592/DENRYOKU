@@ -33,7 +33,7 @@ SOURCES = {
     "中部": ("https://powergrid.chuden.co.jp/denkiyoho/", ["中部エリア", "中部"]),
     "北陸": ("https://www.rikuden.co.jp/nw/denki-yoho/", ["北陸エリア", "北陸"]),
     "関西": ("https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html", ["関西エリア", "関西"]),
-    "中国": ("https://www.energia.co.jp/nw/jukyuu/index.html", ["中国エリア", "中国"]),
+    "中国": ("https://www.energia.co.jp/nw/jukyuu/denkiyohou.html", ["中国エリア", "中国"]),
     "四国": ("https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/", ["四国エリア", "四国"]),
     "九州": ("https://www.kyuden.co.jp/td/power-usages/temporary.html", ["九州本土", "九州エリア"]),
     "沖縄": ("https://www.okiden.co.jp/denki2/index.html#re-energy", ["沖縄本島", "沖縄"]),
@@ -283,30 +283,41 @@ def extract_page_updated(text: str, today: date) -> str | None:
 
 
 def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> None:
-    """Inspect official JS resources used by dynamically rendered forecast pages."""
+    """Inspect only the data-loader scripts for dynamically rendered forecast pages."""
     if area not in {"中部", "関西", "中国"}:
         return
-    interesting = []
+    candidates = []
     for raw_url in parser.resources:
-        if raw_url.lower().split("?", 1)[0].endswith(".js"):
-            if "googletagmanager" in raw_url or "googleapis" in raw_url or "jquery" in raw_url:
-                continue
-            if "cache.dga.jp" in raw_url:
-                continue
-            resolved = urllib.parse.urljoin(page_url, raw_url)
-            interesting.append(resolved)
-    for resource_url in interesting[:8]:
+        if not raw_url.lower().split("?", 1)[0].endswith(".js"):
+            continue
+        resolved = urllib.parse.urljoin(page_url, raw_url)
+        path = urllib.parse.urlparse(resolved).path.lower()
+        if area == "中部" and path.endswith("/get-data.js"):
+            candidates.append((0, resolved))
+        elif area == "関西" and path.endswith("/control/js/script.js"):
+            candidates.append((0, resolved))
+        elif area == "中国" and path.endswith("/contents_load.js"):
+            candidates.append((0, resolved))
+    for _, resource_url in candidates:
         try:
             code = decode(get_url(resource_url))
             lines = code.splitlines()
-            print(f"[DEBUG] {area} JS {resource_url} lines={len(lines)}")
-            # Keep short loader scripts intact; their request URLs often sit on
-            # the line following $.ajax({ or fetch(.
-            for line in lines[:45]:
-                if line.strip():
-                    print(f"[DEBUG] {area} JS> {line.strip()[:700]}")
+            relevant = [
+                i for i, line in enumerate(lines)
+                if re.search(
+                    r"ajax|fetch\\(|getJSON|XMLHttpRequest|\\.load\\(|getCsvEndpoint|getCsv|output|outlook|forecast|datelist|forecastlist|url\\s*:",
+                    line,
+                    re.I,
+                )
+            ]
+            print(f"[DEBUG] {area} loader {resource_url} lines={len(lines)}")
+            selected_indexes = set()
+            for i in relevant:
+                selected_indexes.update(range(max(0, i - 2), min(len(lines), i + 4)))
+            for i in sorted(selected_indexes)[:100]:
+                print(f"[DEBUG] {area} loader L{i+1}: {lines[i].strip()[:900]}")
         except Exception as exc:
-            print(f"[DEBUG] {area} JS取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
+            print(f"[DEBUG] {area} loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
 
 
 def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -> dict[str, Any]:
