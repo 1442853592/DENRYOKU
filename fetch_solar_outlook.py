@@ -164,6 +164,17 @@ def status_from_cell(cell: str) -> list[str]:
     return [clean(match.group(0)) for match in STATUS_RE.finditer(value)]
 
 
+def all_status_tokens(text: str) -> list[str]:
+    value = clean(text)
+    token_re = re.compile(
+        r"当日指示予定(?:[（(](?:バイオマス|蓄電池)[）)])?"
+        r"|指示実施(?:[（(](?:バイオマス|蓄電池)[）)])?"
+        r"|可能性あり(?:[（(](?:バイオマス|蓄電池)[）)])?"
+        r"|(?<!\\S)[-－―ー‐–—−](?!\\S)"
+    )
+    return [clean(match.group(0)) for match in token_re.finditer(value)]
+
+
 def normalize_status(value: str) -> dict[str, str]:
     s = clean(value).replace("(", "（").replace(")", "）")
     s = s.replace(" ", "")
@@ -199,6 +210,7 @@ def get_rows_forecast(
     aliases: list[str],
     today: date,
     allow_unlabelled_single_row: bool,
+    published_date: date | None = None,
 ) -> tuple[dict[date, dict[str, str]], bool]:
     """Extract statuses from official table rows, associating them with dated columns."""
     for rows in tables:
@@ -232,6 +244,18 @@ def get_rows_forecast(
                         if day not in table_dates and 0 <= (day - today).days <= 5:
                             table_dates.append(day)
             table_dates.sort()
+            # A few utility tables split the "current day" date into a
+            # separate visual header outside the status table. When the row
+            # has exactly one more status than dated columns, align the
+            # publisher's same-day update date as the missing first column.
+            if (
+                published_date is not None
+                and published_date not in table_dates
+                and 0 <= (published_date - today).days <= 1
+                and len(best) == len(table_dates) + 1
+                and (not table_dates or published_date < table_dates[0])
+            ):
+                table_dates.insert(0, published_date)
             if table_dates and len(best) >= 1:
                 mapping: dict[date, dict[str, str]] = {}
                 for target, status in zip(table_dates, best):
@@ -258,13 +282,15 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
     html = decode(raw)
     parser = HtmlTables()
     parser.feed(html)
+    page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
+    published_dates = parse_day_matches(page_updated or "", today)
     forecast, available = get_rows_forecast(
         parser.tables,
         aliases,
         today,
         allow_unlabelled_single_row=area in {"東京", "中部", "北陸", "関西", "中国", "四国", "沖縄", "北海道"},
+        published_date=published_dates[0] if published_dates else None,
     )
-    page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
     if not available:
         relevant = [
             [" | ".join(row) for row in table[:8]]
@@ -347,15 +373,18 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     if position < 0:
         raise RuntimeError("東北エリアの対象行をPDF内で検出できませんでした")
     segment = normalized[position:position + 220]
-    statuses = status_from_cell(segment)
+    statuses = all_status_tokens(segment)
     # The issue date may appear before the dated forecast-table columns.
-    forecast_dates = [d for d in parse_day_matches(text, today) if d >= today]
+    forecast_dates = parse_day_matches(text, today)
     if len(forecast_dates) >= 3 and len(statuses) >= 3:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates[-3:], statuses[:3])}
     elif forecast_dates and statuses:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates, statuses)}
     else:
-        raise RuntimeError("PDFから対象日と出力制御ステータスを抽出できませんでした")
+        raise RuntimeError(
+            f"PDFから対象日と出力制御ステータスを抽出できませんでした dates={forecast_dates} statuses={statuses}"
+        )
+    is_stale = published != date.min and (today - published).days > 1
     return {
         "area": "東北",
         "sourceUrl": pdf_url,
@@ -363,8 +392,8 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         "sourceUpdated": title or (published.isoformat() if published != date.min else None),
         "available": True,
         "forecast": mapping,
-        "fetchStatus": "ok",
-        "error": None,
+        "fetchStatus": "stale" if is_stale else "ok",
+        "error": "最新のお知らせが確認できず、前回公表PDFを表示しています" if is_stale else None,
     }
 
 def empty_slot(label: str) -> dict[str, str]:
@@ -395,7 +424,7 @@ def build_area_output(
         base["tomorrow"] = forecast.get(tomorrow, empty_slot("未掲載"))
         if result.get("available"):
             base["available"] = True
-            base["fetchStatus"] = "ok"
+            base["fetchStatus"] = result.get("fetchStatus") or "ok"
         else:
             base["today"] = empty_slot("未取得")
             base["tomorrow"] = empty_slot("未取得")
