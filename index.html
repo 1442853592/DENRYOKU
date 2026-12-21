@@ -2002,6 +2002,48 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 @media(max-width:600px){.tepcon-speech{max-width:126px;min-width:100px;font-size:9px;padding:5px 7px;margin-bottom:3px}}
 @media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-head,.tepcon3d-mouth,.tepcon3d-ear-left,.tepcon3d-ear-right,.tepcon-speech{animation:none!important}}
 
+
+/* Responsive layout cleanup: prevent status text, summaries and controls from colliding. */
+.view,.panel,.grid2,.grid3,.fieldrow{min-width:0}
+.fieldrow{flex-wrap:wrap;row-gap:8px}
+#occtoWideHistorySummary,#occtoHistorySummary{min-width:0;line-height:1.55;overflow-wrap:anywhere}
+#occtoWideCurrentSlot,#occtoCurrentSlot{max-width:100%;white-space:normal;line-height:1.45}
+#occtoHistoryDate{min-width:0;max-width:100%}
+.occto-history{border-collapse:separate;border-spacing:0}
+.occto-history th,.occto-history td{white-space:nowrap}
+#imbalance .imb-page-head>div,
+#imbalance .imb-section-head>div,
+#imbalance .imb-chart-meta>span,
+#imbalance .imb-detail-head>div{min-width:0;max-width:100%}
+#imbalance .imb-page-head p,
+#imbalance .imb-section-head p,
+#imbalance .imb-chart-meta>span,
+#imbalance .imb-detail-head p{overflow-wrap:anywhere;line-height:1.55}
+#imbalance .imb-page-head .status{flex:0 1 auto;max-width:100%;white-space:normal;line-height:1.45}
+#imbalance .imb-range-controls{flex-wrap:wrap}
+#imbalance .imb-range-controls button{min-width:0}
+#imbalance .imb-chart-frame{min-width:0}
+#imbalance #imbChart{max-width:100%}
+#imbalance .imb-footnote{min-width:0;overflow-wrap:anywhere}
+#imbalance .imb-detail-head{align-items:flex-start}
+#imbalance .imb-detail-tag{white-space:nowrap}
+@media(max-width:760px){
+ #occtoWideCurrentSlot,#occtoCurrentSlot{flex:1 1 100%}
+ #occtoWideHistorySummary,#occtoHistorySummary{flex:1 1 100%}
+ #imbalance .imb-page-head{align-items:flex-start}
+ #imbalance .imb-section-head{align-items:stretch}
+ #imbalance .imb-range-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #imbalance .imb-range-controls button{white-space:normal;line-height:1.35}
+ #imbalance .imb-chart-meta{align-items:flex-start}
+ #imbalance .imb-chart-meta>span{display:block;width:100%}
+}
+@media(max-width:420px){
+ #imbalance .imb-date-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
+ #imbalance .imb-date-controls button{padding-inline:4px;font-size:10px}
+ #imbalance .imb-detail-head{flex-direction:column;gap:7px}
+ #imbalance .imb-detail-table{min-width:540px}
+}
+
 </style>
 </head>
 <body>
@@ -2946,7 +2988,7 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  if(!populated.length){
   head.innerHTML='<tr><th>エリア</th></tr>';
   body.innerHTML='<tr><td class="small">選択した日付の広域予備率データはありません（未公表または取得対象期間外）。</td></tr>';
-  summary.textContent='対象日 '+selectedDate+'：データなし';
+  summary.textContent='データなし（未公表または取得対象期間外）';
   return;
  }
  head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
@@ -2960,7 +3002,7 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO公表の広域予備率(%)／対象日 '+selectedDate+'・9エリア・30分ごと最大48コマ。データ '+total+' 件。';
+ summary.textContent='OCCTO公表の広域予備率(%)／9エリア・30分ごと最大48コマ。データ '+total+' 件。';
  updateOcctoHistoryLights(timeline);
 }
 function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
@@ -2989,7 +3031,7 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0).length;
- summary.textContent='エリア予備率＝エリア予備力÷エリア需要×100。対象日 '+selectedDate+'、データ '+total+' 件・'+populated+' エリア。';
+ summary.textContent='エリア予備率＝エリア予備力÷エリア需要×100。データ '+total+' 件・'+populated+' エリア。';
  updateOcctoHistoryLights(timeline);
 }
 function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
@@ -3004,6 +3046,26 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   if(endMinute<horizon)cell.classList.add('is-past');
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
+ });
+ // Keep the highlighted column fixed at the far left of both history tables.
+ // In day-after mode (or when viewing another date), restore normal time order.
+ const firstEnd=horizon!=null&&horizon<=1440?horizon:30;
+ document.querySelectorAll('table.occto-history').forEach(table=>{
+  const headRow=table.tHead?.rows?.[0];
+  if(!headRow)return;
+  const dataHeaders=[...headRow.cells].filter(cell=>cell.hasAttribute('data-slot-end'));
+  const ordered=dataHeaders.sort((a,b)=>{
+   const da=(Number(a.dataset.slotEnd)-firstEnd+1440)%1440;
+   const db=(Number(b.dataset.slotEnd)-firstEnd+1440)%1440;
+   return da-db;
+  });
+  const rows=[headRow,...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
+  rows.forEach(row=>{
+   const dataCells=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end'));
+   if(!dataCells.length)return;
+   const byEnd=new Map(dataCells.map(cell=>[cell.dataset.slotEnd,cell]));
+   ordered.forEach(header=>{const cell=byEnd.get(header.dataset.slotEnd);if(cell)row.appendChild(cell)});
+  });
  });
  const targetLabel=horizon==null?'':' / 1時間後のコマ：'+(horizon>1440?'翌日':occtoSlotLabel(horizon));
  const indicator=$('occtoCurrentSlot');
@@ -3266,6 +3328,18 @@ let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSele
 const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
+function imbLatestPeriod(rows=imbRecords(imbSelectedDate),area=''){
+ const scoped=area?rows.filter(r=>r.area===area):rows;
+ const source=scoped.length?scoped:rows;
+ const latest=source.reduce((max,r)=>Math.max(max,Number(r.period)||0),0);
+ return latest>=1&&latest<=48?latest:null;
+}
+function imbPeriodLabel(period){
+ const start=(Number(period)-1)*30;
+ const end=start+30;
+ const fmtTime=minutes=>String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+ return fmtTime(start)+'〜'+(end===1440?'24:00':fmtTime(end));
+}
 function imbFmt(v,d=2){return v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d})}
 async function loadImbalance(){
  try{
@@ -3322,15 +3396,18 @@ function renderImbalance(){
  if(imbSelectedDate<min)imbSelectedDate=min;
  $('imbDate').value=imbSelectedDate;$('imbDate').min=min;$('imbDate').max=today;
  const rows=imbRecords(imbSelectedDate);
- $('imbStatus').textContent=rows.length?'● '+rows.length+' 件 / '+imbMonth(imbSelectedDate):'この日のデータなし';
+ const latestPeriod=imbLatestPeriod(rows,$('imbArea')?.value||'');
+ imbHoverPeriod=latestPeriod;
+ const latestLabel=latestPeriod==null?'':' / 最新取得 '+imbPeriodLabel(latestPeriod);
+ $('imbStatus').textContent=rows.length?'● '+rows.length+' 件 / '+imbMonth(imbSelectedDate)+latestLabel:'この日のデータなし';
  $('imbStatus').className='status '+(rows.length?'good':'warn');
  drawImbalance();
  if(imbHoverPeriod!=null)showImbalanceDetail(imbHoverPeriod);
- else $('imbDetailRows').innerHTML='<tr><td colspan="4" class="small">グラフ上のコマを選択してください。</td></tr>';
+ else $('imbDetailRows').innerHTML='<tr><td colspan="4" class="small">選択日のデータがありません。</td></tr>';
 }
 function drawImbalance(){
  const c=$('imbChart');if(!c)return;
- const rect=c.getBoundingClientRect(),w=Math.max(320,rect.width),h=430,dpr=window.devicePixelRatio||1;
+ const rect=c.getBoundingClientRect(),w=Math.max(260,rect.width),h=430,dpr=window.devicePixelRatio||1;
  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const all=imbRecords(imbSelectedDate),selected=$('imbArea').value,only=$('imbOnly').checked;
@@ -3340,7 +3417,7 @@ function drawImbalance(){
  const vols=all.map(r=>r.volume).filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number);
  const maxP=Math.max(10,...prices)*1.08,minP=Math.min(0,...prices)*1.08;
  const maxV=Math.max(1,...vols.map(Math.abs))*1.1;
- const L=76,R=82,T=30,B=54,PW=w-L-R,PH=h-T-B;
+ const compact=w<480,L=compact?54:76,R=compact?58:82,T=30,B=54,PW=w-L-R,PH=h-T-B;
  const x=i=>L+(i+.5)*PW/48,y=v=>T+(maxP-v)/(maxP-minP)*PH,yv=v=>T+(maxV-v)/(2*maxV)*PH;
  ctx.font='12px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#3a4547';ctx.fillStyle='#c2ccca';
  ctx.textBaseline='middle';ctx.textAlign='left';
@@ -3352,7 +3429,8 @@ function drawImbalance(){
   ctx.textAlign='left';ctx.fillText(imbFmt(vv,0),w-R+10,yy);
  }
  ctx.strokeStyle='#899593';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(L,y(0));ctx.lineTo(w-R,y(0));ctx.stroke();
- for(let i=0;i<=48;i+=4){
+ const tickStep=compact?6:4;
+ for(let i=0;i<=48;i+=tickStep){
   const periodIndex=(start+i)%48,xx=L+i*PW/48;
   const label=String(Math.floor(periodIndex/2)).padStart(2,'0')+':'+(periodIndex%2?'30':'00');
   ctx.fillStyle='#d0d8d5';ctx.font='11px system-ui';ctx.textAlign='center';
@@ -3384,6 +3462,8 @@ function drawImbalance(){
    ctx.strokeStyle='#63e596';ctx.lineWidth=2;
    ctx.beginPath();ctx.moveTo(x(idx),T);ctx.lineTo(x(idx),T+PH);ctx.stroke();
    ctx.fillStyle='#63e596';ctx.beginPath();ctx.arc(x(idx),T,3,0,Math.PI*2);ctx.fill();
+   const latest=imbLatestPeriod(all,selected||'');
+   if(imbHoverPeriod===latest){ctx.fillStyle='#9ff3b7';ctx.font='bold 10px system-ui';ctx.textAlign='left';ctx.fillText('最新取得',Math.min(w-R-44,x(idx)+6),T+12)}
   }
  }
  ctx.textBaseline='alphabetic';
@@ -3396,7 +3476,10 @@ function showImbalanceDetail(period){
  const rows=imbRecords(imbSelectedDate).filter(r=>Number(r.period)===Number(period)).sort((a,b)=>AREAS.indexOf(a.area)-AREAS.indexOf(b.area));
  const startMin=(period-1)*30,hh=String(Math.floor(startMin/60)).padStart(2,'0'),mm=String(startMin%60).padStart(2,'0');
  const dt=new Date(imbSelectedDate+'T12:00:00Z'),weekday=['日','月','火','水','木','金','土'][dt.getUTCDay()];
- $('imbHoverTitle').textContent=imbSelectedDate+'（'+weekday+'） '+hh+':'+mm+'〜'+String(Math.floor((startMin+30)/60)).padStart(2,'0')+':'+String((startMin+30)%60).padStart(2,'0')+' / 第'+period+'コマ';
+ const latest=imbLatestPeriod(imbRecords(imbSelectedDate),$('imbArea')?.value||'');
+ const endMin=startMin+30;
+ const timeRange=hh+':'+mm+'〜'+(endMin===1440?'24:00':String(Math.floor(endMin/60)).padStart(2,'0')+':'+String(endMin%60).padStart(2,'0'));
+ $('imbHoverTitle').textContent=imbSelectedDate+'（'+weekday+'） '+timeRange+' / 第'+period+'コマ'+(Number(period)===latest?'・最新取得':'');
  const selectedArea=$('imbArea').value;
  $('imbDetailRows').innerHTML=rows.map(r=>{
   const selectedClass=selectedArea&&r.area===selectedArea?' class="imb-selected-row"':'';
@@ -3409,7 +3492,7 @@ function bindImbalance(){
  $('imbDate').addEventListener('change',e=>{if(e.target.value){const oldMonth=imbMonth(imbSelectedDate);imbSelectedDate=e.target.value;imbHoverPeriod=null;imbStartPeriod=1;if(imbMonth(imbSelectedDate)!==oldMonth)loadImbalanceMonth(imbMonth(imbSelectedDate));else renderImbalance()}});
  $('imbPrevDay').addEventListener('click',()=>shiftImbDay(-1));
  $('imbNextDay').addEventListener('click',()=>shiftImbDay(1));
- $('imbArea').addEventListener('change',()=>{if(imbHoverPeriod!=null)showImbalanceDetail(imbHoverPeriod);else drawImbalance()});
+ $('imbArea').addEventListener('change',()=>{const latest=imbLatestPeriod(imbRecords(imbSelectedDate),$('imbArea').value);if(latest!=null)showImbalanceDetail(latest);else{imbHoverPeriod=null;drawImbalance();$('imbDetailRows').innerHTML='<tr><td colspan="4" class="small">選択エリアのデータがありません。</td></tr>'}});
  ['imbOnly','imbShowSurplus','imbShowShortage','imbShowVolume'].forEach(id=>$(id).addEventListener('change',drawImbalance));
  $('imbBack3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod-7+48)%48)+1;drawImbalance()});
  $('imbForward3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod+5)%48)+1;drawImbalance()});
@@ -3417,7 +3500,7 @@ function bindImbalance(){
  const pick=e=>{
   const rect=c.getBoundingClientRect(),clientX=e.clientX??e.touches?.[0]?.clientX;
   if(clientX==null)return;
-  const L=62,R=66,idx=Math.max(0,Math.min(47,Math.floor((clientX-rect.left-L)/(rect.width-L-R)*48)));
+  const compact=rect.width<480,L=compact?54:76,R=compact?58:82,idx=Math.max(0,Math.min(47,Math.floor((clientX-rect.left-L)/(rect.width-L-R)*48)));
   showImbalanceDetail((imbStartPeriod-1+idx)%48+1);
  };
  c.addEventListener('mousemove',pick);c.addEventListener('click',pick);
