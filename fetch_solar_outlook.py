@@ -348,14 +348,11 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
             try:
                 code = decode(get_url(resource_url))
                 lines = code.splitlines()
+                keywords = ("output", "curtail", "saiene", "forecast", "outlook", "制御見通し", "出力制御", "json", "ajax", "fetch(", "url:")
                 hits = [
                     (index, line.strip())
                     for index, line in enumerate(lines)
-                    if re.search(
-                        r"output.?control|curtail|saiene|forecast|outlook|制御見通し|出力制御|json|ajax|fetch\\(|url\\s*:",
-                        line,
-                        re.I,
-                    )
+                    if any(keyword in line.lower() for keyword in keywords)
                 ]
                 print(f"[DEBUG] 中部 related-loader {resource_url} lines={len(lines)} hits={len(hits)}")
                 for index, line in hits[:35]:
@@ -372,6 +369,13 @@ def parse_kansai_csv_text(
     page_url: str,
 ) -> dict[str, Any]:
     """Parse Kansai TD's official saiene_mitoshi.csv + page-owned label map."""
+    if isinstance(forecast_labels, list):
+        label_map = {str(index): value for index, value in enumerate(forecast_labels)}
+    elif isinstance(forecast_labels, dict):
+        label_map = {str(key): value for key, value in forecast_labels.items()}
+    else:
+        raise RuntimeError("関西公式ページの forecast-label は配列またはオブジェクトである必要があります")
+
     rows = list(csv.reader(io.StringIO(csv_text.lstrip("\ufeff"))))
     if len(rows) < 3:
         raise RuntimeError(f"関西公式見通しCSVの行数が不足しています: {len(rows)}")
@@ -396,7 +400,7 @@ def parse_kansai_csv_text(
             code = str(int(raw_code))
         except ValueError as exc:
             raise RuntimeError(f"関西公式見通しCSVのコードが不正です: {raw_code}") from exc
-        label = forecast_labels.get(code)
+        label = label_map.get(code)
         if not isinstance(label, str) or not label.strip():
             raise RuntimeError(f"関西公式ページのラベル辞書にコード {code} がありません")
         mapping[target] = normalize_status(label)
