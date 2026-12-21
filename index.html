@@ -54,6 +54,14 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 .occto-history th.is-current{color:#e7fbff;font-weight:800}
 .occto-history td.is-current b{color:#8af0ff!important;text-shadow:0 0 9px #36c5e8aa;font-size:13px}
 .occto-history .good{color:var(--green)}.occto-history .warn{color:var(--yellow)}.occto-history .bad{color:var(--red)}
+.solar-outlook-values{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;width:100%;margin:5px 0}
+.solar-outlook-item{min-width:0;padding:8px;background:#0a1828;border:1px solid var(--line);border-radius:7px}
+.solar-outlook-item .small{display:block;margin-bottom:5px;white-space:normal}
+.solar-outlook-item .status{display:block;white-space:normal;line-height:1.5;font-size:11px}
+.solar-source-updated{overflow-wrap:anywhere}
+.solar-source-card .solar-outlook-item .good{color:var(--green);background:#123c35}
+.solar-source-card .solar-outlook-item .warn{color:var(--yellow);background:#40351d}
+.solar-source-card .solar-outlook-item .bad{color:var(--red);background:#421f2b}
 .solar-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.solar-source-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.solar-source-card h2{margin:2px 0}.solar-source-card h2 span{display:block;margin:4px 0 0;font-size:11px}.solar-source-card .btn{display:inline-block;text-decoration:none;color:var(--text);margin:5px 0}.solar-source-card p{margin:2px 0}@media(max-width:600px){.solar-source-grid{grid-template-columns:1fr}}\n@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}header{padding:13px 16px}main{padding:18px 14px}.topright .hide{display:none}}
 @media(max-width:600px){
  main{padding:14px 10px 28px}
@@ -205,23 +213,63 @@ button,.btn,select,input{ min-height:40px; }
 </section>
 
 <section class="view" id="solar-sources">
-<div class="heading"><div><div class="eyebrow">SOLAR PV / OUTPUT CURTAILMENT</div><h1>エリア別 太陽光出力抑制</h1><div class="sub">一般送配電事業者が公表する需給実績・出力制御情報への公式リンク集</div></div><span class="status good">10エリア・公式公開先</span></div>
-<div class="notice">この画面は各社の公式公開ページをエリア別に集約したものです。公開ページの更新頻度・掲載期間・CSV提供有無は各社で異なります。リンク先で「太陽光出力制御量」「出力制御実績」「需給実績」などを確認してください。現時点では各社サイトから数値を自動取得した表示ではありません。</div>
+<div class="heading"><div><div class="eyebrow">SOLAR PV / OUTPUT CURTAILMENT</div><h1>エリア別 太陽光出力抑制</h1><div class="sub">一般送配電事業者が公表する需給実績・出力制御情報への公式リンク集</div></div><span class="status warn" id="solarOutlookStatus">公式見通しを確認中</span></div>
+<div class="notice">各社が公表する当日・翌日の出力制御見通しを自動取得して表示します。公表内容は「抑制見込みなし」「可能性あり」「当日指示予定」などのステータスが中心で、万kWの抑制量予測ではありません。「未掲載」と「未取得」は区別して表示します。見通しは各社の更新により変更されます。</div><div class="small" id="solarOutlookUpdated" style="margin:-5px 0 12px">公表データを読み込み中…</div>
 <div class="grid2">
 <div class="panel"><h2>確認する数値</h2><div class="alertrow"><i class="alerticon" style="background:var(--cyan)"></i><div>太陽光の出力制御量<small class="small" style="display:block">抑制した電力量・出力（掲載単位は各社ページに準拠）</small></div></div><div class="alertrow"><i class="alerticon" style="background:var(--cyan)"></i><div>制御前想定出力・制御率<small class="small" style="display:block">公表されている場合のみ確認。分母の定義に注意</small></div></div></div>
 <div class="panel"><h2>確認時の注意</h2><p class="small">「太陽光発電実績」と「太陽光の出力制御量」は別の数値です。発電実績だけでは、抑制されなかった場合の発電量や抑制量を判断できません。公表ページに制御量がない場合は、制御実績資料・CSV・お知らせも確認してください。</p></div>
 </div>
 <div class="grid2 solar-source-grid">
-<div class="panel solar-source-card"><div class="eyebrow">01 / HOKKAIDO</div><h2>北海道 <span>北海道電力ネットワーク</span></h2><p class="small">北海道エリア需給実績・系統情報</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.hepco.co.jp/network/con_service/public_document/supply_demand_results/index.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.hepco.co.jp/network/">北海道電力NW</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">02 / TOHOKU</div><h2>東北 <span>東北電力ネットワーク</span></h2><p class="small">東北エリア需給・系統情報</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://nw.tohoku-epco.co.jp/consignment/system/demand/">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tohoku-epco.co.jp/">東北電力</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">03 / TOKYO</div><h2>東京 <span>東京電力パワーグリッド</span></h2><p class="small">東京エリア需給実績・CSV</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.tepco.co.jp/forecast/html/area_jukyu-j.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tepco.co.jp/pg/consignment/system/index-j.html">東京電力PG 系統情報</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">04 / CHUBU</div><h2>中部 <span>中部電力パワーグリッド</span></h2><p class="small">中部エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/denkiyoho/">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/">中部電力PG</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">05 / HOKURIKU</div><h2>北陸 <span>北陸電力送配電</span></h2><p class="small">北陸エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/denki-yoho/sp/results_jyukyu.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/">北陸電力送配電</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">06 / KANSAI</div><h2>関西 <span>関西電力送配電</span></h2><p class="small">関西エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/">関西電力送配電</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">07 / CHUGOKU</div><h2>中国 <span>中国電力ネットワーク</span></h2><p class="small">中国エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/">中国電力NW</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">08 / SHIKOKU</div><h2>四国 <span>四国電力送配電</span></h2><p class="small">四国エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/supply_demand/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/">四国電力送配電</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">09 / KYUSHU</div><h2>九州 <span>九州電力送配電</span></h2><p class="small">九州エリア需給実績</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/td_area_jukyu/jukyu.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/">九州電力送配電</a></p></div>
-<div class="panel solar-source-card"><div class="eyebrow">10 / OKINAWA</div><h2>沖縄 <span>沖縄電力</span></h2><p class="small">沖縄エリア需給実績・出力制御関連情報</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/business-support/service/supply-and-demand/index.html">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/">沖縄電力</a></p></div>
+<div class="panel solar-source-card" data-solar-area="北海道"><div class="eyebrow">01 / HOKKAIDO</div><h2>北海道 <span>北海道電力ネットワーク</span></h2><p class="small">北海道エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.hepco.co.jp/network/">北海道電力NW</a></p></div>
+<div class="panel solar-source-card" data-solar-area="東北"><div class="eyebrow">02 / TOHOKU</div><h2>東北 <span>東北電力ネットワーク</span></h2><p class="small">東北エリアの出力制御見通し（お知らせ・PDF）</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://nw.tohoku-epco.co.jp/information/index.html">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tohoku-epco.co.jp/">東北電力</a></p></div>
+<div class="panel solar-source-card" data-solar-area="東京"><div class="eyebrow">03 / TOKYO</div><h2>東京 <span>東京電力パワーグリッド</span></h2><p class="small">東京エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.tepco.co.jp/forecast/output-control.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tepco.co.jp/pg/consignment/system/index-j.html">東京電力PG 系統情報</a></p></div>
+<div class="panel solar-source-card" data-solar-area="中部"><div class="eyebrow">04 / CHUBU</div><h2>中部 <span>中部電力パワーグリッド</span></h2><p class="small">中部エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/denkiyoho/">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/">中部電力PG</a></p></div>
+<div class="panel solar-source-card" data-solar-area="北陸"><div class="eyebrow">05 / HOKURIKU</div><h2>北陸 <span>北陸電力送配電</span></h2><p class="small">北陸エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/denki-yoho/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/">北陸電力送配電</a></p></div>
+<div class="panel solar-source-card" data-solar-area="関西"><div class="eyebrow">06 / KANSAI</div><h2>関西 <span>関西電力送配電</span></h2><p class="small">関西エリアの出力制御見通し・実績</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/">関西電力送配電</a></p></div>
+<div class="panel solar-source-card" data-solar-area="中国"><div class="eyebrow">07 / CHUGOKU</div><h2>中国 <span>中国電力ネットワーク</span></h2><p class="small">中国エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/jukyuu/index.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/">中国電力NW</a></p></div>
+<div class="panel solar-source-card" data-solar-area="四国"><div class="eyebrow">08 / SHIKOKU</div><h2>四国 <span>四国電力送配電</span></h2><p class="small">四国エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/">四国電力送配電</a></p></div>
+<div class="panel solar-source-card" data-solar-area="九州"><div class="eyebrow">09 / KYUSHU</div><h2>九州 <span>九州電力送配電</span></h2><p class="small">九州エリアの出力制御見通し（臨時ページ）</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/td/power-usages/temporary.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/">九州電力送配電</a></p></div>
+<div class="panel solar-source-card" data-solar-area="沖縄"><div class="eyebrow">10 / OKINAWA</div><h2>沖縄 <span>沖縄電力</span></h2><p class="small">沖縄エリアの出力制御見通し</p><div class="solar-outlook-values">
+  <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
+ </div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/denki2/index.html#re-energy">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/">沖縄電力</a></p></div>
 </div>
 <div class="panel"><h2>出力制御制度・公表資料の横断確認</h2><div class="source-list"><div class="source"><div>資源エネルギー庁：再エネ出力制御・系統情報<small>出力制御の仕組み、関連資料、各エリアの情報を確認</small></div><a target="_blank" rel="noopener noreferrer" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式資料 ↗</a></div><div class="source"><div>資源エネルギー庁：出力制御実績の公開先一覧<small>各エリアの出力制御実績・公表資料を探す際の補助リンク</small></div><a target="_blank" rel="noopener noreferrer" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公開先一覧 ↗</a></div></div></div>
 </section>
@@ -1192,11 +1240,71 @@ async function autoLoad(){
     else{toast('err','data.json を取得できませんでした（'+e.message+'）。ローカルで開く場合はサーバー経由で表示してください。');}
   }
 }
+async function loadSolarOutlook(){
+ try{
+  const response=await fetch('solar_outlook.json',{cache:'no-store'});
+  if(!response.ok)throw new Error('HTTP '+response.status);
+  const payload=await response.json();
+  if(!Array.isArray(payload.areas))throw new Error('エリアデータがありません');
+  const dateLabel=(slot,date)=>{
+   if(!date)return slot;
+   const parts=String(date).split('-');
+   if(parts.length!==3)return slot;
+   const d=new Date(Date.UTC(Number(parts[0]),Number(parts[1])-1,Number(parts[2])));
+   const weekday=['日','月','火','水','木','金','土'][d.getUTCDay()];
+   return slot+' '+Number(parts[1])+'/'+Number(parts[2])+'（'+weekday+'）';
+  };
+  const classFor=(kind)=>{
+   if(kind==='none')return 'good';
+   if(kind==='possible'||kind==='biomass'||kind==='battery')return 'warn';
+   if(kind==='instruction')return 'bad';
+   return 'warn';
+  };
+  document.querySelectorAll('[data-solar-area]').forEach(card=>{
+   const area=card.getAttribute('data-solar-area');
+   const item=payload.areas.find(x=>x.area===area);
+   if(!item)return;
+   for(const slot of ['today','tomorrow']){
+    const dateNode=card.querySelector('[data-solar-date="'+slot+'"]');
+    const valueNode=card.querySelector('[data-solar-slot="'+slot+'"]');
+    const value=item[slot]||{label:'未取得',kind:'unknown'};
+    if(dateNode)dateNode.textContent=dateLabel(slot==='today'?'当日':'翌日',payload[slot]);
+    if(valueNode){
+     valueNode.textContent=(value.label||'未取得')+(item.fetchStatus==='stale'?'（前回取得値）':'');
+     valueNode.className='status '+classFor(value.kind);
+    }
+   }
+   const updated=card.querySelector('[data-solar-updated]');
+   if(updated){
+    const stamp=item.sourceUpdated||'公表時刻不明';
+    updated.textContent='公表更新：'+stamp+(item.fetchStatus==='stale'?' / 今回の取得失敗・前回値':'');
+   }
+  });
+  const ok=payload.areas.filter(x=>x.fetchStatus==='ok').length;
+  const stale=payload.areas.filter(x=>x.fetchStatus==='stale').length;
+  const status=document.getElementById('solarOutlookStatus');
+  if(status){
+   status.textContent='公式見通し取得 '+ok+'/10'+(stale?' / 前回値 '+stale:'');
+   status.className='status '+(ok===10?'good':'warn');
+  }
+  const updated=document.getElementById('solarOutlookUpdated');
+  if(updated)updated.textContent='データファイル更新：'+(payload.updated||'時刻不明')+' / 公表元の更新頻度は各社に準拠';
+ }catch(error){
+  const status=document.getElementById('solarOutlookStatus');
+  if(status){status.textContent='太陽光見通し未取得';status.className='status warn'}
+  const updated=document.getElementById('solarOutlookUpdated');
+  if(updated)updated.textContent='solar_outlook.json を取得できません：'+error.message;
+ }
+}
+
 load();
 autoLoad();
 loadOcctoReserve();
 bindImbalance();loadImbalance();
-setInterval(()=>{autoLoad();loadOcctoReserve();loadImbalance()},5*60*1000);
+loadSolarOutlook();
+// 需給集約ファイルだけ1分ごとに確認。OCCTO・インバランス・太陽光見通しは5分ごと。
+setInterval(autoLoad,60*1000);
+setInterval(()=>{loadOcctoReserve();loadImbalance();loadSolarOutlook()},5*60*1000);
 setInterval(renderDataQuality,60*1000);
 updateOcctoHistoryLights();
 setInterval(updateOcctoHistoryLights,15*1000);
