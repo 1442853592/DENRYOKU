@@ -951,20 +951,240 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 }
 @media(prefers-reduced-motion:reduce){.tepcon-card{transition:none}}
 
+
+/* ── DENRYOKU / SIMPLE PREMIUM CONTROL ROOM ── */
+:root{
+ --bg:#0b1210;
+ --panel:#121c18;
+ --panel2:#17251f;
+ --line:#2a3a32;
+ --muted:#b2c0b8;
+ --text:#f0f5f1;
+ --cyan:#76d9b0;
+ --green:#4bd18d;
+ --yellow:#ffd36e;
+ --red:#ff7884;
+ --blue:#8ebcff;
+ --grid:rgba(119,180,145,.035);
+}
+html{scroll-behavior:smooth}
+body{
+ color:var(--text);
+ background-color:var(--bg);
+ background-image:
+  radial-gradient(ellipse at 10% 0%,rgba(23,83,56,.2),transparent 34%),
+  linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:auto,42px 42px,42px 42px;
+}
+header{
+ min-height:66px;
+ padding:11px clamp(14px,2.2vw,32px);
+ background:rgba(10,18,14,.96);
+ border-bottom:1px solid rgba(93,157,116,.28);
+ box-shadow:0 5px 22px rgba(0,0,0,.24);
+ backdrop-filter:blur(12px);
+}
+header:after{
+ height:1px;width:110px;left:clamp(14px,2.2vw,32px);
+ background:var(--green);box-shadow:0 0 8px rgba(75,209,141,.3);
+}
+.brand{gap:10px}
+.mark{
+ width:36px;height:36px;border-radius:8px;
+ border:1px solid #47785a;
+ background:#173828;color:#b9f1ce;
+ box-shadow:none;text-shadow:none;
+}
+.mark:after{content:none}
+.brand b{font-size:14px;letter-spacing:.07em}
+.brand small{color:#a9b9ae;letter-spacing:.08em}
+#clock{color:#e0ebe3}
+.pill{
+ border:1px solid rgba(75,209,141,.35);
+ color:#8de7b3;background:rgba(31,105,67,.14);
+ box-shadow:none;
+}
+main{padding-top:22px}
+main>.heading:first-child{
+ position:relative;
+ min-height:0;
+ display:flex;align-items:flex-end;justify-content:space-between;
+ gap:18px;
+ padding:22px 22px 20px;
+ margin-bottom:16px;
+ border:1px solid #2c4939;border-radius:12px;
+ background:linear-gradient(110deg,#14271d 0%,#101d17 72%,#111b17 100%);
+ box-shadow:0 8px 24px rgba(0,0,0,.2);
+ overflow:hidden;
+}
+main>.heading:first-child:after{content:none}
+main>.heading:first-child>div:first-child{position:relative;z-index:2;max-width:75%}
+main>.heading:first-child h1{
+ margin:5px 0 6px;font-size:clamp(23px,2.3vw,32px);
+ color:#f1f6f1;background:none;-webkit-text-fill-color:initial;
+ letter-spacing:.015em;
+}
+.eyebrow{color:#85dca9;font-size:10px;letter-spacing:.18em}
+.sub{color:#bac9bf;font-size:12px}
+.hero-tech-art{display:none!important}
+.actions{position:relative;z-index:3;gap:7px;justify-content:flex-end}
+button,.btn{
+ min-height:37px;padding:8px 11px;
+ border:1px solid #3b5c48;border-radius:6px;
+ color:#eaf4ed;background:#1a3024;
+ box-shadow:none;font-weight:600;
+}
+button:hover,.btn:hover{
+ border-color:#70bd8b;background:#203d2c;
+ box-shadow:none;
+}
+button.primary{
+ color:#071b10;background:#69d99a;border:1px solid #69d99a;
+ box-shadow:none;font-weight:750;
+}
+button.primary:hover{background:#85e6ae;border-color:#85e6ae;color:#071b10}
+.notice{border-radius:7px}
+.panel{
+ border:1px solid #2a3c32;border-radius:9px;
+ padding:15px;
+ background:#121d18;
+ box-shadow:none;
+}
+.panel:hover{
+ border-color:#42604c;
+ box-shadow:0 5px 16px rgba(0,0,0,.16);
+}
+.panel h2{color:#edf4ee;font-size:13px}
+.panel h2:before{background:#55c986;box-shadow:none}
+.panel h2 span{color:#b2c0b8}
+.kpis>.panel{
+ background:#14221a;
+ border-color:#30483a;
+}
+.kpis>.panel:before{background:#4dbd7d}
+.kpis>.panel:nth-child(2):before{background:#8ebcff}
+.kpis>.panel:nth-child(3):before{background:#55d29a}
+.kpis>.panel:nth-child(4):before{background:#d5bd78}
+.kpi-value{color:#f5faf6;text-shadow:none}
+.kpi-label,.kpi-foot{color:#b8c5bd}
+.tabs{
+ gap:3px;margin:14px 0 12px;
+ background:transparent;border-bottom:1px solid #304238;
+}
+.tab{
+ padding:10px 13px;color:#b4c2b9;
+ border:0;border-bottom:2px solid transparent;
+ background:transparent;border-radius:0;
+}
+.tab:hover{color:#f4faf5;background:rgba(75,209,141,.07);border-color:transparent}
+.tab.active{
+ color:#8de7b3;background:transparent;
+ border-bottom:2px solid #55c986;box-shadow:none;
+}
+th{color:#c2cec6;background:#17241c;border-bottom-color:#34483a}
+td{color:#edf3ef;border-bottom-color:#293a30}
+tbody tr:hover td{background:rgba(75,209,141,.055)}
+.status{border-radius:5px;font-size:10px;font-weight:700}
+.good{color:#91e8b3;background:#173a28;border:1px solid #2e6846}
+.warn{color:#ffdf91;background:#3c321b;border:1px solid #745f30}
+.bad{color:#ff9ba3;background:#3b2025;border:1px solid #713840}
+.bar{background:#293c30}
+.bar i{background:#55c986}
+.chart{background:#0e1913;border-radius:7px}
+.source{border-bottom-color:#2a3b30}
+.source a{color:#8de7b3}
+select,input{
+ background:#0d1912;border:1px solid #3a5141;color:#f0f6f1;border-radius:6px;
+}
+select:hover,input:hover{border-color:#6aa77d}
+select:focus,input:focus{border-color:#69d99a;box-shadow:0 0 0 2px rgba(105,217,154,.12)}
+.drop{background:#101e16;border-color:#52705b}
+.drop:hover,.drop.over{border-color:#75d89d;box-shadow:none}
+footer{background:#0a120e;border-top-color:#2a3b30}
+.quality-chip,.quality-area{background:#101b14;border-color:#2c4032}
+.quality-area.good{background:#173a28;border-color:#2e6846}
+.quality-area.warn{background:#3c321b;border-color:#745f30}
+.quality-area.bad{background:#3b2025;border-color:#713840}
+.solar-source-card{background:#121f17}
+.solar-outlook-item{background:#0d1811;border-color:#2b4032}
+.occto-history th{background:#183224}
+.occto-history th:first-child,.occto-history td:first-child{background:#102017}
+.occto-history tbody tr:nth-child(even) td:not(.is-current){background:#14271c}
+.occto-history .is-past{background:#0d1610!important}
+.occto-history th.is-current,.occto-history td.is-current{
+ background:#1e5435!important;box-shadow:inset 0 0 0 1px #72d99c;
+}
+#imbDetailRows tr.imb-selected-row td{
+ background:#1b4b31!important;
+ box-shadow:inset 0 1px 0 #72d99c,inset 0 -1px 0 #72d99c;
+}
+#imbDetailRows tr.imb-selected-row td:first-child{
+ box-shadow:inset 3px 0 0 #72d99c,inset 0 1px 0 #72d99c,inset 0 -1px 0 #72d99c;
+}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
+ outline:2px solid #72d99c;outline-offset:2px;
+}
+::selection{background:#276543;color:#fff}
+
+/* Compact Tepcon link: recognizable accent, not a large hero card. */
+.tepcon-card{
+ position:absolute;z-index:4;right:18px;top:15px;transform:none;
+ width:auto;min-height:0;padding:6px 10px;
+ display:flex;flex-direction:row;align-items:center;gap:6px;
+ border:1px solid #476b52;border-radius:99px;
+ background:#142b1c;color:#d9f5e2;
+ box-shadow:none;transition:background .15s ease,border-color .15s ease;
+}
+.tepcon-card:hover{
+ transform:none;background:#1b3b27;border-color:#78c993;box-shadow:none;
+}
+.tepcon-kicker,.tepcon-open{display:none}
+.tepcon-bunny{
+ display:inline;place-items:unset;width:auto;height:auto;border-radius:0;
+ background:none;font-size:16px;line-height:1;filter:none;
+}
+.tepcon-card strong{font-size:10px;letter-spacing:.04em;color:#d9f5e2}
+@media(max-width:900px){
+ main>.heading:first-child{min-height:0}
+ main>.heading:first-child>div:first-child{max-width:calc(100% - 100px)}
+ .tepcon-card{right:12px;top:12px;width:auto;min-height:0;padding:5px 8px}
+ .tepcon-bunny{width:auto;height:auto;font-size:15px}
+}
+@media(max-width:600px){
+ main{padding-top:12px}
+ main>.heading:first-child{
+  padding:18px 12px 12px;display:flex;flex-direction:column;align-items:stretch;gap:12px;
+  min-height:0;
+ }
+ main>.heading:first-child>div:first-child{max-width:100%;padding-right:0}
+ main>.heading:first-child h1{font-size:20px;padding-right:84px}
+ .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
+ .actions button,.actions .btn{width:100%;min-height:42px;padding:8px 6px;font-size:11px}
+ .actions #manualUpdateBtn{grid-column:1/-1}
+ .tepcon-card{top:12px;right:10px;bottom:auto;transform:none;width:auto;min-height:0;padding:5px 7px;gap:4px}
+ .tepcon-card:hover{transform:none}
+ .tepcon-bunny{width:auto;height:auto;font-size:14px}
+ .tepcon-card strong{font-size:9px}
+}
+@media(max-width:380px){
+ .brand small{display:none}
+ .brand b{font-size:10px}
+ .topright{gap:5px}
+ .topright .pill{padding:4px 6px;font-size:9px}
+}
+@media(prefers-reduced-motion:reduce){
+ html{scroll-behavior:auto}
+ *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
+}
+
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
-<div class="hero-tech-art" aria-hidden="true">
- <div class="tech-lattice"></div>
- <span class="tech-rail rail-top"></span><span class="tech-rail rail-mid"></span><span class="tech-rail rail-bottom"></span>
- <span class="tech-orbit orbit-one"></span><span class="tech-orbit orbit-two"></span><span class="tech-orbit orbit-three"></span>
- <span class="tech-core"></span>
- <span class="tech-node node-one"></span><span class="tech-node node-two"></span><span class="tech-node node-three"></span><span class="tech-node node-four"></span>
- <span class="tech-pulse"></span><span class="tech-scan"></span>
-</div>
+
 <a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター テプコンの紹介ページを開く">
  <span class="tepcon-kicker">TEPCO CHARACTER</span>
  <span class="tepcon-bunny" aria-hidden="true">🐰</span>
