@@ -1,7 +1,7 @@
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8" };
 function corsHeaders(origin, allowedOrigin) {
   const allow = allowedOrigin === "*" ? "*" : (origin === allowedOrigin ? origin : "null");
-  return { "access-control-allow-origin": allow, "access-control-allow-methods": "POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin" };
+  return { "access-control-allow-origin": allow, "access-control-allow-methods": "GET, POST, OPTIONS", "access-control-allow-headers": "content-type", "access-control-max-age": "86400", "vary": "Origin" };
 }
 function json(data, status, cors) { return new Response(JSON.stringify(data), { status: status || 200, headers: { ...JSON_HEADERS, ...cors } }); }
 function safeHistory(history) {
@@ -18,7 +18,12 @@ export default {
       if (cors["access-control-allow-origin"] === "null") return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: cors });
     }
-    if (request.method !== "POST") return json({ error: "POST only" }, 405, cors);
+    if (request.method === "GET") {
+      if (allowedOrigin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403, cors);
+      if (!env.OPENAI_API_KEY) return json({ ok: false, error: "OPENAI_API_KEY is not configured" }, 503, cors);
+      return json({ ok: true, provider: "OpenAI", model: env.OPENAI_MODEL || "gpt-5.4-mini" }, 200, cors);
+    }
+    if (request.method !== "POST") return json({ error: "GET or POST required" }, 405, cors);
     if (allowedOrigin && origin !== allowedOrigin) return json({ error: "Origin not allowed" }, 403, cors);
     if (!env.OPENAI_API_KEY) return json({ error: "WorkerにOPENAI_API_KEY Secretが設定されていません。" }, 503, cors);
     let body;
