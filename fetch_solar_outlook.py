@@ -378,7 +378,7 @@ def parse_kansai_csv_text(
         raise RuntimeError("関西公式見通しCSVから有効なステータスを取得できませんでした")
 
     published = None
-    if len(rows[0]) >= 2 and re.fullmatch(r"20\\d{6}", clean(rows[0][0])):
+    if len(rows[0]) >= 2 and re.fullmatch(r"20\d{6}", clean(rows[0][0])):
         try:
             published_day = datetime.strptime(clean(rows[0][0]), "%Y%m%d").date()
             published = published_day.strftime("%Y年%-m月%-d日") + " " + clean(rows[0][1])[:2] + ":" + clean(rows[0][1])[2:4]
@@ -872,7 +872,7 @@ def self_test() -> int:
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
     kansai = parse_kansai_csv_text(
-        "20261221,2359\\r\\n20261222,20261223,20261224\\r\\n0,1,2\\r\\n",
+        "20261221,2359\r\n20261222,20261223,20261224\r\n0,1,2\r\n",
         {"0": "－", "1": "当日指示予定", "2": "可能性あり（バイオマス）"},
         today,
         "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
