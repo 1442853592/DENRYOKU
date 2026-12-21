@@ -19,7 +19,7 @@ const messages=[
  '今日も安定した電力供給を目指していこう！'
 ];
 let messageIndex=0;
-let x=0,y=110,drag=null,suppressClick=false,resizeFrame=0;
+let x=0,y=110,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0;
 function clamp(value,min,max){return Math.max(min,Math.min(max,value))}
 function limits(){
  const rect=card.getBoundingClientRect();
@@ -29,13 +29,15 @@ function position(xValue,yValue,persist){
  const lim=limits();
  x=clamp(xValue,8,lim.maxX);
  y=clamp(yValue,8,lim.maxY);
- card.style.left=x+'px';
- card.style.top=y+'px';
- card.style.right='auto';
- card.style.bottom='auto';
- card.style.transform='none';
+ card.style.setProperty('left',x+'px','important');
+ card.style.setProperty('top',y+'px','important');
+ card.style.setProperty('right','auto','important');
+ card.style.setProperty('bottom','auto','important');
+ card.style.setProperty('transform','none','important');
  if(persist){
-  try{localStorage.setItem(STORE,JSON.stringify({xRatio:lim.maxX?x/lim.maxX:1,yRatio:lim.maxY?y/lim.maxY:0.15}))}catch(e){}
+  xRatio=lim.maxX?x/lim.maxX:1;
+  yRatio=lim.maxY?y/lim.maxY:0.15;
+  try{localStorage.setItem(STORE,JSON.stringify({xRatio,yRatio}))}catch(e){}
  }
 }
 function restorePosition(){
@@ -43,9 +45,14 @@ function restorePosition(){
  try{saved=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
  const lim=limits();
  if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){
-  position(saved.xRatio*lim.maxX,saved.yRatio*lim.maxY,false);
+  xRatio=clamp(saved.xRatio,0,1);
+  yRatio=clamp(saved.yRatio,0,1);
+  position(xRatio*lim.maxX,yRatio*lim.maxY,false);
  }else{
   position(window.innerWidth-lim.width-18,Math.max(90,Math.min(150,window.innerHeight*.16)),false);
+  const initial=limits();
+  xRatio=initial.maxX?x/initial.maxX:1;
+  yRatio=initial.maxY?y/initial.maxY:0.15;
  }
 }
 function nextMessage(){
@@ -114,7 +121,7 @@ window.addEventListener('resize',()=>{
  resizeFrame=window.requestAnimationFrame(()=>{
   resizeFrame=0;
   const lim=limits();
-  position(x/Math.max(1,lim.maxX)*lim.maxX,y/Math.max(1,lim.maxY)*lim.maxY,false);
+  position((xRatio??0.9)*lim.maxX,(yRatio??0.15)*lim.maxY,false);
  });
 });
 restorePosition();
