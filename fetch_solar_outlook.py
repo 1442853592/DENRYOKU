@@ -132,7 +132,7 @@ def decode(raw: bytes) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def get_url(url: str) -> bytes:
+def get_url(url: str, extra_headers: dict[str, str] | None = None) -> bytes:
     req = urllib.request.Request(
         url,
         headers={
@@ -140,6 +140,7 @@ def get_url(url: str) -> bytes:
             "Accept": "text/html,application/pdf,application/xhtml+xml,*/*;q=0.8",
             "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
             "DNT": "1",
+            **(extra_headers or {}),
         },
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
@@ -338,6 +339,19 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
 
     if area == "中部":
         inspected = {url for _, url in candidates}
+        for _, resource_url in candidates:
+            if not resource_url.rstrip("?").lower().endswith("get-data.js"):
+                continue
+            try:
+                lines = decode(get_url(resource_url)).splitlines()
+                indexes = set()
+                for i, line in enumerate(lines):
+                    if "$.ajax" in line or "fetch(" in line or "getCsvEndpoint" in line or ".post(" in line or "url:" in line:
+                        indexes.update(range(max(0, i - 3), min(len(lines), i + 7)))
+                for i in sorted(indexes):
+                    print(f"[DEBUG] 中部 get-data L{i+1}: {lines[i].strip()[:800]}")
+            except Exception as exc:
+                print(f"[DEBUG] 中部 get-data 再確認失敗: {type(exc).__name__}: {exc}")
         for raw_url in parser.resources:
             if not raw_url.lower().split("?", 1)[0].endswith(".js"):
                 continue
@@ -359,6 +373,54 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
                     print(f"[DEBUG] 中部 related-loader L{index+1}: {line[:700]}")
             except Exception as exc:
                 print(f"[DEBUG] 中部 related-loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
+
+
+def parse_tokyo(today: date) -> dict[str, Any]:
+    """Try TEPCO's official outlook endpoint variants with a browser-like same-site request."""
+    candidate_urls = [
+        "https://www.tepco.co.jp/forecast/output-control.html",
+        "https://www.tepco.co.jp/forecast/output-control.htm",
+        "https://www4.tepco.co.jp/forecast/output-control.html",
+    ]
+    headers = {
+        "Referer": "https://www.tepco.co.jp/forecast/",
+        "Origin": "https://www.tepco.co.jp",
+        "Sec-Fetch-Dest": "document",
+        "Sec-Fetch-Mode": "navigate",
+        "Sec-Fetch-Site": "same-origin",
+        "Upgrade-Insecure-Requests": "1",
+    }
+    errors = []
+    for url in candidate_urls:
+        try:
+            raw = get_url(url, extra_headers=headers)
+            html = decode(raw)
+            parser = HtmlTables()
+            parser.feed(html)
+            page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
+            published_dates = parse_day_matches(page_updated or "", today)
+            forecast, available = get_rows_forecast(
+                parser.tables,
+                SOURCES["東京"][1],
+                today,
+                allow_unlabelled_single_row=True,
+                published_date=published_dates[0] if published_dates else None,
+            )
+            if available and forecast:
+                return {
+                    "area": "東京",
+                    "sourceUrl": url,
+                    "sourceUpdated": page_updated,
+                    "available": True,
+                    "forecast": forecast,
+                    "fetchStatus": "ok",
+                    "error": None,
+                }
+            errors.append(f"{url}: HTTP応答は取得できたが、日付付き見通し表を検出できません")
+            print(f"[DEBUG] 東京 response {url} bytes={len(raw)} tables={len(parser.tables)} resources={parser.resources[:20]}")
+        except Exception as exc:
+            errors.append(f"{url}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("東京公式ページ取得失敗: " + " / ".join(errors))
 
 
 def parse_kansai_csv_text(
@@ -752,6 +814,8 @@ def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
     try:
         if area == "東北":
             result = parse_tohoku(today)
+        elif area == "東京":
+            result = parse_tokyo(today)
         elif area == "関西":
             result = parse_kansai(today)
         else:
