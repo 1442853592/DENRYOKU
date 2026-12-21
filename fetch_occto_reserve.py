@@ -213,12 +213,14 @@ def response_filename(headers: Any) -> str | None:
     return unquote(name) if name else None
 
 
-def fetch_raw_csv(target_date: datetime) -> tuple[str, dict[str, str]]:
-    date_text = target_date.strftime("%Y/%m/%d")
+def fetch_raw_csv(target_date: datetime, end_date: datetime | None = None) -> tuple[str, dict[str, str]]:
+    end_date = end_date or target_date
+    date_from = target_date.strftime("%Y/%m/%d")
+    date_to = end_date.strftime("%Y/%m/%d")
     params = {
         "jhSybt": DATA_TYPE,
-        "tgtYmdFrom": date_text,
-        "tgtYmdTo": date_text,
+        "tgtYmdFrom": date_from,
+        "tgtYmdTo": date_to,
     }
     query = urlencode(params, quote_via=quote, safe="")
     request_url = DOWNLOAD_ENDPOINT + "?" + query
@@ -231,7 +233,7 @@ def fetch_raw_csv(target_date: datetime) -> tuple[str, dict[str, str]]:
             "Referer": DOWNLOAD_PAGE,
         },
     )
-    with urlopen(request, timeout=45) as response:
+    with urlopen(request, timeout=90) as response:
         body = response.read()
         content_type = response.headers.get("Content-Type", "")
         filename = response_filename(response.headers)
@@ -273,16 +275,14 @@ def fetch_raw_csv(target_date: datetime) -> tuple[str, dict[str, str]]:
     if decoded is None:
         raise RuntimeError("OCCTO CSVの文字コードを判定できません")
 
-    suggested_name = (
-        f"OCCTO_{DATA_TYPE_NAME}_{target_date:%Y%m%d}.csv"
-    )
+    suggested_name = f"OCCTO_{DATA_TYPE_NAME}_{target_date:%Y%m%d}_{end_date:%Y%m%d}.csv"
     metadata = {
         "requestUrl": request_url,
         "contentType": content_type,
         "downloadedFileName": filename or suggested_name,
         "downloadedFileNameSource": (
             "HTTP Content-Disposition" if filename
-            else "HTTP応答にファイル名指定がないため情報種別・対象日から表示名を生成"
+            else "HTTP応答にファイル名指定がないため情報種別・対象期間から表示名を生成"
         ),
         "suggestedFileName": suggested_name,
     }
@@ -292,39 +292,23 @@ def fetch_raw_csv(target_date: datetime) -> tuple[str, dict[str, str]]:
 def build_payload(now: datetime | None = None) -> dict[str, Any]:
     now = now or datetime.now(JST)
     today = now.astimezone(JST).date()
-    target_midnight = datetime(today.year, today.month, today.day)
-    # Fetch both the current day and the next day so the wide-reserve timeline
-    # can continue past 24:00 using OCCTO's actual next-day published values.
-    tomorrow = today + timedelta(days=1)
-    day_records: list[dict[str, Any]] = []
-    columns: list[str] = []
-    source_updates: list[str] = []
-    metadata_by_day: list[dict[str, str]] = []
-    for target_day in (today, tomorrow):
-        target_midnight = datetime(target_day.year, target_day.month, target_day.day)
-        try:
-            text, metadata = fetch_raw_csv(target_midnight)
-            day_columns, records_for_day, source_update = parse_csv_text(text)
-        except Exception as exc:
-            if target_day == today:
-                raise
-            print(f"[WARN] 翌日分 {target_day:%Y/%m/%d} の取得に失敗: {exc}")
-            continue
-        if not columns:
-            columns = day_columns
-        day_records.extend(records_for_day)
-        if source_update:
-            source_updates.append(source_update)
-        metadata_by_day.append(metadata)
+    # OCCTO's download page permits up to 31 days per request. Keep a rolling
+    # 31-day window ending tomorrow so the dashboard can inspect day by day.
+    date_from = today - timedelta(days=29)
+    date_to = today + timedelta(days=1)
+    start_dt = datetime(date_from.year, date_from.month, date_from.day)
+    end_dt = datetime(date_to.year, date_to.month, date_to.day)
+    csv_text, metadata = fetch_raw_csv(start_dt, end_dt)
+    columns, day_records, source_update = parse_csv_text(csv_text)
 
     today_records = [r for r in day_records if r["targetDate"] == today.isoformat()]
+    tomorrow = today + timedelta(days=1)
     tomorrow_records = [r for r in day_records if r["targetDate"] == tomorrow.isoformat()]
     if not today_records:
         raise RuntimeError(f"対象日 {today:%Y/%m/%d} の広域予備率データがありません")
     if not tomorrow_records:
         print(f"[WARN] 翌日 {tomorrow:%Y/%m/%d} の公表データはまだ取得できません。翌日分は欠損表示になります。")
 
-    # Use the latest published 30-minute time not later than the current JST time.
     now_naive = now.astimezone(JST).replace(tzinfo=None)
     def record_datetime(record: dict[str, Any]) -> datetime:
         date_text, time_text = record["ts"].split()
@@ -332,17 +316,9 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
             return datetime.strptime(date_text, "%Y-%m-%d") + timedelta(days=1)
         return datetime.strptime(record["ts"], "%Y-%m-%d %H:%M")
 
-    available = [
-        r for r in today_records
-        if record_datetime(r) <= now_naive
-    ]
-    if available:
-        selected_ts = max(r["ts"] for r in available)
-    else:
-        selected_ts = min(r["ts"] for r in today_records)
-
-    selected_rows = [r for r in today_records if r["ts"] == selected_ts]
-    selected_rows = [r for r in selected_rows if r["area"] != "沖縄"]
+    available = [r for r in today_records if record_datetime(r) <= now_naive]
+    selected_ts = max((r["ts"] for r in available), default=min(r["ts"] for r in today_records))
+    selected_rows = [r for r in today_records if r["ts"] == selected_ts and r["area"] != "沖縄"]
 
     grouped: dict[tuple[int, str], dict[str, Any]] = {}
     area_rates: list[dict[str, Any]] = []
@@ -350,11 +326,8 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         key = (row["blockNo"], row["ts"])
         if key not in grouped:
             grouped[key] = {
-                "targetDate": row["targetDate"],
-                "time": row["time"],
-                "ts": row["ts"],
-                "blockNo": row["blockNo"],
-                "areas": [],
+                "targetDate": row["targetDate"], "time": row["time"], "ts": row["ts"],
+                "blockNo": row["blockNo"], "areas": [],
                 "blockDemandMW": row["block_demand_mw"],
                 "blockSupplyMW": row["block_supply_mw"],
                 "blockReserveMW": row["block_reserve_mw"],
@@ -363,26 +336,13 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
             }
         if row["area"] not in grouped[key]["areas"]:
             grouped[key]["areas"].append(row["area"])
-
         if row["area"] in AREAS:
-            demand = row["area_demand_mw"]
-            supply = row["area_supply_mw"]
-            reserve = row["area_reserve_mw"]
-            reserve_rate = (
-                reserve / demand * 100
-                if reserve is not None and demand is not None and demand > 0
-                else None
-            )
+            demand, supply, reserve = row["area_demand_mw"], row["area_supply_mw"], row["area_reserve_mw"]
+            reserve_rate = reserve / demand * 100 if reserve is not None and demand is not None and demand > 0 else None
             area_rates.append({
-                "area": row["area"],
-                "targetDate": row["targetDate"],
-                "time": row["time"],
-                "ts": row["ts"],
-                "blockNo": row["blockNo"],
-                "demandMW": demand,
-                "supplyMW": supply,
-                "reserveMW": reserve,
-                "reserveRate": reserve_rate,
+                "area": row["area"], "targetDate": row["targetDate"], "time": row["time"],
+                "ts": row["ts"], "blockNo": row["blockNo"], "demandMW": demand,
+                "supplyMW": supply, "reserveMW": reserve, "reserveRate": reserve_rate,
                 "blockReserveRate": row["wide_reserve_rate"],
             })
 
@@ -392,15 +352,12 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         block["label"] = "・".join(block["areas"])
     blocks.sort(key=lambda block: block["blockNo"])
     area_rates.sort(key=lambda item: AREAS.index(item["area"]))
-
-    if not blocks:
-        raise RuntimeError("沖縄以外の広域ブロック予備率がありません")
-    if not any(block["reserveRate"] is not None for block in blocks):
-        raise RuntimeError("広域予備率(%)が全ブロックで欠損しています")
+    if not blocks or not any(block["reserveRate"] is not None for block in blocks):
+        raise RuntimeError("有効な広域ブロック予備率がありません")
 
     return {
         "updated": now.astimezone(JST).isoformat(timespec="seconds"),
-        "sourceDataUpdated": max(source_updates) if source_updates else None,
+        "sourceDataUpdated": source_update,
         "selectedAt": selected_ts,
         "sourcePageTitle": "広域予備率情報表示（翌日・当日）",
         "sourcePageUrl": MAIN_PAGE,
@@ -409,14 +366,14 @@ def build_payload(now: datetime | None = None) -> dict[str, Any]:
         "downloadEndpoint": DOWNLOAD_ENDPOINT,
         "dataType": DATA_TYPE,
         "dataTypeName": DATA_TYPE_NAME,
-        "queryDateFrom": today.strftime("%Y/%m/%d"),
-        "queryDateTo": tomorrow.strftime("%Y/%m/%d"),
-        "downloadedFileName": metadata_by_day[0]["downloadedFileName"],
-        "downloadedFileNameSource": metadata_by_day[0]["downloadedFileNameSource"],
-        "suggestedFileName": metadata_by_day[0]["suggestedFileName"],
-        "contentType": metadata_by_day[0]["contentType"],
-        "requestUrl": metadata_by_day[0]["requestUrl"],
-        "nextDayRequestUrl": metadata_by_day[1]["requestUrl"] if len(metadata_by_day) > 1 else None,
+        "queryDateFrom": date_from.strftime("%Y/%m/%d"),
+        "queryDateTo": date_to.strftime("%Y/%m/%d"),
+        "downloadedFileName": metadata["downloadedFileName"],
+        "downloadedFileNameSource": metadata["downloadedFileNameSource"],
+        "suggestedFileName": metadata["suggestedFileName"],
+        "contentType": metadata["contentType"],
+        "requestUrl": metadata["requestUrl"],
+        "nextDayRequestUrl": None,
         "unit": "MW / %",
         "excludedAreas": ["沖縄"],
         "csvColumns": columns,
