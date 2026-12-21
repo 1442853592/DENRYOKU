@@ -282,11 +282,48 @@ def extract_page_updated(text: str, today: date) -> str | None:
     return None
 
 
+def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> None:
+    """Inspect official JS resources used by dynamically rendered forecast pages."""
+    if area not in {"中部", "関西", "中国"}:
+        return
+    interesting = []
+    for raw_url in parser.resources:
+        if raw_url.lower().split("?", 1)[0].endswith(".js"):
+            if "googletagmanager" in raw_url or "googleapis" in raw_url or "jquery" in raw_url:
+                continue
+            if "cache.dga.jp" in raw_url:
+                continue
+            resolved = (
+                urllib.parse.urljoin(page_url, raw_url.replace("https://invalid.local/", ""))
+                if raw_url.startswith("https://invalid.local/")
+                else urllib.parse.urljoin(page_url, raw_url)
+            )
+            interesting.append(resolved)
+    for resource_url in interesting[:8]:
+        try:
+            code = decode(get_url(resource_url))
+            lines = code.splitlines()
+            selected = [
+                line.strip()[:700] for line in lines
+                if re.search(
+                    r"ajax|fetch\\(|\\.load\\(|getJSON|XMLHttpRequest|\\.csv|\\.json|forecast|datelist|forecastlist|control|output|outlook",
+                    line,
+                    re.I,
+                )
+            ]
+            print(f"[DEBUG] {area} JS {resource_url} lines={len(lines)}")
+            for line in selected[:35]:
+                print(f"[DEBUG] {area} JS> {line}")
+        except Exception as exc:
+            print(f"[DEBUG] {area} JS取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
+
+
 def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -> dict[str, Any]:
     raw = get_url(url)
     html = decode(raw)
     parser = HtmlTables()
     parser.feed(html)
+    inspect_dynamic_resources(area, url, parser)
     page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
     published_dates = parse_day_matches(page_updated or "", today)
     forecast, available = get_rows_forecast(
