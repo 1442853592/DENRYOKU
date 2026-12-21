@@ -3239,15 +3239,18 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    if(!areaCell||!ordered.length)return;
    areaCell.classList.remove('occto-area-left-edge');
    const fragment=document.createDocumentFragment();
+   let areaInserted=!pinned;
    if(!pinned)fragment.appendChild(areaCell);
    ordered.forEach(cell=>{
     fragment.appendChild(cell);
-    if(pinned&&Number(cell.dataset.slotEnd)===firstEnd){
+    if(pinned&&!areaInserted&&Number(cell.dataset.slotEnd)===firstEnd){
      hasAnchor=true;
+     areaInserted=true;
      areaCell.classList.add('occto-area-left-edge');
      fragment.appendChild(areaCell);
     }
    });
+   if(!areaInserted)fragment.appendChild(areaCell);
    row.appendChild(fragment);
   });
   table.classList.toggle('timeline-pinned',pinned);
