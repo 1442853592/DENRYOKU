@@ -18,8 +18,8 @@ AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国"
 OUT_DIR = Path("imbalance_data")
 INDEX_PATH = Path("imbalance_index.json")
 START_YEAR, START_MONTH = 2022, 4
-# ICS is polled by Actions every 5 minutes; avoid repeatedly downloading full months.
-CURRENT_MONTH_REFRESH_MINUTES = 10
+# Actions polls every 5 minutes; refresh the current and previous month at the same cadence.
+CURRENT_MONTH_REFRESH_MINUTES = 5
 PREVIOUS_MONTH_REFRESH_MINUTES = 60
 HISTORICAL_REFRESH_DAYS = 30
 MAX_ATTEMPTS = 5
