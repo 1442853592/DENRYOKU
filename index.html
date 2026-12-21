@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>全国電力需給・総合監視システム（自動更新）</title>
 <style>
-:root{--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#263b52;--muted:#8da3ba;--text:#e7f0fa;--cyan:#36c5e8;--green:#35d39a;--yellow:#f4c45e;--red:#ff6577;--blue:#6d9cff}
+:root{--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#263b52;--muted:#8da3ba;--text:#e7f0fa;--cyan:#91bd9c;--green:#69c18f;--yellow:#f4c45e;--red:#ff6577;--blue:#6d9cff}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at 15% 0%,#122943 0,transparent 32%),var(--bg);color:var(--text);font:14px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 header{min-height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:16px 26px;gap:16px;background:#091625ef;position:sticky;top:0;z-index:4}
 .brand{display:flex;align-items:center;gap:12px}.mark{width:38px;height:38px;border:1px solid #2b7994;border-radius:10px;display:grid;place-items:center;color:var(--cyan);font-weight:800;font-size:19px}.brand b{font-size:16px;letter-spacing:.06em}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:.14em}
@@ -173,8 +173,8 @@ button,.btn,select,input{ min-height:40px; }
  --line:#1b3852;
  --muted:#8ba4bc;
  --text:#e8f4ff;
- --cyan:#55dcff;
- --green:#42e0ad;
+ --cyan:#c0d7b5;
+ --green:#69c18f;
  --yellow:#ffd06a;
  --red:#ff6c83;
  --blue:#83aaff;
@@ -505,12 +505,194 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  *,*:before,*:after{transition:none!important;animation:none!important}
 }
 
+
+/* ASTON-INSPIRED GRAND TOURING THEME — presentation layer only */
+:root{
+ --bg:#06110e;--panel:#0b1c17;--panel2:#112820;--line:#29493b;
+ --muted:#93a99b;--text:#edf3eb;--cyan:#b5cfb7;--green:#69c18f;
+ --yellow:#d5bd81;--red:#ed7880;--blue:#9fb8aa;
+ --grid:rgba(120,169,137,.045);
+}
+body{
+ background-color:var(--bg);
+ background-image:
+  radial-gradient(ellipse at 14% -8%,rgba(12,100,69,.28),transparent 36%),
+  radial-gradient(ellipse at 92% 8%,rgba(80,112,77,.13),transparent 30%),
+  linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:auto,auto,40px 40px,40px 40px;
+}
+header{
+ background:rgba(4,17,13,.92);
+ border-bottom:1px solid rgba(111,168,130,.32);
+ box-shadow:0 12px 36px rgba(0,0,0,.38);
+}
+header:after{
+ width:30%;background:linear-gradient(90deg,transparent,#78b68c,transparent);
+ box-shadow:0 0 16px rgba(105,193,143,.52);
+}
+.mark{
+ border:1px solid rgba(157,196,161,.58);
+ border-radius:50% 50% 42% 42%;
+ background:linear-gradient(145deg,#164c38,#081b13);
+ color:#d4e5d2;
+ box-shadow:inset 0 0 16px rgba(122,183,138,.17),0 0 22px rgba(42,113,73,.18);
+ text-shadow:0 0 12px rgba(158,203,164,.34);
+}
+.mark:after{
+ content:"";position:absolute;width:25px;height:1px;background:#bdd4b8;
+ box-shadow:0 4px 0 rgba(189,212,184,.48);opacity:.45;
+}
+.brand small{color:#8fae98}
+#clock{color:#d6e7d8}
+.pill{
+ border-color:rgba(105,193,143,.45);color:#9de0b4;
+ background:rgba(27,106,69,.16);
+ box-shadow:inset 0 0 12px rgba(105,193,143,.06);
+}
+main>.heading:first-child{
+ border-color:rgba(119,168,132,.34);
+ border-radius:17px;
+ background:
+  linear-gradient(105deg,rgba(9,36,26,.98) 0%,rgba(8,26,20,.97) 55%,rgba(6,20,15,.93) 100%);
+ box-shadow:0 18px 48px rgba(0,0,0,.34),inset 0 1px 0 rgba(221,240,220,.05);
+}
+main>.heading:first-child:after{
+ right:8%;top:-118px;width:340px;height:340px;
+ border-color:rgba(163,196,159,.12);
+ box-shadow:0 0 0 28px rgba(115,166,124,.035),0 0 0 58px rgba(115,166,124,.02),inset 0 0 48px rgba(115,166,124,.05);
+}
+main>.heading:first-child h1{
+ background:linear-gradient(100deg,#f3f4e9 8%,#c4d9bc 57%,#8cbd9a 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.eyebrow{color:#a9c9a8;letter-spacing:.24em}
+.sub{color:#a4b8a7}
+.hero-car-art{
+ position:absolute;z-index:0;right:15%;top:50%;transform:translateY(-48%);
+ width:min(48%,680px);height:auto;max-height:95%;pointer-events:none;
+ opacity:.62;filter:drop-shadow(0 7px 18px rgba(30,111,68,.2));
+}
+main>.heading:first-child>div:first-child,
+main>.heading:first-child>.actions{position:relative;z-index:2}
+.actions{position:relative;z-index:2}
+button,.btn{
+ border-color:rgba(112,160,126,.37);
+ background:linear-gradient(180deg,#193e2e,#102a20);
+ color:#edf5ea;box-shadow:0 4px 14px rgba(0,0,0,.2),inset 0 1px 0 rgba(229,246,224,.055);
+}
+button:hover,.btn:hover{
+ border-color:rgba(154,203,159,.78);
+ background:linear-gradient(180deg,#24533b,#153927);
+ box-shadow:0 8px 22px rgba(0,0,0,.3),0 0 18px rgba(94,166,115,.12);
+}
+button.primary{
+ border-color:rgba(131,190,143,.7);
+ background:linear-gradient(135deg,#176744,#0d4934 58%,#123d2c);
+ color:#f2f7ed;box-shadow:0 6px 19px rgba(11,89,54,.3),inset 0 1px 0 rgba(234,247,228,.14);
+}
+button.primary:hover{background:linear-gradient(135deg,#218452,#105a3b);box-shadow:0 9px 24px rgba(23,122,75,.28)}
+button.ghost{background:rgba(7,27,19,.7)}
+.panel{
+ border-color:rgba(91,139,106,.3);
+ background:linear-gradient(145deg,rgba(17,43,31,.97),rgba(7,23,16,.98));
+ box-shadow:0 11px 29px rgba(0,0,0,.28),inset 0 1px 0 rgba(232,245,225,.035);
+}
+.panel:hover{
+ border-color:rgba(133,185,140,.48);
+ box-shadow:0 14px 36px rgba(0,0,0,.33),0 0 22px rgba(50,129,79,.08),inset 0 1px 0 rgba(232,245,225,.05);
+}
+.panel h2{color:#e1eddf}
+.panel h2:before{background:linear-gradient(180deg,#bdd5b8,rgba(105,193,143,.3));box-shadow:0 0 10px rgba(105,193,143,.32)}
+.panel h2 span{color:#91aa97}
+.kpis>.panel{
+ background:radial-gradient(ellipse at 100% 0%,rgba(57,135,81,.17),transparent 54%),linear-gradient(145deg,rgba(18,47,33,.98),rgba(7,24,17,.99));
+}
+.kpis>.panel:before{background:linear-gradient(90deg,transparent,#92bd91,transparent)}
+.kpis>.panel:nth-child(2):before{background:linear-gradient(90deg,transparent,#b8c9a2,transparent)}
+.kpis>.panel:nth-child(3):before{background:linear-gradient(90deg,transparent,#69c18f,transparent)}
+.kpis>.panel:nth-child(4):before{background:linear-gradient(90deg,transparent,#c8b88a,transparent)}
+.kpi-value{color:#f1f5ea;text-shadow:0 0 18px rgba(132,183,134,.12)}
+.tabs{background:rgba(5,20,14,.94);border-color:rgba(102,151,113,.29)}
+.tab{color:#9bb09e}
+.tab:hover{color:#f0f5e9;background:rgba(66,126,79,.16);border-color:rgba(141,190,143,.2)}
+.tab.active{
+ color:#d1e5ca;border-color:rgba(145,190,143,.4);
+ background:linear-gradient(180deg,rgba(36,112,68,.35),rgba(16,66,42,.3));
+ box-shadow:inset 0 0 18px rgba(105,193,143,.08),0 0 13px rgba(58,133,77,.09);
+}
+th{color:#a4b9a6;background:rgba(8,25,17,.72);border-bottom-color:rgba(111,160,119,.3)}
+td{color:#e0eadf;border-bottom-color:rgba(74,116,83,.23)}
+tbody tr:hover td{background:rgba(68,133,79,.1)}
+.status{border-radius:6px}
+.good{color:#9be0b0;background:rgba(29,139,80,.17);border-color:rgba(105,193,143,.25)}
+.warn{color:#e5d19b;background:rgba(139,110,43,.2);border-color:rgba(213,189,129,.25)}
+.bad{color:#ffabb0;background:rgba(145,45,54,.2);border-color:rgba(237,120,128,.23)}
+.bar{background:#1b3829;border-color:rgba(119,163,121,.18)}
+.bar i{background:linear-gradient(90deg,#2d8555,#8ac28f)}
+.chart{border-color:rgba(105,154,116,.2);background:linear-gradient(180deg,rgba(5,20,13,.58),rgba(12,31,19,.2))}
+.source{border-bottom-color:rgba(77,127,87,.24)}
+.source a{color:#b8d4b4}
+select,input{background:#081b12;border-color:rgba(105,158,116,.38);color:#edf4e9}
+select:hover,input:hover{border-color:rgba(153,197,149,.56)}
+select:focus,input:focus{border-color:#9bc49a;box-shadow:0 0 0 3px rgba(105,193,143,.12)}
+.drop{background:linear-gradient(145deg,rgba(18,49,31,.38),rgba(5,21,13,.44));border-color:rgba(128,178,132,.48)}
+.drop:hover,.drop.over{border-color:#a9cda5;box-shadow:inset 0 0 28px rgba(105,193,143,.08)}
+footer{border-top-color:rgba(101,151,112,.28);background:rgba(4,17,11,.58)}
+.quality-chip,.quality-area{border-color:rgba(91,141,100,.28);background:rgba(6,23,14,.76)}
+.quality-area.good{border-color:rgba(105,193,143,.32);background:rgba(16,69,39,.34)}
+.quality-area.warn{border-color:rgba(213,189,129,.32);background:rgba(80,62,25,.28)}
+.quality-area.bad{border-color:rgba(237,120,128,.3);background:rgba(78,25,35,.28)}
+.solar-source-card{background:radial-gradient(ellipse at 100% 0%,rgba(53,137,77,.14),transparent 52%),linear-gradient(145deg,rgba(16,43,28,.98),rgba(6,22,14,.98))}
+.solar-outlook-item{background:rgba(4,19,11,.82);border-color:rgba(92,145,101,.28)}
+.occto-history th{background:#123222}
+.occto-history th:first-child,.occto-history td:first-child{background:#0a2015}
+.occto-history tbody tr:nth-child(even) td:not(.is-current){background:#10291b}
+.occto-history .is-past{background:#07140d!important}
+.occto-history th.is-current,.occto-history td.is-current{background:#1a5636!important;box-shadow:inset 0 0 0 1px #a4c9a2,0 0 12px rgba(105,193,143,.12)}
+#imbDetailRows tr.imb-selected-row td{background:#19452d!important;box-shadow:inset 0 1px 0 #a4c9a2,inset 0 -1px 0 #a4c9a2}
+#imbDetailRows tr.imb-selected-row td:first-child{box-shadow:inset 3px 0 0 #a4c9a2,inset 0 1px 0 #a4c9a2,inset 0 -1px 0 #a4c9a2}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #b7d5af;outline-offset:3px}
+::selection{background:#225c3d;color:#fff}
+@media(max-width:900px){
+ .hero-car-art{right:3%;width:55%;opacity:.22}
+ main>.heading:first-child:after{right:-60px}
+}
+@media(max-width:600px){
+ .hero-car-art{display:none}
+ .mark:after{width:18px}
+ main>.heading:first-child{background:linear-gradient(115deg,rgba(10,42,28,.98),rgba(6,21,14,.98))}
+}
+@media(prefers-reduced-motion:reduce){.hero-car-art{filter:none}}
+
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
 <main>
-<div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div><div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
+<div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
+<svg class="hero-car-art" viewBox="0 0 780 250" role="img" aria-label="流麗なグランドツアラーのサイドシルエット" xmlns="http://www.w3.org/2000/svg">
+ <defs>
+  <linearGradient id="gtBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6d2bd" stop-opacity=".24"/><stop offset=".55" stop-color="#4d9470" stop-opacity=".12"/><stop offset="1" stop-color="#d5c59c" stop-opacity=".18"/></linearGradient>
+  <linearGradient id="gtLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#638d70" stop-opacity=".35"/><stop offset=".5" stop-color="#d4e4ce" stop-opacity=".95"/><stop offset="1" stop-color="#739b7c" stop-opacity=".35"/></linearGradient>
+ </defs>
+ <g fill="none" stroke="url(#gtLine)" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M50 174 C78 162 113 156 157 150 C203 144 232 119 270 92 C310 64 356 57 410 61 L493 68 C527 71 552 82 578 101 L637 128 C673 140 700 151 720 166 L730 177 L722 188 L674 190 C667 155 640 135 604 135 C567 135 540 157 532 190 L269 190 C262 156 235 135 201 135 C165 135 138 157 132 190 L78 188 C58 187 49 182 50 174Z" fill="url(#gtBody)" stroke-width="2.3"/>
+  <path d="M244 132 C274 105 300 78 331 76 C368 73 419 74 462 80 C492 84 513 100 543 128 Z" stroke-width="1.8"/>
+  <path d="M337 77 L316 130 M455 80 L486 129 M265 137 L540 137" stroke-width="1.2" opacity=".8"/>
+  <path d="M78 166 C127 153 160 149 196 148 M548 143 C598 145 659 157 707 174" stroke-width="1.3" opacity=".65"/>
+  <path d="M86 179 L126 180 M680 178 L716 179" stroke-width="2"/>
+  <circle cx="201" cy="181" r="37" fill="#07140f" fill-opacity=".88" stroke-width="2"/>
+  <circle cx="201" cy="181" r="23" stroke-width="1.5"/>
+  <circle cx="201" cy="181" r="7" fill="#9fc2a8" fill-opacity=".55" stroke-width="1"/>
+  <circle cx="604" cy="181" r="37" fill="#07140f" fill-opacity=".88" stroke-width="2"/>
+  <circle cx="604" cy="181" r="23" stroke-width="1.5"/>
+  <circle cx="604" cy="181" r="7" fill="#9fc2a8" fill-opacity=".55" stroke-width="1"/>
+  <path d="M91 194 H716" stroke-width="1" opacity=".38"/>
+  <path d="M130 215 H671" stroke-width="1" opacity=".26" stroke-dasharray="5 9"/>
+ </g>
+</svg>
+<div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
 
 <section class="kpis">
