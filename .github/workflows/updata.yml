@@ -14,6 +14,8 @@ on:
       - "advanced-monitor.css"
       - "tepcon-widget.js"
       - "tepcon-widget.css"
+      - "mobile-compat.css"
+      - "self-recovery.js"
       - "tepcon-chat-config.js"
       - "worker/tepcon-chat.js"
       - ".github/workflows/updata.yml"
@@ -109,6 +111,10 @@ jobs:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
+          if "mobile-compat.css" not in html or "self-recovery.js" not in html:
+              raise SystemExit("iPhone互換CSS／自動復旧スクリプトの読み込みがありません")
+          if not Path("mobile-compat.css").is_file() or not Path("self-recovery.js").is_file():
+              raise SystemExit("iPhone互換CSS／自動復旧スクリプトがありません")
 
           # Guard the key control-room interactions against accidental regressions.
           timeline_start = html.find("function occtoHistoryTimeline(")
@@ -159,6 +165,7 @@ jobs:
           if [[ -f tepcon-chat-worker/src/index.js ]]; then node --check tepcon-chat-worker/src/index.js; fi
           if [[ -f worker/tepcon-chat.js ]]; then node --check worker/tepcon-chat.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
+          if [[ -f self-recovery.js ]]; then node --check self-recovery.js; fi
 
       - name: Fetch and validate data.json
         shell: bash
