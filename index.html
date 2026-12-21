@@ -2697,7 +2697,7 @@ function statusOf(v){
 function renderDataQuality(){
  const el=$('qualityAreas'),summary=$('qualitySummary'),overall=$('qualityOverall');
  if(!el||!summary||!overall)return;
- const rows=atLatest(),now=Date.now();
+ const rows=remoteRecords.length?remoteRecords:records,now=Date.now();
  const parseJst=ts=>{
   const value=String(ts||'').trim();
   if(!value)return NaN;
@@ -2714,7 +2714,8 @@ function renderDataQuality(){
  };
  const stampLabel=value=>value?String(value).replace('T',' ').replace(/\\+09:00$/,' JST').slice(0,19):'---';
  const details=AREAS.map(area=>{
-  const r=rows.find(x=>x.area===area);
+  const areaRows=rows.filter(x=>x&&x.area===area&&x.ts);
+  const r=areaRows.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0]||null;
   const meta=areaStatuses.find(x=>x.area===area)||{};
   const dataTs=meta.latest||r?.ts||'';
   const dataStamp=parseJst(dataTs);
