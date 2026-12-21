@@ -306,7 +306,7 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
             selected = [
                 line.strip()[:700] for line in lines
                 if re.search(
-                    r"ajax|fetch\\(|\\.load\\(|getJSON|XMLHttpRequest|\\.csv|\\.json|forecast|datelist|forecastlist|control|output|outlook",
+                    r"ajax|fetch\(|\.load\(|getJSON|XMLHttpRequest|\.csv|\.json|forecast|datelist|forecastlist|control|output|outlook",
                     line,
                     re.I,
                 )
