@@ -845,6 +845,7 @@ def build_area_output(
         "sourceUpdated": None,
         "available": False,
         "fetchStatus": "error",
+        "fetchState": "error",
         "error": None,
         "fetchedAt": None,
         "lastAttemptAt": fetched_at,
@@ -879,6 +880,7 @@ def build_area_output(
         base.update({k: v for k, v in result.items() if k != "forecast"})
         base["available"] = True
         base["fetchStatus"] = result.get("fetchStatus") or "ok"
+        base["fetchState"] = "success"
         base["fetchedAt"] = fetched_at
         base["lastAttemptAt"] = fetched_at
         base["forecastByDate"] = forecast_by_date
@@ -889,6 +891,7 @@ def build_area_output(
             "sourcePageUrl": previous.get("sourcePageUrl"),
             "available": True,
             "fetchStatus": "stale",
+            "fetchState": "error",
             "error": (result or {}).get("error") or "今回の取得に失敗したため前回公表値を表示しています",
             "fetchedAt": previous.get("fetchedAt"),
             "lastAttemptAt": fetched_at,
@@ -1030,7 +1033,7 @@ def run() -> int:
         "forecastByDate": obj.get("forecastByDate"),
         "sourceUpdated": obj.get("sourceUpdated"), "sourceUrl": obj.get("sourceUrl"),
         "available": obj.get("available"), "fetchStatus": obj.get("fetchStatus"),
-        "fetchedAt": obj.get("fetchedAt"), "lastAttemptAt": obj.get("lastAttemptAt"),
+        "fetchState": obj.get("fetchState"), "fetchedAt": obj.get("fetchedAt"), "lastAttemptAt": obj.get("lastAttemptAt"),
     }
     old_map = {item.get("area"): item for item in previous.get("areas", []) if isinstance(item, dict)}
     changed = (
