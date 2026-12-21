@@ -2708,8 +2708,8 @@ function renderDataQuality(){
  const parseJst=ts=>{
   const value=String(ts||'').trim();
   if(!value)return NaN;
-  if(/Z$|[+-]\\d{2}:?\\d{2}$/.test(value))return new Date(value.replace(' ','T')).getTime();
-  const normalized=/^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}$/.test(value)
+  if(/Z$|[+-]\d{2}:?\d{2}$/.test(value))return new Date(value.replace(' ','T')).getTime();
+  const normalized=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value)
    ?value.replace(' ','T')+':00+09:00':value;
   return new Date(normalized).getTime();
  };
@@ -2719,7 +2719,7 @@ function renderDataQuality(){
   if(minutes<1440)return Math.floor(minutes/60)+'時間'+(minutes%60)+'分前';
   return Math.floor(minutes/1440)+'日'+Math.floor((minutes%1440)/60)+'時間前';
  };
- const stampLabel=value=>value?String(value).replace('T',' ').replace(/\\+09:00$/,' JST').slice(0,19):'---';
+ const stampLabel=value=>value?String(value).replace('T',' ').replace(/\+09:00$/,' JST').slice(0,19):'---';
  const details=AREAS.map(area=>{
   const areaRows=rows.filter(x=>x&&x.area===area&&x.ts);
   const r=areaRows.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0]||null;
@@ -3870,8 +3870,8 @@ async function loadSolarOutlook(){
    const updated=card.querySelector('[data-solar-updated]');
    if(updated){
     const stamp=item.sourceUpdated||'公表時刻不明';
-    const fetched=item.fetchedAt?' / 取得成功 '+String(item.fetchedAt).replace('T',' ').replace(/\\+09:00$/,' JST'):' / 取得成功時刻不明';
-    const attempted=item.lastAttemptAt?' / 最終確認 '+String(item.lastAttemptAt).replace('T',' ').replace(/\\+09:00$/,' JST'):'';
+    const fetched=item.fetchedAt?' / 取得成功 '+String(item.fetchedAt).replace('T',' ').replace(/\+09:00$/,' JST'):' / 取得成功時刻不明';
+    const attempted=item.lastAttemptAt?' / 最終確認 '+String(item.lastAttemptAt).replace('T',' ').replace(/\+09:00$/,' JST'):'';
     const stateNote=item.fetchState==='error'?' / 今回取得失敗・前回値を表示':item.fetchStatus==='stale'?' / 公式公表情報が古い可能性':'';
     updated.textContent='公表更新：'+stamp+fetched+attempted+stateNote;
    }
