@@ -1920,6 +1920,32 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  .solar-outlook-item .status{font-size:10px;padding:5px 3px}
 }
 
+
+/* User-controlled tab ordering */
+.tab-toolbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:10px 0 4px;min-height:30px}
+.tab-reorder-toggle{appearance:none;border:1px solid rgba(86,170,185,.42);background:rgba(13,39,52,.72);color:#b9eaf0;border-radius:8px;padding:5px 11px;font-size:11px;font-weight:750;letter-spacing:.03em;cursor:pointer;white-space:nowrap;min-height:30px}
+.tab-reorder-toggle:hover{background:rgba(21,73,86,.85);border-color:rgba(87,218,226,.7)}
+.tab-reorder-hint{font-size:10px;color:var(--muted);text-align:right}
+.tab-item{display:flex;align-items:center;flex:0 0 auto;position:relative}
+.tab-item .tab{display:flex;align-items:center;gap:7px}
+.tab-grip{display:none;font-size:14px;line-height:1;color:#8fbac4;letter-spacing:-3px;cursor:grab;user-select:none}
+.tabs.reorder-mode .tab-item .tab{border:1px dashed rgba(78,204,220,.52);border-radius:8px;color:#d5f7fb;background:rgba(23,76,88,.28);cursor:grab}
+.tabs.reorder-mode .tab-grip{display:inline-block}
+.tabs.reorder-mode .tab-item{border-radius:8px}
+.tabs.reorder-mode .tab-item.is-dragging{opacity:.38}
+.tabs.reorder-mode .tab-item.is-drop-target{outline:2px solid rgba(78,204,220,.82);outline-offset:2px}
+.tab-move-controls{display:none;gap:2px;padding:0 4px}
+.tabs.reorder-mode .tab-move-controls{display:flex}
+.tab-move-controls button{width:25px;min-width:25px;height:27px;min-height:27px;padding:0;border:1px solid rgba(110,184,196,.35);border-radius:6px;background:rgba(11,34,47,.92);color:#bcecf1;font-size:13px;line-height:1;cursor:pointer}
+.tab-move-controls button:disabled{opacity:.25;cursor:default}
+.tab-move-controls button:not(:disabled):hover{background:rgba(26,95,108,.9);border-color:#57d4df}
+@media(max-width:600px){
+ .tab-toolbar{justify-content:space-between;gap:6px;margin:8px 0 3px}
+ .tab-reorder-hint{font-size:9px}
+ .tab-move-controls{padding:0 2px}
+ .tab-move-controls button{width:28px;min-width:28px;height:30px;min-height:30px}
+}
+
 </style>
 </head>
 <body>
@@ -1952,7 +1978,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="quality-areas" id="qualityAreas"></div>
 </section>
 
-<nav class="tabs">
+<div class="tab-toolbar" id="tabReorderToolbar">
+  <button type="button" class="tab-reorder-toggle" id="tabReorderToggle" aria-pressed="false">↕ タブを並べ替え</button>
+  <span class="tab-reorder-hint" id="tabReorderHint">並び順はこのブラウザに保存されます</span>
+</div>
+<nav class="tabs" id="mainTabs">
 <button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="solar-sources">太陽光抑制</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button>
 </nav>
 
@@ -2614,7 +2644,108 @@ function pieChart(id,vals,cols){
  ctx.beginPath();ctx.arc(w/2,h/2,R*.58,0,Math.PI*2);ctx.fillStyle='#0e1b2b';ctx.fill();
 }
 
+
+const TAB_ORDER_STORE='pgm_tab_order_v1';
+function setupTabReordering(){
+ const nav=$('mainTabs');
+ const toggle=$('tabReorderToggle');
+ const hint=$('tabReorderHint');
+ const toolbar=$('tabReorderToolbar');
+ if(!nav||!toggle)return;
+ const tabButtons=[...nav.querySelectorAll(':scope > .tab')];
+ const items=[];
+ tabButtons.forEach(tab=>{
+  const item=document.createElement('div');
+  item.className='tab-item';
+  item.dataset.view=tab.dataset.view;
+  nav.insertBefore(item,tab);
+  item.appendChild(tab);
+  const grip=document.createElement('span');
+  grip.className='tab-grip';
+  grip.textContent='⠿';
+  grip.setAttribute('aria-hidden','true');
+  tab.insertBefore(grip,tab.firstChild);
+  const controls=document.createElement('div');
+  controls.className='tab-move-controls';
+  controls.setAttribute('aria-label',tab.textContent.trim()+'の位置を変更');
+  const left=document.createElement('button');
+  left.type='button';left.textContent='←';left.title='左へ移動';left.setAttribute('aria-label','左へ移動');
+  const right=document.createElement('button');
+  right.type='button';right.textContent='→';right.title='右へ移動';right.setAttribute('aria-label','右へ移動');
+  controls.append(left,right);
+  item.appendChild(controls);
+  items.push(item);
+  left.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();moveTab(item,-1)});
+  right.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();moveTab(item,1)});
+  item.addEventListener('dragstart',e=>{
+   if(!nav.classList.contains('reorder-mode')){e.preventDefault();return}
+   item.classList.add('is-dragging');
+   e.dataTransfer.effectAllowed='move';
+   e.dataTransfer.setData('text/plain',item.dataset.view);
+  });
+  item.addEventListener('dragover',e=>{
+   if(!nav.classList.contains('reorder-mode'))return;
+   const dragged=nav.querySelector('.tab-item.is-dragging');
+   if(!dragged||dragged===item)return;
+   e.preventDefault();
+   e.dataTransfer.dropEffect='move';
+   const rect=item.getBoundingClientRect();
+   const insertAfter=e.clientX>rect.left+rect.width/2;
+   nav.insertBefore(dragged,insertAfter?item.nextSibling:item);
+   item.classList.add('is-drop-target');
+  });
+  item.addEventListener('dragleave',()=>item.classList.remove('is-drop-target'));
+  item.addEventListener('drop',e=>{if(nav.classList.contains('reorder-mode'))e.preventDefault();});
+  item.addEventListener('dragend',()=>{
+   nav.querySelectorAll('.tab-item').forEach(x=>x.classList.remove('is-dragging','is-drop-target'));
+   saveTabOrder();
+  });
+ });
+ let saved=[];
+ try{saved=JSON.parse(localStorage.getItem(TAB_ORDER_STORE)||'[]')}catch(e){saved=[]}
+ if(Array.isArray(saved)){
+  const byView=new Map(items.map(item=>[item.dataset.view,item]));
+  saved.forEach(view=>{const item=byView.get(view);if(item){nav.appendChild(item);byView.delete(view)}});
+  byView.forEach(item=>nav.appendChild(item));
+ }
+ function saveTabOrder(){
+  const order=[...nav.querySelectorAll('.tab-item')].map(item=>item.dataset.view);
+  try{localStorage.setItem(TAB_ORDER_STORE,JSON.stringify(order))}catch(e){}
+  updateMoveButtons();
+ }
+ function updateMoveButtons(){
+  const current=[...nav.querySelectorAll('.tab-item')];
+  current.forEach((item,index)=>{
+   const buttons=item.querySelectorAll('.tab-move-controls button');
+   buttons[0].disabled=index===0;
+   buttons[1].disabled=index===current.length-1;
+  });
+ }
+ function moveTab(item,direction){
+  const current=[...nav.querySelectorAll('.tab-item')];
+  const index=current.indexOf(item),target=index+direction;
+  if(target<0||target>=current.length)return;
+  if(direction<0)nav.insertBefore(item,current[target]);
+  else nav.insertBefore(current[target],item);
+  saveTabOrder();
+  item.scrollIntoView({block:'nearest',inline:'nearest',behavior:'smooth'});
+ }
+ toggle.addEventListener('click',()=>{
+  const editing=!nav.classList.contains('reorder-mode');
+  nav.classList.toggle('reorder-mode',editing);
+  toolbar.classList.toggle('editing',editing);
+  toggle.setAttribute('aria-pressed',String(editing));
+  toggle.textContent=editing?'✓ 並べ替え完了':'↕ タブを並べ替え';
+  hint.textContent=editing?'ドラッグ、または ← → で順番変更':'並び順はこのブラウザに保存されます';
+  nav.querySelectorAll('.tab').forEach(tab=>tab.draggable=editing);
+  updateMoveButtons();
+ });
+ updateMoveButtons();
+}
+setupTabReordering();
+
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
+ if($('mainTabs')?.classList.contains('reorder-mode'))return;
  const target=$(b.dataset.view);
  if(!target)return;
  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
