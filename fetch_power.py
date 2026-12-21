@@ -12,6 +12,7 @@ https://japanesepower.org/downloadJapanesePowerMarketData.html
 """
 from __future__ import annotations
 
+import concurrent.futures
 import csv
 import io
 import json
@@ -409,13 +410,35 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
         except (OSError, json.JSONDecodeError, TypeError) as exc:
             print(f"[WARN] 前回データを読み込めません。取得元データのみで処理します: {exc}")
 
+    # 各エリアのCSVを並列取得して待ち時間を短縮する。
+    # 同一ホストへの同時接続数は5に制限し、公開元への過剰な負荷を避ける。
+    def fetch_area_csv(area: str, filename: str) -> tuple[str | None, Exception | None]:
+        url = BASE_URL + filename
+        try:
+            print(f"[GET] {area}: {url}")
+            return download(url), None
+        except Exception as exc:
+            return None, exc
+
+    downloaded: dict[str, tuple[str | None, Exception | None]] = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        futures = {
+            pool.submit(fetch_area_csv, area, filename): area
+            for area, _english, filename in AREAS
+        }
+        for future in concurrent.futures.as_completed(futures):
+            downloaded[futures[future]] = future.result()
+
     for area, _english, filename in AREAS:
         url = BASE_URL + filename
         cached = cached_by_area[area]
         try:
-            print(f"[GET] {area}: {url}")
-            text = download(url)
-            parsed = parse_feed(text, area)
+            source_text, source_error = downloaded.get(area, (None, RuntimeError("CSV取得結果がありません")))
+            if source_error is not None:
+                raise source_error
+            if source_text is None:
+                raise RuntimeError("CSVが空です")
+            parsed = parse_feed(source_text, area)
             latest_stamp = parsed[-1][0]
 
             if latest_stamp > now + timedelta(hours=6):
