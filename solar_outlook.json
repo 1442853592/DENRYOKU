@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 00:23:22 JST",
+  "updated": "2026-12-22 00:28:30 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -226,7 +226,7 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 00:14",
+      "sourceUpdated": "2026年12月22日 00:24",
       "available": true,
       "fetchStatus": "ok",
       "error": null,
