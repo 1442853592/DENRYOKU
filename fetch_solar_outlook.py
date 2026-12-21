@@ -305,7 +305,7 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
             relevant = [
                 i for i, line in enumerate(lines)
                 if re.search(
-                    r"ajax|fetch\\(|getJSON|XMLHttpRequest|\\.load\\(|getCsvEndpoint|getCsv|output|outlook|forecast|datelist|forecastlist|url\\s*:",
+                    r"ajax|fetch\(|getJSON|XMLHttpRequest|\.load\(|getCsvEndpoint|getCsv|output|outlook|forecast|datelist|forecastlist|url\s*:",
                     line,
                     re.I,
                 )
