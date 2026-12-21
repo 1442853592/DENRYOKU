@@ -2964,7 +2964,7 @@ function renderOcctoReserve(data=occtoReserve){
 }
 async function loadOcctoReserve(){
  try{
-  const response=await fetch('occto_reserve.json',{cache:'no-store'});
+  const response=await fetch('occto_reserve.json',{cache:'no-cache'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const payload=await response.json();
   if(!Array.isArray(payload.blocks)||!payload.blocks.length)throw new Error('ブロック情報が空です');
@@ -2995,7 +2995,7 @@ function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalance
 function imbFmt(v,d=2){return v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d})}
 async function loadImbalance(){
  try{
-  const res=await fetch('imbalance_index.json',{cache:'no-store'});
+  const res=await fetch('imbalance_index.json',{cache:'no-cache'});
   if(!res.ok)throw Error('HTTP '+res.status);
   const payload=await res.json();
   if(!payload||typeof payload.months!=='object'||!Array.isArray(payload.areas))throw Error('索引JSON形式が不正です');
@@ -3021,7 +3021,7 @@ async function loadImbalanceMonth(ym,force=false){
  try{
   let payload=(!force&&imbalanceMonthCache.has(ym))?imbalanceMonthCache.get(ym):null;
   if(!payload){
-   const res=await fetch('imbalance_data/'+ym+'.json',{cache:'no-store'});
+   const res=await fetch('imbalance_data/'+ym+'.json',{cache:'no-cache'});
    if(!res.ok)throw Error('HTTP '+res.status);
    payload=await res.json();
    if(payload.month!==ym||!Array.isArray(payload.records))throw Error('月別JSON形式が不正です');
@@ -3152,14 +3152,24 @@ function shiftImbDay(days){
 }
 
 let lastAutoLoadToastKey='';
+let lastAutoLoadDataStamp='';
+let autoLoadInFlight=false;
 async function autoLoad({silent=false}={}){
+  if(autoLoadInFlight)return;
+  autoLoadInFlight=true;
   try{
-    const res=await fetch('data.json',{cache:'no-store'});
+    const res=await fetch('data.json',{cache:'no-cache'});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const j=await res.json();
     const rows=Array.isArray(j)?j:(j.records||[]);
     if(!rows.length)throw new Error('空データ');
-    remoteRecords=rows.filter(row=>row&&AREAS.includes(row.area)&&String(row.ts||'').trim());composeRecords();datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';save();renderAll();
+    const stamp=String(j.updated||'')+'|'+rows.length;
+    datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';
+    if(stamp!==lastAutoLoadDataStamp){
+      remoteRecords=rows.filter(row=>row&&AREAS.includes(row.area)&&String(row.ts||'').trim());
+      composeRecords();save();renderAll();
+      lastAutoLoadDataStamp=stamp;
+    }
     const toastKey=String(j.updated||'data.json');
     if(!silent&&toastKey!==lastAutoLoadToastKey){
       toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
@@ -3168,11 +3178,13 @@ async function autoLoad({silent=false}={}){
   }catch(e){
     if(records.length){renderAll();}
     else if(!silent){toast('err','data.json を取得できませんでした（'+e.message+'）。ローカルで開く場合はサーバー経由で表示してください。');}
+  }finally{
+    autoLoadInFlight=false;
   }
 }
 async function loadSolarOutlook(){
  try{
-  const response=await fetch('solar_outlook.json',{cache:'no-store'});
+  const response=await fetch('solar_outlook.json',{cache:'no-cache'});
   if(!response.ok)throw new Error('HTTP '+response.status);
   const payload=await response.json();
   if(!Array.isArray(payload.areas))throw new Error('エリアデータがありません');
@@ -3235,12 +3247,27 @@ autoLoad();
 loadOcctoReserve();
 bindImbalance();loadImbalance();
 loadSolarOutlook();
-// 需給集約ファイルだけ1分ごとに確認。OCCTO・インバランス・太陽光見通しは5分ごと。
-setInterval(()=>autoLoad({silent:true}),60*1000);
-setInterval(()=>{loadOcctoReserve();loadImbalance();loadSolarOutlook()},5*60*1000);
-setInterval(renderDataQuality,60*1000);
+// タブが非表示の間は通信・描画を止め、復帰時に最新データを確認する。
+let lastHeavyRefresh=0;
+function refreshVisibleDashboard(){
+ if(document.visibilityState==='hidden')return;
+ autoLoad({silent:true});
+ const now=Date.now();
+ if(now-lastHeavyRefresh>=5*60*1000){
+  lastHeavyRefresh=now;
+  loadOcctoReserve();loadImbalance();loadSolarOutlook();
+ }
+ renderDataQuality();
+ updateOcctoHistoryLights();
+}
+setInterval(refreshVisibleDashboard,60*1000);
+document.addEventListener('visibilitychange',()=>{
+ if(document.visibilityState==='visible'){
+  lastHeavyRefresh=0;
+  refreshVisibleDashboard();
+ }
+});
 updateOcctoHistoryLights();
-setInterval(updateOcctoHistoryLights,15*1000);
 window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
