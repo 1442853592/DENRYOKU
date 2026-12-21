@@ -200,5 +200,74 @@ async function sendChat(text){
 if(chatForm)chatForm.addEventListener('submit',function(e){e.preventDefault();sendChat(chatInput.value)});
 if(chatInput)chatInput.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();if(chatForm.requestSubmit)chatForm.requestSubmit();else sendChat(chatInput.value)}});
 
+
+var CHAT_ENDPOINT_KEY='denryoku_tepcon_chat_endpoint_v1';
+function el(tag,cls,txt){var n=document.createElement(tag);if(cls)n.className=cls;if(txt!==undefined)n.textContent=txt;return n}
+function setupChat(){
+ var toggle=el('button','tepcon-chat-toggle','✉ テプコンに相談');
+ toggle.type='button';toggle.setAttribute('aria-label','テプコンAIチャットを開く');
+ var panel=el('section','tepcon-chat-panel');panel.hidden=true;panel.setAttribute('role','dialog');panel.setAttribute('aria-label','テプコンAIチャット');
+ var head=el('div','tepcon-chat-head'),brand=el('div','tepcon-chat-brand');
+ brand.appendChild(el('strong','', 'TEPCON AI'));brand.appendChild(el('small','','電力需給データ連携アシスタント'));
+ var headActions=el('div','tepcon-chat-head-actions');
+ var settings=el('button','tepcon-chat-icon','⚙');settings.type='button';settings.setAttribute('aria-label','接続設定');
+ var close=el('button','tepcon-chat-icon','×');close.type='button';close.setAttribute('aria-label','チャットを閉じる');
+ headActions.append(settings,close);head.append(brand,headActions);
+ var status=el('div','tepcon-chat-status','接続先を設定してください');
+ var feed=el('div','tepcon-chat-feed');feed.setAttribute('aria-live','polite');
+ feed.appendChild(el('div','tepcon-chat-msg bot','こんにちは！ぼくはテプコンだよ。東京の需給状況や広域予備率、インバランス価格、再エネ出力制御について聞いてね。'));
+ var config=el('div','tepcon-chat-config');config.hidden=true;
+ config.appendChild(el('label','','AI接続先（Cloudflare Worker URL）'));
+ var endpoint=el('input','tepcon-chat-endpoint');endpoint.type='url';endpoint.placeholder='https://your-worker.workers.dev/api/chat';
+ try{endpoint.value=localStorage.getItem(CHAT_ENDPOINT_KEY)||''}catch(e){}
+ var save=el('button','tepcon-chat-save','接続先を保存');save.type='button';
+ config.append(endpoint,save,el('p','tepcon-chat-help','APIキーはここに入力しないでください。APIキーはWorker側のSecretに安全に保管します。'));
+ var form=el('form','tepcon-chat-form'),input=el('textarea','tepcon-chat-input');input.rows=2;input.maxLength=2000;input.placeholder='例：東京エリアの最新予備率は？';input.setAttribute('aria-label','テプコンへのメッセージ');
+ var send=el('button','tepcon-chat-send','送信');send.type='submit';form.append(input,send);
+ panel.append(head,status,config,feed,form);
+ document.body.appendChild(toggle);document.body.appendChild(panel);
+ function setStatus(t,kind){status.textContent=t;status.dataset.state=kind||'info'}
+ function appendMessage(text,who){var n=el('div','tepcon-chat-msg '+who,text);feed.appendChild(n);feed.scrollTop=feed.scrollHeight;return n}
+ function endpointValue(){return (endpoint.value||'').trim()}
+ toggle.addEventListener('click',function(){panel.hidden=!panel.hidden;if(!panel.hidden){input.focus();setStatus(endpointValue()?'接続先設定済み。質問できます。':'接続先未設定：⚙からWorker URLを登録してください。',endpointValue()?'ok':'warn')}});
+ close.addEventListener('click',function(){panel.hidden=true});
+ settings.addEventListener('click',function(){config.hidden=!config.hidden});
+ save.addEventListener('click',function(){var v=endpointValue();if(v&&!/^https:\/\/[^/]+\/api\/chat(?:\?.*)?$/.test(v)){setStatus('https:// で始まるWorkerの /api/chat URLを入力してください。','error');return}try{localStorage.setItem(CHAT_ENDPOINT_KEY,v)}catch(e){}setStatus(v?'接続先を保存しました。API接続テストは質問送信時に行います。':'接続先をクリアしました。','ok');config.hidden=!v});
+ async function dashboardSnapshot(){
+  var date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).format(new Date()).replace('-','');
+  var paths=['data.json','occto_reserve.json','occto_reserve_dayafter.json','imbalance_index.json','imbalance_data/'+date+'.json','solar_outlook.json'];
+  var vals=await Promise.all(paths.map(async function(p){try{var r=await fetch(p,{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);return await r.json()}catch(e){return null}}));
+  var power=vals[0],occto=vals[1],dayafter=vals[2],idx=vals[3],month=vals[4],solar=vals[5];
+  function latestByArea(rows,field){var out={};(rows||[]).forEach(function(r){if(!r||!r.area)return;var old=out[r.area];if(!old||String(r[field]||'')>String(old[field]||''))out[r.area]=r});return Object.keys(out).map(function(k){return out[k]})}
+  var today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  var pRows=latestByArea(power&&power.records,'ts').map(function(r){return {area:r.area,ts:r.ts,demand:r.demand,generation:r.generation,solar:r.solar,wind:r.wind,solarCut:r.solarCut,windCut:r.windCut}});
+  var imRows=(month&&month.records||[]).filter(function(r){return r.date===today}).sort(function(a,b){return Number(b.period)-Number(a.period)});
+  var imLatest=latestByArea(imRows,'period').map(function(r){return {area:r.area,date:r.date,period:r.period,shortage:r.shortage,surplus:r.surplus,volume:r.volume}});
+  var reserveAreas=(occto&&occto.areas||[]).map(function(r){return {area:r.area,ts:r.ts,reserveRate:r.reserveRate,demandMW:r.demandMW,supplyMW:r.supplyMW,reserveMW:r.reserveMW}});
+  var reserveBlocks=(occto&&occto.blocks||[]).map(function(r){return {targetDate:r.targetDate,time:r.time,label:r.label,areas:r.areas,reserveRate:r.reserveRate,blockDemandMW:r.blockDemandMW,blockSupplyMW:r.blockSupplyMW,blockReserveMW:r.blockReserveMW}});
+  var solarAreas=(solar&&solar.areas||[]).map(function(r){return {area:r.area,available:r.available,fetchStatus:r.fetchStatus,error:r.error,sourceUpdated:r.sourceUpdated,today:r.today,tomorrow:r.tomorrow,dayAfterTomorrow:r.dayAfterTomorrow}});
+  return {asOf:new Date().toISOString(),power:{updated:power&&power.updated,unit:power&&power.unit,areaStatus:(power&&power.areaStatus||[]).map(function(r){return {area:r.area,status:r.status,latest:r.latest,warning:r.warning,fetchState:r.fetchState}}),latestByArea:pRows},occto:{updated:occto&&occto.updated,sourceDataUpdated:occto&&occto.sourceDataUpdated,selectedAt:occto&&occto.selectedAt,areas:reserveAreas,blocks:reserveBlocks,dayAfter:{updated:dayafter&&dayafter.updated,selectedAt:dayafter&&dayafter.selectedAt,blocks:(dayafter&&dayafter.blocks||[]).slice(0,18).map(function(r){return {targetDate:r.targetDate,time:r.time,label:r.label,areas:r.areas,reserveRate:r.reserveRate}})}},imbalance:{indexUpdated:idx&&idx.updated,monthUpdated:month&&month.updated,latestToday:imLatest.slice(0,27)},solar:{updated:solar&&solar.updated,today:solar&&solar.today,tomorrow:solar&&solar.tomorrow,dayAfterTomorrow:solar&&solar.dayAfterTomorrow,areas:solarAreas}};
+ }
+ var history=[];
+ form.addEventListener('submit',async function(e){
+  e.preventDefault();var message=input.value.trim();if(!message)return;
+  var url=endpointValue();if(!url){config.hidden=false;setStatus('AI接続先が未設定です。Worker URLを保存してください。','warn');return}
+  appendMessage(message,'user');input.value='';input.disabled=true;send.disabled=true;send.textContent='…';
+  var waiting=appendMessage('需給データを確認しているよ…','bot waiting');setStatus('データ取得・AI応答待ち','busy');
+  try{
+   var snapshot=await dashboardSnapshot();
+   var response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:message,history:history.slice(-8),dashboardData:snapshot})});
+   var payload=await response.json().catch(function(){return {}});
+   if(!response.ok)throw Error(payload.error||('API接続エラー（HTTP '+response.status+'）'));
+   var reply=String(payload.reply||'').trim();if(!reply)throw Error('AIから回答が返りませんでした。');
+   waiting.remove();appendMessage(reply,'bot');history.push({role:'user',content:message},{role:'assistant',content:reply});history=history.slice(-12);
+   setStatus('AI接続中 · データ連携済み','ok');card.dataset.mood='happy';
+  }catch(err){waiting.remove();appendMessage('ごめんね、うまく回答できなかったよ。'+(err&&err.message?'\n'+err.message:''),'bot error');setStatus('接続エラー：Worker URL・デプロイ・APIキーを確認してください。','error')}
+  finally{input.disabled=false;send.disabled=false;send.textContent='送信';input.focus()}
+ });
+ input.addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();form.requestSubmit()}});
+}
+
+setupChat();
 restorePosition();showMessage(0);refresh();setInterval(nextMessage,9500);setInterval(refresh,300000);
 })();
