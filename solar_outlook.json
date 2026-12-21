@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 00:18:59 JST",
+  "updated": "2026-12-22 00:21:48 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -94,28 +94,45 @@
     },
     {
       "area": "東京",
-      "sourceUrl": "https://www.tepco.co.jp/forecast/output-control.html",
-      "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "error",
-      "error": "RuntimeError: 東京公式ページ取得失敗: https://www.tepco.co.jp/forecast/output-control.html: HTTP応答は取得できたが、日付付き見通し表を検出できません / https://www.tepco.co.jp/forecast/output-control.htm: HTTPError: HTTP Error 404: Not Found / https://www4.tepco.co.jp/forecast/output-control.html: HTTP応答は取得できたが、日付付き見通し表を検出できません",
-      "forecastByDate": {},
+      "sourceUrl": "https://www.tepco.co.jp/forecast/html/images/saiene_mitoshi_jukyu.csv",
+      "sourceUpdated": "2026-12-21 16:50",
+      "available": true,
+      "fetchStatus": "ok",
+      "error": null,
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
+      },
+      "sourcePageUrl": "https://www.tepco.co.jp/forecast/output-control.html",
       "today": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "todayDate": "2026-12-22",
       "tomorrow": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
-        "status": "",
-        "label": "未取得",
-        "kind": "unknown"
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
       },
       "dayAfterTomorrowDate": "2026-12-24"
     },
@@ -209,7 +226,7 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 00:14",
+      "sourceUpdated": "2026年12月22日 00:19",
       "available": true,
       "fetchStatus": "ok",
       "error": null,
