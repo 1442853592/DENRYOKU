@@ -23,7 +23,7 @@ from zoneinfo import ZoneInfo
 
 JST = ZoneInfo("Asia/Tokyo")
 OUT = Path("solar_outlook.json")
-UA = "Mozilla/5.0 (compatible; DenryokuMonitor/2.0; +https://github.com/1442853592/DENRYOKU)"
+UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
 TIMEOUT = 25
 
 SOURCES = {
@@ -57,6 +57,7 @@ class HtmlTables(HTMLParser):
         self._row: list[str] | None = None
         self._cell: list[str] | None = None
         self.links: list[tuple[str, str]] = []
+        self.all_text: list[str] = []
         self._anchor_href: str | None = None
         self._anchor_text: list[str] | None = None
 
@@ -78,6 +79,7 @@ class HtmlTables(HTMLParser):
             self._anchor_text = []
 
     def handle_data(self, data: str) -> None:
+        self.all_text.append(data)
         if self._cell is not None:
             self._cell.append(data)
         if self._anchor_text is not None:
@@ -123,7 +125,8 @@ def get_url(url: str) -> bytes:
         headers={
             "User-Agent": UA,
             "Accept": "text/html,application/pdf,application/xhtml+xml,*/*;q=0.8",
-            "Accept-Language": "ja,en;q=0.8",
+            "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+            "DNT": "1",
         },
     )
     with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
@@ -262,6 +265,16 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
         allow_unlabelled_single_row=area in {"東京", "中部", "北陸", "関西", "中国", "四国", "沖縄", "北海道"},
     )
     page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
+    if not available:
+        relevant = [
+            [" | ".join(row) for row in table[:8]]
+            for table in parser.tables
+            if is_relevant_table(table)
+        ][:4]
+        flat = clean(" ".join(parser.all_text))
+        position = flat.find("出力制御")
+        snippet = flat[max(0, position - 120):position + 900] if position >= 0 else flat[:600]
+        print(f"[DEBUG] {area}: tables={len(parser.tables)} relevant={relevant} text={snippet[:1100]}")
     return {
         "area": area,
         "sourceUrl": url,
@@ -296,6 +309,8 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         article_candidates.append((published, title, full_url))
 
     if not article_candidates:
+        sample = [(title[:80], href[:140]) for title, href in listing_parser.links[:35]]
+        print(f"[DEBUG] 東北のお知らせ一覧リンク: {sample}")
         raise RuntimeError("公式お知らせ一覧から出力制御見通しのお知らせを検出できませんでした")
     article_candidates.sort(key=lambda item: (item[0], item[2]), reverse=True)
     published, title, article_url = article_candidates[0]
