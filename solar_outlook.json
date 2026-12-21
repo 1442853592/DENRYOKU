@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 02:35:24 JST",
+  "updated": "2026-12-22 02:36:16 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -106,8 +106,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -153,8 +153,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -200,8 +200,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -241,13 +241,13 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 02:29",
+      "sourceUpdated": "2026年12月22日 02:34",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -293,8 +293,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -339,8 +339,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -385,8 +385,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:35:24+09:00",
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "fetchedAt": "2026-12-22T02:36:16+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -432,7 +432,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPError: HTTP Error 403: Forbidden",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-22T02:35:24+09:00",
+      "lastAttemptAt": "2026-12-22T02:36:16+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
