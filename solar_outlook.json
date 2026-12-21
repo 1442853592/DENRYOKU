@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 02:29:19 JST",
+  "updated": "2026-12-22 02:30:09 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -11,9 +11,10 @@
       "sourceUpdated": "12月21日 17時07分",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -56,9 +57,10 @@
       "sourceUpdated": "2026-12-21",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -102,9 +104,10 @@
       "sourceUpdated": "2026-12-21 16:50",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -148,9 +151,10 @@
       "sourceUpdated": "2026-12-21 17:00",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -194,9 +198,10 @@
       "sourceUpdated": "12月22日2時25分",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -239,9 +244,10 @@
       "sourceUpdated": "2026年12月22日 02:24",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -285,9 +291,10 @@
       "sourceUpdated": null,
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -330,9 +337,10 @@
       "sourceUpdated": "2026年12月22日 00時",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -375,9 +383,10 @@
       "sourceUpdated": "12月21日 17時0分",
       "available": true,
       "fetchStatus": "ok",
+      "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T02:29:19+09:00",
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "fetchedAt": "2026-12-22T02:30:09+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -420,9 +429,10 @@
       "sourceUpdated": null,
       "available": false,
       "fetchStatus": "error",
+      "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPError: HTTP Error 403: Forbidden",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:30:09+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
