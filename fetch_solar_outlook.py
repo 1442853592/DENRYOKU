@@ -59,11 +59,14 @@ class HtmlTables(HTMLParser):
         self.links: list[tuple[str, str]] = []
         self.all_text: list[str] = []
         self.resources: list[str] = []
+        self.data_files: list[str] = []
         self._anchor_href: str | None = None
         self._anchor_text: list[str] | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_map = dict(attrs)
+        if attrs_map.get("data-loadfile"):
+            self.data_files.append(attrs_map["data-loadfile"] or "")
         if tag in {"script", "iframe"} and attrs_map.get("src"):
             self.resources.append(attrs_map["src"] or "")
         elif tag == "link" and attrs_map.get("href"):
@@ -298,6 +301,15 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
             candidates.append((0, resolved))
         elif area == "中国" and path.endswith("/contents_load.js"):
             candidates.append((0, resolved))
+    if area == "関西":
+        for raw_data_url in parser.data_files[:12]:
+            data_url = urllib.parse.urljoin(page_url, raw_data_url)
+            try:
+                payload = get_url(data_url)
+                sample = decode(payload)[:1800]
+                print(f"[DEBUG] 関西 data-file {data_url} bytes={len(payload)} sample={sample!r}")
+            except Exception as exc:
+                print(f"[DEBUG] 関西 data-file取得失敗 {data_url}: {type(exc).__name__}: {exc}")
     for _, resource_url in candidates:
         try:
             code = decode(get_url(resource_url))
