@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import concurrent.futures
 import csv
+import http.cookiejar
 import io
 import json
 import re
@@ -148,6 +149,30 @@ def get_url(url: str, extra_headers: dict[str, str] | None = None) -> bytes:
         if not data:
             raise RuntimeError("空の応答")
         return data
+
+
+def get_url_session(
+    url: str,
+    opener: urllib.request.OpenerDirector,
+    extra_headers: dict[str, str] | None = None,
+) -> bytes:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": UA,
+            "Accept": "text/html,application/xhtml+xml,application/javascript,text/javascript,*/*;q=0.8",
+            "Accept-Language": "ja,en-US;q=0.9,en;q=0.8",
+            "DNT": "1",
+            **(extra_headers or {}),
+        },
+    )
+    with opener.open(req, timeout=TIMEOUT) as response:
+        data = response.read()
+        if not data:
+            raise RuntimeError("空の応答")
+        return data
+
+
 
 
 def parse_day_matches(text: str, today: date, min_days: int = -1, max_days: int = 5) -> list[date]:
@@ -467,7 +492,9 @@ def parse_tokyo(today: date) -> dict[str, Any]:
     errors = []
     for url in candidate_urls:
         try:
-            raw = get_url(url, extra_headers=headers)
+            cookie_jar = http.cookiejar.CookieJar()
+            opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
+            raw = get_url_session(url, opener, extra_headers=headers)
             html = decode(raw)
             parser = HtmlTables()
             parser.feed(html)
@@ -476,8 +503,9 @@ def parse_tokyo(today: date) -> dict[str, Any]:
                     continue
                 script_url = urllib.parse.urljoin(url, raw_resource)
                 try:
-                    script_lines = decode(get_url(
+                    script_lines = decode(get_url_session(
                         script_url,
+                        opener,
                         extra_headers={
                             "Referer": url,
                             "Origin": "https://www.tepco.co.jp",
