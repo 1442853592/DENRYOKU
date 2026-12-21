@@ -170,7 +170,7 @@ def all_status_tokens(text: str) -> list[str]:
         r"当日指示予定(?:[（(](?:バイオマス|蓄電池)[）)])?"
         r"|指示実施(?:[（(](?:バイオマス|蓄電池)[）)])?"
         r"|可能性あり(?:[（(](?:バイオマス|蓄電池)[）)])?"
-        r"|(?<!\\S)[-－―ー‐–—−](?!\\S)"
+        r"|(?<!\S)[-－―ー‐–—−](?!\S)"
     )
     return [clean(match.group(0)) for match in token_re.finditer(value)]
 
