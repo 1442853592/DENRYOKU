@@ -1881,6 +1881,45 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  #imbalance .imb-footnote #imbUpdated{grid-column:auto}
 }
 
+
+/* Three-day utility curtailment outlook, including the published date per source. */
+.solar-outlook-values{
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:7px;
+}
+.solar-outlook-item{
+ min-width:0;
+ min-height:86px;
+ display:flex;
+ flex-direction:column;
+ justify-content:space-between;
+ padding:9px 8px;
+}
+.solar-outlook-item .small{
+ font-size:10px;
+ font-weight:750;
+ color:#c6d0ca;
+ white-space:normal;
+ line-height:1.45;
+}
+.solar-outlook-item .status{
+ min-height:34px;
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ padding:5px 6px;
+ text-align:center;
+ line-height:1.45;
+ font-size:11px;
+ overflow-wrap:anywhere;
+}
+@media(max-width:600px){
+ .solar-outlook-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ .solar-outlook-item{min-height:82px;padding:7px 5px}
+ .solar-outlook-item .small{font-size:9px}
+ .solar-outlook-item .status{font-size:10px;padding:5px 3px}
+}
+
 </style>
 </head>
 <body>
@@ -1942,7 +1981,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <section class="view" id="solar-sources">
 <div class="heading"><div><div class="eyebrow">SOLAR PV / OUTPUT CURTAILMENT</div><h1>エリア別 太陽光出力抑制</h1><div class="sub">一般送配電事業者が公表する需給実績・出力制御情報への公式リンク集</div></div><span class="status warn" id="solarOutlookStatus">公式見通しを確認中</span></div>
-<div class="notice">各社が公表する当日・翌日の出力制御見通しを自動取得して表示します。公表内容は「抑制見込みなし」「可能性あり」「当日指示予定」などのステータスが中心で、万kWの抑制量予測ではありません。「未掲載」と「未取得」は区別して表示します。なお「抑制見込みなし」でも当日の需給状況によって制御が必要となる場合があり、「可能性あり」でも実施されない場合があります。見通しは各社の更新により変更されます。</div><div class="small" id="solarOutlookUpdated" style="margin:-5px 0 12px">公表データを読み込み中…</div>
+<div class="notice">各社が公表する当日・翌日・翌々日の出力制御見通しを自動取得して表示します。公表内容は「抑制見込みなし」「可能性あり」「当日指示予定」などのステータスが中心で、万kWの抑制量予測ではありません。各社が公表する日付を併記し、「未掲載」と「未取得」は区別して表示します。なお「抑制見込みなし」でも当日の需給状況によって制御が必要となる場合があり、「可能性あり」でも実施されない場合があります。見通しは各社の更新により変更されます。</div><div class="small" id="solarOutlookUpdated" style="margin:-5px 0 12px">公表データを読み込み中…</div>
 <div class="grid2">
 <div class="panel"><h2>確認する数値</h2><div class="alertrow"><i class="alerticon" style="background:var(--cyan)"></i><div>太陽光の出力制御量<small class="small" style="display:block">抑制した電力量・出力（掲載単位は各社ページに準拠）</small></div></div><div class="alertrow"><i class="alerticon" style="background:var(--cyan)"></i><div>制御前想定出力・制御率<small class="small" style="display:block">公表されている場合のみ確認。分母の定義に注意</small></div></div></div>
 <div class="panel"><h2>確認時の注意</h2><p class="small">「太陽光発電実績」と「太陽光の出力制御量」は別の数値です。発電実績だけでは、抑制されなかった場合の発電量や抑制量を判断できません。公表ページに制御量がない場合は、制御実績資料・CSV・お知らせも確認してください。</p></div>
@@ -1951,52 +1990,62 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="panel solar-source-card" data-solar-area="北海道"><div class="eyebrow">01 / HOKKAIDO</div><h2>北海道 <span>北海道電力ネットワーク</span></h2><p class="small">北海道エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.hepco.co.jp/network/">北海道電力NW</a></p></div>
 <div class="panel solar-source-card" data-solar-area="東北"><div class="eyebrow">02 / TOHOKU</div><h2>東北 <span>東北電力ネットワーク</span></h2><p class="small">東北エリアの出力制御見通し（お知らせ・PDF）</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://nw.tohoku-epco.co.jp/information/index.html">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tohoku-epco.co.jp/">東北電力</a></p></div>
 <div class="panel solar-source-card" data-solar-area="東京"><div class="eyebrow">03 / TOKYO</div><h2>東京 <span>東京電力パワーグリッド</span></h2><p class="small">東京エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www4.tepco.co.jp/forecast/output-control.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.tepco.co.jp/pg/consignment/system/index-j.html">東京電力PG 系統情報</a></p></div>
 <div class="panel solar-source-card" data-solar-area="中部"><div class="eyebrow">04 / CHUBU</div><h2>中部 <span>中部電力パワーグリッド</span></h2><p class="small">中部エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/denkiyoho/">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://powergrid.chuden.co.jp/">中部電力PG</a></p></div>
 <div class="panel solar-source-card" data-solar-area="北陸"><div class="eyebrow">05 / HOKURIKU</div><h2>北陸 <span>北陸電力送配電</span></h2><p class="small">北陸エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/denki-yoho/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.rikuden.co.jp/nw/">北陸電力送配電</a></p></div>
 <div class="panel solar-source-card" data-solar-area="関西"><div class="eyebrow">06 / KANSAI</div><h2>関西 <span>関西電力送配電</span></h2><p class="small">関西エリアの出力制御見通し・実績</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kansai-td.co.jp/">関西電力送配電</a></p></div>
 <div class="panel solar-source-card" data-solar-area="中国"><div class="eyebrow">07 / CHUGOKU</div><h2>中国 <span>中国電力ネットワーク</span></h2><p class="small">中国エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/jukyuu/index.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.energia.co.jp/nw/">中国電力NW</a></p></div>
 <div class="panel solar-source-card" data-solar-area="四国"><div class="eyebrow">08 / SHIKOKU</div><h2>四国 <span>四国電力送配電</span></h2><p class="small">四国エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/">四国電力送配電</a></p></div>
 <div class="panel solar-source-card" data-solar-area="九州"><div class="eyebrow">09 / KYUSHU</div><h2>九州 <span>九州電力送配電</span></h2><p class="small">九州エリアの出力制御見通し（臨時ページ）</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/td/power-usages/temporary.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/">九州電力送配電</a></p></div>
 <div class="panel solar-source-card" data-solar-area="沖縄"><div class="eyebrow">10 / OKINAWA</div><h2>沖縄 <span>沖縄電力</span></h2><p class="small">沖縄エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
- </div>
+  <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
+</div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/denki2/index.html#re-energy">公式の需給情報を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.okiden.co.jp/">沖縄電力</a></p></div>
 </div>
 <div class="panel"><h2>出力制御制度・公表資料の横断確認</h2><div class="source-list"><div class="source"><div>資源エネルギー庁：再エネ出力制御・系統情報<small>出力制御の仕組み、関連資料、各エリアの情報を確認</small></div><a target="_blank" rel="noopener noreferrer" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式資料 ↗</a></div><div class="source"><div>資源エネルギー庁：出力制御実績の公開先一覧<small>各エリアの出力制御実績・公表資料を探す際の補助リンク</small></div><a target="_blank" rel="noopener noreferrer" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公開先一覧 ↗</a></div></div></div>
@@ -3042,11 +3091,13 @@ async function loadSolarOutlook(){
    const area=card.getAttribute('data-solar-area');
    const item=payload.areas.find(x=>x.area===area);
    if(!item)return;
-   for(const slot of ['today','tomorrow']){
+   const slotLabels={today:'当日',tomorrow:'翌日',dayAfterTomorrow:'翌々日'};
+  for(const slot of ['today','tomorrow','dayAfterTomorrow']){
     const dateNode=card.querySelector('[data-solar-date="'+slot+'"]');
     const valueNode=card.querySelector('[data-solar-slot="'+slot+'"]');
     const value=item[slot]||{label:'未取得',kind:'unknown'};
-    if(dateNode)dateNode.textContent=dateLabel(slot==='today'?'当日':'翌日',payload[slot]);
+    const publishedDate=item[slot+'Date']||payload[slot]||'';
+    if(dateNode)dateNode.textContent=dateLabel(slotLabels[slot],publishedDate);
     if(valueNode){
      valueNode.textContent=(value.label||'未取得')+(item.fetchStatus==='stale'?'（前回取得値）':'');
      valueNode.className='status '+classFor(value.kind);
