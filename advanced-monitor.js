@@ -8,7 +8,7 @@ const HISTORY_KEY='pgm_advanced_alert_history_v1';
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
- demandSpike:15,density:'normal',hiddenKpis:[],favorites:['東京'],notify:false
+ demandSpike:15,density:'normal',hiddenKpis:[],favorites:['東京'],notify:false,widgetOrder:{}
 };
 let settings=loadStored(STATE_KEY,DEFAULTS);
 let eventHistory=loadStored(HISTORY_KEY,[]);
@@ -411,20 +411,70 @@ function reserveByArea(){
 function renderRankings(){
  const latest=latestPowerByArea();
  const demand=latest.slice().sort((a,b)=>Number(b.demand)-Number(a.demand));
- $('advDemandRanks').innerHTML=demand.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+'</td><td class="num">'+fmt(r.demand,1)+'</td><td>'+esc(r.ts)+'</td></tr>').join('')||'<tr><td colspan="4">需給データなし</td></tr>';
+ $('advDemandRanks').innerHTML=demand.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+(settings.favorites.includes(r.area)?' ★':'')+'</td><td class="num">'+fmt(r.demand,1)+'</td><td>'+esc(r.ts)+'</td></tr>').join('')||'<tr><td colspan="4">需給データなし</td></tr>';
  const renewable=latest.map(r=>({area:r.area,ratio:Number(r.generation)>0?((Number(r.solar)||0)+(Number(r.wind)||0))/Number(r.generation)*100:null,stamp:r.ts})).sort((a,b)=>(b.ratio??-1)-(a.ratio??-1));
- $('advRenewableRanks').innerHTML=renewable.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+'</td><td class="num">'+fmt(r.ratio,1)+'%</td><td>'+esc(r.stamp)+'</td></tr>').join('')||'<tr><td colspan="4">再エネデータなし</td></tr>';
+ $('advRenewableRanks').innerHTML=renewable.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+(settings.favorites.includes(r.area)?' ★':'')+'</td><td class="num">'+fmt(r.ratio,1)+'%</td><td>'+esc(r.stamp)+'</td></tr>').join('')||'<tr><td colspan="4">再エネデータなし</td></tr>';
  const reserve=reserveByArea().sort((a,b)=>a.rate-b.rate);
- $('advReserveRanks').innerHTML=reserve.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+'</td><td class="num">'+fmt(r.rate,2)+'%</td><td>'+esc(r.time)+'</td></tr>').join('')||'<tr><td colspan="4">OCCTO予備率データなし</td></tr>';
+ $('advReserveRanks').innerHTML=reserve.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+(settings.favorites.includes(r.area)?' ★':'')+'</td><td class="num">'+fmt(r.rate,2)+'%</td><td>'+esc(r.time)+'</td></tr>').join('')||'<tr><td colspan="4">OCCTO予備率データなし</td></tr>';
  const latestMonth=Object.keys(imbalanceIndex?.months||{}).sort().pop();
  const payload=latestMonth?monthCache.get(latestMonth):null;
  const prices=payload&&typeof payload.then!=='function'?latestImbalanceRows(payload).map(r=>({area:r.area,price:Math.max(Number(r.surplus)||0,Number(r.shortage)||0),period:r.period,date:r.date})).sort((a,b)=>b.price-a.price):[];
- $('advPriceRanks').innerHTML=prices.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+'</td><td class="num">'+fmt(r.price,2)+'</td><td>'+esc(r.date)+' / '+r.period+'コマ</td></tr>').join('')||'<tr><td colspan="4">価格データを読み込み中</td></tr>';
+ $('advPriceRanks').innerHTML=prices.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.area)+(settings.favorites.includes(r.area)?' ★':'')+'</td><td class="num">'+fmt(r.price,2)+'</td><td>'+esc(r.date)+' / '+r.period+'コマ</td></tr>').join('')||'<tr><td colspan="4">価格データを読み込み中</td></tr>';
+}
+function overviewGroups(){
+ const groups=[
+  {id:'overview-two',title:'全国概況：2列パネル',selector:'#overview>.grid2'},
+  {id:'overview-three',title:'全国概況：3列パネル',selector:'#overview>.grid3'}
+ ];
+ groups.forEach(group=>{
+  const parent=document.querySelector(group.selector);
+  if(parent)[...parent.querySelectorAll(':scope>.panel')].forEach((panel,index)=>{panel.dataset.advWidget=group.id+'-'+index});
+ });
+ return groups;
+}
+function reorderOverviewGroup(groupId){
+ const group=overviewGroups().find(x=>x.id===groupId);
+ const parent=group?document.querySelector(group.selector):null;
+ if(!parent)return;
+ const panels=[...parent.querySelectorAll(':scope>.panel')];
+ const current=panels.map(x=>x.dataset.advWidget);
+ const order=(settings.widgetOrder||{})[groupId]||current;
+ const map=new Map(panels.map(x=>[x.dataset.advWidget,x]));
+ order.forEach(id=>{const node=map.get(id);if(node){parent.appendChild(node);map.delete(id)}});
+ map.forEach(node=>parent.appendChild(node));
+}
+function renderOverviewOrder(){
+ const host=$('advOverviewOrder');if(!host)return;
+ const groups=overviewGroups();
+ host.innerHTML=groups.map(group=>{
+  const parent=document.querySelector(group.selector);
+  const panels=parent?[...parent.querySelectorAll(':scope>.panel')]:[];
+  return '<div class="adv-widget-group"><b>'+group.title+'</b>'+panels.map((panel,index)=>{
+   const id=panel.dataset.advWidget;
+   const label=panel.querySelector('h2')?.textContent?.trim()||'パネル '+(index+1);
+   return '<div class="adv-widget-row"><span>'+esc(label)+'</span><span><button type="button" data-widget-move="'+id+'" data-widget-group="'+group.id+'" data-direction="-1" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-widget-move="'+id+'" data-widget-group="'+group.id+'" data-direction="1" '+(index===panels.length-1?'disabled':'')+'>↓</button></span></div>';
+  }).join('')+'</div>';
+ }).join('');
+}
+function moveOverviewWidget(groupId,widgetId,direction){
+ const group=overviewGroups().find(x=>x.id===groupId);
+ const parent=group?document.querySelector(group.selector):null;
+ if(!parent)return;
+ const panels=[...parent.querySelectorAll(':scope>.panel')];
+ const order=panels.map(x=>x.dataset.advWidget);
+ const from=order.indexOf(widgetId),to=from+direction;
+ if(from<0||to<0||to>=order.length)return;
+ const swap=order[from];order[from]=order[to];order[to]=swap;
+ settings.widgetOrder=Object.assign({},settings.widgetOrder,{[groupId]:order});
+ saveStored(STATE_KEY,settings);
+ reorderOverviewGroup(groupId);
+ renderOverviewOrder();
 }
 function applySettings(){
  document.body.classList.toggle('adv-density-compact',settings.density==='compact');
  const kpis=[...document.querySelectorAll('.kpis>.panel')];
  kpis.forEach((card,i)=>card.classList.toggle('adv-kpi-hidden',(settings.hiddenKpis||[]).includes(i)));
+ overviewGroups().forEach(group=>reorderOverviewGroup(group.id));
 }
 function renderCustomization(){
  const names=['全国予備率','全国エリア需要','再エネ出力制御量','データ最終更新'];
@@ -432,6 +482,7 @@ function renderCustomization(){
  $('advFavoriteAreas').innerHTML=AREAS.map(area=>'<label class="adv-check"><input type="checkbox" data-adv-favorite="'+area+'" '+(settings.favorites.includes(area)?'checked':'')+'><span>'+area+'</span></label>').join('');
  $('advDensity').value=settings.density||'normal';
  applySettings();
+ renderOverviewOrder();
 }
 function saveCustomization(){
  settings.hiddenKpis=[...document.querySelectorAll('[data-adv-kpi]:not(:checked)')].map(x=>Number(x.dataset.advKpi));
@@ -564,6 +615,10 @@ function initControls(){
  $('advSaveThresholds').addEventListener('click',saveThresholds);
  $('advNotify').addEventListener('click',requestNotifications);
  $('advSaveCustomization').addEventListener('click',saveCustomization);
+ $('advOverviewOrder').addEventListener('click',event=>{
+  const button=event.target.closest('[data-widget-move]');
+  if(button&&!button.disabled)moveOverviewWidget(button.dataset.widgetGroup,button.dataset.widgetMove,Number(button.dataset.direction));
+ });
  $('advDensity').addEventListener('change',()=>{settings.density=$('advDensity').value;applySettings()});
  $('advCompare').addEventListener('click',renderComparison);
  $('advCompareDate').addEventListener('change',()=>{$('advCompareDate').dataset.userChanged='1';renderComparison()});
