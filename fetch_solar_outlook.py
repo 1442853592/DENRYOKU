@@ -1146,7 +1146,9 @@ def self_test() -> int:
         if len(calls) == 1:
             return {"area": area, "available": False, "fetchStatus": "unparsed", "forecast": {}}
         return {"area": area, "available": True, "fetchStatus": "ok", "forecast": {today: normalize_status("－")}}
-    with patch.object(sys.modules[__name__], "parse_regular_source", side_effect=fake_regular):
+    with patch.object(sys.modules[__name__], "parse_regular_source", side_effect=fake_regular), patch.object(
+        sys.modules[__name__], "get_url_session", return_value=b"<html></html>"
+    ):
         okinawa = parse_okinawa(today)
     assert len(calls) == 2
     assert okinawa["available"] is True
