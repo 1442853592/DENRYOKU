@@ -3226,7 +3226,8 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep the area-name column at the far left; all half-hour slots follow chronologically.
+ // Keep the highlighted time slot immediately to the left of the area column.
+ // Earlier slots remain to its left and later slots remain to its right.
  const pinned=horizon!=null&&horizon<=1440;
  const firstEnd=pinned?horizon:30;
  document.querySelectorAll('table.occto-history').forEach(table=>{
@@ -3236,16 +3237,20 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    const areaCell=[...row.cells].find(cell=>!cell.hasAttribute('data-slot-end'));
    const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
    if(!areaCell||!ordered.length)return;
-   areaCell.classList.add('occto-area-left-edge');
+   areaCell.classList.remove('occto-area-left-edge');
    const fragment=document.createDocumentFragment();
-   fragment.appendChild(areaCell);
+   if(!pinned)fragment.appendChild(areaCell);
    ordered.forEach(cell=>{
-    if(pinned&&Number(cell.dataset.slotEnd)===firstEnd)hasAnchor=true;
     fragment.appendChild(cell);
+    if(pinned&&Number(cell.dataset.slotEnd)===firstEnd){
+     hasAnchor=true;
+     areaCell.classList.add('occto-area-left-edge');
+     fragment.appendChild(areaCell);
+    }
    });
    row.appendChild(fragment);
   });
-  table.classList.remove('timeline-pinned');
+  table.classList.toggle('timeline-pinned',pinned);
   const anchorKey=pinned&&hasAnchor?selectedDate+'|'+firstEnd:'';
   const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
   table.dataset.occtoAnchorKey=anchorKey;
@@ -3256,9 +3261,7 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
     if(!wrapper||!anchor)return;
     const cellRect=anchor.getBoundingClientRect();
     const wrapRect=wrapper.getBoundingClientRect();
-    const area=table.tHead?.rows?.[0]?.querySelector('.occto-area-left-edge');
-    const areaWidth=area?.getBoundingClientRect().width||88;
-    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-areaWidth-anchor.offsetWidth*2;
+    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-anchor.offsetWidth*2;
     wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
    });
   }
@@ -3273,7 +3276,7 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   const keys=[...new Set((activeOcctoReserve()?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
   if(keys.length){dateInput.min=keys[0];dateInput.max=keys[keys.length-1];}
   if(dateInput.value!==selectedDate)dateInput.value=selectedDate;
- } 
+ }
 }
 function changeOcctoHistoryDate(nextDate){
   const input=$('occtoHistoryDate');
