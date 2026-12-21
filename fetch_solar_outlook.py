@@ -58,11 +58,16 @@ class HtmlTables(HTMLParser):
         self._cell: list[str] | None = None
         self.links: list[tuple[str, str]] = []
         self.all_text: list[str] = []
+        self.resources: list[str] = []
         self._anchor_href: str | None = None
         self._anchor_text: list[str] | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         attrs_map = dict(attrs)
+        if tag in {"script", "iframe"} and attrs_map.get("src"):
+            self.resources.append(urllib.parse.urljoin("https://invalid.local/", attrs_map["src"] or ""))
+        elif tag == "link" and attrs_map.get("href"):
+            self.resources.append(attrs_map.get("href") or "")
         if tag == "table":
             self._table = []
         elif tag == "tr" and self._table is not None:
@@ -300,7 +305,7 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
         flat = clean(" ".join(parser.all_text))
         position = flat.find("出力制御")
         snippet = flat[max(0, position - 120):position + 900] if position >= 0 else flat[:600]
-        print(f"[DEBUG] {area}: tables={len(parser.tables)} relevant={relevant} text={snippet[:1100]}")
+        print(f"[DEBUG] {area}: tables={len(parser.tables)} relevant={relevant} resources={parser.resources[:30]} text={snippet[:1100]}")
     if area in {"北海道", "北陸", "四国", "九州"}:
         forecast_summary = {k.isoformat(): v.get("status") for k, v in forecast.items()}
         print(f"[DEBUG] {area}: published={page_updated} forecast={forecast_summary}")
