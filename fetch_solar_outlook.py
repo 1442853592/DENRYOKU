@@ -474,14 +474,54 @@ def parse_chubu(today: date) -> dict[str, Any]:
     return result
 
 
+def parse_tokyo_csv_text(csv_text: str, source_url: str, page_url: str) -> dict[str, Any]:
+    """Parse the official TEPCO three-day outlook CSV using the fields its JS displays."""
+    lines = [line.strip() for line in csv_text.lstrip("\ufeff").splitlines() if line.strip()]
+    rows = list(csv.reader(lines))
+    if len(rows) < 2:
+        raise RuntimeError(f"東京公式出力制御CSVにデータ行がありません: {len(rows)}")
+    data = rows[1]  # output-control.js uses lines.slice(1)[0]
+    if len(data) < 10:
+        raise RuntimeError(f"東京公式出力制御CSVの列数が不足しています: {len(data)}")
+
+    forecast: dict[date, dict[str, str]] = {}
+    for date_index, status_index in ((1, 3), (4, 6), (7, 9)):
+        raw_date = re.sub(r"\D", "", clean(data[date_index]))
+        if len(raw_date) < 8:
+            raise RuntimeError(f"東京公式CSVの日付形式が不正です: {data[date_index]!r}")
+        try:
+            target = datetime.strptime(raw_date[:8], "%Y%m%d").date()
+        except ValueError as exc:
+            raise RuntimeError(f"東京公式CSVの日付が不正です: {data[date_index]!r}") from exc
+        raw_status = clean(data[status_index])
+        forecast[target] = normalize_status(raw_status) if raw_status else empty_slot("未掲載")
+
+    update_text = re.sub(r"\D", "", clean(data[0]))
+    source_updated = update_text or None
+    if len(update_text) >= 12:
+        source_updated = (
+            f"{update_text[0:4]}-{update_text[4:6]}-{update_text[6:8]} "
+            f"{update_text[8:10]}:{update_text[10:12]}"
+        )
+    return {
+        "area": "東京",
+        "sourceUrl": source_url,
+        "sourcePageUrl": page_url,
+        "sourceUpdated": source_updated,
+        "available": True,
+        "forecast": forecast,
+        "fetchStatus": "ok",
+        "error": None,
+    }
+
+
 def parse_tokyo(today: date) -> dict[str, Any]:
-    """Try TEPCO's official outlook endpoint variants with a browser-like same-site request."""
+    """Read the CSV explicitly referenced by TEPCO's official output-control.js."""
     candidate_urls = [
         "https://www.tepco.co.jp/forecast/output-control.html",
-        "https://www.tepco.co.jp/forecast/output-control.htm",
         "https://www4.tepco.co.jp/forecast/output-control.html",
     ]
-    headers = {
+    page_headers = {
         "Referer": "https://www.tepco.co.jp/forecast/",
         "Origin": "https://www.tepco.co.jp",
         "Sec-Fetch-Dest": "document",
@@ -490,86 +530,63 @@ def parse_tokyo(today: date) -> dict[str, Any]:
         "Upgrade-Insecure-Requests": "1",
     }
     errors = []
-    for url in candidate_urls:
+    for page_url in candidate_urls:
         try:
             cookie_jar = http.cookiejar.CookieJar()
             opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
-            raw = get_url_session(url, opener, extra_headers=headers)
-            html = decode(raw)
+            html = decode(get_url_session(page_url, opener, extra_headers=page_headers))
             parser = HtmlTables()
             parser.feed(html)
-            for raw_resource in parser.resources:
-                if "output-control.js" not in raw_resource:
-                    continue
-                script_url = urllib.parse.urljoin(url, raw_resource)
-                try:
-                    script_lines = decode(get_url_session(
-                        script_url,
-                        opener,
-                        extra_headers={
-                            "Referer": url,
-                            "Origin": "https://www.tepco.co.jp",
-                            "Accept": "application/javascript,text/javascript,*/*;q=0.8",
-                            "Sec-Fetch-Dest": "script",
-                            "Sec-Fetch-Mode": "no-cors",
-                            "Sec-Fetch-Site": "same-origin",
-                        },
-                    )).splitlines()
-                    for index, line in enumerate(script_lines[:100]):
-                        print(f"[DEBUG] 東京 output-control.js L{index+1}: {line.strip()[:900]}")
-                    script_text = "\\n".join(script_lines)
-                    csv_match = re.search(r"csvPath\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]", script_text)
-                    if csv_match:
-                        csv_url = urllib.parse.urljoin(url, csv_match.group(1))
-                        csv_bytes = get_url_session(
-                            csv_url,
-                            opener,
-                            extra_headers={
-                                "Referer": url,
-                                "Origin": "https://www.tepco.co.jp",
-                                "Accept": "text/csv,text/plain,*/*;q=0.8",
-                                "Sec-Fetch-Dest": "empty",
-                                "Sec-Fetch-Mode": "cors",
-                                "Sec-Fetch-Site": "same-origin",
-                            },
-                        )
-                        csv_sample = decode(csv_bytes)
-                        print(f"[DEBUG] 東京 forecast CSV {csv_url} bytes={len(csv_bytes)} sample={csv_sample[:3000]!r}")
-                    else:
-                        print("[DEBUG] 東京 output-control.js に csvPath がありません")
-                except Exception as exc:
-                    print(f"[DEBUG] 東京 output-control.js取得失敗: {type(exc).__name__}: {exc}")
-            if url == candidate_urls[0]:
-                flat_text = clean(" ".join(parser.all_text))
-                position = flat_text.find("出力制御")
-                snippet = flat_text[max(0, position - 180):position + 1100] if position >= 0 else flat_text[:800]
-                print(f"[DEBUG] 東京 tables={parser.tables[:3]} resources={parser.resources[:40]} text={snippet}")
-                marker = html.find("出力制御")
-                print(f"[DEBUG] 東京 HTML snippet: {html[max(0, marker-1600):marker+6500] if marker >= 0 else html[:5000]}")
-            page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
-            published_dates = parse_day_matches(page_updated or "", today)
-            forecast, available = get_rows_forecast(
-                parser.tables,
-                SOURCES["東京"][1],
-                today,
-                allow_unlabelled_single_row=True,
-                published_date=published_dates[0] if published_dates else None,
+
+            js_paths = [
+                value for value in parser.resources
+                if "output-control.js" in value
+            ]
+            csv_path = "/forecast/html/images/saiene_mitoshi_jukyu.csv"
+            if js_paths:
+                script_url = urllib.parse.urljoin(page_url, js_paths[0])
+                script_text = decode(get_url_session(
+                    script_url,
+                    opener,
+                    extra_headers={
+                        "Referer": page_url,
+                        "Origin": "https://www.tepco.co.jp",
+                        "Accept": "application/javascript,text/javascript,*/*;q=0.8",
+                        "Sec-Fetch-Dest": "script",
+                        "Sec-Fetch-Mode": "no-cors",
+                        "Sec-Fetch-Site": "same-origin",
+                    },
+                ))
+                csv_match = re.search(r"csvPath\s*=\s*['\"]([^'\"]+)['\"]", script_text)
+                if csv_match:
+                    csv_path = csv_match.group(1)
+
+            csv_url = urllib.parse.urljoin(page_url, csv_path)
+            csv_bytes = get_url_session(
+                csv_url,
+                opener,
+                extra_headers={
+                    "Referer": page_url,
+                    "Origin": "https://www.tepco.co.jp",
+                    "Accept": "text/csv,text/plain,*/*;q=0.8",
+                    "Sec-Fetch-Dest": "empty",
+                    "Sec-Fetch-Mode": "cors",
+                    "Sec-Fetch-Site": "same-origin",
+                },
             )
-            if available and forecast:
-                return {
-                    "area": "東京",
-                    "sourceUrl": url,
-                    "sourceUpdated": page_updated,
-                    "available": True,
-                    "forecast": forecast,
-                    "fetchStatus": "ok",
-                    "error": None,
-                }
-            errors.append(f"{url}: HTTP応答は取得できたが、日付付き見通し表を検出できません")
-            print(f"[DEBUG] 東京 response {url} bytes={len(raw)} tables={len(parser.tables)} resources={parser.resources[:20]}")
+            result = parse_tokyo_csv_text(decode(csv_bytes), csv_url, page_url)
+            print(
+                "[OK] 東京: 公式CSV "
+                + ", ".join(
+                    f"{key.isoformat()}={value['label']}"
+                    for key, value in sorted(result["forecast"].items())
+                )
+            )
+            return result
         except Exception as exc:
-            errors.append(f"{url}: {type(exc).__name__}: {exc}")
-    raise RuntimeError("東京公式ページ取得失敗: " + " / ".join(errors))
+            errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("東京公式CSV取得失敗: " + " / ".join(errors))
+
 
 
 def parse_kansai_csv_text(
@@ -1140,6 +1157,14 @@ def self_test() -> int:
         SOURCES["関西"][0],
     )
     assert kansai_array["forecast"][date(2026, 12, 23)]["kind"] == "instruction"
+    tokyo = parse_tokyo_csv_text(
+        "更新日時,日付1,曜日1,見通し1,日付2,曜日2,見通し2,日付3,曜日3,見通し3\r\n202612211700,20261222,火,－,20261223,水,可能性あり,20261224,木,当日指示予定\r\n",
+        "https://www.tepco.co.jp/forecast/html/images/saiene_mitoshi_jukyu.csv",
+        SOURCES["東京"][0],
+    )
+    assert tokyo["forecast"][date(2026, 12, 22)]["kind"] == "none"
+    assert tokyo["forecast"][date(2026, 12, 23)]["kind"] == "possible"
+    assert tokyo["forecast"][date(2026, 12, 24)]["kind"] == "instruction"
     chubu = parse_chubu_csv_text(
         "202612211700\r\n,20261222,火曜日,－\r\n,20261223,水曜日,可能性あり\r\n,20261224,木曜日,当日指示予定\r\n",
         "https://powergrid.chuden.co.jp/denkiyoho/resource/php/getCsv.php?file=saiene_shutsuryoku_seigyo.csv",
