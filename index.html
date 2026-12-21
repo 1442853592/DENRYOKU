@@ -665,33 +665,263 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 }
 @media(prefers-reduced-motion:reduce){.hero-car-art{filter:none}}
 
+
+/* ── DENRYOKU / FUTURE GRID THEME ── */
+:root{
+ --bg:#07121e;
+ --panel:#0d1d2b;
+ --panel2:#132b3b;
+ --line:#29465a;
+ --muted:#adc0cc;
+ --text:#f2f8fb;
+ --cyan:#5ce5d6;
+ --green:#46df99;
+ --yellow:#ffd166;
+ --red:#ff7180;
+ --blue:#80b9ff;
+ --grid:rgba(83,218,198,.055);
+}
+body{
+ color:var(--text);
+ background-color:var(--bg);
+ background-image:
+  radial-gradient(ellipse at 12% -10%,rgba(25,151,112,.22),transparent 36%),
+  radial-gradient(ellipse at 93% 12%,rgba(34,117,158,.18),transparent 33%),
+  linear-gradient(var(--grid) 1px,transparent 1px),
+  linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+ background-size:auto,auto,36px 36px,36px 36px;
+}
+header{
+ background:rgba(5,15,25,.94);
+ border-bottom:1px solid rgba(70,223,153,.3);
+ box-shadow:0 12px 38px rgba(0,0,0,.42);
+}
+header:after{
+ width:34%;
+ background:linear-gradient(90deg,transparent,var(--green),var(--cyan),transparent);
+ box-shadow:0 0 18px rgba(70,223,153,.55);
+}
+.mark{
+ position:relative;
+ border:1px solid rgba(92,229,214,.65);
+ border-radius:11px;
+ background:linear-gradient(145deg,#123b37,#0a1b29);
+ color:#a9fff0;
+ box-shadow:inset 0 0 18px rgba(92,229,214,.12),0 0 20px rgba(70,223,153,.15);
+ text-shadow:0 0 12px rgba(92,229,214,.45);
+}
+.mark:after{
+ width:22px;height:2px;
+ background:linear-gradient(90deg,var(--green),var(--cyan));
+ box-shadow:0 4px 0 rgba(92,229,214,.35);
+ opacity:.72;
+}
+.brand small{color:#a7c4c7}
+#clock{color:#e1f4f4}
+.pill{
+ color:#83f5bc;
+ border-color:rgba(70,223,153,.5);
+ background:rgba(24,126,82,.18);
+ box-shadow:inset 0 0 14px rgba(70,223,153,.08),0 0 12px rgba(70,223,153,.06);
+}
+main>.heading:first-child{
+ position:relative;
+ isolation:isolate;
+ overflow:hidden;
+ min-height:190px;
+ border:1px solid rgba(71,180,151,.35);
+ border-radius:17px;
+ background:
+  linear-gradient(105deg,rgba(8,36,34,.98) 0%,rgba(8,29,37,.97) 56%,rgba(7,22,34,.96) 100%);
+ box-shadow:0 18px 48px rgba(0,0,0,.4),inset 0 1px 0 rgba(221,255,245,.07);
+}
+main>.heading:first-child:after{content:none}
+main>.heading:first-child h1{
+ background:linear-gradient(100deg,#f4fbff 4%,#baf5df 54%,#60e3c6 100%);
+ -webkit-background-clip:text;background-clip:text;color:transparent;
+ text-shadow:none;
+}
+.eyebrow{color:#72efd0;letter-spacing:.22em}
+.sub{color:#b7cbd2}
+.hero-tech-art{
+ position:absolute;z-index:1;right:1.5%;top:50%;
+ transform:translateY(-50%);
+ width:min(48%,690px);height:178px;
+ pointer-events:none;overflow:hidden;
+ opacity:.92;
+ mask-image:linear-gradient(90deg,transparent 0%,#000 18%,#000 100%);
+}
+.tech-lattice{
+ position:absolute;inset:0;
+ background:
+  linear-gradient(rgba(77,224,194,.11) 1px,transparent 1px),
+  linear-gradient(90deg,rgba(77,224,194,.11) 1px,transparent 1px);
+ background-size:22px 22px;
+ mask-image:radial-gradient(ellipse at 72% 50%,#000 0%,transparent 76%);
+}
+.tech-rail{
+ position:absolute;height:1px;left:4%;width:74%;
+ background:linear-gradient(90deg,transparent,rgba(92,229,214,.22),rgba(70,223,153,.8),transparent);
+ box-shadow:0 0 8px rgba(92,229,214,.28);
+ transform-origin:right center;
+}
+.rail-top{top:27%;transform:rotate(8deg)}
+.rail-mid{top:51%;left:0;width:88%;background:linear-gradient(90deg,transparent,rgba(92,229,214,.35),rgba(70,223,153,.7),transparent)}
+.rail-bottom{top:75%;transform:rotate(-8deg)}
+.tech-orbit{
+ position:absolute;left:72%;top:50%;
+ width:166px;height:166px;border:1px solid rgba(92,229,214,.43);
+ border-radius:50%;transform:translate(-50%,-50%);
+ box-shadow:0 0 24px rgba(70,223,153,.08),inset 0 0 20px rgba(92,229,214,.035);
+}
+.orbit-two{width:126px;height:126px;border-color:rgba(70,223,153,.58);border-style:dashed;animation:orbitSpin 28s linear infinite}
+.orbit-three{width:208px;height:208px;border-color:rgba(92,229,214,.18);border-style:dotted;animation:orbitSpin 42s linear infinite reverse}
+.tech-core{
+ position:absolute;left:72%;top:50%;width:48px;height:48px;
+ transform:translate(-50%,-50%) rotate(45deg);
+ border:1px solid rgba(133,255,216,.85);border-radius:12px;
+ background:radial-gradient(circle,rgba(92,229,214,.35),rgba(24,126,82,.16) 58%,transparent 72%);
+ box-shadow:0 0 18px rgba(70,223,153,.45),inset 0 0 16px rgba(92,229,214,.22);
+ animation:corePulse 3.6s ease-in-out infinite;
+}
+.tech-core:before,.tech-core:after{
+ content:"";position:absolute;inset:9px;border:1px solid rgba(92,229,214,.58);border-radius:5px;
+}
+.tech-core:after{inset:17px;border:0;border-radius:50%;background:#8bffe0;box-shadow:0 0 15px 5px rgba(92,229,214,.65)}
+.tech-node{
+ position:absolute;width:6px;height:6px;border-radius:50%;
+ background:#b4ffdc;box-shadow:0 0 12px 3px rgba(70,223,153,.65);
+}
+.node-one{left:38%;top:22%}.node-two{left:52%;top:78%}.node-three{left:88%;top:31%}.node-four{left:91%;top:72%}
+.tech-pulse{
+ position:absolute;left:8%;top:50%;width:64%;height:2px;
+ background:linear-gradient(90deg,transparent,rgba(92,229,214,.15),#75f5c1,rgba(92,229,214,.1),transparent);
+ filter:drop-shadow(0 0 5px rgba(92,229,214,.7));
+ animation:pulseTravel 4.8s ease-in-out infinite;
+}
+.tech-scan{
+ position:absolute;left:72%;top:12%;height:76%;width:1px;
+ background:linear-gradient(180deg,transparent,rgba(92,229,214,.75),transparent);
+ box-shadow:0 0 9px rgba(92,229,214,.38);
+ animation:scanGlow 5.2s ease-in-out infinite;
+}
+@keyframes orbitSpin{to{rotate:360deg}}
+@keyframes corePulse{0%,100%{scale:1;filter:brightness(.9)}50%{scale:1.1;filter:brightness(1.35)}}
+@keyframes pulseTravel{0%,100%{opacity:.3;transform:translateX(-4%)}50%{opacity:1;transform:translateX(8%)}}
+@keyframes scanGlow{0%,100%{opacity:.25}50%{opacity:.95}}
+main>.heading:first-child>div:first-child,
+main>.heading:first-child>.actions{position:relative;z-index:2}
+.actions{position:relative;z-index:2}
+button,.btn{
+ color:#f2fbfa;
+ border:1px solid rgba(92,205,174,.4);
+ background:linear-gradient(180deg,#173b3b,#102b35);
+ box-shadow:0 4px 14px rgba(0,0,0,.24),inset 0 1px 0 rgba(232,255,249,.07);
+}
+button:hover,.btn:hover{
+ border-color:rgba(92,229,214,.85);
+ background:linear-gradient(180deg,#20504a,#153a3d);
+ box-shadow:0 8px 22px rgba(0,0,0,.32),0 0 18px rgba(92,229,214,.14);
+}
+button.primary{
+ color:#031b16;
+ border-color:#65efb2;
+ background:linear-gradient(135deg,#65f0ae,#31c98c 58%,#24a985);
+ box-shadow:0 6px 20px rgba(35,190,129,.28),inset 0 1px 0 rgba(255,255,255,.38);
+ font-weight:750;
+}
+button.primary:hover{background:linear-gradient(135deg,#8bffca,#43dfa3);color:#031b16}
+button.ghost{background:rgba(8,26,35,.78)}
+.panel{
+ border-color:rgba(78,145,145,.31);
+ background:linear-gradient(145deg,rgba(15,39,51,.98),rgba(8,24,36,.99));
+ box-shadow:0 11px 29px rgba(0,0,0,.3),inset 0 1px 0 rgba(232,249,255,.045);
+}
+.panel:hover{
+ border-color:rgba(92,229,214,.42);
+ box-shadow:0 14px 36px rgba(0,0,0,.36),0 0 22px rgba(70,223,153,.075),inset 0 1px 0 rgba(232,249,255,.06);
+}
+.panel h2{color:#eaf7fa}
+.panel h2:before{background:linear-gradient(180deg,#5ce5d6,#46df99);box-shadow:0 0 10px rgba(92,229,214,.4)}
+.panel h2 span{color:#afc4cf}
+.kpis>.panel{
+ background:radial-gradient(ellipse at 100% 0%,rgba(70,223,153,.15),transparent 54%),linear-gradient(145deg,rgba(16,47,54,.99),rgba(8,26,37,.99));
+}
+.kpis>.panel:before{background:linear-gradient(90deg,transparent,#5ce5d6,transparent)}
+.kpis>.panel:nth-child(2):before{background:linear-gradient(90deg,transparent,#80b9ff,transparent)}
+.kpis>.panel:nth-child(3):before{background:linear-gradient(90deg,transparent,#46df99,transparent)}
+.kpis>.panel:nth-child(4):before{background:linear-gradient(90deg,transparent,#ffd166,transparent)}
+.kpi-value{color:#f5fbff;text-shadow:0 0 18px rgba(92,229,214,.13)}
+.tabs{background:rgba(5,20,30,.96);border-color:rgba(92,170,168,.3)}
+.tab{color:#b6cbd4}
+.tab:hover{color:#f3fffc;background:rgba(70,223,153,.11);border-color:rgba(92,229,214,.2)}
+.tab.active{
+ color:#aaffd6;border-color:#46df99;
+ background:linear-gradient(180deg,rgba(36,180,122,.22),rgba(18,90,83,.2));
+ box-shadow:inset 0 0 18px rgba(70,223,153,.1),0 0 13px rgba(70,223,153,.1);
+}
+th{color:#c2d5de;background:rgba(7,25,36,.88);border-bottom-color:rgba(92,170,168,.35)}
+td{color:#edf6fa;border-bottom-color:rgba(104,151,166,.2)}
+tbody tr:hover td{background:rgba(70,223,153,.075)}
+.status{border-radius:6px;font-weight:650}
+.good{color:#8bffc0;background:rgba(31,171,107,.17);border:1px solid rgba(70,223,153,.26)}
+.warn{color:#ffdf8a;background:rgba(173,126,31,.2);border:1px solid rgba(255,209,102,.28)}
+.bad{color:#ff9aa4;background:rgba(194,54,72,.2);border:1px solid rgba(255,113,128,.28)}
+.bar{background:#203b48}
+.bar i{background:linear-gradient(90deg,#20b978,#68f0b1)}
+.chart{background:linear-gradient(180deg,rgba(5,19,30,.62),rgba(11,33,42,.25))}
+.source{border-bottom-color:rgba(92,170,168,.22)}
+.source a{color:#69eddb}
+select,input{background:#091c29;border-color:rgba(105,172,178,.42);color:#f2fbff}
+select:hover,input:hover{border-color:rgba(92,229,214,.65)}
+select:focus,input:focus{border-color:#5ce5d6;box-shadow:0 0 0 3px rgba(92,229,214,.14)}
+.drop{background:linear-gradient(145deg,rgba(18,54,59,.42),rgba(5,21,31,.55));border-color:rgba(92,205,174,.5)}
+.drop:hover,.drop.over{border-color:#74f3d5;box-shadow:inset 0 0 28px rgba(92,229,214,.09)}
+footer{border-top-color:rgba(92,170,168,.3);background:rgba(4,17,27,.72)}
+.quality-chip,.quality-area{border-color:rgba(92,170,168,.3);background:rgba(6,24,36,.86)}
+.quality-area.good{border-color:rgba(70,223,153,.4);background:rgba(16,83,57,.35)}
+.quality-area.warn{border-color:rgba(255,209,102,.4);background:rgba(89,64,20,.32)}
+.quality-area.bad{border-color:rgba(255,113,128,.38);background:rgba(92,26,39,.34)}
+.solar-source-card{background:radial-gradient(ellipse at 100% 0%,rgba(70,223,153,.13),transparent 52%),linear-gradient(145deg,rgba(14,40,50,.98),rgba(7,24,34,.99))}
+.solar-outlook-item{background:rgba(5,20,31,.88);border-color:rgba(92,170,168,.32)}
+.occto-history th{background:#123d3b}
+.occto-history th:first-child,.occto-history td:first-child{background:#0a2631}
+.occto-history tbody tr:nth-child(even) td:not(.is-current){background:#102b38}
+.occto-history .is-past{background:#07131f!important}
+.occto-history th.is-current,.occto-history td.is-current{background:#135e50!important;box-shadow:inset 0 0 0 1px #5ce5d6,0 0 12px rgba(92,229,214,.16)}
+#imbDetailRows tr.imb-selected-row td{background:#155548!important;box-shadow:inset 0 1px 0 #5ce5d6,inset 0 -1px 0 #5ce5d6}
+#imbDetailRows tr.imb-selected-row td:first-child{box-shadow:inset 3px 0 0 #5ce5d6,inset 0 1px 0 #5ce5d6,inset 0 -1px 0 #5ce5d6}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #5ce5d6;outline-offset:3px}
+::selection{background:#176c5b;color:#fff}
+@media(max-width:900px){
+ .hero-tech-art{right:-4%;width:58%;opacity:.58}
+ main>.heading:first-child{min-height:185px}
+}
+@media(max-width:600px){
+ .hero-tech-art{right:-26%;width:76%;opacity:.28}
+ main>.heading:first-child{min-height:200px;background:linear-gradient(115deg,rgba(8,36,34,.99),rgba(7,24,34,.98))}
+ .mark{border-radius:9px}
+}
+@media(max-width:420px){.hero-tech-art{opacity:.16}}
+@media(prefers-reduced-motion:reduce){
+ .tech-orbit,.tech-core,.tech-pulse,.tech-scan{animation:none!important}
+ html{scroll-behavior:auto}
+}
+
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
-<svg class="hero-car-art" viewBox="0 0 780 250" role="img" aria-label="流麗なグランドツアラーのサイドシルエット" xmlns="http://www.w3.org/2000/svg">
- <defs>
-  <linearGradient id="gtBody" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b6d2bd" stop-opacity=".24"/><stop offset=".55" stop-color="#4d9470" stop-opacity=".12"/><stop offset="1" stop-color="#d5c59c" stop-opacity=".18"/></linearGradient>
-  <linearGradient id="gtLine" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#638d70" stop-opacity=".35"/><stop offset=".5" stop-color="#d4e4ce" stop-opacity=".95"/><stop offset="1" stop-color="#739b7c" stop-opacity=".35"/></linearGradient>
- </defs>
- <g fill="none" stroke="url(#gtLine)" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M50 174 C78 162 113 156 157 150 C203 144 232 119 270 92 C310 64 356 57 410 61 L493 68 C527 71 552 82 578 101 L637 128 C673 140 700 151 720 166 L730 177 L722 188 L674 190 C667 155 640 135 604 135 C567 135 540 157 532 190 L269 190 C262 156 235 135 201 135 C165 135 138 157 132 190 L78 188 C58 187 49 182 50 174Z" fill="url(#gtBody)" stroke-width="2.3"/>
-  <path d="M244 132 C274 105 300 78 331 76 C368 73 419 74 462 80 C492 84 513 100 543 128 Z" stroke-width="1.8"/>
-  <path d="M337 77 L316 130 M455 80 L486 129 M265 137 L540 137" stroke-width="1.2" opacity=".8"/>
-  <path d="M78 166 C127 153 160 149 196 148 M548 143 C598 145 659 157 707 174" stroke-width="1.3" opacity=".65"/>
-  <path d="M86 179 L126 180 M680 178 L716 179" stroke-width="2"/>
-  <circle cx="201" cy="181" r="37" fill="#07140f" fill-opacity=".88" stroke-width="2"/>
-  <circle cx="201" cy="181" r="23" stroke-width="1.5"/>
-  <circle cx="201" cy="181" r="7" fill="#9fc2a8" fill-opacity=".55" stroke-width="1"/>
-  <circle cx="604" cy="181" r="37" fill="#07140f" fill-opacity=".88" stroke-width="2"/>
-  <circle cx="604" cy="181" r="23" stroke-width="1.5"/>
-  <circle cx="604" cy="181" r="7" fill="#9fc2a8" fill-opacity=".55" stroke-width="1"/>
-  <path d="M91 194 H716" stroke-width="1" opacity=".38"/>
-  <path d="M130 215 H671" stroke-width="1" opacity=".26" stroke-dasharray="5 9"/>
- </g>
-</svg>
+<div class="hero-tech-art" aria-hidden="true">
+ <div class="tech-lattice"></div>
+ <span class="tech-rail rail-top"></span><span class="tech-rail rail-mid"></span><span class="tech-rail rail-bottom"></span>
+ <span class="tech-orbit orbit-one"></span><span class="tech-orbit orbit-two"></span><span class="tech-orbit orbit-three"></span>
+ <span class="tech-core"></span>
+ <span class="tech-node node-one"></span><span class="tech-node node-two"></span><span class="tech-node node-three"></span><span class="tech-node node-four"></span>
+ <span class="tech-pulse"></span><span class="tech-scan"></span>
+</div>
 <div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
 
