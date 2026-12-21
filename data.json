@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T00:31:29+09:00",
+  "updated": "2026-12-22T00:39:09+09:00",
   "source": "https://japanesepower.org/downloadJapanesePowerMarketData.html",
   "sourceNote": "地域別送配電事業者等の公開データを集約した外部データセット。元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。",
   "unit": "万kW",
@@ -29,7 +29,7 @@
       "latest": "2026-12-17 23:30",
       "records": 142,
       "status": "stale",
-      "warning": "取得元の更新が遅れています（最終データから約97.0時間）"
+      "warning": "取得元の更新が遅れています（最終データから約97.1時間）"
     },
     {
       "area": "東京",
