@@ -2125,7 +2125,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
 
-<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター紹介ページを開く" draggable="false">
+<div class="tepcon-card" role="group" aria-label="テプコン AI アシスタント" draggable="false">
  <span class="tepcon-speech" id="tepconSpeech">こんにちは！今日の電力需給を一緒にチェックしよう！</span>
  <span class="tepcon-bunny" aria-hidden="true">
   <span class="tepcon3d-stage">
@@ -2143,7 +2143,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    </span>
   </span>
  </span>
-</a>
+ <button type="button" class="tepcon-chat-launch" id="tepconChatLaunch" aria-haspopup="dialog" aria-controls="tepconChatPanel">💬 チャット</button>
+</div>
+<section class="tepcon-chat-panel" id="tepconChatPanel" role="dialog" aria-modal="false" aria-labelledby="tepconChatTitle" hidden>
+ <header class="tepcon-chat-header">
+  <div><strong id="tepconChatTitle">テプコン AI チャット</strong><small>電力需給データ連携アシスタント</small></div>
+  <button type="button" id="tepconChatClose" class="tepcon-chat-close" aria-label="チャットを閉じる">×</button>
+ </header>
+ <div class="tepcon-chat-status" id="tepconChatStatus" role="status">接続設定を確認しています…</div>
+ <div class="tepcon-chat-messages" id="tepconChatMessages" aria-live="polite">
+  <div class="tepcon-chat-message assistant"><b>テプコン</b><p>こんにちは！ぼくに電力需給のことを聞いてね。現在の監視データを確認して回答するよ！</p></div>
+ </div>
+ <form class="tepcon-chat-form" id="tepconChatForm">
+  <textarea id="tepconChatInput" rows="2" maxlength="1200" placeholder="例：東京エリアの現在の予備率は？" aria-label="テプコンへのメッセージ"></textarea>
+  <button type="submit" id="tepconChatSend">送信</button>
+ </form>
+ <div class="tepcon-chat-foot">回答は取得済み公表データに基づきます。データ未掲載・古い場合はその旨を表示します。</div>
+</section>
 <div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
 
@@ -3939,6 +3955,7 @@ window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
 </script>
+<script src="tepcon-chat-config.js"></script>
 <script src="tepcon-widget.js"></script>
 <script src="advanced-monitor.js"></script>
 
