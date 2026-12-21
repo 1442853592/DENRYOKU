@@ -366,7 +366,7 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
 
 def parse_kansai_csv_text(
     csv_text: str,
-    forecast_labels: dict[str, Any],
+    forecast_labels: dict[str, Any] | list[Any],
     today: date,
     source_url: str,
     page_url: str,
@@ -434,11 +434,16 @@ def parse_kansai(today: date) -> dict[str, Any]:
     if not parser.forecast_labels:
         raise RuntimeError("関西公式ページの data-forecast-label 辞書を検出できませんでした")
     try:
-        forecast_labels = json.loads(parser.forecast_labels)
+        raw_labels = json.loads(parser.forecast_labels)
     except json.JSONDecodeError as exc:
         raise RuntimeError("関西公式ページの forecast-label がJSONではありません") from exc
-    if not isinstance(forecast_labels, dict):
-        raise RuntimeError("関西公式ページの forecast-label 形式が不正です")
+    if isinstance(raw_labels, list):
+        forecast_labels = {str(index): value for index, value in enumerate(raw_labels)}
+    elif isinstance(raw_labels, dict):
+        forecast_labels = {str(key): value for key, value in raw_labels.items()}
+    else:
+        raise RuntimeError(f"関西公式ページの forecast-label 形式が不正です: {type(raw_labels).__name__}")
+    print(f"[DEBUG] 関西 forecast-label: {forecast_labels!r}")
 
     data_urls = [
         urllib.parse.urljoin(page_url, value)
@@ -908,6 +913,14 @@ def self_test() -> int:
     assert kansai["forecast"][date(2026, 12, 22)]["kind"] == "none"
     assert kansai["forecast"][date(2026, 12, 23)]["kind"] == "instruction"
     assert kansai["forecast"][date(2026, 12, 24)]["kind"] == "biomass"
+    kansai_array = parse_kansai_csv_text(
+        "20261221,2359\r\n20261222,20261223,20261224\r\n0,1,2\r\n",
+        ["－", "当日指示予定", "可能性あり"],
+        today,
+        "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
+        SOURCES["関西"][0],
+    )
+    assert kansai_array["forecast"][date(2026, 12, 23)]["kind"] == "instruction"
     assert all_status_tokens("東北エリア - - - 佐渡 - - -")[:3] == ["-", "-", "-"]
     print("solar outlook parser self-test: OK")
     return 0
