@@ -7,6 +7,7 @@ on:
       - "fetch_power.py"
       - "fetch_occto_reserve.py"
       - "fetch_imbalance.py"
+      - "fetch_solar_outlook.py"
       - "index.html"
       - ".github/workflows/updata.yml"
   schedule:
@@ -49,6 +50,7 @@ jobs:
           python fetch_power.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
+          python fetch_solar_outlook.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
@@ -372,6 +374,29 @@ jobs:
               print("OCCTOの公表データが更新されています。")
           PY
           fi
+
+      - name: Install PDF parser for Tohoku outlook
+        run: python -m pip install --disable-pip-version-check --quiet pypdf
+
+      - name: Fetch official solar output-control outlooks
+        run: |
+          python fetch_solar_outlook.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          payload = json.loads(Path("solar_outlook.json").read_text(encoding="utf-8"))
+          if payload.get("schemaVersion") != 1:
+              raise SystemExit("solar_outlook.json のスキーマが不正です")
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州", "沖縄"}
+          if {item.get("area") for item in payload.get("areas", [])} != expected:
+              raise SystemExit("太陽光出力制御見通しの対象エリアが10エリアと一致しません")
+          for item in payload["areas"]:
+              for key in ("today", "tomorrow"):
+                  if not isinstance(item.get(key), dict) or not item[key].get("label"):
+                      raise SystemExit(f"{item.get('area')}: {key} の表示値がありません")
+          print("太陽光出力制御見通しJSON検証OK")
+          PY
 
       - name: Fetch official imbalance prices and basis data
         run: python fetch_imbalance.py
