@@ -152,7 +152,7 @@ var chatHistory=[];
 var chatApiUrl=String(window.TEPCON_CHAT_API_URL||'').trim();
 try{if(!chatApiUrl)chatApiUrl=String(localStorage.getItem('denryoku_tepcon_chat_endpoint_v1')||'').trim()}catch(e){}
 function setChatStatus(text,kind){if(chatStatus){chatStatus.textContent=text;chatStatus.dataset.state=kind||'info'}}
-function openChat(){if(window.__tepconOpenChat){window.__tepconOpenChat();return}if(!chatPanel)return;chatPanel.hidden=false;card.classList.add('chat-open');setTimeout(function(){if(chatInput)chatInput.focus()},60);if(!chatApiUrl)setChatStatus('AI接続先が未設定です。READMEの初期設定を行ってください。','warn');else setChatStatus('接続先設定済み。質問送信時にChatGPTへ接続します。','ok')}
+function openChat(){if(window.__tepconOpenChat){window.__tepconOpenChat();return}if(!chatPanel)return;chatPanel.hidden=false;card.classList.add('chat-open');setTimeout(function(){if(chatInput)chatInput.focus()},60);if(!chatApiUrl)setChatStatus('AI接続先が未設定です。READMEの初期設定を行ってください。','warn');else setChatStatus('接続先設定済み。質問送信時にCloudflare Workers AIへ接続します。','ok')}
 function closeChat(){if(window.__tepconCloseChat){window.__tepconCloseChat();return}if(chatPanel)chatPanel.hidden=true;card.classList.remove('chat-open')}
 if(chatLaunch)chatLaunch.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(window.__tepconToggleChat){window.__tepconToggleChat();return}if(chatPanel&&chatPanel.hidden)openChat();else closeChat()});
 if(bubble)bubble.addEventListener('dblclick',function(e){e.preventDefault();e.stopPropagation();openChat()});
@@ -232,12 +232,12 @@ function setupChat(){
  async function checkConnection(){
   var url=endpointValue();
   if(!url){setStatus('AI接続先未設定：⚙からWorker URLを一度だけ登録してください。','warn');return false}
-  setStatus('ChatGPTへの接続を確認しています…','busy');
+  setStatus('Cloudflare Workers AIへの接続を確認しています…','busy');
   try{
    var r=await fetch(url,{method:'GET',cache:'no-store'});
    var data=await r.json().catch(function(){return {}});
    if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
-   setStatus('ChatGPT接続済み · '+(data.model||'OpenAI')+' · 質問できます','ok');
+   setStatus('Cloudflare Workers AI接続済み · '+(data.model||'OpenAI')+' · 質問できます','ok');
    return true;
   }catch(err){setStatus('接続できません：Workerの公開状態・APIキーを確認してください。','error');return false}
  }
@@ -278,7 +278,7 @@ function setupChat(){
    if(!response.ok)throw Error(payload.error||('API接続エラー（HTTP '+response.status+'）'));
    var reply=String(payload.reply||'').trim();if(!reply)throw Error('AIから回答が返りませんでした。');
    waiting.remove();appendMessage(reply,'bot');history.push({role:'user',content:message},{role:'assistant',content:reply});history=history.slice(-12);
-   setStatus('ChatGPT接続済み · 電力需給データ連携済み','ok');card.dataset.mood='happy';
+   setStatus('Cloudflare Workers AI接続済み · 電力需給データ連携済み','ok');card.dataset.mood='happy';
   }catch(err){waiting.remove();appendMessage('ごめんね、うまく回答できなかったよ。'+(err&&err.message?'\n'+err.message:''),'bot error');setStatus('接続エラー：自動再接続できませんでした。Worker URL・デプロイ・APIキーを確認してください。','error')}
   finally{input.disabled=false;send.disabled=false;send.textContent='送信';input.focus()}
  });
