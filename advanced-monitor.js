@@ -73,7 +73,11 @@ async function loadPowerMonth(ym){
 async function loadImbalanceMonth(ym){
  if(!ym||!imbalanceIndex?.months?.[ym])return null;
  if(monthCache.has(ym))return monthCache.get(ym);
- const task=fetchJson('imbalance_data/'+ym+'.json').then(x=>Array.isArray(x.records)?x:null).catch(()=>null);
+ const task=fetchJson('imbalance_data/'+ym+'.json').then(x=>{
+  const valid=Array.isArray(x.records)?x:null;
+  monthCache.set(ym,valid);
+  return valid;
+ }).catch(()=>{monthCache.set(ym,null);return null});
  monthCache.set(ym,task);
  return task;
 }
