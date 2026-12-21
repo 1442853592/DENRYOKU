@@ -3813,7 +3813,8 @@ async function loadSolarOutlook(){
     const publishedDate=item[slot+'Date']||payload[slot]||'';
     if(dateNode)dateNode.textContent=dateLabel(slotLabels[slot],publishedDate);
     if(valueNode){
-     valueNode.textContent=(value.label||'未取得')+(item.fetchStatus==='stale'?'（前回取得値）':'');
+     const oldValue=item.fetchState==='error'||(!item.fetchState&&item.fetchStatus==='stale');
+     valueNode.textContent=(value.label||'未取得')+(oldValue?'（前回取得値）':item.fetchStatus==='stale'?'（公式更新遅延）':'');
      valueNode.className='status '+classFor(value.kind);
     }
    }
@@ -3822,16 +3823,18 @@ async function loadSolarOutlook(){
     const stamp=item.sourceUpdated||'公表時刻不明';
     const fetched=item.fetchedAt?' / 取得成功 '+String(item.fetchedAt).replace('T',' ').replace(/\\+09:00$/,' JST'):' / 取得成功時刻不明';
     const attempted=item.lastAttemptAt?' / 最終確認 '+String(item.lastAttemptAt).replace('T',' ').replace(/\\+09:00$/,' JST'):'';
-    updated.textContent='公表更新：'+stamp+fetched+attempted+(item.fetchStatus==='stale'?' / 前回公表値を補完':item.fetchStatus==='error'?' / 未取得':'');
+    const stateNote=item.fetchState==='error'?' / 今回取得失敗・前回値を表示':item.fetchStatus==='stale'?' / 公式公表情報が古い可能性':'';
+    updated.textContent='公表更新：'+stamp+fetched+attempted+stateNote;
    }
   });
-  const ok=payload.areas.filter(x=>x.fetchStatus==='ok').length;
-  const stale=payload.areas.filter(x=>x.fetchStatus==='stale').length;
-  const failed=payload.areas.filter(x=>['error','unparsed'].includes(x.fetchStatus)).length;
+  const ok=payload.areas.filter(x=>x.available&&(x.fetchState==='success'||(!x.fetchState&&x.fetchStatus==='ok'))).length;
+  const previous=payload.areas.filter(x=>x.fetchState==='error'&&x.available).length;
+  const stalePublished=payload.areas.filter(x=>x.fetchStatus==='stale'&&x.fetchState!=='error').length;
+  const failed=payload.areas.filter(x=>!x.available||['error','unparsed'].includes(x.fetchStatus)).length;
   const status=document.getElementById('solarOutlookStatus');
   if(status){
-   status.textContent='公式見通し取得 '+ok+'/10'+(stale?' / 前回値 '+stale:'')+(failed?' / 未取得 '+failed:'');
-   status.className='status '+(ok===10?'good':'warn');
+   status.textContent='公式取得成功 '+ok+'/10'+(stalePublished?' / 公表更新遅延 '+stalePublished:'')+(previous?' / 前回値 '+previous:'')+(failed?' / 未取得 '+failed:'');
+   status.className='status '+(ok===10&&!stalePublished&&!previous&&!failed?'good':'warn');
   }
   const updated=document.getElementById('solarOutlookUpdated');
   if(updated)updated.textContent='データファイル更新：'+(payload.updated||'時刻不明')+' / 公表元の更新頻度は各社に準拠';
