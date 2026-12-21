@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-21 23:59:20 JST",
-  "today": "2026-12-21",
-  "tomorrow": "2026-12-22",
-  "dayAfterTomorrow": "2026-12-23",
+  "updated": "2026-12-22 00:00:38 JST",
+  "today": "2026-12-22",
+  "tomorrow": "2026-12-23",
+  "dayAfterTomorrow": "2026-12-24",
   "areas": [
     {
       "area": "北海道",
@@ -94,71 +94,57 @@
     },
     {
       "area": "東京",
-      "sourceUrl": "https://www4.tepco.co.jp/forecast/output-control.html",
+      "sourceUrl": "https://www.tepco.co.jp/forecast/output-control.html",
       "sourceUpdated": null,
-      "available": true,
-      "fetchStatus": "stale",
+      "available": false,
+      "fetchStatus": "error",
       "error": "HTTPError: HTTP Error 403: Forbidden",
-      "forecastByDate": {
-        "2026-12-23": {
-          "status": "",
-          "label": "未掲載",
-          "kind": "unknown"
-        }
-      },
-      "sourcePageUrl": null,
+      "forecastByDate": {},
       "today": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-23",
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-24",
+      "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-25"
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "中部",
       "sourceUrl": "https://powergrid.chuden.co.jp/denkiyoho/",
       "sourceUpdated": null,
-      "available": true,
-      "fetchStatus": "stale",
+      "available": false,
+      "fetchStatus": "unparsed",
       "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
-      "forecastByDate": {
-        "2026-12-23": {
-          "status": "",
-          "label": "未掲載",
-          "kind": "unknown"
-        }
-      },
-      "sourcePageUrl": null,
+      "forecastByDate": {},
       "today": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-23",
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-24",
+      "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-25"
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "北陸",
@@ -207,35 +193,28 @@
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
       "sourceUpdated": null,
-      "available": true,
-      "fetchStatus": "stale",
+      "available": false,
+      "fetchStatus": "unparsed",
       "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
-      "forecastByDate": {
-        "2026-12-23": {
-          "status": "",
-          "label": "未掲載",
-          "kind": "unknown"
-        }
-      },
-      "sourcePageUrl": null,
+      "forecastByDate": {},
       "today": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-23",
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-24",
+      "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-25"
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "中国",
@@ -368,37 +347,30 @@
     },
     {
       "area": "沖縄",
-      "sourceUrl": "https://www.okiden.co.jp/denki2/index.html#re-energy",
+      "sourceUrl": "https://www.okiden.co.jp/denki2/#re-energy",
       "sourceUpdated": null,
-      "available": true,
-      "fetchStatus": "stale",
+      "available": false,
+      "fetchStatus": "error",
       "error": "HTTPError: HTTP Error 403: Forbidden",
-      "forecastByDate": {
-        "2026-12-23": {
-          "status": "",
-          "label": "未掲載",
-          "kind": "unknown"
-        }
-      },
-      "sourcePageUrl": null,
+      "forecastByDate": {},
       "today": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-23",
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-24",
+      "tomorrowDate": "2026-12-23",
       "dayAfterTomorrow": {
         "status": "",
-        "label": "未掲載",
+        "label": "未取得",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-25"
+      "dayAfterTomorrowDate": "2026-12-24"
     }
   ],
   "note": "各社公式の出力制御見通し。公表されるステータスを表示し、万kWの数値予測ではありません。"
