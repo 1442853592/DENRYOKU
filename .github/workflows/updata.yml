@@ -392,10 +392,19 @@ jobs:
           if {item.get("area") for item in payload.get("areas", [])} != expected:
               raise SystemExit("太陽光出力制御見通しの対象エリアが10エリアと一致しません")
           for item in payload["areas"]:
-              for key in ("today", "tomorrow"):
+              for key in ("today", "tomorrow", "dayAfterTomorrow"):
                   if not isinstance(item.get(key), dict) or not item[key].get("label"):
                       raise SystemExit(f"{item.get('area')}: {key} の表示値がありません")
-          print("太陽光出力制御見通しJSON検証OK")
+              for key in ("todayDate", "tomorrowDate", "dayAfterTomorrowDate"):
+                  value = item.get(key)
+                  if not isinstance(value, str) or len(value) != 10:
+                      raise SystemExit(f"{item.get('area')}: {key} の日付がありません")
+              forecast = item.get("forecastByDate", {})
+              if not isinstance(forecast, dict):
+                  raise SystemExit(f"{item.get('area')}: forecastByDate が不正です")
+          if not isinstance(payload.get("dayAfterTomorrow"), str):
+              raise SystemExit("solar_outlook.json に dayAfterTomorrow がありません")
+          print("太陽光出力制御見通しJSON検証OK: 10エリア・3日分")
           PY
 
       - name: Fetch official imbalance prices and basis data
