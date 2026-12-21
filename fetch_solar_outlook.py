@@ -29,14 +29,14 @@ TIMEOUT = 25
 SOURCES = {
     "北海道": ("https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html", ["北海道本土", "北海道エリア"]),
     "東北": ("https://nw.tohoku-epco.co.jp/information/index.html", ["東北６県・新潟エリア", "東北6県・新潟エリア", "東北"]),
-    "東京": ("https://www4.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
+    "東京": ("https://www.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
     "中部": ("https://powergrid.chuden.co.jp/denkiyoho/", ["中部エリア", "中部"]),
     "北陸": ("https://www.rikuden.co.jp/nw/denki-yoho/", ["北陸エリア", "北陸"]),
     "関西": ("https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html", ["関西エリア", "関西"]),
     "中国": ("https://www.energia.co.jp/nw/jukyuu/denkiyohou.html", ["中国エリア", "中国"]),
     "四国": ("https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/", ["四国エリア", "四国"]),
     "九州": ("https://www.kyuden.co.jp/td/power-usages/temporary.html", ["九州本土", "九州エリア"]),
-    "沖縄": ("https://www.okiden.co.jp/denki2/index.html#re-energy", ["沖縄本島", "沖縄"]),
+    "沖縄": ("https://www.okiden.co.jp/denki2/#re-energy", ["沖縄本島", "沖縄"]),
 }
 
 # The order matters: match the longer, more specific labels first.
@@ -466,51 +466,125 @@ def empty_slot(label: str) -> dict[str, str]:
     return {"status": "", "label": label, "kind": "unknown"}
 
 
+def _previous_forecast_by_date(previous: dict[str, Any] | None) -> dict[str, dict[str, str]]:
+    """Read date-keyed values, with compatibility for the older two-slot schema."""
+    if not previous:
+        return {}
+    raw = previous.get("forecastByDate")
+    if isinstance(raw, dict):
+        result = {
+            str(key): dict(value)
+            for key, value in raw.items()
+            if isinstance(value, dict)
+        }
+        if result:
+            return result
+
+    result: dict[str, dict[str, str]] = {}
+    for slot, date_key in (
+        ("today", "todayDate"),
+        ("tomorrow", "tomorrowDate"),
+        ("dayAfterTomorrow", "dayAfterTomorrowDate"),
+    ):
+        value = previous.get(slot)
+        target = previous.get(date_key)
+        if isinstance(value, dict) and isinstance(target, str):
+            result[target] = dict(value)
+    return result
+
+
 def build_area_output(
     area: str,
     result: dict[str, Any] | None,
     today: date,
     previous: dict[str, Any] | None,
 ) -> dict[str, Any]:
-    tomorrow = today + timedelta(days=1)
-    base = {
+    """Publish the first three dated outlook columns actually provided by each utility.
+
+    Utilities do not all roll their forecast table at the same clock time.
+    Therefore each area carries its own source dates and is never silently
+    shifted onto a calendar date that the source did not publish.
+    """
+    slot_names = ("today", "tomorrow", "dayAfterTomorrow")
+    base: dict[str, Any] = {
         "area": area,
         "sourceUrl": SOURCES[area][0],
         "sourceUpdated": None,
         "available": False,
         "fetchStatus": "error",
         "error": None,
-        "today": empty_slot("未取得"),
-        "tomorrow": empty_slot("未取得"),
+        "forecastByDate": {},
     }
-    if result:
-        base.update({k: v for k, v in result.items() if k not in {"forecast"}})
-        forecast = result.get("forecast", {})
-        base["today"] = forecast.get(today, empty_slot("未掲載"))
-        base["tomorrow"] = forecast.get(tomorrow, empty_slot("未掲載"))
-        if result.get("available"):
-            base["available"] = True
-            base["fetchStatus"] = result.get("fetchStatus") or "ok"
-        else:
-            base["today"] = empty_slot("未取得")
-            base["tomorrow"] = empty_slot("未取得")
-    if not result or not result.get("available"):
-        if previous:
-            prev_today = previous.get("today")
-            prev_tomorrow = previous.get("tomorrow")
-            if previous.get("todayDate") == today.isoformat() and isinstance(prev_today, dict):
-                base["today"] = dict(prev_today)
-            if previous.get("tomorrowDate") == tomorrow.isoformat() and isinstance(prev_tomorrow, dict):
-                base["tomorrow"] = dict(prev_tomorrow)
-            if base["today"].get("label") != "未取得" or base["tomorrow"].get("label") != "未取得":
-                base["sourceUpdated"] = previous.get("sourceUpdated")
-                base["sourceUrl"] = previous.get("sourceUrl", base["sourceUrl"])
-                base["fetchStatus"] = "stale"
-                base["available"] = True
-                base["error"] = result.get("error") if result else "今回の取得に失敗しました"
-    base["todayDate"] = today.isoformat()
-    base["tomorrowDate"] = tomorrow.isoformat()
+
+    forecast_by_date: dict[str, dict[str, str]] = {}
+    fetched_ok = bool(result and result.get("available"))
+    if fetched_ok:
+        raw_forecast = result.get("forecast", {})
+        if isinstance(raw_forecast, dict):
+            for target, value in raw_forecast.items():
+                if not isinstance(target, date) or not isinstance(value, dict):
+                    continue
+                offset = (target - today).days
+                if 0 <= offset <= 7:
+                    forecast_by_date[target.isoformat()] = dict(value)
+
+    # If this fetch failed, retain the last official values only for dates that
+    # are still upcoming. The UI marks these as previous values (stale).
+    used_previous = False
+    if not forecast_by_date:
+        old_map = _previous_forecast_by_date(previous)
+        forecast_by_date = {
+            key: value
+            for key, value in old_map.items()
+            if _valid_iso_date(key) and 0 <= (date.fromisoformat(key) - today).days <= 7
+        }
+        used_previous = bool(forecast_by_date)
+
+    if fetched_ok and forecast_by_date:
+        base.update({k: v for k, v in result.items() if k != "forecast"})
+        base["available"] = True
+        base["fetchStatus"] = result.get("fetchStatus") or "ok"
+        base["forecastByDate"] = forecast_by_date
+    elif used_previous:
+        base.update({
+            "sourceUpdated": previous.get("sourceUpdated"),
+            "sourceUrl": previous.get("sourceUrl", base["sourceUrl"]),
+            "sourcePageUrl": previous.get("sourcePageUrl"),
+            "available": True,
+            "fetchStatus": "stale",
+            "error": (result or {}).get("error") or "今回の取得に失敗したため前回公表値を表示しています",
+            "forecastByDate": forecast_by_date,
+        })
+    else:
+        if result:
+            base.update({k: v for k, v in result.items() if k != "forecast"})
+        base["available"] = False
+        base["fetchStatus"] = result.get("fetchStatus", "error") if result else "error"
+        base["forecastByDate"] = {}
+
+    # Use the earliest future date in this utility's published table as its
+    # "当日" column, then display the following two calendar days.
+    dated_values = sorted(
+        date.fromisoformat(key)
+        for key in base["forecastByDate"]
+        if _valid_iso_date(key) and date.fromisoformat(key) >= today
+    )
+    first_day = dated_values[0] if dated_values else today
+    day_dates = [first_day + timedelta(days=offset) for offset in range(3)]
+    for slot, target in zip(slot_names, day_dates):
+        key = target.isoformat()
+        missing_label = "未掲載" if base["available"] else "未取得"
+        base[slot] = dict(base["forecastByDate"].get(key, empty_slot(missing_label)))
+        base[f"{slot}Date"] = key
+
     return base
+
+
+def _valid_iso_date(value: str) -> bool:
+    try:
+        return date.fromisoformat(value).isoformat() == value
+    except (TypeError, ValueError):
+        return False
 
 
 def load_previous() -> dict[str, Any]:
@@ -567,6 +641,7 @@ def run() -> int:
         "updated": now.strftime("%Y-%m-%d %H:%M:%S JST"),
         "today": today.isoformat(),
         "tomorrow": (today + timedelta(days=1)).isoformat(),
+        "dayAfterTomorrow": (today + timedelta(days=2)).isoformat(),
         "areas": areas,
         "note": "各社公式の出力制御見通し。公表されるステータスを表示し、万kWの数値予測ではありません。",
     }
@@ -574,7 +649,10 @@ def run() -> int:
     # Keep the published file unchanged when the actual source values are unchanged.
     comparable = lambda obj: {
         "today": obj.get("today"), "tomorrow": obj.get("tomorrow"),
+        "dayAfterTomorrow": obj.get("dayAfterTomorrow"),
         "todayDate": obj.get("todayDate"), "tomorrowDate": obj.get("tomorrowDate"),
+        "dayAfterTomorrowDate": obj.get("dayAfterTomorrowDate"),
+        "forecastByDate": obj.get("forecastByDate"),
         "sourceUpdated": obj.get("sourceUpdated"), "sourceUrl": obj.get("sourceUrl"),
         "available": obj.get("available"), "fetchStatus": obj.get("fetchStatus"),
     }
@@ -582,6 +660,7 @@ def run() -> int:
     changed = (
         previous.get("today") != payload["today"]
         or previous.get("tomorrow") != payload["tomorrow"]
+        or previous.get("dayAfterTomorrow") != payload["dayAfterTomorrow"]
         or any(comparable(item) != comparable(old_map.get(item["area"], {})) for item in areas)
     )
     if not changed and previous:
@@ -596,9 +675,9 @@ def self_test() -> int:
     parser = HtmlTables()
     parser.feed("""
       <table>
-        <tr><th colspan="3">再生可能エネルギー出力制御見通し</th></tr>
-        <tr><th>地域</th><th>12月21日</th><th>12月22日</th></tr>
-        <tr><th>四国</th><td>当日指示予定</td><td>可能性あり</td></tr>
+        <tr><th colspan="4">再生可能エネルギー出力制御見通し</th></tr>
+        <tr><th>地域</th><th>12月21日</th><th>12月22日</th><th>12月23日</th></tr>
+        <tr><th>四国</th><td>当日指示予定</td><td>可能性あり</td><td>－</td></tr>
       </table>
     """)
     today = date(2026, 12, 21)
@@ -608,6 +687,44 @@ def self_test() -> int:
     assert available, "forecast row must be detected"
     assert mapping[today]["kind"] == "instruction"
     assert mapping[today + timedelta(days=1)]["kind"] == "possible"
+    assert mapping[today + timedelta(days=2)]["kind"] == "none"
+
+    three_day = build_area_output(
+        "四国",
+        {
+            "area": "四国",
+            "sourceUpdated": "2026-12-21 17:00",
+            "available": True,
+            "fetchStatus": "ok",
+            "forecast": mapping,
+        },
+        today,
+        None,
+    )
+    assert three_day["todayDate"] == "2026-12-21"
+    assert three_day["tomorrowDate"] == "2026-12-22"
+    assert three_day["dayAfterTomorrowDate"] == "2026-12-23"
+    assert three_day["dayAfterTomorrow"]["kind"] == "none"
+
+    # Some utilities publish tomorrow as the first column before midnight.
+    next_day_start = build_area_output(
+        "北海道",
+        {
+            "available": True,
+            "fetchStatus": "ok",
+            "forecast": {
+                today + timedelta(days=1): normalize_status("－"),
+                today + timedelta(days=2): normalize_status("可能性あり"),
+                today + timedelta(days=3): normalize_status("当日指示予定"),
+            },
+        },
+        today,
+        None,
+    )
+    assert next_day_start["todayDate"] == "2026-12-22"
+    assert next_day_start["tomorrowDate"] == "2026-12-23"
+    assert next_day_start["dayAfterTomorrowDate"] == "2026-12-24"
+
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
     assert all_status_tokens("東北エリア - - - 佐渡 - - -")[:3] == ["-", "-", "-"]
