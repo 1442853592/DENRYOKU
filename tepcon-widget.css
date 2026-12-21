@@ -382,3 +382,36 @@
  .tepcon-chat-toggle{right:10px;bottom:10px;padding:10px 13px}
  .tepcon-chat-panel{right:8px;bottom:62px;width:calc(100vw - 16px);height:min(68dvh,560px);min-height:300px}
 }
+
+/* Global top-layer policy: mascot remains above dashboard; active chat is the topmost surface. */
+:root{--tepcon-top-layer:2147483645}
+.tepcon-card{
+ position:fixed!important;
+ z-index:2147483645!important;
+ isolation:isolate!important;
+}
+.tepcon-card.chat-open{z-index:2147483645!important}
+.tepcon-card .tepcon-chat-launch{position:relative;z-index:2147483646!important;pointer-events:auto}
+.tepcon-chat-toggle{display:none!important}
+.tepcon-chat-panel{
+ position:fixed!important;
+ z-index:2147483647!important;
+ isolation:isolate!important;
+ pointer-events:auto!important;
+}
+.tepcon-chat-panel[hidden]{display:none!important}
+#tepconChatPanel{display:none!important}
+@media(max-width:700px){
+ .tepcon-card{z-index:2147483645!important}
+ .tepcon-chat-panel{
+  inset: max(8px,env(safe-area-inset-top)) 8px max(8px,env(safe-area-inset-bottom)) 8px!important;
+  width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+  border-radius:14px!important;
+ }
+ .tepcon-chat-feed{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+ .tepcon-chat-input{font-size:16px!important;max-height:24dvh}
+ .tepcon-chat-head{padding-top:max(12px,env(safe-area-inset-top))}
+}
+@media(min-width:701px){
+ .tepcon-chat-panel{right:18px!important;bottom:18px!important;top:auto!important;left:auto!important;width:min(440px,calc(100vw - 36px))!important;height:min(720px,calc(100dvh - 36px))!important}
+}
