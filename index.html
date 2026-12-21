@@ -2836,16 +2836,27 @@ function fmtMW(value){
  return value==null?'---':Number(value).toLocaleString('ja-JP',{maximumFractionDigits:0})+' MW';
 }
 function occtoHistoryTimeline(dateKey){
- const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
- const part=name=>parts.find(item=>item.type===name)?.value||'';
- const todayKey=part('year')+'-'+part('month')+'-'+part('day');
+ const now=new Date();
+ const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(now);
+ const clock=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+ const part=(list,name)=>list.find(item=>item.type===name)?.value||'00';
+ const todayKey=part(parts,'year')+'-'+part(parts,'month')+'-'+part(parts,'day');
+ const currentMinutes=Number(part(clock,'hour'))*60+Number(part(clock,'minute'));
+ // Each label is the interval end (00:30 ... 24:00). Highlight the interval
+ // containing the point one hour from now.
+ const oneHourAheadEnd=Math.floor((currentMinutes+60)/30)*30+30;
  const selectedDate=dateKey||todayKey;
  const slots=[];
  for(let end=30;end<=1440;end+=30){
   const hour=Math.floor(end/60),minute=end%60;
-  slots.push({time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'),targetDate:selectedDate});
+  slots.push({time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'),targetDate:selectedDate,endMinute:end});
  }
- return {slots,todayKey,selectedDate,currentEnd:Math.floor((new Date().getHours()*60+new Date().getMinutes())/30)*30+30};
+ return {slots,todayKey,selectedDate,oneHourAheadEnd};
+}
+function occtoSlotLabel(endMinute){
+ if(endMinute>1440)return '翌日';
+ const hour=Math.floor(endMinute/60),minute=endMinute%60;
+ return String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
 }
 function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
@@ -2866,13 +2877,13 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
   summary.textContent='対象日 '+selectedDate+'：データなし';
   return;
  }
- head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
    const rate=timeMap.get(slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
@@ -2894,13 +2905,13 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
    ratesByArea.get(area).set(time,reserve/demand*100);
   }
  });
- head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
    const rate=timeMap.get(slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
@@ -2912,17 +2923,27 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
 function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const selectedDate=timeline.selectedDate;
  const todayKey=timeline.todayKey;
- document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>cell.classList.remove('is-past','is-current','is-future'));
+ const horizon=selectedDate===todayKey?timeline.oneHourAheadEnd:null;
+ document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
+  cell.classList.remove('is-past','is-current','is-future');
+  if(horizon==null)return;
+  const endMinute=Number(cell.dataset.slotEnd);
+  if(!Number.isFinite(endMinute))return;
+  if(endMinute<horizon)cell.classList.add('is-past');
+  else if(endMinute===horizon)cell.classList.add('is-current');
+  else cell.classList.add('is-future');
+ });
+ const targetLabel=horizon==null?'':' / 1時間後のコマ：'+(horizon>1440?'翌日':occtoSlotLabel(horizon));
  const indicator=$('occtoCurrentSlot');
- if(indicator)indicator.textContent='対象日：'+selectedDate;
+ if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
  const wideIndicator=$('occtoWideCurrentSlot');
- if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate;
+ if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate+targetLabel;
  const dateInput=$('occtoHistoryDate');
  if(dateInput){
   const keys=[...new Set((activeOcctoReserve()?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
   if(keys.length){dateInput.min=keys[0];dateInput.max=keys[keys.length-1];}
   if(dateInput.value!==selectedDate)dateInput.value=selectedDate;
- }
+ } 
 }
 function changeOcctoHistoryDate(nextDate){
   const input=$('occtoHistoryDate');
@@ -3169,7 +3190,7 @@ function imbShiftDate(date,days){
  const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+days);
  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
 }
-let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false;
+let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false,imbAreaInitialized=false;
 const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
@@ -3183,6 +3204,10 @@ async function loadImbalance(){
   imbalanceIndex=payload;
   const sel=$('imbArea');
   if(sel.options.length===1)(payload.areas||AREAS).forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o)});
+  if(!imbAreaInitialized){
+   if([...sel.options].some(option=>option.value==='東京'))sel.value='東京';
+   imbAreaInitialized=true;
+  }
   const count=Object.keys(payload.months||{}).length;
   $('imbUpdated').textContent='データセット更新：'+(payload.updated||'---')+' / 収録月数：'+count+'（月別読込）';
   const selectedMonth=imbMonth(imbSelectedDate),currentMonth=imbMonth(imbJstDate()),previousMonth=imbMonth(imbShiftDate(imbJstDate(),-1));
