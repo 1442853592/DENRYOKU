@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
+      - "fetch_power_history.py"
       - "fetch_occto_reserve.py"
       - "fetch_imbalance.py"
       - "fetch_solar_outlook.py"
@@ -48,6 +49,7 @@ jobs:
       - name: Run parser self-tests
         run: |
           python fetch_power.py --self-test
+          python fetch_power_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
@@ -102,8 +104,12 @@ jobs:
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
           Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
+          advanced = Path("advanced-monitor.js")
+          if advanced.is_file():
+              Path("/tmp/advanced-monitor.js").write_text(advanced.read_text(encoding="utf-8"), encoding="utf-8")
           PY
           node --check /tmp/dashboard.js
+          if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
 
       - name: Fetch and validate data.json
         shell: bash
@@ -239,6 +245,9 @@ jobs:
               print("需給レコードまたはエリア別取得状態に変更があります。更新をコミットします。")
           PY
           fi
+
+      - name: Archive recent power demand data
+        run: python fetch_power_history.py
 
       - name: Fetch and validate OCCTO reserve-rate CSV
         shell: bash
