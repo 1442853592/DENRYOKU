@@ -302,7 +302,8 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
         snippet = flat[max(0, position - 120):position + 900] if position >= 0 else flat[:600]
         print(f"[DEBUG] {area}: tables={len(parser.tables)} relevant={relevant} text={snippet[:1100]}")
     if area in {"北海道", "北陸", "四国", "九州"}:
-        print(f"[DEBUG] {area}: published={page_updated} forecast={{{', '.join(f'{k.isoformat()}: {v.get(\'status\')}' for k, v in forecast.items())}}}")
+        forecast_summary = {k.isoformat(): v.get("status") for k, v in forecast.items()}
+        print(f"[DEBUG] {area}: published={page_updated} forecast={forecast_summary}")
     return {
         "area": area,
         "sourceUrl": url,
