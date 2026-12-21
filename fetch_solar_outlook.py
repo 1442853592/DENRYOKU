@@ -515,13 +515,28 @@ def parse_tokyo(today: date) -> dict[str, Any]:
                             "Sec-Fetch-Site": "same-origin",
                         },
                     )).splitlines()
-                    hit_indexes = set()
-                    for index, line in enumerate(script_lines):
-                        low = line.lower()
-                        if any(term in low for term in ("ajax", "fetch(", ".csv", ".json", "url:", "forecast", "output-control")):
-                            hit_indexes.update(range(max(0, index - 2), min(len(script_lines), index + 5)))
-                    for index in sorted(hit_indexes)[:120]:
-                        print(f"[DEBUG] 東京 output-control.js L{index+1}: {script_lines[index].strip()[:900]}")
+                    for index, line in enumerate(script_lines[:100]):
+                        print(f"[DEBUG] 東京 output-control.js L{index+1}: {line.strip()[:900]}")
+                    script_text = "\\n".join(script_lines)
+                    csv_match = re.search(r"csvPath\\s*=\\s*['\\\"]([^'\\\"]+)['\\\"]", script_text)
+                    if csv_match:
+                        csv_url = urllib.parse.urljoin(url, csv_match.group(1))
+                        csv_bytes = get_url_session(
+                            csv_url,
+                            opener,
+                            extra_headers={
+                                "Referer": url,
+                                "Origin": "https://www.tepco.co.jp",
+                                "Accept": "text/csv,text/plain,*/*;q=0.8",
+                                "Sec-Fetch-Dest": "empty",
+                                "Sec-Fetch-Mode": "cors",
+                                "Sec-Fetch-Site": "same-origin",
+                            },
+                        )
+                        csv_sample = decode(csv_bytes)
+                        print(f"[DEBUG] 東京 forecast CSV {csv_url} bytes={len(csv_bytes)} sample={csv_sample[:3000]!r}")
+                    else:
+                        print("[DEBUG] 東京 output-control.js に csvPath がありません")
                 except Exception as exc:
                     print(f"[DEBUG] 東京 output-control.js取得失敗: {type(exc).__name__}: {exc}")
             if url == candidate_urls[0]:
