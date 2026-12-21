@@ -381,6 +381,61 @@ jobs:
           PY
           fi
 
+      - name: Fetch and validate OCCTO day-after reserve-rate CSV
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          # If the next-day plan is not yet published, the fetcher retains the last good file.
+          python fetch_occto_reserve.py --day-after
+          if [[ ! -f occto_reserve_dayafter.json ]]; then
+            echo "翌々日データはまだ未公表です。次回の定期取得で再確認します。"
+          else
+            python - <<'PY'
+          import json
+          from collections import defaultdict
+          from pathlib import Path
+
+          payload = json.loads(Path("occto_reserve_dayafter.json").read_text(encoding="utf-8"))
+          if payload.get("dataType") != "05":
+              raise SystemExit("OCCTOデータ種別が翌々日(05)ではありません")
+          required = {
+              "対象年月日", "区分名", "時刻", "ブロックNo", "エリア名",
+              "広域ブロック需要(MW)", "広域ブロック供給力(MW)",
+              "広域ブロック予備力(MW)", "広域予備率(%)",
+              "広域使用率(%)", "エリア需要(MW)", "エリア供給力(MW)", "エリア予備力(MW)",
+          }
+          if required - set(payload.get("csvColumns", [])):
+              raise SystemExit("翌々日CSVの必要列が不足しています")
+          target = payload.get("defaultTargetDate")
+          if not target:
+              raise SystemExit("翌々日データの対象日がありません")
+          expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          expected_times = {
+              f"{hour:02d}:{minute:02d}"
+              for hour in range(24) for minute in (30, 0)
+          }
+          expected_times.add("24:00")
+          expected_times.discard("00:00")
+          groups = defaultdict(set)
+          for row in payload.get("records", []):
+              if row.get("targetDate") != target:
+                  continue
+              if row.get("area") not in expected_areas:
+                  raise SystemExit("翌々日データに対象外エリアがあります")
+              groups[(row.get("time"), row.get("category"))].add(row["area"])
+          present_times = set()
+          for (time, category), areas in groups.items():
+              if areas != expected_areas:
+                  raise SystemExit(f"翌々日 {time} の9エリアが揃っていません: {sorted(areas)}")
+              present_times.add(time)
+          if present_times != expected_times:
+              missing = sorted(expected_times - present_times)
+              extra = sorted(present_times - expected_times)
+              raise SystemExit(f"翌々日の48コマが揃っていません。欠落={missing} 余分={extra}")
+          print(f"OCCTO翌々日検証OK: {target} / 9エリア / 48コマ / {payload.get('sourceDataUpdated')}")
+          PY
+          fi
+
       - name: Install PDF parser for Tohoku outlook
         run: python -m pip install --disable-pip-version-check --quiet pypdf
 
