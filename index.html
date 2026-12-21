@@ -3270,7 +3270,8 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // The area name stays pinned left; the selected interval is pinned immediately to its right.
+ // Keep the table chronological. The selected time cell becomes sticky beside
+ // the fixed area label only while it reaches the left edge of the viewport.
  const pinned=horizon!=null&&horizon<=2880;
  const anchorEnd=pinned?horizon:null;
  document.querySelectorAll('table.occto-history').forEach(table=>{
@@ -3284,12 +3285,13 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    const highlighted=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===anchorEnd):null;
    const fragment=document.createDocumentFragment();
    fragment.appendChild(areaCell);
-   if(highlighted){
-    hasAnchor=true;
-    highlighted.classList.add('occto-highlight-anchor');
-    fragment.appendChild(highlighted);
-   }
-   ordered.forEach(cell=>{if(cell!==highlighted)fragment.appendChild(cell);});
+   ordered.forEach(cell=>{
+    if(cell===highlighted){
+     hasAnchor=true;
+     cell.classList.add('occto-highlight-anchor');
+    }
+    fragment.appendChild(cell);
+   });
    row.appendChild(fragment);
   });
   table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
@@ -3299,7 +3301,16 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   if(anchorChanged&&anchorKey){
    requestAnimationFrame(()=>{
     const wrapper=table.parentElement;
-    if(wrapper)wrapper.scrollTo({left:0,behavior:'smooth'});
+    const header=table.tHead?.rows?.[0];
+    const anchor=header?.querySelector('.occto-highlight-anchor');
+    const area=header?.querySelector('.occto-area-left-edge');
+    if(!wrapper||!anchor)return;
+    wrapper.scrollLeft=0;
+    const cellRect=anchor.getBoundingClientRect();
+    const wrapRect=wrapper.getBoundingClientRect();
+    const areaWidth=area?.getBoundingClientRect().width||88;
+    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-areaWidth;
+    wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
    });
   }
  });
