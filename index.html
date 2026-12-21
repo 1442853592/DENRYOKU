@@ -2505,6 +2505,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div><h3>予備率ランキング（低い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">予備率</th><th>コマ</th></tr></thead><tbody id="advReserveRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
     <div><h3>再エネ比率ランキング（高い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">再エネ比率</th><th>データ時刻</th></tr></thead><tbody id="advRenewableRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
     <div><h3>インバランス価格ランキング（高い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">価格（円/kWh）</th><th>対象コマ</th></tr></thead><tbody id="advPriceRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
+    <div><h3>太陽光出力制御見通し</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th>見通し</th><th>取得状態</th></tr></thead><tbody id="advSolarRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
    </div>
    <p class="adv-hint">再エネ比率＝（太陽光＋風力）÷発電実績。予備率はOCCTOのエリア需要・予備力から算出。各ランキングは取得済みデータ範囲内の値です。</p>
   </section>
@@ -2518,7 +2519,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </section>
   <section class="adv-panel">
    <div class="adv-panel-head"><div><h2>レポート・データ出力</h2><p>需給・インバランス履歴、日次サマリー、既存グラフ画像を出力できます。</p></div></div>
-   <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advPowerExportMonth">需給アーカイブ（月）</label><input type="month" id="advPowerExportMonth"></div><button class="btn" id="advPowerExport" type="button">需給CSV</button></div>
+   <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advReportRange">レポート期間</label><select id="advReportRange"><option value="day">日次</option><option value="week">週次（7日）</option><option value="month">月次</option></select></div><div class="adv-control"><label for="advPowerExportMonth">需給アーカイブ（月）</label><input type="month" id="advPowerExportMonth"></div><button class="btn" id="advPowerExport" type="button">需給CSV</button></div>
    <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advImbalanceExportMonth">インバランス（月）</label><input type="month" id="advImbalanceExportMonth"></div><button class="btn" id="advImbalanceExport" type="button">価格CSV</button></div>
    <div class="adv-report-actions"><button class="primary" id="advDailyReport" type="button">日次レポートCSV</button><button class="btn" id="advChartExport" type="button">グラフ画像PNG</button><button class="btn" id="advPrint" type="button">分析画面を印刷／PDF</button></div>
    <div id="advReportStatus">出力したファイルはダウンロードフォルダーに保存されます。</div>
