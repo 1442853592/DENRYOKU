@@ -58,7 +58,7 @@ export default {
   const dashboard=body.dashboard&&typeof body.dashboard==="object"?body.dashboard:{};
   const context=JSON.stringify(dashboard);
   if(context.length>MAX_CONTEXT)return json({error:"需給データの要約が大きすぎます"},413,origin,allowed);
-  const input=messages.map(m=>({role:m.role,content:[{type:"input_text",text:m.content}]}));
+  const input=messages.map(m=>({role:m.role,content:m.content}));
   input.unshift({role:"user",content:[{type:"input_text",text:"以下は監視システムから取得したデータです。必ずこのデータの更新時刻と対象時刻を確認して回答してください。\\nDASHBOARD_DATA:\\n"+context} ]});
   try{
    const upstream=await fetch("https://api.openai.com/v1/responses",{
