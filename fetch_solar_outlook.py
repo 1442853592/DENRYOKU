@@ -39,7 +39,7 @@ SOURCES = {
     "中国": ("https://www.energia.co.jp/nw/jukyuu/denkiyohou.html", ["中国エリア", "中国"]),
     "四国": ("https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/", ["四国エリア", "四国"]),
     "九州": ("https://www.kyuden.co.jp/td/power-usages/temporary.html", ["九州本土", "九州エリア"]),
-    "沖縄": ("https://www.okiden.co.jp/denki2/#re-energy", ["沖縄本島", "沖縄"]),
+    "沖縄": ("https://www.okiden.co.jp/denki2/index.html#re-energy", ["沖縄本島", "沖縄"]),
 }
 
 # The order matters: match the longer, more specific labels first.
@@ -623,8 +623,14 @@ def parse_kansai(today: date) -> dict[str, Any]:
     raise RuntimeError(f"関西公式CSVの解析に失敗しました: {last_error}")
 
 
-def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -> dict[str, Any]:
-    raw = get_url(url)
+def parse_regular_source(
+    area: str,
+    url: str,
+    aliases: list[str],
+    today: date,
+    extra_headers: dict[str, str] | None = None,
+) -> dict[str, Any]:
+    raw = get_url(url, extra_headers=extra_headers)
     html = decode(raw)
     parser = HtmlTables()
     parser.feed(html)
@@ -659,6 +665,38 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
         "fetchStatus": "ok" if available else "unparsed",
         "error": None if available else "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
     }
+
+
+
+def parse_okinawa(today: date) -> dict[str, Any]:
+    """Try Okinawa Electric Power's canonical and legacy official forecast pages."""
+    candidates = [
+        "https://www.okiden.co.jp/denki2/index.html",
+        "https://www.okiden.co.jp/denki/index.html",
+        "https://www.okiden.co.jp/denki2/",
+    ]
+    errors: list[str] = []
+    for page_url in candidates:
+        try:
+            result = parse_regular_source(
+                "沖縄",
+                page_url,
+                ["沖縄本島", "沖縄"],
+                today,
+                extra_headers={
+                    "Referer": "https://www.okiden.co.jp/",
+                    "Cache-Control": "no-cache",
+                },
+            )
+            if result.get("available"):
+                result["sourcePageUrl"] = page_url + "#re-energy"
+                print("[OK] 沖縄: 公式でんき予報ページから出力制御見通しを取得")
+                return result
+            errors.append(f"{page_url}: {result.get('error') or '表を検出できません'}")
+        except Exception as exc:
+            errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("沖縄電力の公式見通しページを取得できません: " + " / ".join(errors))
+
 
 
 def parse_tohoku(today: date) -> dict[str, Any]:
@@ -792,6 +830,7 @@ def build_area_output(
     result: dict[str, Any] | None,
     today: date,
     previous: dict[str, Any] | None,
+    fetched_at: str | None = None,
 ) -> dict[str, Any]:
     """Publish the first three dated outlook columns actually provided by each utility.
 
@@ -807,6 +846,8 @@ def build_area_output(
         "available": False,
         "fetchStatus": "error",
         "error": None,
+        "fetchedAt": None,
+        "lastAttemptAt": fetched_at,
         "forecastByDate": {},
     }
 
@@ -838,6 +879,8 @@ def build_area_output(
         base.update({k: v for k, v in result.items() if k != "forecast"})
         base["available"] = True
         base["fetchStatus"] = result.get("fetchStatus") or "ok"
+        base["fetchedAt"] = fetched_at
+        base["lastAttemptAt"] = fetched_at
         base["forecastByDate"] = forecast_by_date
     elif used_previous:
         base.update({
@@ -847,6 +890,8 @@ def build_area_output(
             "available": True,
             "fetchStatus": "stale",
             "error": (result or {}).get("error") or "今回の取得に失敗したため前回公表値を表示しています",
+            "fetchedAt": previous.get("fetchedAt"),
+            "lastAttemptAt": fetched_at,
             "forecastByDate": forecast_by_date,
         })
     else:
@@ -899,6 +944,8 @@ def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
             result = parse_chubu(today)
         elif area == "関西":
             result = parse_kansai(today)
+        elif area == "沖縄":
+            result = parse_okinawa(today)
         else:
             result = parse_regular_source(area, url, aliases, today)
         return area, result
@@ -933,7 +980,10 @@ def run() -> int:
                 print(f"[WARN] {area}: {reason}")
 
     areas = [
-        build_area_output(area, results.get(area), today, old_areas.get(area))
+        build_area_output(
+            area, results.get(area), today, old_areas.get(area),
+            fetched_at=now.isoformat(timespec="seconds"),
+        )
         for area in SOURCES
     ]
 
@@ -980,6 +1030,7 @@ def run() -> int:
         "forecastByDate": obj.get("forecastByDate"),
         "sourceUpdated": obj.get("sourceUpdated"), "sourceUrl": obj.get("sourceUrl"),
         "available": obj.get("available"), "fetchStatus": obj.get("fetchStatus"),
+        "fetchedAt": obj.get("fetchedAt"), "lastAttemptAt": obj.get("lastAttemptAt"),
     }
     old_map = {item.get("area"): item for item in previous.get("areas", []) if isinstance(item, dict)}
     changed = (
