@@ -2521,7 +2521,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <script>
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_bg_v1';
-let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='';
+let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='', areaStatuses=[];
 let occtoReserve=null;
 let occtoReserveDayAfter=null;
 let occtoDisplayOverride=null;
@@ -2701,35 +2701,73 @@ function renderDataQuality(){
  const parseJst=ts=>{
   const value=String(ts||'').trim();
   if(!value)return NaN;
-  const normalized=/Z$|[+-]\\d{2}:?\\d{2}$/.test(value)?value:value.replace(' ','T')+':00+09:00';
+  if(/Z$|[+-]\\d{2}:?\\d{2}$/.test(value))return new Date(value.replace(' ','T')).getTime();
+  const normalized=/^\\d{4}-\\d{2}-\\d{2}[ T]\\d{2}:\\d{2}$/.test(value)
+   ?value.replace(' ','T')+':00+09:00':value;
   return new Date(normalized).getTime();
  };
+ const ageLabel=minutes=>{
+  if(minutes==null)return '不明';
+  if(minutes<60)return minutes+'分前';
+  if(minutes<1440)return Math.floor(minutes/60)+'時間'+(minutes%60)+'分前';
+  return Math.floor(minutes/1440)+'日'+Math.floor((minutes%1440)/60)+'時間前';
+ };
+ const stampLabel=value=>value?String(value).replace('T',' ').replace(/\\+09:00$/,' JST').slice(0,19):'---';
  const details=AREAS.map(area=>{
   const r=rows.find(x=>x.area===area);
-  const stamp=r?parseJst(r.ts):NaN;
-  const age=Number.isFinite(stamp)?Math.max(0,Math.floor((now-stamp)/60000)):null;
-  const state=!r||age==null?'bad':age<=90?'good':age<=180?'warn':'bad';
-  return {area,r,age,state};
+  const meta=areaStatuses.find(x=>x.area===area)||{};
+  const dataTs=meta.latest||r?.ts||'';
+  const dataStamp=parseJst(dataTs);
+  const dataAge=Number.isFinite(dataStamp)?Math.max(0,Math.floor((now-dataStamp)/60000)):null;
+  const fetchedAt=meta.fetchedAt||'';
+  const attemptedAt=meta.lastAttemptAt||datasetUpdated||'';
+  const fetchStamp=parseJst(fetchedAt);
+  const attemptStamp=parseJst(attemptedAt);
+  const fetchAge=Number.isFinite(fetchStamp)?Math.max(0,Math.floor((now-fetchStamp)/60000)):null;
+  const attemptAge=Number.isFinite(attemptStamp)?Math.max(0,Math.floor((now-attemptStamp)/60000)):null;
+  let state='good',statusText='取得成功';
+  if(!r||meta.status==='error'){
+   state='bad';statusText='未取得';
+  }else if(meta.fetchState==='error'||meta.status==='fallback'){
+   state='warn';statusText='前回データで補完';
+  }else if(dataAge==null||dataAge>180){
+   state='bad';statusText='データ更新遅延';
+  }else if(dataAge>90||meta.status==='stale'){
+   state='warn';statusText='公表データ更新待ち';
+  }
+  const issue=meta.fetchError||meta.warning||'';
+  const title=[
+   '最新データ時刻: '+(dataTs||'不明'),
+   '最終取得成功: '+(fetchedAt||'不明'),
+   '最終取得試行: '+(attemptedAt||'不明'),
+   issue
+  ].filter(Boolean).join(' / ');
+  return {area,r,meta,dataTs,dataAge,fetchAge,attemptAge,state,statusText,title};
  });
  const available=details.filter(x=>x.r).length;
- const ages=details.filter(x=>x.age!=null).map(x=>x.age).sort((a,b)=>a-b);
+ const ages=details.filter(x=>x.dataAge!=null).map(x=>x.dataAge).sort((a,b)=>a-b);
  const median=ages.length?ages[Math.floor(ages.length/2)]:null;
- const delayed=details.filter(x=>x.state==='warn').length;
- const stale=details.filter(x=>x.state==='bad').length;
- overall.textContent=!available?'データ未取得':stale?'要確認':delayed?'更新遅延あり':'全エリア確認済み';
- overall.className='status '+(!available||stale?'bad':delayed?'warn':'good');
+ const fetched=details.filter(x=>x.fetchAge!=null&&x.fetchAge<=15).length;
+ const fallback=details.filter(x=>x.meta.status==='fallback'||x.meta.fetchState==='error').length;
+ const failed=details.filter(x=>!x.r||x.meta.status==='error').length;
+ overall.textContent=failed?'未取得あり':fallback?'前回データ補完あり':details.some(x=>x.state!=='good')?'更新遅延あり':'取得・鮮度とも正常';
+ overall.className='status '+(failed?'bad':fallback||details.some(x=>x.state==='bad')?'warn':details.some(x=>x.state==='warn')?'warn':'good');
  summary.innerHTML=
-  '<div class="quality-chip"><b>'+available+' / 9</b><span>データ取得エリア</span></div>'+
-  '<div class="quality-chip"><b>'+(median==null?'---':median+' 分')+'</b><span>最新データ時刻の経過・中央値</span></div>'+
-  '<div class="quality-chip"><b>'+delayed+'</b><span>90分超〜180分以内</span></div>'+
-  '<div class="quality-chip"><b>'+stale+'</b><span>180分超または未取得</span></div>';
+  '<div class="quality-chip"><b>'+available+' / 9</b><span>実績データを保持しているエリア</span></div>'+
+  '<div class="quality-chip"><b>'+(median==null?'---':ageLabel(median))+'</b><span>最新実績時刻の経過・中央値</span></div>'+
+  '<div class="quality-chip"><b>'+fetched+' / 9</b><span>15分以内に取得成功</span></div>'+
+  '<div class="quality-chip"><b>'+fallback+' / 9</b><span>補完・取得エラー</span></div>';
  el.innerHTML=details.map(x=>{
-  const label=x.age==null?'未取得':x.age<60?x.age+'分前':Math.floor(x.age/60)+'時間前';
-  const title=x.r?'最終データ '+String(x.r.ts):'データがありません';
-  return '<div class="quality-area '+x.state+'" title="'+escapeHtml(title)+'"><b>'+x.area+'</b><span>'+label+'</span></div>';
+  const dataAge=ageLabel(x.dataAge);
+  const fetchText=x.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(x.fetchAge);
+  const attemptText=x.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(x.attemptAge);
+  return '<div class="quality-area '+x.state+'" title="'+escapeHtml(x.title)+'">'+
+   '<div class="quality-area-head"><b>'+x.area+'</b><em>'+x.statusText+'</em></div>'+
+   '<span>最新データ '+stampLabel(x.dataTs)+'（'+dataAge+'）</span>'+
+   '<span>'+fetchText+' / '+attemptText+'</span>'+
+  '</div>';
  }).join('');
 }
-
 function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta();renderDataQuality()}
 
 function renderMeta(){
@@ -3135,21 +3173,26 @@ function occtoHistoryTimeline(dateKey){
  const part=(list,name)=>list.find(item=>item.type===name)?.value||'00';
  const todayKey=part(parts,'year')+'-'+part(parts,'month')+'-'+part(parts,'day');
  const currentMinutes=Number(part(clock,'hour'))*60+Number(part(clock,'minute'));
- // Each label is the interval end (00:30 ... 24:00). Highlight the interval
- // containing the point one hour from now.
+ // The interval end one hour ahead; values after 24:00 use the next day's rows.
  const oneHourAheadEnd=Math.floor((currentMinutes+60)/30)*30+30;
  const selectedDate=dateKey||todayKey;
  const slots=[];
- for(let end=30;end<=1440;end+=30){
-  const hour=Math.floor(end/60),minute=end%60;
-  slots.push({time:String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0'),targetDate:selectedDate,endMinute:end});
+ for(let end=30;end<=2880;end+=30){
+  const dayOffset=Math.floor((end-1)/1440);
+  const dayEnd=end-dayOffset*1440;
+  const hour=Math.floor(dayEnd/60),minute=dayEnd%60;
+  const time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  const targetDate=dayOffset?shiftIsoDate(selectedDate,dayOffset):selectedDate;
+  slots.push({time,targetDate,endMinute:end,dayOffset,label:dayOffset?'翌日 '+time:time});
  }
  return {slots,todayKey,selectedDate,oneHourAheadEnd};
 }
 function occtoSlotLabel(endMinute){
- if(endMinute>1440)return '翌日';
- const hour=Math.floor(endMinute/60),minute=endMinute%60;
- return String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+ const dayOffset=Math.floor((endMinute-1)/1440);
+ const dayEnd=endMinute-dayOffset*1440;
+ const hour=Math.floor(dayEnd/60),minute=dayEnd%60;
+ const time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+ return dayOffset?'翌日 '+time:time;
 }
 function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
@@ -3158,10 +3201,10 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
  raw.forEach(row=>{
-  const area=String(row.area||'').trim(),time=String(row.time||'').trim();
-  if(!ratesByArea.has(area)||String(row.targetDate||'')!==selectedDate)return;
+  const area=String(row.area||'').trim(),time=String(row.time||'').trim(),targetDate=String(row.targetDate||'');
+  if(!ratesByArea.has(area))return;
   const rate=row.wide_reserve_rate;
-  if(rate!=null&&Number.isFinite(Number(rate)))ratesByArea.get(area).set(time,Number(rate));
+  if(rate!=null&&Number.isFinite(Number(rate)))ratesByArea.get(area).set(targetDate+'|'+time,Number(rate));
  });
  const populated=areaOrder.filter(area=>ratesByArea.get(area).size>0);
  if(!populated.length){
@@ -3170,13 +3213,13 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
   summary.textContent='データなし（未公表または取得対象期間外）';
   return;
  }
- head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+slot.targetDate+' '+slot.time+'">'+slot.label+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
-   const rate=timeMap.get(slot.time);
+   const rate=timeMap.get(slot.targetDate+'|'+slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td data-slot-end="'+slot.endMinute+'" title="'+slot.targetDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
@@ -3191,20 +3234,20 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
  const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
  raw.forEach(row=>{
-  const area=String(row.area||'').trim(),time=String(row.time||'').trim();
-  if(!ratesByArea.has(area)||String(row.targetDate||'')!==selectedDate)return;
+  const area=String(row.area||'').trim(),time=String(row.time||'').trim(),targetDate=String(row.targetDate||'');
+  if(!ratesByArea.has(area))return;
   const demand=Number(row.area_demand_mw),reserve=Number(row.area_reserve_mw);
   if(row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)){
-   ratesByArea.get(area).set(time,reserve/demand*100);
+   ratesByArea.get(area).set(targetDate+'|'+time,reserve/demand*100);
   }
  });
- head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+slot.time+'</th>').join('')+'</tr>';
+ head.innerHTML='<tr><th>エリア</th>'+slots.map(slot=>'<th data-slot-end="'+slot.endMinute+'" title="'+slot.targetDate+' '+slot.time+'">'+slot.label+'</th>').join('')+'</tr>';
  body.innerHTML=areaOrder.map(area=>{
   const timeMap=ratesByArea.get(area);
   const cells=slots.map(slot=>{
-   const rate=timeMap.get(slot.time);
+   const rate=timeMap.get(slot.targetDate+'|'+slot.time);
    const cell=rate==null?'<b>---</b>':'<b class="'+(rate<3?'bad':rate<8?'warn':'good')+'">'+rate.toFixed(2)+'%</b>';
-   return '<td data-slot-end="'+slot.endMinute+'" title="'+selectedDate+' '+slot.time+'">'+cell+'</td>';
+   return '<td data-slot-end="'+slot.endMinute+'" title="'+slot.targetDate+' '+slot.time+'">'+cell+'</td>';
   }).join('');
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
@@ -3218,7 +3261,7 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const todayKey=timeline.todayKey;
  const horizon=(occtoMode==='next'&&selectedDate===todayKey)?timeline.oneHourAheadEnd:null;
  document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
-  cell.classList.remove('is-past','is-current','is-future');
+  cell.classList.remove('is-past','is-current','is-future','occto-highlight-anchor');
   if(horizon==null)return;
   const endMinute=Number(cell.dataset.slotEnd);
   if(!Number.isFinite(endMinute))return;
@@ -3226,10 +3269,9 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep the area column at the far left and pin the highlighted time slot
- // immediately to its right. Remaining time slots follow in chronological order.
- const pinned=horizon!=null&&horizon<=1440;
- const firstEnd=pinned?horizon:30;
+ // The area name stays pinned left; the selected interval is pinned immediately to its right.
+ const pinned=horizon!=null&&horizon<=2880;
+ const anchorEnd=pinned?horizon:null;
  document.querySelectorAll('table.occto-history').forEach(table=>{
   const rows=[...(table.tHead?[...table.tHead.rows]:[]),...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
   let hasAnchor=false;
@@ -3238,29 +3280,29 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
    const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
    if(!areaCell||!ordered.length)return;
    areaCell.classList.add('occto-area-left-edge');
+   const highlighted=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===anchorEnd):null;
    const fragment=document.createDocumentFragment();
    fragment.appendChild(areaCell);
-   const highlighted=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd):null;
    if(highlighted){
     hasAnchor=true;
+    highlighted.classList.add('occto-highlight-anchor');
     fragment.appendChild(highlighted);
    }
    ordered.forEach(cell=>{if(cell!==highlighted)fragment.appendChild(cell);});
    row.appendChild(fragment);
   });
   table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
-  const anchorKey=pinned&&hasAnchor?selectedDate+'|'+firstEnd:'';
+  const anchorKey=pinned&&hasAnchor?selectedDate+'|'+anchorEnd:'';
   const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
   table.dataset.occtoAnchorKey=anchorKey;
   if(anchorChanged&&anchorKey){
    requestAnimationFrame(()=>{
     const wrapper=table.parentElement;
-    if(!wrapper)return;
-    wrapper.scrollTo({left:0,behavior:'smooth'});
+    if(wrapper)wrapper.scrollTo({left:0,behavior:'smooth'});
    });
   }
  });
- const targetLabel=horizon==null?'':' / 1時間後のコマ：'+(horizon>1440?'翌日':occtoSlotLabel(horizon));
+ const targetLabel=horizon==null?'':' / 1時間後のコマ：'+occtoSlotLabel(horizon);
  const indicator=$('occtoCurrentSlot');
  if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
  const wideIndicator=$('occtoWideCurrentSlot');
@@ -3719,10 +3761,13 @@ async function autoLoad({silent=false}={}){
     if(!rows.length)throw new Error('空データ');
     const stamp=String(j.updated||'')+'|'+rows.length;
     datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';
+    areaStatuses=Array.isArray(j.areaStatus)?j.areaStatus.filter(x=>x&&typeof x==='object'):[];
     if(stamp!==lastAutoLoadDataStamp){
       remoteRecords=rows.filter(row=>row&&AREAS.includes(row.area)&&String(row.ts||'').trim());
       composeRecords();save();renderAll();
       lastAutoLoadDataStamp=stamp;
+    }else{
+      renderDataQuality();
     }
     const toastKey=String(j.updated||'data.json');
     if(!silent&&toastKey!==lastAutoLoadToastKey){
