@@ -908,6 +908,49 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  html{scroll-behavior:auto}
 }
 
+
+/* TEPCO character shortcut: links to the official Tepcon page without redistributing its artwork. */
+.tepcon-card{
+ position:absolute;z-index:4;right:18px;top:50%;transform:translateY(-50%);
+ width:126px;min-height:137px;padding:11px 9px 10px;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ border:1px solid rgba(92,229,214,.42);border-radius:14px;
+ background:linear-gradient(155deg,rgba(241,250,248,.96),rgba(212,236,229,.94));
+ color:#153d36;text-decoration:none;
+ box-shadow:0 10px 28px rgba(0,0,0,.25),0 0 22px rgba(70,223,153,.12);
+ transition:transform .2s ease,box-shadow .2s ease,border-color .2s ease;
+}
+.tepcon-card:hover{
+ transform:translateY(-52%);
+ border-color:#65efb2;
+ box-shadow:0 14px 32px rgba(0,0,0,.3),0 0 26px rgba(70,223,153,.2);
+}
+.tepcon-kicker{font-size:8px;font-weight:850;letter-spacing:.14em;color:#287c68}
+.tepcon-bunny{
+ display:grid;place-items:center;
+ width:54px;height:54px;border-radius:50%;
+ background:radial-gradient(circle at 50% 35%,#fff 0 48%,#d9f3e9 72%,#b9e2d3 100%);
+ font-size:37px;line-height:1;
+ filter:drop-shadow(0 3px 3px rgba(10,54,42,.16));
+}
+.tepcon-card strong{font-size:14px;letter-spacing:.05em;color:#123d34}
+.tepcon-open{font-size:9px;color:#247b69;font-weight:750}
+@media(max-width:900px){
+ .tepcon-card{right:12px;width:104px;min-height:120px}
+ .tepcon-bunny{width:46px;height:46px;font-size:32px}
+ .hero-tech-art{right:10%;width:46%;opacity:.45}
+}
+@media(max-width:600px){
+ .tepcon-card{right:9px;top:auto;bottom:10px;transform:none;width:78px;min-height:88px;padding:6px 4px;border-radius:10px;gap:2px}
+ .tepcon-card:hover{transform:translateY(-2px)}
+ .tepcon-kicker{font-size:6px;letter-spacing:.07em}
+ .tepcon-bunny{width:34px;height:34px;font-size:25px}
+ .tepcon-card strong{font-size:11px}
+ .tepcon-open{font-size:7px}
+ main>.heading:first-child>div:first-child{max-width:calc(100% - 86px)}
+}
+@media(prefers-reduced-motion:reduce){.tepcon-card{transition:none}}
+
 </style>
 </head>
 <body>
@@ -922,6 +965,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
  <span class="tech-node node-one"></span><span class="tech-node node-two"></span><span class="tech-node node-three"></span><span class="tech-node node-four"></span>
  <span class="tech-pulse"></span><span class="tech-scan"></span>
 </div>
+<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター テプコンの紹介ページを開く">
+ <span class="tepcon-kicker">TEPCO CHARACTER</span>
+ <span class="tepcon-bunny" aria-hidden="true">🐰</span>
+ <strong>テプコン</strong>
+ <span class="tepcon-open">公式紹介ページ ↗</span>
+</a>
 <div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
 
