@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-21 23:57:19 JST",
+  "updated": "2026-12-21 23:59:20 JST",
   "today": "2026-12-21",
   "tomorrow": "2026-12-22",
   "dayAfterTomorrow": "2026-12-23",
@@ -100,36 +100,31 @@
       "fetchStatus": "stale",
       "error": "HTTPError: HTTP Error 403: Forbidden",
       "forecastByDate": {
-        "2026-12-21": {
+        "2026-12-23": {
           "status": "",
-          "label": "未取得",
-          "kind": "unknown"
-        },
-        "2026-12-22": {
-          "status": "",
-          "label": "未取得",
+          "label": "未掲載",
           "kind": "unknown"
         }
       },
       "sourcePageUrl": null,
       "today": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-22",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
         "status": "",
         "label": "未掲載",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-23"
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "中部",
@@ -139,36 +134,31 @@
       "fetchStatus": "stale",
       "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
       "forecastByDate": {
-        "2026-12-21": {
+        "2026-12-23": {
           "status": "",
-          "label": "未取得",
-          "kind": "unknown"
-        },
-        "2026-12-22": {
-          "status": "",
-          "label": "未取得",
+          "label": "未掲載",
           "kind": "unknown"
         }
       },
       "sourcePageUrl": null,
       "today": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-22",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
         "status": "",
         "label": "未掲載",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-23"
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "北陸",
@@ -221,36 +211,31 @@
       "fetchStatus": "stale",
       "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
       "forecastByDate": {
-        "2026-12-21": {
+        "2026-12-23": {
           "status": "",
-          "label": "未取得",
-          "kind": "unknown"
-        },
-        "2026-12-22": {
-          "status": "",
-          "label": "未取得",
+          "label": "未掲載",
           "kind": "unknown"
         }
       },
       "sourcePageUrl": null,
       "today": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-22",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
         "status": "",
         "label": "未掲載",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-23"
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "中国",
@@ -389,36 +374,31 @@
       "fetchStatus": "stale",
       "error": "HTTPError: HTTP Error 403: Forbidden",
       "forecastByDate": {
-        "2026-12-21": {
+        "2026-12-23": {
           "status": "",
-          "label": "未取得",
-          "kind": "unknown"
-        },
-        "2026-12-22": {
-          "status": "",
-          "label": "未取得",
+          "label": "未掲載",
           "kind": "unknown"
         }
       },
       "sourcePageUrl": null,
       "today": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "",
-        "label": "未取得",
+        "label": "未掲載",
         "kind": "unknown"
       },
-      "tomorrowDate": "2026-12-22",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
         "status": "",
         "label": "未掲載",
         "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-23"
+      "dayAfterTomorrowDate": "2026-12-25"
     }
   ],
   "note": "各社公式の出力制御見通し。公表されるステータスを表示し、万kWの数値予測ではありません。"
