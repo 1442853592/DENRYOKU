@@ -2161,8 +2161,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
     <b class="small">時間断面</b>
-    <button type="button" id="occtoModeNext" class="ghost">翌日・当日</button>
-    <button type="button" id="occtoModeDayAfter" class="primary">翌々日</button>
+    <button type="button" id="occtoModeNext" class="primary">翌日・当日</button>
+    <button type="button" id="occtoModeDayAfter" class="ghost">翌々日</button>
     <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら翌日・当日データを表示します。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
@@ -2320,8 +2320,8 @@ let occtoReserve=null;
 let occtoReserveDayAfter=null;
 let occtoDisplayOverride=null;
 let occtoFallbackNotice='';
-let occtoMode='day-after';
-let occtoResolvedMode='day-after';
+let occtoMode='next';
+let occtoResolvedMode='next';
 let occtoLoadPromises={auto:null,next:null,'day-after':null};
 function currentOcctoDataMode(){return occtoResolvedMode;}
 function activeOcctoReserve(){
@@ -2973,7 +2973,7 @@ function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
 function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const selectedDate=timeline.selectedDate;
  const todayKey=timeline.todayKey;
- const horizon=selectedDate>=todayKey?timeline.oneHourAheadEnd:null;
+ const horizon=(occtoMode==='next'&&selectedDate===todayKey)?timeline.oneHourAheadEnd:null;
  document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
   cell.classList.remove('is-past','is-current','is-future');
   if(horizon==null)return;
