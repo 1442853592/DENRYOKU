@@ -85,12 +85,13 @@ async function json(path){var r=await fetch(path,{cache:'no-cache'});if(!r.ok)th
 function add(list,text,mood){list.push([text,mood])}
 function makeLive(power,occto,idx,solar,month){
  var out=[],today=jstDate(),now=new Date(),h=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
- add(out,'やっほー！今日は'+today.replace(/-/g,'年')+' '+h+'。東京の電力データを見ていくよ！','happy');
+ var dp=today.split('-'),spokenDate=Number(dp[0])+'年'+Number(dp[1])+'月'+Number(dp[2])+'日';
+ add(out,'やっほー！今日は'+spokenDate+' '+h+'。東京の電力データを見ていくよ！','happy');
  if(occto&&Array.isArray(occto.areas)){
   var t=occto.areas.find(function(a){return a.area==='東京'});
   if(t){
    var rate=Number(t.reserveRate),demand=Number(t.demandMW),supply=Number(t.supplyMW),reserve=Number(t.reserveMW);
-   add(out,'東京エリアの最新公表値！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand,0)+'MW、供給力は'+fmt(supply,0)+'MW。余力は'+fmt(reserve,0)+'MWだよ。','happy');
+   add(out,'東京エリアの最新公表値（対象時刻 '+dateLabel(t.ts)+'）！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand,0)+'MW、供給力は'+fmt(supply,0)+'MW。余力は'+fmt(reserve,0)+'MWだよ。','happy');
    var ranks=occto.areas.filter(function(a){return Number.isFinite(Number(a.reserveRate))}).sort(function(a,b){return Number(b.reserveRate)-Number(a.reserveRate)});
    var rank=ranks.findIndex(function(a){return a.area==='東京'})+1;
    if(rank>0)add(out,'東京のエリア予備率は'+fmt(rate,2)+'％。掲載されている9エリアの中では高い方から'+rank+'番目だよ。','curious');
