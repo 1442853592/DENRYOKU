@@ -2045,6 +2045,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 }
 
 
+/* The scroll shell owns horizontal movement; keep the table itself as a real wide table. */
+.occto-scroll-shell{
+ width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
+ -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+ scrollbar-width:thin;
+}
+.occto-scroll-shell>.occto-history{
+ display:table!important;width:max-content!important;max-width:none!important;
+ overflow:visible!important;white-space:nowrap;
+}
 /* OCCTO area names stay pinned at the far left; time columns remain chronological. */
 .occto-history .occto-area-left-edge{
  position:sticky!important;left:0!important;min-width:88px!important;width:88px;
@@ -3314,9 +3324,12 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
     if(!wrapper||!anchor)return;
     wrapper.scrollLeft=0;
     const areaWidth=area?.getBoundingClientRect().width||88;
-    // offsetLeft preserves the highlighted slot's original chronological
-    // position even while CSS sticky keeps it beside the area label.
-    const desired=Math.max(0,anchor.offsetLeft-areaWidth);
+    // Align the highlighted interval immediately after the fixed area column.
+    // Earlier intervals remain to its left and can be revealed by swiping right
+    // (decreasing scrollLeft); later intervals continue to its right.
+    const anchorRect=anchor.getBoundingClientRect();
+    const wrapperRect=wrapper.getBoundingClientRect();
+    const desired=Math.max(0,wrapper.scrollLeft+anchorRect.left-wrapperRect.left-areaWidth);
     wrapper.scrollTo({left:desired,behavior:'smooth'});
    });
   }
