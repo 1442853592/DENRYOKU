@@ -274,25 +274,50 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
 
 
 def parse_tohoku(today: date) -> dict[str, Any]:
-    """The Tohoku forecast page is temporarily replaced by dated PDF notices."""
+    """The Tohoku forecast page is temporarily replaced by dated news/PDF notices."""
     listing_url = "https://nw.tohoku-epco.co.jp/information/index.html"
-    raw = get_url(listing_url)
-    parser = HtmlTables()
-    parser.feed(decode(raw))
-    pdf_candidates: list[tuple[date | None, str, str]] = []
-    for title, href in parser.links:
+    listing_parser = HtmlTables()
+    listing_parser.feed(decode(get_url(listing_url)))
+
+    article_candidates: list[tuple[date, str, str]] = []
+    for title, href in listing_parser.links:
         full_url = urllib.parse.urljoin(listing_url, href)
-        if ".pdf" not in full_url.lower():
-            continue
         if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
             continue
-        dates = parse_day_matches(title + " " + full_url, today)
-        publish_day = max(dates) if dates else None
-        pdf_candidates.append((publish_day, title, full_url))
-    if not pdf_candidates:
-        raise RuntimeError("公式お知らせ一覧から出力制御見通しPDFを検出できませんでした")
-    pdf_candidates.sort(key=lambda item: (item[0] or date.min, item[2]), reverse=True)
-    publish_day, title, pdf_url = pdf_candidates[0]
+        # News-list titles include the publication date; sort using that date.
+        match = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", title)
+        if match:
+            try:
+                published = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
+            except ValueError:
+                published = date.min
+        else:
+            published = date.min
+        article_candidates.append((published, title, full_url))
+
+    if not article_candidates:
+        raise RuntimeError("公式お知らせ一覧から出力制御見通しのお知らせを検出できませんでした")
+    article_candidates.sort(key=lambda item: (item[0], item[2]), reverse=True)
+    published, title, article_url = article_candidates[0]
+
+    pdf_url = article_url if ".pdf" in article_url.lower() else ""
+    if not pdf_url:
+        article_parser = HtmlTables()
+        article_parser.feed(decode(get_url(article_url)))
+        pdf_links = [
+            (link_title, urllib.parse.urljoin(article_url, href))
+            for link_title, href in article_parser.links
+            if ".pdf" in href.lower()
+        ]
+        if not pdf_links:
+            raise RuntimeError("最新のお知らせ本文からPDFを検出できませんでした")
+        # Prefer the PDF explicitly labelled as the forecast document.
+        preferred = [
+            item for item in pdf_links
+            if "出力制御見通し" in item[0] or "出力制御見通し" in item[1]
+        ]
+        pdf_url = (preferred or pdf_links)[0][1]
+
     pdf_bytes = get_url(pdf_url)
     try:
         from pypdf import PdfReader  # type: ignore
@@ -302,34 +327,30 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     reader = PdfReader(io.BytesIO(pdf_bytes))
     text = "\n".join(page.extract_text() or "" for page in reader.pages)
     normalized = clean(text)
-    area_alias = "東北６県・新潟エリア"
-    position = normalized.find(area_alias)
-    if position < 0:
-        position = normalized.find("東北6県・新潟エリア")
+    area_aliases = ("東北６県・新潟エリア", "東北6県・新潟エリア")
+    position = max((normalized.find(alias) for alias in area_aliases), default=-1)
     if position < 0:
         raise RuntimeError("東北エリアの対象行をPDF内で検出できませんでした")
     segment = normalized[position:position + 220]
     statuses = status_from_cell(segment)
-    dates = [d for d in parse_day_matches(text, today) if d >= today]
-    # The issue date in the PDF title is not a forecast column; use the first
-    # target dates printed in the table, which follow the title/issue date.
-    if len(dates) >= 3 and len(statuses) >= 3:
-        mapping = {d: normalize_status(s) for d, s in zip(dates[-3:], statuses[:3])}
-    elif dates and statuses:
-        mapping = {d: normalize_status(s) for d, s in zip(dates, statuses)}
+    # The issue date may appear before the dated forecast-table columns.
+    forecast_dates = [d for d in parse_day_matches(text, today) if d >= today]
+    if len(forecast_dates) >= 3 and len(statuses) >= 3:
+        mapping = {d: normalize_status(s) for d, s in zip(forecast_dates[-3:], statuses[:3])}
+    elif forecast_dates and statuses:
+        mapping = {d: normalize_status(s) for d, s in zip(forecast_dates, statuses)}
     else:
         raise RuntimeError("PDFから対象日と出力制御ステータスを抽出できませんでした")
     return {
         "area": "東北",
         "sourceUrl": pdf_url,
-        "sourcePageUrl": listing_url,
-        "sourceUpdated": title or (publish_day.isoformat() if publish_day else None),
+        "sourcePageUrl": article_url,
+        "sourceUpdated": title or (published.isoformat() if published != date.min else None),
         "available": True,
         "forecast": mapping,
         "fetchStatus": "ok",
         "error": None,
     }
-
 
 def empty_slot(label: str) -> dict[str, str]:
     return {"status": "", "label": label, "kind": "unknown"}
