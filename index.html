@@ -3313,11 +3313,11 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
     const area=header?.querySelector('.occto-area-left-edge');
     if(!wrapper||!anchor)return;
     wrapper.scrollLeft=0;
-    const cellRect=anchor.getBoundingClientRect();
-    const wrapRect=wrapper.getBoundingClientRect();
     const areaWidth=area?.getBoundingClientRect().width||88;
-    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-areaWidth;
-    wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
+    // offsetLeft preserves the highlighted slot's original chronological
+    // position even while CSS sticky keeps it beside the area label.
+    const desired=Math.max(0,anchor.offsetLeft-areaWidth);
+    wrapper.scrollTo({left:desired,behavior:'smooth'});
    });
   }
  });
