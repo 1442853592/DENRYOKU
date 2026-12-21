@@ -2121,6 +2121,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  main>.heading:first-child h1{padding-right:96px!important}
 }
 </style>
+<link rel="stylesheet" href="advanced-monitor.css">
 </head>
 <body>
 <header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
@@ -2169,7 +2170,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <span class="tab-reorder-hint" id="tabReorderHint">並び順はこのブラウザに保存されます</span>
 </div>
 <nav class="tabs" id="mainTabs">
-<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="solar-sources">太陽光抑制</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button>
+<button class="tab active" data-view="overview">全国概況</button><button class="tab" data-view="wide-reserve">広域予備率</button><button class="tab" data-view="imbalance">インバランス価格</button><button class="tab" data-view="area">エリア需給</button><button class="tab" data-view="renewable">再エネ・出力制御</button><button class="tab" data-view="solar-sources">太陽光抑制</button><button class="tab" data-view="bg">BG管理</button><button class="tab" data-view="planning">計画・実績</button><button class="tab" data-view="alerts">アラート・データ</button><button class="tab" data-view="advanced-monitor">高度分析・監視</button>
 </nav>
 
 <section class="view active" id="overview">
@@ -2446,6 +2447,86 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div id="imbUpdated">データセット更新：---</div>
  </div>
 </section>
+
+<section class="view" id="advanced-monitor">
+ <div class="adv-head">
+  <div><div class="eyebrow">ADVANCED ANALYTICS / OPERATIONS INTELLIGENCE</div><h1>高度分析・監視センター</h1><p>既存の需給・OCCTO・インバランス・再エネデータを横断して監視・比較・分析します。</p></div>
+  <div class="adv-head-actions"><span id="advLastRefresh">データ確認前</span><button class="primary" id="advRefresh" type="button">↻ 分析データ更新</button></div>
+ </div>
+ <div class="adv-overview" id="advAlertSummary">
+  <div class="adv-stat"><span>重大アラート</span><b>—</b></div><div class="adv-stat"><span>注意アラート</span><b>—</b></div><div class="adv-stat"><span>監視エリア</span><b>9</b></div><div class="adv-stat"><span>履歴保存</span><b>—</b></div>
+ </div>
+ <div class="adv-grid">
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>異常検知・アラート設定</h2><p>予備率・価格・需要変動・取得遅延・出力制御見通しを監視します。</p></div><span class="adv-badge">しきい値設定</span></div>
+   <div class="adv-threshold-grid">
+    <div class="adv-control"><label for="advReserveCritical">予備率・重大（％未満）</label><input type="number" id="advReserveCritical" min="0" max="100" step="0.1"></div>
+    <div class="adv-control"><label for="advReserveWarning">予備率・注意（％未満）</label><input type="number" id="advReserveWarning" min="0" max="100" step="0.1"></div>
+    <div class="adv-control"><label for="advDemandSpike">需要変動（％以上）</label><input type="number" id="advDemandSpike" min="1" max="100" step="1"></div>
+    <div class="adv-control"><label for="advPriceWarning">価格・注意（円/kWh）</label><input type="number" id="advPriceWarning" min="0" step="1"></div>
+    <div class="adv-control"><label for="advPriceCritical">価格・重大（円/kWh）</label><input type="number" id="advPriceCritical" min="0" step="1"></div>
+   </div>
+   <div class="adv-action-row"><button class="primary" id="advSaveThresholds" type="button">しきい値を保存</button><button class="ghost" id="advNotify" type="button">ブラウザー通知を許可</button><span id="advNotifyState">通知OFF</span></div>
+  </section>
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>現在のアラート</h2><p>条件に該当した項目を表示します。解消後も履歴に残します。</p></div></div>
+   <div class="adv-live-list" id="advLiveAlerts"><div class="adv-empty">データ取得後に監視を開始します。</div></div>
+   <div class="adv-panel-head" style="margin:14px 0 7px"><div><h2 style="font-size:12px">発生履歴</h2></div><span class="adv-badge">最新10件</span></div>
+   <div class="adv-history-list" id="advAlertHistory"><div class="adv-empty">履歴はまだありません。</div></div>
+  </section>
+  <section class="adv-panel wide">
+   <div class="adv-panel-head"><div><h2>過去データ比較</h2><p>同じエリア・同じ時間帯、または同じ30分コマで前日・前週・前年同日と比較します。</p></div><span class="adv-badge">差分・増減率</span></div>
+   <div class="adv-controls">
+    <div class="adv-control"><label for="advCompareArea">エリア</label><select id="advCompareArea"><option value="東京">東京</option></select></div>
+    <div class="adv-control"><label for="advCompareMetric">比較指標</label><select id="advCompareMetric"><option value="demand">需要</option><option value="generation">発電実績</option><option value="renewables">太陽光・風力</option><option value="imbalanceSurplus">インバランス余剰単価</option><option value="imbalanceShortage">インバランス不足単価</option><option value="imbalanceVolume">インバランス量</option></select></div>
+    <div class="adv-control"><label for="advCompareDate">基準日</label><input type="date" id="advCompareDate"></div>
+    <button class="primary" id="advCompare" type="button">比較する</button>
+   </div>
+   <div class="adv-compare-current"><b id="advCompareCurrent">基準値：—</b><span id="advCompareBasis">基準日・時刻を確認中</span></div>
+   <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>比較対象</th><th>日付</th><th class="num">比較値</th><th class="num">差分</th><th class="num">増減率</th></tr></thead><tbody id="advCompareRows"><tr><td colspan="5">比較データを読み込んでいます。</td></tr></tbody></table></div>
+   <p class="adv-hint" id="advCompareHint">需給の過去データは月別アーカイブへ順次蓄積します。蓄積開始前の前年データは未収録と表示します。</p>
+  </section>
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>直近最大12コマの傾向を延長する簡易推定です。公式予測値ではありません。</p></div><span class="adv-badge warn">参考推定</span></div>
+   <div class="adv-control" style="max-width:220px;margin-bottom:9px"><label for="advForecastArea">予測するエリア</label><select id="advForecastArea"><option>東京</option></select></div>
+   <div class="adv-forecast-cards" id="advForecastCards"><div class="adv-empty">データを取得しています。</div></div>
+   <div class="adv-chart-frame"><canvas id="advForecastChart" width="640" height="170"></canvas></div>
+   <div class="adv-forecast-meta" id="advForecastMeta">推定に使用したデータの時刻を表示します。</div>
+  </section>
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>データ取得状況モニター</h2><p>データファイルの取得時刻と、各エリア・公表元の最新状態を確認します。</p></div></div>
+   <div class="adv-source-list" id="advSourceCards"><div class="adv-empty">取得元を確認しています。</div></div>
+   <div class="adv-table-wrap adv-health-table"><table class="adv-table"><thead><tr><th>エリア</th><th>状態</th><th>最終データ時刻</th><th>補足</th></tr></thead><tbody id="advAreaHealthRows"><tr><td colspan="4">確認中</td></tr></tbody></table></div>
+  </section>
+  <section class="adv-panel wide">
+   <div class="adv-panel-head"><div><h2>エリア別ランキング</h2><p>最新取得値を基準に表示します。エリア間で対象時刻が異なる場合は各行にデータ時刻を併記します。</p></div><span class="adv-badge">9エリア</span></div>
+   <div class="adv-rank-grid">
+    <div><h3>需要ランキング（大きい順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">需要（万kW）</th><th>データ時刻</th></tr></thead><tbody id="advDemandRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
+    <div><h3>予備率ランキング（低い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">予備率</th><th>コマ</th></tr></thead><tbody id="advReserveRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
+    <div><h3>再エネ比率ランキング（高い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">再エネ比率</th><th>データ時刻</th></tr></thead><tbody id="advRenewableRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
+    <div><h3>インバランス価格ランキング（高い順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">価格（円/kWh）</th><th>対象コマ</th></tr></thead><tbody id="advPriceRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
+   </div>
+   <p class="adv-hint">再エネ比率＝（太陽光＋風力）÷発電実績。予備率はOCCTOのエリア需要・予備力から算出。各ランキングは取得済みデータ範囲内の値です。</p>
+  </section>
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>監視画面のカスタマイズ</h2><p>設定はこのブラウザーに保存されます。既存のデータ取得や画面機能は変更しません。</p></div></div>
+   <div class="adv-setting-group"><div class="adv-setting-title">トップKPIカードの表示</div><div class="adv-check-grid" id="advKpiOptions"></div></div>
+   <div class="adv-setting-group"><div class="adv-setting-title">お気に入りエリア（ランキングで★表示）</div><div class="adv-check-grid" id="advFavoriteAreas"></div></div>
+   <div class="adv-setting-group"><div class="adv-control" style="max-width:220px"><label for="advDensity">画面密度</label><select id="advDensity"><option value="normal">標準</option><option value="compact">コンパクト</option></select></div></div>
+   <div class="adv-setting-group"><div class="adv-setting-title">全国概況のパネル順</div><div id="advOverviewOrder" class="adv-widget-order"></div></div>
+   <div class="adv-action-row"><button class="primary" id="advSaveCustomization" type="button">表示設定を保存</button></div><div id="advCustomizeStatus">表示項目・お気に入り・密度・パネル順を設定できます。</div>
+  </section>
+  <section class="adv-panel">
+   <div class="adv-panel-head"><div><h2>レポート・データ出力</h2><p>需給・インバランス履歴、日次サマリー、既存グラフ画像を出力できます。</p></div></div>
+   <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advPowerExportMonth">需給アーカイブ（月）</label><input type="month" id="advPowerExportMonth"></div><button class="btn" id="advPowerExport" type="button">需給CSV</button></div>
+   <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advImbalanceExportMonth">インバランス（月）</label><input type="month" id="advImbalanceExportMonth"></div><button class="btn" id="advImbalanceExport" type="button">価格CSV</button></div>
+   <div class="adv-report-actions"><button class="primary" id="advDailyReport" type="button">日次レポートCSV</button><button class="btn" id="advChartExport" type="button">グラフ画像PNG</button><button class="btn" id="advPrint" type="button">分析画面を印刷／PDF</button></div>
+   <div id="advReportStatus">出力したファイルはダウンロードフォルダーに保存されます。</div>
+   <p class="adv-hint">需給アーカイブは今回の追加後から保存を開始します。過去に遡って未取得データを作成することはありません。</p>
+  </section>
+ </div>
+</section>
+
 </main><footer>POWER GRID MONITOR · CSV駆動版 · データはブラウザ内(localStorage)に保存されます。実運用時は取得元・対象時刻・取得時刻・欠損状態を確認してください。</footer>
 
 <script>
@@ -3772,4 +3853,6 @@ window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
 </script>
+<script src="advanced-monitor.js"></script>
+
 </body></html>
