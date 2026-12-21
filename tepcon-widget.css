@@ -320,7 +320,7 @@
 .tepcon-card.chat-open{z-index:10000!important}
 .tepcon-chat-panel{position:fixed;z-index:9999;right:16px;bottom:16px;width:min(390px,calc(100vw - 24px));height:min(590px,calc(100dvh - 32px));display:flex;flex-direction:column;overflow:hidden;border:1px solid #527a60;border-radius:16px;background:linear-gradient(155deg,#101d18,#0a1511);color:#eff8f0;box-shadow:0 20px 60px #000b,0 0 24px #4bd18d22}
 .tepcon-chat-panel[hidden]{display:none!important}
-.tepcon-chat-header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #294333;background:linear-gradient(120deg,#173d2c,#10271d)}
+.tepcon-chat-header{position:static;top:auto;z-index:auto;min-height:0;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 15px;border-bottom:1px solid #294333;background:linear-gradient(120deg,#173d2c,#10271d)}
 .tepcon-chat-header strong{display:block;font-size:14px}.tepcon-chat-header small{display:block;color:#a9c7b3;font-size:10px;margin-top:2px}
 .tepcon-chat-close{width:34px;min-height:34px;padding:0;border:1px solid #527a60;border-radius:50%;background:#142a20;color:#fff;font-size:22px;line-height:1}
 .tepcon-chat-status{padding:7px 12px;background:#111e18;color:#a9c7b3;font-size:10px;border-bottom:1px solid #23372b}
