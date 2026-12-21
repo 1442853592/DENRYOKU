@@ -133,6 +133,26 @@ button,.btn,select,input{ min-height:40px; }
   .actions #manualUpdateBtn{grid-column:auto}
 }
 
+
+/* Additive data-quality overview; existing views and data remain unchanged. */
+.data-quality-panel{margin:0 0 14px}
+.quality-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.quality-head h2{margin-bottom:4px}
+.quality-head p{margin:0;max-width:760px;line-height:1.6}
+.quality-summary{display:flex;gap:9px;flex-wrap:wrap;margin:12px 0}
+.quality-chip{background:#0a1828;border:1px solid var(--line);border-radius:8px;padding:8px 11px;min-width:130px}
+.quality-chip b{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.quality-chip span{font-size:10px;color:var(--muted)}
+.quality-areas{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+.quality-area{min-width:0;background:#0b1929;border:1px solid var(--line);border-radius:7px;padding:8px 5px;text-align:center}
+.quality-area b{display:block;font-size:11px}
+.quality-area span{display:block;font-size:10px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.quality-area.good{border-color:#27634f;background:#102b2b}
+.quality-area.warn{border-color:#725c2b;background:#302919}
+.quality-area.bad{border-color:#7a2e3b;background:#321d29}
+@media(max-width:900px){.quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.quality-head{align-items:flex-start}.quality-head .status{flex:none}.quality-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quality-chip{min-width:0;padding:7px 8px}.quality-chip b{font-size:14px}.quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}.quality-area{padding:9px 4px}}
+
 </style>
 </head>
 <body>
@@ -146,6 +166,15 @@ button,.btn,select,input{ min-height:40px; }
 <div class="panel"><div class="kpi-label">全国エリア需要</div><div class="kpi-value" id="kDemand">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kDemandFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">再エネ出力制御量</div><div class="kpi-value" id="kCurtail">---<span class="unit"> 万kW</span></div><div class="kpi-foot" id="kCurtailFoot">データ未取得</div></div>
 <div class="panel"><div class="kpi-label">データ最終更新</div><div class="kpi-value" id="kUpdated" style="font-size:20px">未接続</div><div class="kpi-foot" id="kUpdatedFoot">取得元・取得時刻</div></div>
+</section>
+
+<section class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
+  <div class="quality-head">
+    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">各エリアの最新データ時刻と、現在時刻からの経過を表示します。取得時刻は元データの時刻であり、サイトへの通信時刻とは異なります。</p></div>
+    <span class="status warn" id="qualityOverall">確認中</span>
+  </div>
+  <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
+  <div class="quality-areas" id="qualityAreas"></div>
 </section>
 
 <nav class="tabs">
@@ -479,7 +508,44 @@ function statusOf(v){
  return['通常','good'];
 }
 
-function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta()}
+
+function renderDataQuality(){
+ const el=$('qualityAreas'),summary=$('qualitySummary'),overall=$('qualityOverall');
+ if(!el||!summary||!overall)return;
+ const rows=atLatest(),now=Date.now();
+ const parseJst=ts=>{
+  const value=String(ts||'').trim();
+  if(!value)return NaN;
+  const normalized=/Z$|[+-]\\d{2}:?\\d{2}$/.test(value)?value:value.replace(' ','T')+':00+09:00';
+  return new Date(normalized).getTime();
+ };
+ const details=AREAS.map(area=>{
+  const r=rows.find(x=>x.area===area);
+  const stamp=r?parseJst(r.ts):NaN;
+  const age=Number.isFinite(stamp)?Math.max(0,Math.floor((now-stamp)/60000)):null;
+  const state=!r||age==null?'bad':age<=90?'good':age<=180?'warn':'bad';
+  return {area,r,age,state};
+ });
+ const available=details.filter(x=>x.r).length;
+ const ages=details.filter(x=>x.age!=null).map(x=>x.age).sort((a,b)=>a-b);
+ const median=ages.length?ages[Math.floor(ages.length/2)]:null;
+ const delayed=details.filter(x=>x.state==='warn').length;
+ const stale=details.filter(x=>x.state==='bad').length;
+ overall.textContent=!available?'データ未取得':stale?'要確認':delayed?'更新遅延あり':'全エリア確認済み';
+ overall.className='status '+(!available||stale?'bad':delayed?'warn':'good');
+ summary.innerHTML=
+  '<div class="quality-chip"><b>'+available+' / 9</b><span>データ取得エリア</span></div>'+
+  '<div class="quality-chip"><b>'+(median==null?'---':median+' 分')+'</b><span>最新データ時刻の経過・中央値</span></div>'+
+  '<div class="quality-chip"><b>'+delayed+'</b><span>90分超〜180分以内</span></div>'+
+  '<div class="quality-chip"><b>'+stale+'</b><span>180分超または未取得</span></div>';
+ el.innerHTML=details.map(x=>{
+  const label=x.age==null?'未取得':x.age<60?x.age+'分前':Math.floor(x.age/60)+'時間前';
+  const title=x.r?'最終データ '+String(x.r.ts):'データがありません';
+  return '<div class="quality-area '+x.state+'" title="'+escapeHtml(title)+'"><b>'+x.area+'</b><span>'+label+'</span></div>';
+ }).join('');
+}
+
+function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta();renderDataQuality()}
 
 function renderMeta(){
  $('modePill').textContent=records.length?'● DATA SET':'● READY';
@@ -1131,6 +1197,7 @@ autoLoad();
 loadOcctoReserve();
 bindImbalance();loadImbalance();
 setInterval(()=>{autoLoad();loadOcctoReserve();loadImbalance()},5*60*1000);
+setInterval(renderDataQuality,60*1000);
 updateOcctoHistoryLights();
 setInterval(updateOcctoHistoryLights,15*1000);
 window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
