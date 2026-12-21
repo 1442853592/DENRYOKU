@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 02:28:32 JST",
+  "updated": "2026-12-22 02:29:19 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -12,6 +12,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -55,6 +57,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -99,6 +103,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -143,6 +149,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -183,10 +191,12 @@
     {
       "area": "北陸",
       "sourceUrl": "https://www.rikuden.co.jp/nw/denki-yoho/",
-      "sourceUpdated": "12月22日2時16分",
+      "sourceUpdated": "12月22日2時25分",
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -230,6 +240,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -274,6 +286,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "－",
@@ -317,6 +331,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -360,6 +376,8 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
+      "fetchedAt": "2026-12-22T02:29:19+09:00",
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -398,11 +416,13 @@
     },
     {
       "area": "沖縄",
-      "sourceUrl": "https://www.okiden.co.jp/denki2/#re-energy",
+      "sourceUrl": "https://www.okiden.co.jp/denki2/index.html#re-energy",
       "sourceUpdated": null,
       "available": false,
       "fetchStatus": "error",
-      "error": "HTTPError: HTTP Error 403: Forbidden",
+      "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPError: HTTP Error 403: Forbidden",
+      "fetchedAt": null,
+      "lastAttemptAt": "2026-12-22T02:29:19+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
