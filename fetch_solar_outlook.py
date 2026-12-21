@@ -29,7 +29,7 @@ TIMEOUT = 25
 SOURCES = {
     "北海道": ("https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html", ["北海道本土", "北海道エリア"]),
     "東北": ("https://nw.tohoku-epco.co.jp/information/index.html", ["東北６県・新潟エリア", "東北6県・新潟エリア", "東北"]),
-    "東京": ("https://www.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
+    "東京": ("https://www4.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
     "中部": ("https://powergrid.chuden.co.jp/denkiyoho/", ["中部エリア", "中部"]),
     "北陸": ("https://www.rikuden.co.jp/nw/denki-yoho/", ["北陸エリア", "北陸"]),
     "関西": ("https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html", ["関西エリア", "関西"]),
