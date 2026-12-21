@@ -1946,6 +1946,41 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  .tab-move-controls button{width:28px;min-width:28px;height:30px;min-height:30px}
 }
 
+
+/* Original CSS 3D mascot model: no official distributed artwork is modified. */
+.tepcon-bunny{display:inline-flex!important;align-items:center;justify-content:center;width:48px!important;height:52px!important;flex:0 0 48px;border-radius:0!important;background:none!important;font-size:0!important;line-height:1!important;filter:none!important;overflow:visible}
+.tepcon3d-stage{--tepcon-scale:1;position:relative;display:block;width:48px;height:52px;perspective:220px;transform-style:preserve-3d;isolation:isolate}
+.tepcon3d-shadow{position:absolute;z-index:0;left:10px;right:10px;bottom:1px;height:5px;border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.38),transparent 72%);filter:blur(1px);animation:tepcon3d-shadow 3.8s ease-in-out infinite}
+.tepcon3d-model{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:50% 68%;animation:tepcon3d-float 3.8s ease-in-out infinite,tepcon3d-turn 7s ease-in-out infinite}
+.tepcon3d-ear{position:absolute;z-index:1;top:1px;width:12px;height:28px;border-radius:72% 72% 48% 48%;background:radial-gradient(ellipse at 28% 24%,#fff 0,#f8faf4 34%,#d5dfd8 70%,#899b91 100%);border:1px solid rgba(91,116,100,.42);box-shadow:inset -2px -2px 4px rgba(58,77,64,.2),1px 3px 4px rgba(0,0,0,.24);transform-style:preserve-3d}
+.tepcon3d-ear-left{left:10px;transform:rotate(-13deg) translateZ(-3px)}.tepcon3d-ear-right{right:10px;transform:rotate(13deg) translateZ(-5px)}
+.tepcon3d-inner{position:absolute;left:3px;top:6px;width:5px;height:17px;border-radius:70%;background:linear-gradient(90deg,#f6c1a0,#fff1df 55%,#d88b72);opacity:.9;box-shadow:inset 0 0 2px rgba(166,81,58,.2)}
+.tepcon3d-flame{position:absolute;left:2px;top:-2px;width:8px;height:12px;border-radius:70% 20% 70% 40%;background:linear-gradient(145deg,#fff3a6 0,#ffbd45 40%,#ff6b35 76%,#cf3c2b 100%);clip-path:polygon(48% 0,72% 35%,100% 51%,75% 100%,22% 91%,0 55%,30% 38%);filter:drop-shadow(0 0 3px rgba(255,147,55,.8));transform-origin:50% 100%;animation:tepcon3d-flame 1.3s ease-in-out infinite alternate}
+.tepcon3d-ear-right .tepcon3d-flame{animation-delay:-.6s}
+.tepcon3d-body{position:absolute;z-index:2;left:10px;top:29px;width:29px;height:21px;border-radius:48% 48% 43% 43%;background:radial-gradient(ellipse at 32% 20%,#fff 0 11%,#f4f6ef 38%,#c9d4cc 76%,#84958a 100%);border:1px solid rgba(91,116,100,.4);box-shadow:inset -4px -3px 6px rgba(59,82,66,.2),0 4px 5px rgba(0,0,0,.25);transform:translateZ(4px) rotateX(-8deg)}
+.tepcon3d-box{position:absolute;z-index:4;left:15px;top:34px;width:20px;height:14px;border:1px solid #8caa99;border-radius:3px;background:linear-gradient(145deg,#f8fff7 0%,#d9e9df 48%,#91b09c 100%);box-shadow:inset 1px 1px 2px rgba(255,255,255,.95),2px 3px 4px rgba(0,0,0,.28);transform:translateZ(13px) rotateY(-12deg) rotateX(7deg)}
+.tepcon3d-box:before{content:"";position:absolute;left:2px;right:2px;top:-4px;height:4px;border:1px solid #a6bdad;border-bottom:0;border-radius:3px 3px 0 0;background:linear-gradient(90deg,#e6f3e9,#fff);transform:skewX(-25deg)}
+.tepcon3d-box:after{content:"";position:absolute;left:7px;top:2px;width:6px;height:10px;background:linear-gradient(180deg,#ffe77b,#d9942d);clip-path:polygon(55% 0,100% 0,65% 42%,100% 42%,22% 100%,42% 55%,0 55%);filter:drop-shadow(0 0 2px rgba(230,174,48,.7))}
+.tepcon3d-head{position:absolute;z-index:5;left:8px;top:13px;width:32px;height:29px;border-radius:48% 48% 46% 46%;background:radial-gradient(ellipse at 30% 22%,#fff 0 10%,#fbfcf8 35%,#e0e8df 72%,#8fa094 100%);border:1px solid rgba(88,111,97,.48);box-shadow:inset -3px -3px 6px rgba(65,87,70,.19),1px 4px 6px rgba(0,0,0,.24);transform:translateZ(15px) rotateY(-7deg)}
+.tepcon3d-eye{position:absolute;top:11px;width:3.5px;height:4.5px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#8a9c8e 0 12%,#263d33 60%,#07150e 100%);box-shadow:0 0 1px rgba(255,255,255,.9)}
+.tepcon3d-eye-left{left:9px}.tepcon3d-eye-right{right:9px}
+.tepcon3d-muzzle{position:absolute;left:10px;top:16px;width:12px;height:9px;border-radius:50%;background:radial-gradient(ellipse at 35% 20%,#fff 0,#f4f5ef 65%,#c2cdc3 100%);box-shadow:inset 0 -1px 2px rgba(93,111,97,.22)}
+.tepcon3d-nose{position:absolute;left:14px;top:16px;width:4px;height:3px;border-radius:60% 60% 70% 70%;background:linear-gradient(145deg,#f3b6a7,#c96c69);box-shadow:0 1px 1px rgba(92,48,43,.25)}
+.tepcon3d-mouth{position:absolute;left:15px;top:19px;width:3px;height:4px;border-left:1px solid #728078;border-bottom:1px solid #728078;border-radius:0 0 0 3px}
+.tepcon3d-whisker{position:absolute;top:17px;width:13px;height:12px;background:linear-gradient(145deg,#9effeb,#48c6b0 60%,#247d75);clip-path:polygon(0 18%,42% 23%,31% 0,66% 39%,54% 43%,100% 77%,47% 61%,59% 100%,27% 55%);filter:drop-shadow(0 0 2px rgba(66,232,194,.9))}
+.tepcon3d-whisker-left{left:-8px;transform:rotate(-9deg)}.tepcon3d-whisker-right{right:-8px;transform:scaleX(-1) rotate(-9deg)}
+.tepcon3d-spark{position:absolute;z-index:6;width:5px;height:8px;background:linear-gradient(180deg,#fff5a2,#ffc34a 55%,#ff793c);clip-path:polygon(55% 0,100% 0,68% 42%,100% 42%,22% 100%,42% 55%,0 55%);filter:drop-shadow(0 0 3px #ffaf49);animation:tepcon3d-spark 1.8s ease-in-out infinite}
+.tepcon3d-spark-left{left:1px;top:26px;transform:rotate(-20deg)}.tepcon3d-spark-right{right:0;top:31px;transform:rotate(20deg);animation-delay:-.9s}
+@keyframes tepcon3d-float{0%,100%{transform:scale(var(--tepcon-scale,1)) rotateY(-10deg) rotateX(2deg) translateY(0)}50%{transform:scale(var(--tepcon-scale,1)) rotateY(10deg) rotateX(-2deg) translateY(-2px)}}
+@keyframes tepcon3d-turn{0%,100%{filter:drop-shadow(0 2px 2px rgba(0,0,0,.12))}50%{filter:drop-shadow(0 5px 5px rgba(0,0,0,.2))}}
+@keyframes tepcon3d-shadow{0%,100%{transform:scaleX(1);opacity:.8}50%{transform:scaleX(.78);opacity:.52}}
+@keyframes tepcon3d-flame{from{transform:scale(.88) rotate(-5deg)}to{transform:scale(1.08) rotate(6deg)}}
+@keyframes tepcon3d-spark{0%,100%{opacity:.2;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
+.tepcon-card:hover .tepcon3d-model{filter:drop-shadow(0 4px 6px rgba(69,196,135,.35))}
+@media(max-width:900px){.tepcon-bunny{width:42px!important;height:46px!important;flex-basis:42px}.tepcon3d-stage{--tepcon-scale:.88;width:42px;height:46px}}
+@media(max-width:600px){.tepcon-card{gap:3px}.tepcon-bunny{width:35px!important;height:40px!important;flex-basis:35px}.tepcon3d-stage{--tepcon-scale:.74;width:35px;height:40px}}
+@media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-shadow,.tepcon3d-flame,.tepcon3d-spark{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1955,7 +1990,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター テプコンの紹介ページを開く">
  <span class="tepcon-kicker">TEPCO CHARACTER</span>
- <span class="tepcon-bunny" aria-hidden="true">🐰</span>
+ <span class="tepcon-bunny" aria-hidden="true">
+  <span class="tepcon3d-stage">
+   <span class="tepcon3d-shadow"></span>
+   <span class="tepcon3d-model">
+    <span class="tepcon3d-ear tepcon3d-ear-left"><span class="tepcon3d-inner"></span><span class="tepcon3d-flame"></span></span>
+    <span class="tepcon3d-ear tepcon3d-ear-right"><span class="tepcon3d-inner"></span><span class="tepcon3d-flame"></span></span>
+    <span class="tepcon3d-body"></span><span class="tepcon3d-box"></span>
+    <span class="tepcon3d-head">
+     <span class="tepcon3d-eye tepcon3d-eye-left"></span><span class="tepcon3d-eye tepcon3d-eye-right"></span>
+     <span class="tepcon3d-muzzle"></span><span class="tepcon3d-nose"></span><span class="tepcon3d-mouth"></span>
+     <span class="tepcon3d-whisker tepcon3d-whisker-left"></span><span class="tepcon3d-whisker tepcon3d-whisker-right"></span>
+    </span>
+    <span class="tepcon3d-spark tepcon3d-spark-left"></span><span class="tepcon3d-spark tepcon3d-spark-right"></span>
+   </span>
+  </span>
+ </span>
  <strong>テプコン</strong>
  <span class="tepcon-open">公式紹介ページ ↗</span>
 </a>
