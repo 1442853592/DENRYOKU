@@ -548,8 +548,8 @@ def self_test() -> None:
     from unittest.mock import patch
     now = datetime.now(JST).replace(tzinfo=None).replace(second=0, microsecond=0)
     live_csv = (
-        "Date and Time,Area Demand (MW),Solar PV Output,Total\\n"
-        f"{now:%Y-%m-%d %H:%M},10000,2500,10000\\n"
+        "Date and Time,Area Demand (MW),Solar PV Output,Total\n"
+        f"{now:%Y-%m-%d %H:%M},10000,2500,10000\n"
     )
     def mocked_download(url: str) -> str:
         if "TohokuHalfHourlyData.csv" in url:
