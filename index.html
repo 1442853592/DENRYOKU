@@ -3820,7 +3820,9 @@ async function loadSolarOutlook(){
    const updated=card.querySelector('[data-solar-updated]');
    if(updated){
     const stamp=item.sourceUpdated||'公表時刻不明';
-    updated.textContent='公表更新：'+stamp+(item.fetchStatus==='stale'?' / 今回の取得失敗・前回値':'');
+    const fetched=item.fetchedAt?' / 取得成功 '+String(item.fetchedAt).replace('T',' ').replace(/\\+09:00$/,' JST'):' / 取得成功時刻不明';
+    const attempted=item.lastAttemptAt?' / 最終確認 '+String(item.lastAttemptAt).replace('T',' ').replace(/\\+09:00$/,' JST'):'';
+    updated.textContent='公表更新：'+stamp+fetched+attempted+(item.fetchStatus==='stale'?' / 前回公表値を補完':item.fetchStatus==='error'?' / 未取得':'');
    }
   });
   const ok=payload.areas.filter(x=>x.fetchStatus==='ok').length;
