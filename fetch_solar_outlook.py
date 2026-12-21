@@ -316,91 +316,6 @@ def extract_page_updated(text: str, today: date) -> str | None:
     return None
 
 
-def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> None:
-    """Inspect only the data-loader scripts for dynamically rendered forecast pages."""
-    if area not in {"中部", "関西", "中国"}:
-        return
-    candidates = []
-    for raw_url in parser.resources:
-        if not raw_url.lower().split("?", 1)[0].endswith(".js"):
-            continue
-        resolved = urllib.parse.urljoin(page_url, raw_url)
-        path = urllib.parse.urlparse(resolved).path.lower()
-        if area == "中部" and path.endswith("/get-data.js"):
-            candidates.append((0, resolved))
-        elif area == "関西" and path.endswith("/control/js/script.js"):
-            candidates.append((0, resolved))
-        elif area == "中国" and path.endswith("/contents_load.js"):
-            candidates.append((0, resolved))
-    if area == "関西":
-        for raw_data_url in parser.data_files[:12]:
-            data_url = urllib.parse.urljoin(page_url, raw_data_url)
-            try:
-                payload = get_url(data_url)
-                sample = decode(payload)[:1800]
-                print(f"[DEBUG] 関西 data-file {data_url} bytes={len(payload)} sample={sample!r}")
-            except Exception as exc:
-                print(f"[DEBUG] 関西 data-file取得失敗 {data_url}: {type(exc).__name__}: {exc}")
-    for _, resource_url in candidates:
-        try:
-            code = decode(get_url(resource_url))
-            lines = code.splitlines()
-            relevant = [
-                i for i, line in enumerate(lines)
-                if re.search(
-                    r"ajax|fetch\(|getJSON|XMLHttpRequest|\.load\(|getCsvEndpoint|getCsv|output|outlook|forecast|datelist|forecastlist|url\s*:",
-                    line,
-                    re.I,
-                )
-            ]
-            print(f"[DEBUG] {area} loader {resource_url} lines={len(lines)}")
-            selected_indexes = set()
-            for i in relevant:
-                selected_indexes.update(range(max(0, i - 2), min(len(lines), i + 4)))
-            for i in sorted(selected_indexes)[:100]:
-                print(f"[DEBUG] {area} loader L{i+1}: {lines[i].strip()[:900]}")
-        except Exception as exc:
-            print(f"[DEBUG] {area} loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
-
-    if area == "中部":
-        inspected = {url for _, url in candidates}
-        for _, resource_url in candidates:
-            if not resource_url.rstrip("?").lower().endswith("get-data.js"):
-                continue
-            try:
-                lines = decode(get_url(resource_url)).splitlines()
-                print("[DEBUG] 中部 get-data renewable loader lines 695-738:\\n" + "\\n".join(f"L{i+1}: {lines[i]}" for i in range(694, min(738, len(lines)))))
-                indexes = set()
-                for i, line in enumerate(lines):
-                    if "$.ajax" in line or "fetch(" in line or "getCsvEndpoint" in line or ".post(" in line or "url:" in line:
-                        indexes.update(range(max(0, i - 3), min(len(lines), i + 7)))
-                for i in sorted(indexes):
-                    print(f"[DEBUG] 中部 get-data L{i+1}: {lines[i].strip()[:800]}")
-            except Exception as exc:
-                print(f"[DEBUG] 中部 get-data 再確認失敗: {type(exc).__name__}: {exc}")
-        for raw_url in parser.resources:
-            if not raw_url.lower().split("?", 1)[0].endswith(".js"):
-                continue
-            resource_url = urllib.parse.urljoin(page_url, raw_url)
-            path = urllib.parse.urlparse(resource_url).path.lower()
-            if "/denkiyoho/resource/js/" not in path or resource_url in inspected:
-                continue
-            try:
-                code = decode(get_url(resource_url))
-                lines = code.splitlines()
-                keywords = ("output", "curtail", "saiene", "forecast", "outlook", "制御見通し", "出力制御", "json", "ajax", "fetch(", "url:")
-                hits = [
-                    (index, line.strip())
-                    for index, line in enumerate(lines)
-                    if any(keyword in line.lower() for keyword in keywords)
-                ]
-                print(f"[DEBUG] 中部 related-loader {resource_url} lines={len(lines)} hits={len(hits)}")
-                for index, line in hits[:35]:
-                    print(f"[DEBUG] 中部 related-loader L{index+1}: {line[:700]}")
-            except Exception as exc:
-                print(f"[DEBUG] 中部 related-loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
-
-
 def _date_from_chubu_cell(value: str) -> date:
     digits = re.sub(r"\D", "", clean(value))
     match = re.search(r"(20\d{2})(\d{2})(\d{2})", digits)
@@ -675,7 +590,6 @@ def parse_kansai(today: date) -> dict[str, Any]:
         forecast_labels = {str(key): value for key, value in raw_labels.items()}
     else:
         raise RuntimeError(f"関西公式ページの forecast-label 形式が不正です: {type(raw_labels).__name__}")
-    print(f"[DEBUG] 関西 forecast-label: {forecast_labels!r}")
 
     data_urls = [
         urllib.parse.urljoin(page_url, value)
@@ -714,7 +628,6 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
     html = decode(raw)
     parser = HtmlTables()
     parser.feed(html)
-    inspect_dynamic_resources(area, url, parser)
     page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
     published_dates = parse_day_matches(page_updated or "", today)
     forecast, available = get_rows_forecast(
