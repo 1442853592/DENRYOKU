@@ -629,8 +629,13 @@ def parse_regular_source(
     aliases: list[str],
     today: date,
     extra_headers: dict[str, str] | None = None,
+    opener: urllib.request.OpenerDirector | None = None,
 ) -> dict[str, Any]:
-    raw = get_url(url, extra_headers=extra_headers)
+    raw = (
+        get_url_session(url, opener, extra_headers=extra_headers)
+        if opener is not None
+        else get_url(url, extra_headers=extra_headers)
+    )
     html = decode(raw)
     parser = HtmlTables()
     parser.feed(html)
@@ -676,6 +681,22 @@ def parse_okinawa(today: date) -> dict[str, Any]:
         "https://www.okiden.co.jp/denki2/",
     ]
     errors: list[str] = []
+    cookie_jar = http.cookiejar.CookieJar()
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
+    landing_page = "https://www.okiden.co.jp/business-support/purchase/control/"
+    try:
+        get_url_session(
+            landing_page,
+            opener,
+            extra_headers={
+                "Referer": "https://www.okiden.co.jp/",
+                "Sec-Fetch-Dest": "document",
+                "Sec-Fetch-Mode": "navigate",
+                "Sec-Fetch-Site": "same-origin",
+            },
+        )
+    except Exception as exc:
+        errors.append(f"公式案内ページ（Cookie取得）: {type(exc).__name__}: {exc}")
     for page_url in candidates:
         try:
             result = parse_regular_source(
@@ -684,9 +705,15 @@ def parse_okinawa(today: date) -> dict[str, Any]:
                 ["沖縄本島", "沖縄"],
                 today,
                 extra_headers={
-                    "Referer": "https://www.okiden.co.jp/",
+                    "Referer": landing_page,
+                    "Origin": "https://www.okiden.co.jp",
+                    "Sec-Fetch-Dest": "document",
+                    "Sec-Fetch-Mode": "navigate",
+                    "Sec-Fetch-Site": "same-origin",
+                    "Upgrade-Insecure-Requests": "1",
                     "Cache-Control": "no-cache",
                 },
+                opener=opener,
             )
             if result.get("available"):
                 result["sourcePageUrl"] = page_url + "#re-energy"
@@ -1114,7 +1141,7 @@ def self_test() -> int:
     # Okinawa source fallback must proceed to the next official page candidate.
     from unittest.mock import patch
     calls = []
-    def fake_regular(area, url, aliases, current_day, extra_headers=None):
+    def fake_regular(area, url, aliases, current_day, extra_headers=None, opener=None):
         calls.append(url)
         if len(calls) == 1:
             return {"area": area, "available": False, "fetchStatus": "unparsed", "forecast": {}}
