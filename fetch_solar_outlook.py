@@ -377,8 +377,8 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
 
 
 def _date_from_chubu_cell(value: str) -> date:
-    digits = re.sub(r"\\D", "", clean(value))
-    match = re.search(r"(20\\d{2})(\\d{2})(\\d{2})", digits)
+    digits = re.sub(r"\D", "", clean(value))
+    match = re.search(r"(20\d{2})(\d{2})(\d{2})", digits)
     if not match:
         raise RuntimeError(f"中部公式CSVの日付形式が不正です: {value!r}")
     return date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -386,7 +386,7 @@ def _date_from_chubu_cell(value: str) -> date:
 
 def parse_chubu_csv_text(csv_text: str, source_url: str, page_url: str) -> dict[str, Any]:
     """Parse the exact CSV and columns used by Chubu PG's official page JavaScript."""
-    rows = list(csv.reader(io.StringIO(csv_text.lstrip("\\ufeff"))))
+    rows = list(csv.reader(io.StringIO(csv_text.lstrip("\ufeff"))))
     if len(rows) < 4:
         raise RuntimeError(f"中部公式出力制御CSVの行数が不足しています: {len(rows)}")
     forecast: dict[date, dict[str, str]] = {}
@@ -407,7 +407,7 @@ def parse_chubu_csv_text(csv_text: str, source_url: str, page_url: str) -> dict[
     update_text = clean(rows[0][0]) if rows[0] else ""
     updated = update_text or None
     if update_text:
-        match = re.search(r"(20\\d{2})(\\d{2})(\\d{2})(\\d{2})?(\\d{2})?", re.sub(r"\\D", "", update_text))
+        match = re.search(r"(20\d{2})(\d{2})(\d{2})(\d{2})?(\d{2})?", re.sub(r"\D", "", update_text))
         if match:
             updated = f"{match.group(1)}-{match.group(2)}-{match.group(3)}"
             if match.group(4) and match.group(5):
