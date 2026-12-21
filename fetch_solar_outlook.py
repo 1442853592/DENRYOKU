@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import csv
+import io
 import json
 import re
 import sys
@@ -60,6 +62,7 @@ class HtmlTables(HTMLParser):
         self.all_text: list[str] = []
         self.resources: list[str] = []
         self.data_files: list[str] = []
+        self.forecast_labels: str | None = None
         self._anchor_href: str | None = None
         self._anchor_text: list[str] | None = None
 
@@ -67,6 +70,8 @@ class HtmlTables(HTMLParser):
         attrs_map = dict(attrs)
         if attrs_map.get("data-loadfile"):
             self.data_files.append(attrs_map["data-loadfile"] or "")
+        if attrs_map.get("data-forecast-label"):
+            self.forecast_labels = attrs_map["data-forecast-label"]
         if tag in {"script", "iframe"} and attrs_map.get("src"):
             self.resources.append(attrs_map["src"] or "")
         elif tag == "link" and attrs_map.get("href"):
@@ -330,6 +335,114 @@ def inspect_dynamic_resources(area: str, page_url: str, parser: HtmlTables) -> N
                 print(f"[DEBUG] {area} loader L{i+1}: {lines[i].strip()[:900]}")
         except Exception as exc:
             print(f"[DEBUG] {area} loader取得失敗 {resource_url}: {type(exc).__name__}: {exc}")
+
+
+def parse_kansai_csv_text(
+    csv_text: str,
+    forecast_labels: dict[str, Any],
+    today: date,
+    source_url: str,
+    page_url: str,
+) -> dict[str, Any]:
+    """Parse Kansai TD's official saiene_mitoshi.csv + page-owned label map."""
+    rows = list(csv.reader(io.StringIO(csv_text.lstrip("\ufeff"))))
+    if len(rows) < 3:
+        raise RuntimeError(f"関西公式見通しCSVの行数が不足しています: {len(rows)}")
+
+    published_text = ",".join(rows[0]).strip()
+    date_row = [clean(value) for value in rows[1] if clean(value)]
+    status_row = [clean(value) for value in rows[2]]
+    if len(date_row) < 3 or len(status_row) < 3:
+        raise RuntimeError(
+            f"関西公式見通しCSVに3日分の列がありません: dates={date_row} statuses={status_row}"
+        )
+
+    mapping: dict[date, dict[str, str]] = {}
+    for raw_date, raw_code in zip(date_row[:3], status_row[:3]):
+        try:
+            target = datetime.strptime(raw_date, "%Y%m%d").date()
+        except ValueError as exc:
+            raise RuntimeError(f"関西公式見通しCSVの日付が不正です: {raw_date}") from exc
+        if not raw_code:
+            continue
+        try:
+            code = str(int(raw_code))
+        except ValueError as exc:
+            raise RuntimeError(f"関西公式見通しCSVのコードが不正です: {raw_code}") from exc
+        label = forecast_labels.get(code)
+        if not isinstance(label, str) or not label.strip():
+            raise RuntimeError(f"関西公式ページのラベル辞書にコード {code} がありません")
+        mapping[target] = normalize_status(label)
+
+    if not mapping:
+        raise RuntimeError("関西公式見通しCSVから有効なステータスを取得できませんでした")
+
+    published = None
+    if len(rows[0]) >= 2 and re.fullmatch(r"20\\d{6}", clean(rows[0][0])):
+        try:
+            published_day = datetime.strptime(clean(rows[0][0]), "%Y%m%d").date()
+            published = published_day.strftime("%Y年%-m月%-d日") + " " + clean(rows[0][1])[:2] + ":" + clean(rows[0][1])[2:4]
+        except ValueError:
+            published = published_text or None
+
+    return {
+        "area": "関西",
+        "sourceUrl": source_url,
+        "sourcePageUrl": page_url,
+        "sourceUpdated": published or published_text or None,
+        "available": True,
+        "forecast": mapping,
+        "fetchStatus": "ok",
+        "error": None,
+    }
+
+
+def parse_kansai(today: date) -> dict[str, Any]:
+    """Fetch the official CSV that the Kansai page's own JavaScript renders."""
+    page_url = SOURCES["関西"][0]
+    html = decode(get_url(page_url))
+    parser = HtmlTables()
+    parser.feed(html)
+
+    if not parser.forecast_labels:
+        raise RuntimeError("関西公式ページの data-forecast-label 辞書を検出できませんでした")
+    try:
+        forecast_labels = json.loads(parser.forecast_labels)
+    except json.JSONDecodeError as exc:
+        raise RuntimeError("関西公式ページの forecast-label がJSONではありません") from exc
+    if not isinstance(forecast_labels, dict):
+        raise RuntimeError("関西公式ページの forecast-label 形式が不正です")
+
+    data_urls = [
+        urllib.parse.urljoin(page_url, value)
+        for value in parser.data_files
+        if "saiene_mitoshi.csv" in value
+    ]
+    if not data_urls:
+        # Official page data-loadfile attribute used by its Vue loader.
+        data_urls = ["https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv"]
+
+    last_error: Exception | None = None
+    for data_url in data_urls:
+        try:
+            csv_text = decode(get_url(data_url))
+            result = parse_kansai_csv_text(
+                csv_text, forecast_labels, today, data_url, page_url
+            )
+            dates = sorted(result["forecast"])
+            if not dates:
+                raise RuntimeError("関西公式CSVに日付がありません")
+            print(
+                "[OK] 関西: 公式CSV "
+                + ", ".join(
+                    f"{key.isoformat()}={value['label']}"
+                    for key, value in sorted(result["forecast"].items())
+                )
+            )
+            return result
+        except Exception as exc:
+            last_error = exc
+    raise RuntimeError(f"関西公式CSVの解析に失敗しました: {last_error}")
 
 
 def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -> dict[str, Any]:
@@ -603,6 +716,8 @@ def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
     try:
         if area == "東北":
             result = parse_tohoku(today)
+        elif area == "関西":
+            result = parse_kansai(today)
         else:
             result = parse_regular_source(area, url, aliases, today)
         return area, result
@@ -756,6 +871,16 @@ def self_test() -> int:
 
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
+    kansai = parse_kansai_csv_text(
+        "20261221,2359\\r\\n20261222,20261223,20261224\\r\\n0,1,2\\r\\n",
+        {"0": "－", "1": "当日指示予定", "2": "可能性あり（バイオマス）"},
+        today,
+        "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
+        SOURCES["関西"][0],
+    )
+    assert kansai["forecast"][date(2026, 12, 22)]["kind"] == "none"
+    assert kansai["forecast"][date(2026, 12, 23)]["kind"] == "instruction"
+    assert kansai["forecast"][date(2026, 12, 24)]["kind"] == "biomass"
     assert all_status_tokens("東北エリア - - - 佐渡 - - -")[:3] == ["-", "-", "-"]
     print("solar outlook parser self-test: OK")
     return 0
