@@ -2122,13 +2122,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 }
 </style>
 <link rel="stylesheet" href="advanced-monitor.css">
+<link rel="stylesheet" href="tepcon-widget.css">
 </head>
 <body>
 <header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
 
-<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター紹介ページを開く">
+<a class="tepcon-card" href="https://www.tepco.co.jp/ep/tepcon/" target="_blank" rel="noopener noreferrer" aria-label="TEPCO公式キャラクター紹介ページを開く" draggable="false">
+ <span class="tepcon-speech" id="tepconSpeech">こんにちは！今日の電力需給を一緒にチェックしよう！</span>
  <span class="tepcon-bunny" aria-hidden="true">
   <span class="tepcon3d-stage">
    <span class="tepcon3d-shadow"></span>
@@ -3238,55 +3240,51 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Slide the highlighted 30-minute column to the absolute left edge,
- // immediately before the area-name column. Restore normal order outside today mode.
+ // Keep all half-hour slots in chronological order. Place the highlighted
+ // time column immediately before the area-name column; elapsed slots stay to its left.
  const pinned=horizon!=null&&horizon<=1440;
  const firstEnd=pinned?horizon:30;
- const previousLeft=new Map();
- if(pinned){
-  document.querySelectorAll('.occto-history [data-slot-end="'+firstEnd+'"]').forEach(cell=>{
-   previousLeft.set(cell,cell.getBoundingClientRect().left);
-  });
- }
  document.querySelectorAll('table.occto-history').forEach(table=>{
   const rows=[...(table.tHead?[...table.tHead.rows]:[]),...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
+  let hasAnchor=false;
   rows.forEach(row=>{
-   const rowCells=[...row.cells];
-   const areaCell=rowCells.find(cell=>!cell.hasAttribute('data-slot-end'));
-   const timeCells=rowCells.filter(cell=>cell.hasAttribute('data-slot-end'));
-   if(!areaCell||!timeCells.length)return;
-   const ordered=timeCells.sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
+   const areaCell=[...row.cells].find(cell=>!cell.hasAttribute('data-slot-end'));
+   const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
+   if(!areaCell||!ordered.length)return;
    ordered.forEach(cell=>cell.classList.remove('occto-slot-anchor'));
    areaCell.classList.remove('occto-area-after-highlight','occto-area-left-edge');
-   if(pinned){
-    const highlight=ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd);
-    if(highlight){
-     highlight.classList.add('occto-slot-anchor');
-     areaCell.classList.add('occto-area-after-highlight');
-     row.insertBefore(highlight,areaCell);
-     ordered.filter(cell=>cell!==highlight).forEach(cell=>row.appendChild(cell));
-     return;
-    }
+   const highlight=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===firstEnd):null;
+   const fragment=document.createDocumentFragment();
+   if(highlight){
+    hasAnchor=true;
+    areaCell.classList.add('occto-area-after-highlight');
+    ordered.forEach(cell=>{
+     fragment.appendChild(cell);
+     if(cell===highlight)fragment.appendChild(areaCell);
+    });
+   }else{
+    areaCell.classList.add('occto-area-left-edge');
+    fragment.appendChild(areaCell);
+    ordered.forEach(cell=>fragment.appendChild(cell));
    }
-   areaCell.classList.add('occto-area-left-edge');
-   row.insertBefore(areaCell,row.firstChild);
-   ordered.forEach(cell=>row.appendChild(cell));
+   row.appendChild(fragment);
   });
- });
- if(pinned&&previousLeft.size){
-  previousLeft.forEach((oldLeft,cell)=>{
-   if(!cell.isConnected)return;
-   const delta=oldLeft-cell.getBoundingClientRect().left;
-   if(Math.abs(delta)<2)return;
-   cell.style.transition='none';
-   cell.style.transform='translateX('+delta+'px)';
+  table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
+  const anchorKey=pinned&&hasAnchor?selectedDate+'|'+firstEnd:'';
+  const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
+  table.dataset.occtoAnchorKey=anchorKey;
+  if(anchorChanged&&anchorKey){
    requestAnimationFrame(()=>{
-    cell.style.transition='transform .42s cubic-bezier(.2,.78,.25,1)';
-    cell.style.transform='translateX(0)';
-    window.setTimeout(()=>{cell.style.transition='';cell.style.transform=''},480);
+    const wrapper=table.parentElement;
+    const anchor=table.tHead?.rows?.[0]?.querySelector('[data-slot-end="'+firstEnd+'"]');
+    if(!wrapper||!anchor)return;
+    const cellRect=anchor.getBoundingClientRect();
+    const wrapRect=wrapper.getBoundingClientRect();
+    const desired=wrapper.scrollLeft+cellRect.left-wrapRect.left-anchor.offsetWidth*2;
+    wrapper.scrollTo({left:Math.max(0,desired),behavior:'smooth'});
    });
-  });
- }
+  }
+ });
  const targetLabel=horizon==null?'':' / 1時間後のコマ：'+(horizon>1440?'翌日':occtoSlotLabel(horizon));
  const indicator=$('occtoCurrentSlot');
  if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
@@ -3854,6 +3852,7 @@ window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
 
 
 </script>
+<script src="tepcon-widget.js"></script>
 <script src="advanced-monitor.js"></script>
 
 </body></html>
