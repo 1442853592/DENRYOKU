@@ -475,7 +475,7 @@ def _previous_forecast_by_date(previous: dict[str, Any] | None) -> dict[str, dic
         result = {
             str(key): dict(value)
             for key, value in raw.items()
-            if isinstance(value, dict)
+            if isinstance(value, dict) and value.get("label") != "未取得"
         }
         if result:
             return result
@@ -488,7 +488,11 @@ def _previous_forecast_by_date(previous: dict[str, Any] | None) -> dict[str, dic
     ):
         value = previous.get(slot)
         target = previous.get(date_key)
-        if isinstance(value, dict) and isinstance(target, str):
+        if (
+            isinstance(value, dict)
+            and value.get("label") != "未取得"
+            and isinstance(target, str)
+        ):
             result[target] = dict(value)
     return result
 
@@ -636,6 +640,31 @@ def run() -> int:
         build_area_output(area, results.get(area), today, old_areas.get(area))
         for area in SOURCES
     ]
+
+    # Areas whose official page could not be read still use the dominant
+    # published forecast start date, so the 10-area comparison stays aligned.
+    start_date_counts: dict[str, int] = {}
+    for item in areas:
+        if not item.get("available"):
+            continue
+        values = [item.get(slot, {}) for slot in ("today", "tomorrow", "dayAfterTomorrow")]
+        if not any(isinstance(value, dict) and value.get("label") != "未取得" for value in values):
+            continue
+        start_key = item.get("todayDate")
+        if isinstance(start_key, str):
+            start_date_counts[start_key] = start_date_counts.get(start_key, 0) + 1
+    common_start = (
+        max(start_date_counts.items(), key=lambda pair: pair[1])[0]
+        if start_date_counts else today.isoformat()
+    )
+    common_date = date.fromisoformat(common_start)
+    for item in areas:
+        if item.get("available"):
+            continue
+        for offset, slot in enumerate(("today", "tomorrow", "dayAfterTomorrow")):
+            item[slot] = empty_slot("未取得")
+            item[f"{slot}Date"] = (common_date + timedelta(days=offset)).isoformat()
+
     payload = {
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%d %H:%M:%S JST"),
