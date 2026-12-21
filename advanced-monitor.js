@@ -629,6 +629,8 @@ function initControls(){
  $('advDailyReport').addEventListener('click',dailyReport);
  $('advChartExport').addEventListener('click',exportCharts);
  $('advPrint').addEventListener('click',()=>window.print());
+ window.addEventListener('beforeprint',()=>document.body.classList.add('adv-printing'));
+ window.addEventListener('afterprint',()=>document.body.classList.remove('adv-printing'));
  const todayMonth=jstDate().slice(0,7);
  $('advPowerExportMonth').value=todayMonth;
  $('advImbalanceExportMonth').value=todayMonth;
