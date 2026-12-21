@@ -480,6 +480,11 @@ def main() -> int:
         print(f"[INFO] {exc}", file=sys.stderr)
         return 0 if is_day_after else 1
     except Exception as exc:
+        if is_day_after:
+            # The day-after product may be unpublished or temporarily unavailable.
+            # Do not block the main 02 feed, and never replace the previous good file.
+            print(f"[WARN] OCCTO翌々日データを更新できません。前回の正常データを保持します: {exc}", file=sys.stderr)
+            return 0
         print(f"[ERROR] OCCTO広域予備率の取得に失敗しました: {exc}", file=sys.stderr)
         return 1
 
