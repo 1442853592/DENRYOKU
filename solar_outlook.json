@@ -1,8 +1,9 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-21 23:53:27 JST",
+  "updated": "2026-12-21 23:57:19 JST",
   "today": "2026-12-21",
   "tomorrow": "2026-12-22",
+  "dayAfterTomorrow": "2026-12-23",
   "areas": [
     {
       "area": "北海道",
@@ -11,18 +12,41 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
       },
+      "today": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "東北",
@@ -31,59 +55,120 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
       },
+      "sourcePageUrl": "https://nw.tohoku-epco.co.jp/information/1249435_2390.html",
+      "today": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "sourcePageUrl": "https://nw.tohoku-epco.co.jp/information/1249435_2390.html",
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "東京",
       "sourceUrl": "https://www4.tepco.co.jp/forecast/output-control.html",
       "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "error",
+      "available": true,
+      "fetchStatus": "stale",
       "error": "HTTPError: HTTP Error 403: Forbidden",
+      "forecastByDate": {
+        "2026-12-21": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        },
+        "2026-12-22": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        }
+      },
+      "sourcePageUrl": null,
       "today": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
+      "todayDate": "2026-12-21",
       "tomorrow": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-22",
+      "dayAfterTomorrow": {
+        "status": "",
+        "label": "未掲載",
+        "kind": "unknown"
+      },
+      "dayAfterTomorrowDate": "2026-12-23"
     },
     {
       "area": "中部",
       "sourceUrl": "https://powergrid.chuden.co.jp/denkiyoho/",
       "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "unparsed",
+      "available": true,
+      "fetchStatus": "stale",
       "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
+      "forecastByDate": {
+        "2026-12-21": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        },
+        "2026-12-22": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        }
+      },
+      "sourcePageUrl": null,
       "today": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
+      "todayDate": "2026-12-21",
       "tomorrow": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-22",
+      "dayAfterTomorrow": {
+        "status": "",
+        "label": "未掲載",
+        "kind": "unknown"
+      },
+      "dayAfterTomorrowDate": "2026-12-23"
     },
     {
       "area": "北陸",
@@ -92,38 +177,80 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
       },
+      "today": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html",
       "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "error",
-      "error": "HTTPError: HTTP Error 403: Forbidden",
+      "available": true,
+      "fetchStatus": "stale",
+      "error": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
+      "forecastByDate": {
+        "2026-12-21": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        },
+        "2026-12-22": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        }
+      },
+      "sourcePageUrl": null,
       "today": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
+      "todayDate": "2026-12-21",
       "tomorrow": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-22",
+      "dayAfterTomorrow": {
+        "status": "",
+        "label": "未掲載",
+        "kind": "unknown"
+      },
+      "dayAfterTomorrowDate": "2026-12-23"
     },
     {
       "area": "中国",
@@ -132,18 +259,41 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        }
       },
+      "today": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "todayDate": "2026-12-22",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "四国",
@@ -152,18 +302,41 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "当日指示予定",
+          "label": "当日指示予定",
+          "kind": "instruction"
+        },
+        "2026-12-23": {
+          "status": "可能性あり",
+          "label": "可能性あり",
+          "kind": "possible"
+        },
+        "2026-12-24": {
+          "status": "可能性あり",
+          "label": "可能性あり",
+          "kind": "possible"
+        }
       },
-      "tomorrow": {
+      "today": {
         "status": "当日指示予定",
         "label": "当日指示予定",
         "kind": "instruction"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "todayDate": "2026-12-22",
+      "tomorrow": {
+        "status": "可能性あり",
+        "label": "可能性あり",
+        "kind": "possible"
+      },
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "可能性あり",
+        "label": "可能性あり",
+        "kind": "possible"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "九州",
@@ -172,38 +345,80 @@
       "available": true,
       "fetchStatus": "ok",
       "error": null,
-      "today": {
-        "status": "",
-        "label": "未掲載",
-        "kind": "unknown"
+      "forecastByDate": {
+        "2026-12-22": {
+          "status": "当日指示予定",
+          "label": "当日指示予定",
+          "kind": "instruction"
+        },
+        "2026-12-23": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-24": {
+          "status": "可能性あり",
+          "label": "可能性あり",
+          "kind": "possible"
+        }
       },
-      "tomorrow": {
+      "today": {
         "status": "当日指示予定",
         "label": "当日指示予定",
         "kind": "instruction"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "todayDate": "2026-12-22",
+      "tomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "tomorrowDate": "2026-12-23",
+      "dayAfterTomorrow": {
+        "status": "可能性あり",
+        "label": "可能性あり",
+        "kind": "possible"
+      },
+      "dayAfterTomorrowDate": "2026-12-24"
     },
     {
       "area": "沖縄",
       "sourceUrl": "https://www.okiden.co.jp/denki2/index.html#re-energy",
       "sourceUpdated": null,
-      "available": false,
-      "fetchStatus": "error",
+      "available": true,
+      "fetchStatus": "stale",
       "error": "HTTPError: HTTP Error 403: Forbidden",
+      "forecastByDate": {
+        "2026-12-21": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        },
+        "2026-12-22": {
+          "status": "",
+          "label": "未取得",
+          "kind": "unknown"
+        }
+      },
+      "sourcePageUrl": null,
       "today": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
+      "todayDate": "2026-12-21",
       "tomorrow": {
         "status": "",
         "label": "未取得",
         "kind": "unknown"
       },
-      "todayDate": "2026-12-21",
-      "tomorrowDate": "2026-12-22"
+      "tomorrowDate": "2026-12-22",
+      "dayAfterTomorrow": {
+        "status": "",
+        "label": "未掲載",
+        "kind": "unknown"
+      },
+      "dayAfterTomorrowDate": "2026-12-23"
     }
   ],
   "note": "各社公式の出力制御見通し。公表されるステータスを表示し、万kWの数値予測ではありません。"
