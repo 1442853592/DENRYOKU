@@ -3457,6 +3457,24 @@ function occtoMakeDateView(payload,targetDate){
 function occtoDates(payload){
  return [...new Set((payload?.records||[]).map(row=>row.targetDate).filter(Boolean))].sort();
 }
+function occtoMergeNextDay(nextData,dayAfterData,targetDate){
+ const overlay=(dayAfterData?.records||[]).filter(row=>String(row.targetDate||'')===targetDate);
+ if(!overlay.length)return {...nextData,nextDaySupplemented:false,nextDaySupplementDate:targetDate};
+ const map=new Map();
+ (nextData.records||[]).forEach(row=>{
+  map.set([row.targetDate,row.time,row.area].join('|'),row);
+ });
+ overlay.forEach(row=>{
+  map.set([row.targetDate,row.time,row.area].join('|'),row);
+ });
+ return {
+  ...nextData,
+  records:[...map.values()],
+  nextDaySupplemented:true,
+  nextDaySupplementDate:targetDate,
+  nextDaySupplementRecords:overlay.length
+ };
+}
 async function loadOcctoReserve(){
  const requestedMode=occtoMode;
  if(occtoLoadPromises[requestedMode])return occtoLoadPromises[requestedMode];
@@ -3490,9 +3508,21 @@ async function loadOcctoReserve(){
       :'翌々日データは未公表で、翌日分も未掲載のため、翌日・当日データの最新対象日（'+target+'）を代わりに表示しています。';
     }
    }else{
-    payload=await fetchOcctoDataset('next');
+    const nextData=await fetchOcctoDataset('next');
     actualMode='next';
-    nextCache=payload;
+    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    const tomorrow=shiftIsoDate(today,1);
+    try{
+     dayAfterCache=await fetchOcctoDataset('day-after');
+     nextCache=occtoMergeNextDay(nextData,dayAfterCache,tomorrow);
+     if(!nextCache.nextDaySupplemented){
+      fallbackNotice='翌日 '+tomorrow+' の予備率データは翌々日用CSVにもまだ掲載されていません。';
+     }
+    }catch(dayAfterError){
+     nextCache=nextData;
+     fallbackNotice='翌日 '+tomorrow+' の補完データ（jhSybt=05）は取得できませんでした。';
+    }
+    payload=nextCache;
    }
    // Do not let an older request overwrite the tab the user has since selected.
    if(requestedMode!==occtoMode)return;
