@@ -1079,6 +1079,7 @@ def self_test() -> int:
         },
         today,
         None,
+        fetched_at="2026-12-21T17:00:00+09:00",
     )
     assert three_day["todayDate"] == "2026-12-21"
     assert three_day["tomorrowDate"] == "2026-12-22"
