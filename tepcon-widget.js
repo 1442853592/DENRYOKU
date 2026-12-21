@@ -229,7 +229,19 @@ function setupChat(){
  panel.append(head,status,config,feed,form);
  document.body.appendChild(toggle);document.body.appendChild(panel);
  function setStatus(t,kind){status.textContent=t;status.dataset.state=kind||'info'}
- function openPanel(){panel.hidden=false;card.classList.add('chat-open');setStatus(endpointValue()?'接続先設定済み。質問送信時にChatGPTへ接続します。':'AI接続先未設定：最初にWorker URLを一度だけ登録してください。',endpointValue()?'ok':'warn');setTimeout(function(){input.focus()},80)}
+ async function checkConnection(){
+  var url=endpointValue();
+  if(!url){setStatus('AI接続先未設定：⚙からWorker URLを一度だけ登録してください。','warn');return false}
+  setStatus('ChatGPTへの接続を確認しています…','busy');
+  try{
+   var r=await fetch(url,{method:'GET',cache:'no-store'});
+   var data=await r.json().catch(function(){return {}});
+   if(!r.ok||!data.ok)throw Error(data.error||('HTTP '+r.status));
+   setStatus('ChatGPT接続済み · '+(data.model||'OpenAI')+' · 質問できます','ok');
+   return true;
+  }catch(err){setStatus('接続できません：Workerの公開状態・APIキーを確認してください。','error');return false}
+ }
+ function openPanel(){panel.hidden=false;card.classList.add('chat-open');setTimeout(function(){input.focus()},80);checkConnection()}
  function closePanel(){panel.hidden=true;card.classList.remove('chat-open')}
  window.__tepconOpenChat=openPanel;window.__tepconCloseChat=closePanel;window.__tepconToggleChat=function(){if(panel.hidden)openPanel();else closePanel()};
  function appendMessage(text,who){var n=el('div','tepcon-chat-msg '+who,text);feed.appendChild(n);feed.scrollTop=feed.scrollHeight;return n}
@@ -237,7 +249,7 @@ function setupChat(){
  toggle.addEventListener('click',function(){if(panel.hidden)openPanel();else closePanel()});
  close.addEventListener('click',closePanel);
  settings.addEventListener('click',function(){config.hidden=!config.hidden});
- save.addEventListener('click',function(){var v=endpointValue();if(v&&!/^https:\/\/[^/]+\/api\/chat(?:\?.*)?$/.test(v)){setStatus('https:// で始まるWorkerの /api/chat URLを入力してください。','error');return}try{localStorage.setItem(CHAT_ENDPOINT_KEY,v)}catch(e){}chatApiUrl=v;setStatus(v?'接続先を保存しました。以後は自動接続します。':'接続先をクリアしました。','ok');config.hidden=!v});
+ save.addEventListener('click',function(){var v=endpointValue();if(v&&!/^https:\/\/[^/]+\/api\/chat(?:\?.*)?$/.test(v)){setStatus('https:// で始まるWorkerの /api/chat URLを入力してください。','error');return}try{localStorage.setItem(CHAT_ENDPOINT_KEY,v)}catch(e){}chatApiUrl=v;if(v){config.hidden=true;checkConnection()}else setStatus('接続先をクリアしました。','warn')});
  async function dashboardSnapshot(){
   var date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit'}).format(new Date()).replace('-','');
   var paths=['data.json','occto_reserve.json','occto_reserve_dayafter.json','imbalance_index.json','imbalance_data/'+date+'.json','solar_outlook.json'];
