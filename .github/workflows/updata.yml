@@ -110,12 +110,12 @@ jobs:
 
           # Guard the key control-room interactions against accidental regressions.
           timeline_start = html.find("function occtoHistoryTimeline(")
-          timeline_end = html.find("\\nfunction occtoSlotLabel", timeline_start)
+          timeline_end = html.find("\nfunction occtoSlotLabel", timeline_start)
           timeline = html[timeline_start:timeline_end]
           if timeline_start < 0 or "end<=2880" not in timeline or "Math.ceil((currentMinutes+60)/30)*30" not in timeline:
               raise SystemExit("広域予備率の翌日またぎ／1時間先ハイライト計算が不正です")
           update_start = html.find("function updateOcctoHistoryLights(")
-          update_end = html.find("\\nfunction changeOcctoHistoryDate", update_start)
+          update_end = html.find("\nfunction changeOcctoHistoryDate", update_start)
           updater = html[update_start:update_end]
           if update_start < 0 or "fragment.appendChild(areaCell)" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
@@ -132,7 +132,7 @@ jobs:
           if "quality-area-head" not in css_text or "@media(max-width:600px)" not in css_text:
               raise SystemExit("データ健全性／スマホ向けCSSがありません")
 
-          Path("/tmp/dashboard.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
           advanced = Path("advanced-monitor.js")
           if advanced.is_file():
               Path("/tmp/advanced-monitor.js").write_text(advanced.read_text(encoding="utf-8"), encoding="utf-8")
