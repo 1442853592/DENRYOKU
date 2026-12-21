@@ -12,6 +12,8 @@ on:
       - "index.html"
       - "advanced-monitor.js"
       - "advanced-monitor.css"
+      - "tepcon-widget.js"
+      - "tepcon-widget.css"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -112,6 +114,7 @@ jobs:
           PY
           node --check /tmp/dashboard.js
           if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
+          if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
 
       - name: Fetch and validate data.json
         shell: bash
