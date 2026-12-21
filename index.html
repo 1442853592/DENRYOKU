@@ -1226,7 +1226,8 @@ function shiftImbDay(days){
  const oldMonth=imbMonth(imbSelectedDate);imbSelectedDate=next;imbHoverPeriod=null;imbStartPeriod=1;if(imbMonth(next)!==oldMonth)loadImbalanceMonth(imbMonth(next));else renderImbalance();
 }
 
-async function autoLoad(){
+let lastAutoLoadToastKey='';
+async function autoLoad({silent=false}={}){
   try{
     const res=await fetch('data.json',{cache:'no-store'});
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -1234,10 +1235,14 @@ async function autoLoad(){
     const rows=Array.isArray(j)?j:(j.records||[]);
     if(!rows.length)throw new Error('空データ');
     remoteRecords=rows.filter(row=>row&&AREAS.includes(row.area)&&String(row.ts||'').trim());composeRecords();datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';save();renderAll();
-    toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
+    const toastKey=String(j.updated||'data.json');
+    if(!silent&&toastKey!==lastAutoLoadToastKey){
+      toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
+      lastAutoLoadToastKey=toastKey;
+    }
   }catch(e){
     if(records.length){renderAll();}
-    else{toast('err','data.json を取得できませんでした（'+e.message+'）。ローカルで開く場合はサーバー経由で表示してください。');}
+    else if(!silent){toast('err','data.json を取得できませんでした（'+e.message+'）。ローカルで開く場合はサーバー経由で表示してください。');}
   }
 }
 async function loadSolarOutlook(){
@@ -1303,7 +1308,7 @@ loadOcctoReserve();
 bindImbalance();loadImbalance();
 loadSolarOutlook();
 // 需給集約ファイルだけ1分ごとに確認。OCCTO・インバランス・太陽光見通しは5分ごと。
-setInterval(autoLoad,60*1000);
+setInterval(()=>autoLoad({silent:true}),60*1000);
 setInterval(()=>{loadOcctoReserve();loadImbalance();loadSolarOutlook()},5*60*1000);
 setInterval(renderDataQuality,60*1000);
 updateOcctoHistoryLights();
