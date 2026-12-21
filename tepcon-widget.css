@@ -259,3 +259,57 @@
 @media(max-width:380px){
  .quality-areas{grid-template-columns:minmax(0,1fr)!important}
 }
+
+/* OCCTO reserve dashboard: clearer hierarchy, readable timeline and pinned focus. */
+.occto-history-panel{margin:16px 0 18px;padding:15px;border:1px solid #29475a;border-radius:13px;background:linear-gradient(145deg,rgba(14,32,46,.98),rgba(7,19,29,.98));box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:0}
+.occto-section-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:13px}
+.occto-section-heading h2{font-size:16px!important;letter-spacing:.02em;margin:3px 0 5px!important;color:#f0f7f7}
+.occto-section-heading p{font-size:11px;line-height:1.65;color:#9db2bd;margin:0;white-space:normal}
+.occto-kicker{font-size:9px;letter-spacing:.18em;font-weight:850;color:#74cba0}
+.occto-live-mark{flex:0 0 auto;padding:5px 8px;border:1px solid #315c4b;border-radius:6px;color:#9de0b9;font-size:9px;font-weight:800;letter-spacing:.08em;background:#102b22}
+.occto-toolbar{display:flex;align-items:flex-end;gap:9px;flex-wrap:wrap;padding:10px;border:1px solid #243d4d;border-radius:9px;background:#0a1b28}
+.occto-date-control{display:flex;flex-direction:column;gap:5px;min-width:155px}
+.occto-date-control label{font-size:10px;color:#a9bdc7;font-weight:700}
+.occto-date-control input{width:100%;min-height:37px;padding:6px 9px;border:1px solid #365267;border-radius:6px;background:#0d2231;color:#eff8f8;color-scheme:dark}
+.occto-date-buttons{display:flex;gap:5px;flex-wrap:wrap}
+.occto-date-buttons .btn{min-height:37px;padding:7px 10px}
+.occto-target-status{margin-left:auto;align-self:center;white-space:normal;line-height:1.45}
+.occto-table-guide{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:9px 2px 7px;color:#9db2bd;font-size:10px}
+.occto-guide-current{color:#9de5bc;font-weight:800}
+.occto-table-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:0 0 8px;min-width:0}
+.occto-table-summary .small{font-size:10px;line-height:1.5;white-space:normal}
+.occto-scroll-shell{position:relative;max-width:100%;max-height:430px;overflow:auto;border:1px solid #2a4555;border-radius:9px;background:#07141f;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scrollbar-color:#426578 #0b1a26}
+.occto-scroll-shell table.occto-history{display:table!important;width:max-content!important;min-width:100%!important;max-width:none!important;overflow:visible!important;white-space:nowrap;border-collapse:separate;border-spacing:0;font-size:11px}
+.occto-scroll-shell .occto-history th{position:sticky;top:0;z-index:4;height:36px;padding:8px 7px;background:#142c3b!important;color:#b9cbd2;border-bottom:1px solid #3a5868;font-size:10px;letter-spacing:.02em}
+.occto-scroll-shell .occto-history td{min-width:72px;height:43px;padding:7px 6px;border-bottom:1px solid rgba(54,83,99,.45);background:#0b1b28;text-align:center}
+.occto-scroll-shell .occto-history tbody tr:nth-child(even) td:not(.is-current):not(.occto-highlight-anchor){background:#102331}
+.occto-scroll-shell .occto-history th:first-child,.occto-scroll-shell .occto-history td:first-child{position:sticky!important;left:0!important;z-index:7;width:88px;min-width:88px;max-width:88px;padding-left:11px;text-align:left;font-weight:800;color:#e4f0ef;background:#132b38!important;border-right:1px solid #426171}
+.occto-scroll-shell .occto-history thead th:first-child{z-index:12}
+.occto-scroll-shell .occto-history th.occto-highlight-anchor,.occto-scroll-shell .occto-history td.occto-highlight-anchor{position:sticky!important;left:88px!important;z-index:6;width:78px;min-width:78px;max-width:78px;background:linear-gradient(180deg,#164c37,#103a2b)!important;color:#dfffea!important;border-left:1px solid #5bca8c;border-right:1px solid #5bca8c;box-shadow:0 0 16px rgba(71,204,132,.16),inset 0 0 0 1px rgba(139,236,174,.35);opacity:1!important;filter:none!important}
+.occto-scroll-shell .occto-history thead th.occto-highlight-anchor{z-index:11}
+.occto-scroll-shell .occto-history td.occto-highlight-anchor b{font-size:14px;color:#a8ffc9!important;text-shadow:0 0 9px rgba(88,240,153,.3)}
+.occto-scroll-shell .occto-history .is-past{opacity:.38;filter:grayscale(.7)}
+.occto-scroll-shell .occto-history th.is-current,.occto-scroll-shell .occto-history td.is-current{background:#16563a!important;color:#f0fff4!important;box-shadow:inset 0 0 0 1px #7ce5a6,0 0 12px rgba(76,216,136,.2)}
+.occto-scroll-shell .occto-history td.is-current b{color:#c9ffda!important;font-size:14px}
+.occto-scroll-shell .occto-history td:first-child{font-size:11px}
+.occto-scroll-shell .occto-history th:first-child{white-space:normal}
+.occto-wide-shell .occto-history td{min-width:84px}
+.occto-area-shell .occto-history td{min-width:76px}
+.occto-history-panel + .occto-history-panel{margin-top:14px}
+@media(max-width:700px){
+ .occto-history-panel{padding:10px;margin:12px 0}
+ .occto-section-heading h2{font-size:14px!important}
+ .occto-section-heading p{font-size:10px}
+ .occto-live-mark{font-size:8px;padding:4px 6px}
+ .occto-toolbar{padding:8px;gap:7px}
+ .occto-date-control{flex:1 1 100%;min-width:0}
+ .occto-date-buttons{width:100%}
+ .occto-date-buttons .btn{flex:1 1 0;padding:7px 5px;font-size:10px}
+ .occto-target-status{margin-left:0;flex:1 1 100%}
+ .occto-table-guide{gap:7px;font-size:9px}
+ .occto-scroll-shell{max-height:360px}
+ .occto-scroll-shell .occto-history th:first-child,.occto-scroll-shell .occto-history td:first-child{width:72px;min-width:72px;max-width:72px;padding-left:8px}
+ .occto-scroll-shell .occto-history th.occto-highlight-anchor,.occto-scroll-shell .occto-history td.occto-highlight-anchor{left:72px!important;width:70px;min-width:70px;max-width:70px}
+ .occto-scroll-shell .occto-history td{min-width:65px;height:40px;padding:6px 4px}
+}
+@media(max-width:380px){.occto-section-heading{gap:6px}.occto-section-heading p{max-width:230px}.occto-live-mark{display:none}.occto-table-guide{flex-direction:column;align-items:flex-start}}
