@@ -136,7 +136,7 @@ def get_url(url: str) -> bytes:
         return data
 
 
-def parse_day_matches(text: str, today: date) -> list[date]:
+def parse_day_matches(text: str, today: date, min_days: int = -1, max_days: int = 5) -> list[date]:
     found: list[date] = []
     for match in DATE_RE.finditer(unicodedata.normalize("NFKC", text or "")):
         year_text, month_text, day_text = match.groups()
@@ -151,7 +151,7 @@ def parse_day_matches(text: str, today: date) -> list[date]:
         if not candidates:
             continue
         selected = min(candidates, key=lambda item: abs((item - today).days))
-        if -1 <= (selected - today).days <= 5 and selected not in found:
+        if min_days <= (selected - today).days <= max_days and selected not in found:
             found.append(selected)
     return found
 
@@ -375,7 +375,10 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     segment = normalized[position:position + 220]
     statuses = all_status_tokens(segment)
     # The issue date may appear before the dated forecast-table columns.
-    forecast_dates = parse_day_matches(text, today)
+    forecast_dates = [
+        d for d in parse_day_matches(text, today, min_days=-7)
+        if d != published
+    ]
     if len(forecast_dates) >= 3 and len(statuses) >= 3:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates[-3:], statuses[:3])}
     elif forecast_dates and statuses:
