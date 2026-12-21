@@ -1,0 +1,131 @@
+/* OCCTO rolling timeline: past slots remain to the left of the highlighted slot. */
+.occto-history.timeline-pinned th:first-child,
+.occto-history.timeline-pinned td:first-child{
+ position:static!important;left:auto!important;z-index:auto!important;
+}
+.occto-history .occto-area-after-highlight{
+ position:static!important;left:auto!important;z-index:auto!important;
+ min-width:88px!important;width:88px;text-align:left!important;font-weight:750;
+ background:#202729!important;
+}
+.occto-history .occto-slot-anchor{
+ position:static!important;left:auto!important;z-index:auto!important;
+ width:auto!important;min-width:76px!important;
+}
+.occto-history.timeline-pinned th.is-current,
+.occto-history.timeline-pinned td.is-current{
+ position:relative!important;
+ background:#1e4a31!important;
+ box-shadow:inset 0 0 0 1px #5add8a,0 0 12px rgba(69,212,131,.12);
+}
+.occto-history.timeline-pinned .occto-area-after-highlight{background:#202729!important}
+@media(max-width:600px){
+ .occto-history .occto-area-after-highlight{min-width:76px!important;width:76px}
+}
+
+/* Movable Tepcon: the user can drag the character anywhere in the viewport. */
+.tepcon-card{
+ position:fixed!important;z-index:10000!important;
+ left:auto;right:18px;top:125px;bottom:auto;
+ width:168px!important;min-height:0!important;height:auto!important;
+ padding:0!important;margin:0!important;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:flex-start;gap:6px!important;
+ border:0!important;border-radius:0!important;
+ background:transparent!important;box-shadow:none!important;
+ transform:none!important;overflow:visible!important;
+ text-decoration:none!important;touch-action:pan-y;
+}
+.tepcon-card:hover,.tepcon-card:focus{transform:none!important;background:transparent!important;border:0!important;box-shadow:none!important}
+.tepcon-card .tepcon-speech{
+ display:block!important;position:relative;z-index:2;
+ width:100%;min-width:0;max-width:100%;
+ margin:0 0 4px;padding:9px 11px;
+ border:1px solid #9ac8a6;border-radius:12px;
+ background:linear-gradient(145deg,#fff,#e7f5eb);
+ color:#143e2b;font-size:11px;font-weight:750;line-height:1.5;
+ text-align:center;white-space:normal;overflow-wrap:anywhere;
+ box-shadow:0 5px 16px rgba(0,0,0,.27);
+ cursor:pointer;user-select:none;
+}
+.tepcon-card .tepcon-speech:after{
+ content:"";position:absolute;left:calc(50% - 6px);bottom:-7px;
+ width:11px;height:11px;background:#e7f5eb;
+ border-right:1px solid #9ac8a6;border-bottom:1px solid #9ac8a6;
+ transform:rotate(45deg);
+}
+.tepcon-card .tepcon-speech.is-speaking{animation:tepcon-bubble-arrive .34s cubic-bezier(.2,.8,.25,1)}
+.tepcon-card .tepcon-bunny{
+ display:flex!important;align-items:center;justify-content:center;
+ width:96px!important;height:104px!important;min-width:96px;min-height:104px;
+ flex:0 0 104px!important;overflow:visible!important;
+ background:none!important;border:0!important;border-radius:0!important;
+ filter:drop-shadow(0 8px 8px rgba(0,0,0,.38));
+ cursor:grab;touch-action:none;user-select:none;
+ animation:tepcon-character-hop 2.15s ease-in-out infinite!important;
+}
+.tepcon-card.is-dragging .tepcon-bunny{cursor:grabbing;animation:none!important;filter:drop-shadow(0 12px 10px rgba(69,212,131,.38))}
+.tepcon-card .tepcon3d-stage{
+ display:block!important;position:relative;width:48px!important;height:52px!important;
+ perspective:220px;transform:scale(1.72)!important;transform-origin:center;
+}
+.tepcon-card .tepcon3d-model{
+ animation:tepcon3d-float 2.7s ease-in-out infinite,tepcon3d-turn 5.2s ease-in-out infinite,tepcon-walk 3.4s ease-in-out infinite!important;
+}
+.tepcon-card .tepcon3d-head{
+ animation:tepcon-head-talk 2.1s ease-in-out infinite!important;
+ transform-origin:50% 85%;
+}
+.tepcon-card .tepcon3d-mouth{
+ animation:tepcon-mouth-open .62s steps(2,end) infinite!important;
+ transform-origin:center;
+}
+.tepcon-card .tepcon3d-ear-left{animation:tepcon-ear-left 2.6s ease-in-out infinite!important}
+.tepcon-card .tepcon3d-ear-right{animation:tepcon-ear-right 2.9s ease-in-out infinite!important}
+.tepcon-card .tepcon3d-eye{animation:tepcon-blink 4.1s ease-in-out infinite!important;transform-origin:center}
+.tepcon-card .tepcon3d-flame{animation:tepcon3d-flame .75s ease-in-out infinite alternate!important}
+.tepcon-card .tepcon3d-spark{animation:tepcon3d-spark 1.15s ease-in-out infinite!important}
+.tepcon-card .tepcon3d-shadow{animation:tepcon3d-shadow 2.15s ease-in-out infinite!important}
+.tepcon-card .tepcon-kicker,.tepcon-card strong,.tepcon-card .tepcon-open{display:none!important}
+@keyframes tepcon-character-hop{
+ 0%,100%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+ 20%{transform:translate3d(-3px,-13px,0) rotate(-5deg) scale(1.025)}
+ 42%{transform:translate3d(2px,-2px,0) rotate(3deg) scale(1)}
+ 65%{transform:translate3d(0,-9px,0) rotate(-2deg) scale(1.015)}
+ 82%{transform:translate3d(1px,0,0) rotate(1deg) scale(1)}
+}
+@keyframes tepcon-bubble-arrive{
+ 0%{opacity:.72;transform:translateY(4px) scale(.96)}
+ 70%{opacity:1;transform:translateY(-2px) scale(1.015)}
+ 100%{transform:translateY(0) scale(1)}
+}
+@keyframes tepcon-head-talk{
+ 0%,100%{rotate:0deg}
+ 25%{rotate:-6deg}
+ 52%{rotate:5deg}
+ 76%{rotate:-3deg}
+}
+@keyframes tepcon-mouth-open{
+ 0%,100%{height:3px;transform:scaleY(.8)}
+ 50%{height:8px;transform:scaleY(1.35)}
+}
+@keyframes tepcon-blink{
+ 0%,42%,47%,100%{transform:scaleY(1)}
+ 44%,45%{transform:scaleY(.12)}
+}
+@media(max-width:900px){
+ .tepcon-card{width:154px!important}
+ .tepcon-card .tepcon-bunny{width:88px!important;height:96px!important;flex-basis:96px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.56)!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:138px!important;gap:5px!important}
+ .tepcon-card .tepcon-speech{font-size:10px;padding:7px 8px}
+ .tepcon-card .tepcon-bunny{width:78px!important;height:88px!important;min-width:78px;flex-basis:88px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.42)!important}
+}
+@media(prefers-reduced-motion:reduce){
+ /* The user explicitly requested visible character motion. */
+ .tepcon-card .tepcon-bunny{animation:tepcon-character-hop 2.15s ease-in-out infinite!important}
+ .tepcon-card .tepcon3d-model{animation:tepcon3d-float 2.7s ease-in-out infinite,tepcon3d-turn 5.2s ease-in-out infinite,tepcon-walk 3.4s ease-in-out infinite!important}
+ .tepcon-card .tepcon3d-head,.tepcon-card .tepcon3d-mouth,.tepcon-card .tepcon3d-ear-left,.tepcon-card .tepcon3d-ear-right,.tepcon-card .tepcon3d-eye{animation-iteration-count:infinite!important;animation-duration:initial!important}
+}
