@@ -1718,6 +1718,169 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
 }
 
+
+/* ── IMBALANCE PAGE: clearer hierarchy, controls and chart ── */
+#imbalance{color:var(--text)}
+#imbalance .imb-page-head{
+ display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+ margin:0 0 14px;padding:3px 2px 7px;
+ border-bottom:1px solid rgba(98,224,145,.22);
+}
+#imbalance .imb-page-head h1{
+ margin:3px 0 5px;font-size:clamp(22px,2.1vw,29px);
+ color:#f1f5f2;letter-spacing:.015em;
+}
+#imbalance .imb-page-head p{margin:0;color:#b9c5c0;font-size:12px}
+#imbalance .imb-page-head .status{font-size:11px;padding:7px 11px}
+#imbalance .imb-toolbar{
+ margin-bottom:13px;padding:17px;
+ background:linear-gradient(145deg,#252d2e,#171d1f 62%,#111719);
+}
+#imbalance .imb-toolbar-title{
+ display:flex;align-items:baseline;gap:10px;margin-bottom:13px;
+ padding-bottom:10px;border-bottom:1px solid #3a4644;
+}
+#imbalance .imb-toolbar-title h2{margin:0;font-size:14px}
+#imbalance .imb-toolbar-title>span{font-size:11px;color:#aebbb6}
+#imbalance .imb-toolbar-grid{
+ display:grid;grid-template-columns:minmax(300px,1.05fr) minmax(280px,.95fr);gap:11px;
+}
+#imbalance .imb-control-card{
+ min-width:0;padding:13px 14px;border:1px solid #3d4847;border-radius:8px;
+ background:linear-gradient(145deg,#202829,#151b1d);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.04);
+}
+#imbalance .imb-control-label{
+ display:block;margin:0 0 7px;color:#c5d0cb;font-size:11px;font-weight:750;letter-spacing:.04em;
+}
+#imbalance .imb-date-controls{
+ display:grid;grid-template-columns:auto minmax(130px,1fr) auto;gap:7px;margin-bottom:12px;
+}
+#imbalance .imb-date-controls button{white-space:nowrap;min-height:42px}
+#imbalance #imbDate{
+ width:100%;min-width:0;min-height:42px;padding:8px 10px;font-size:13px;
+}
+#imbalance #imbArea{
+ width:100%;min-width:0;min-height:42px;margin-bottom:8px;padding:8px 10px;font-size:13px;
+}
+#imbalance .imb-check{
+ display:flex;align-items:center;gap:8px;min-height:38px;
+ padding:8px 10px;border:1px solid #414c4a;border-radius:6px;
+ color:#e0e8e3;background:rgba(255,255,255,.025);
+ font-size:12px;cursor:pointer;user-select:none;
+}
+#imbalance .imb-check input{
+ width:16px;height:16px;min-height:16px;margin:0;accent-color:#58df8e;flex:none;
+}
+#imbalance .imb-check:has(input:checked){
+ border-color:rgba(91,222,142,.58);background:rgba(43,128,75,.13);color:#baf4cd;
+}
+#imbalance .imb-check-single{min-height:34px;padding:5px 8px;border:0;background:transparent}
+#imbalance .imb-toggles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#imbalance .imb-toggles .imb-check{justify-content:flex-start}
+#imbalance .imb-key{display:inline-block;width:8px;height:8px;margin-right:2px;border-radius:2px;vertical-align:0}
+#imbalance .imb-key.surplus{background:#65d99a}
+#imbalance .imb-key.shortage{background:#d5b56a}
+#imbalance .imb-key.volume{background:#aab6b2}
+#imbalance .imb-help{margin:9px 0 0;color:#aebbb6;font-size:10px;line-height:1.6}
+#imbalance .imb-chart-panel{padding:17px 17px 14px;margin-bottom:13px}
+#imbalance .imb-section-head{
+ display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:12px;
+}
+#imbalance .imb-section-head h2{margin:0 0 4px;font-size:15px}
+#imbalance .imb-section-head h2:before{display:none}
+#imbalance .imb-section-head p{margin:0;color:#b0bcb7;font-size:11px;line-height:1.5}
+#imbalance .imb-range-controls{display:flex;gap:7px;flex:none}
+#imbalance .imb-range-controls button{min-height:38px;padding:7px 11px}
+#imbalance .imb-chart-meta{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+ padding:9px 11px;margin-bottom:8px;border:1px solid #374342;border-radius:6px;
+ color:#c4d0ca;background:linear-gradient(90deg,#202829,#151b1d);font-size:11px;
+}
+#imbalance #imbWindowLabel{color:#aaf0bf;font-weight:750;font-variant-numeric:tabular-nums}
+#imbalance .imb-chart-frame{
+ width:100%;overflow:hidden;border:1px solid #3a4546;border-radius:8px;
+ background:linear-gradient(145deg,#151b1d,#0c1113);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
+}
+#imbalance #imbChart{width:100%;height:430px;display:block;touch-action:pan-y}
+#imbalance .imb-legend{
+ display:flex;gap:15px;align-items:center;flex-wrap:wrap;
+ margin-top:10px;padding:0 3px;color:#c0cbc6;font-size:11px;
+}
+#imbalance .imb-legend>span{display:inline-flex;align-items:center;gap:6px}
+#imbalance .imb-legend-line{display:inline-block;width:22px;height:0;border-top:2px solid #65d99a}
+#imbalance .imb-legend-line.dashed{border-top:2px dashed #d5b56a}
+#imbalance .imb-legend-volume{display:inline-block;width:9px;height:12px;background:#aab6b2;border-radius:2px}
+#imbalance .imb-detail-panel{padding:16px 17px 12px}
+#imbalance .imb-detail-head{margin-bottom:10px}
+#imbalance .imb-detail-head p{font-size:11px}
+#imbalance .imb-detail-tag{
+ flex:none;padding:5px 9px;border:1px solid #4d725b;border-radius:5px;
+ background:rgba(43,128,75,.14);color:#aaf0bf;font-size:10px;font-weight:750;
+}
+#imbalance .imb-table-wrap{
+ max-height:380px;overflow:auto;border:1px solid #3b4645;border-radius:7px;
+ background:#111719;
+}
+#imbalance .imb-detail-table{min-width:580px;margin:0}
+#imbalance .imb-detail-table th{
+ position:sticky;top:0;z-index:1;padding:11px 12px;
+ background:linear-gradient(180deg,#333b3c,#222a2c);color:#e1e9e5;
+ font-size:11px;border-bottom:1px solid #596461;
+}
+#imbalance .imb-detail-table th small{color:#aebcb6;font-size:9px;font-weight:500}
+#imbalance .imb-detail-table td{padding:11px 12px;font-size:12px}
+#imbalance .imb-detail-table td:first-child{font-weight:750}
+#imbalance .imb-detail-table tbody tr:nth-child(even) td{background:rgba(255,255,255,.018)}
+#imbalance .imb-detail-table tbody tr:hover td{background:rgba(69,212,131,.07)}
+#imbalance #imbDetailRows tr.imb-selected-row td{
+ background:linear-gradient(90deg,rgba(48,122,71,.48),rgba(30,75,47,.38))!important;
+ color:#e8fff0;font-weight:800;
+ box-shadow:inset 0 1px 0 #5add8a,inset 0 -1px 0 #5add8a;
+}
+#imbalance #imbDetailRows tr.imb-selected-row td:first-child{
+ box-shadow:inset 3px 0 0 #5add8a,inset 0 1px 0 #5add8a,inset 0 -1px 0 #5add8a;
+}
+#imbalance .imb-footnote{
+ display:grid;grid-template-columns:1fr auto;gap:4px 16px;
+ margin:10px 2px 0;color:#aebbb6;font-size:10px;line-height:1.7;
+}
+#imbalance .imb-footnote p{margin:0}
+#imbalance .imb-footnote a{color:#8fe7ad;text-decoration:none}
+#imbalance .imb-footnote a:hover{text-decoration:underline}
+#imbalance #imbUpdated{grid-column:1/-1;color:#9eaca7}
+
+/* Touch and compact-screen layout */
+@media(max-width:900px){
+ #imbalance .imb-toolbar-grid{grid-template-columns:1fr}
+ #imbalance .imb-toggles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ #imbalance .imb-page-head{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:10px}
+ #imbalance .imb-page-head h1{font-size:21px}
+ #imbalance .imb-toolbar{padding:11px;margin-bottom:10px}
+ #imbalance .imb-toolbar-grid{gap:8px}
+ #imbalance .imb-control-card{padding:10px}
+ #imbalance .imb-date-controls{grid-template-columns:1fr minmax(120px,1.2fr) 1fr;gap:5px}
+ #imbalance .imb-date-controls button{font-size:11px;padding:6px 7px}
+ #imbalance .imb-toggles{grid-template-columns:1fr;gap:6px}
+ #imbalance .imb-toggles .imb-check{min-height:36px}
+ #imbalance .imb-chart-panel{padding:11px 9px;margin-bottom:10px}
+ #imbalance .imb-section-head{align-items:flex-start;flex-direction:column;gap:9px}
+ #imbalance .imb-range-controls{width:100%}
+ #imbalance .imb-range-controls button{flex:1;font-size:11px}
+ #imbalance .imb-chart-meta{align-items:flex-start;flex-direction:column;gap:4px}
+ #imbalance #imbChart{height:360px}
+ #imbalance .imb-legend{gap:8px 12px;font-size:10px}
+ #imbalance .imb-detail-panel{padding:11px 9px}
+ #imbalance .imb-detail-head{flex-direction:row;align-items:center}
+ #imbalance .imb-detail-tag{font-size:9px}
+ #imbalance .imb-table-wrap{max-height:330px}
+ #imbalance .imb-footnote{grid-template-columns:1fr;gap:4px;font-size:10px}
+ #imbalance .imb-footnote #imbUpdated{grid-column:auto}
+}
+
 </style>
 </head>
 <body>
@@ -1922,57 +2085,92 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 </section>
 
 <section class="view" id="imbalance">
- <section class="panel" style="margin-bottom:13px">
-  <div class="heading">
-   <div>
-    <div class="eyebrow">ICS / IMBALANCE PRICE MONITOR</div>
-    <h2 style="font-size:17px;margin:4px 0">インバランス料金単価（グラフ拡大）</h2>
-    <div class="small">公式WebAPIの公表CSVを使用。余剰・不足単価とインバランス量を30分単位で表示します。</div>
-   </div>
-   <span class="status warn" id="imbStatus">データ取得中</span>
+ <div class="imb-page-head">
+  <div>
+   <div class="eyebrow">ICS / IMBALANCE PRICE MONITOR</div>
+   <h1>インバランス価格</h1>
+   <p>余剰・不足単価とインバランス量を30分単位で確認できます。</p>
   </div>
-  <div class="fieldrow" style="justify-content:space-between;gap:10px">
-   <div class="fieldrow" style="gap:7px;margin:0">
-    <button class="btn" id="imbPrevDay" type="button">前日</button>
-    <input type="date" id="imbDate" min="2022-04-01" style="width:auto">
-    <button class="btn" id="imbNextDay" type="button">翌日</button>
-    <select id="imbArea" style="min-width:110px"><option value="">全エリア</option></select>
-   </div>
-   <div class="fieldrow" style="gap:10px;margin:0">
-    <label class="small"><input type="checkbox" id="imbOnly"> 選択したエリアのみ</label>
-    <label class="small"><input type="checkbox" id="imbShowSurplus" checked> 余剰単価</label>
-    <label class="small"><input type="checkbox" id="imbShowShortage" checked> 不足単価</label>
-    <label class="small"><input type="checkbox" id="imbShowVolume" checked> インバランス量</label>
-   </div>
-  </div>
-  <div class="fieldrow" style="justify-content:space-between">
-   <div class="small" id="imbWindowLabel">表示範囲 00:00〜24:00</div>
-   <div class="fieldrow" style="margin:0">
-    <button class="btn" id="imbBack3" type="button">◀ 3時間</button>
-    <button class="btn" id="imbForward3" type="button">3時間 ▶</button>
-   </div>
-  </div>
-  <div style="position:relative;min-height:360px">
-   <canvas id="imbChart" height="390" style="width:100%;height:390px;display:block;touch-action:pan-y"></canvas>
-  </div>
-  <div class="legend">
-   <span><i class="dot" style="background:#36c5e8"></i>エリア別カラー：余剰（実線）／不足（点線）</span>
-   <span><i class="dot" style="background:#f4c45e"></i>インバランス量（右軸）</span>
-  </div>
-  <div class="panel" style="background:var(--panel2);margin-top:10px">
-   <div class="small" id="imbHoverTitle">グラフ上のコマを選択すると詳細を表示します。</div>
-   <div style="overflow:auto;max-height:310px">
-    <table>
-     <thead><tr><th>エリア</th><th class="num">余剰単価</th><th class="num">不足単価</th><th class="num">インバランス量</th></tr></thead>
-     <tbody id="imbDetailRows"><tr><td colspan="4" class="small">コマ未選択</td></tr></tbody>
-    </table>
-   </div>
-  </div>
-  <p class="small">単価は税抜（円/kWh）。インバランス量は正が余剰、負が不足（kWh）です。対象期間は2022年4月以降。公表ファイルの更新・訂正により過去値が変更される場合があります。取得元：<a href="https://www.imbalanceprices-cs.jp/imbalance-graph" target="_blank" rel="noopener">インバランス料金情報公表ウェブサイト</a></p>
-  <div class="small" id="imbUpdated">データセット更新：---</div>
- </section>
-</section>
+  <span class="status warn" id="imbStatus">データ取得中</span>
+ </div>
 
+ <section class="panel imb-toolbar" aria-label="表示条件">
+  <div class="imb-toolbar-title">
+   <h2>表示条件</h2>
+   <span>対象日・エリア・表示項目を選択</span>
+  </div>
+  <div class="imb-toolbar-grid">
+   <div class="imb-control-card">
+    <label class="imb-control-label" for="imbDate">対象日</label>
+    <div class="imb-date-controls">
+     <button class="btn" id="imbPrevDay" type="button">‹ 前日</button>
+     <input type="date" id="imbDate" min="2022-04-01">
+     <button class="btn" id="imbNextDay" type="button">翌日 ›</button>
+    </div>
+    <label class="imb-control-label" for="imbArea">エリア</label>
+    <select id="imbArea"><option value="">全エリア</option></select>
+    <label class="imb-check imb-check-single"><input type="checkbox" id="imbOnly"> <span>選択エリアのみ表示</span></label>
+   </div>
+   <div class="imb-control-card">
+    <div class="imb-control-label">表示項目</div>
+    <div class="imb-toggles">
+     <label class="imb-check"><input type="checkbox" id="imbShowSurplus" checked> <span><i class="imb-key surplus"></i>余剰単価</span></label>
+     <label class="imb-check"><input type="checkbox" id="imbShowShortage" checked> <span><i class="imb-key shortage"></i>不足単価</span></label>
+     <label class="imb-check"><input type="checkbox" id="imbShowVolume" checked> <span><i class="imb-key volume"></i>インバランス量</span></label>
+    </div>
+    <p class="imb-help">チェックを切り替えると、グラフの表示・非表示を変更できます。</p>
+   </div>
+  </div>
+ </section>
+
+ <section class="panel imb-chart-panel">
+  <div class="imb-section-head">
+   <div>
+    <h2>価格・インバランス量の推移</h2>
+    <p>30分単位・24時間表示 ／ 横軸は時刻、左軸は単価、右軸は量</p>
+   </div>
+   <div class="imb-range-controls">
+    <button class="btn" id="imbBack3" type="button">‹ 3時間戻る</button>
+    <button class="btn" id="imbForward3" type="button">3時間進む ›</button>
+   </div>
+  </div>
+  <div class="imb-chart-meta">
+   <span id="imbWindowLabel">表示範囲 00:00〜24:00</span>
+   <span>グラフ上のコマをクリックすると詳細を表示</span>
+  </div>
+  <div class="imb-chart-frame">
+   <canvas id="imbChart" height="430" style="width:100%;height:430px;display:block;touch-action:pan-y"></canvas>
+  </div>
+  <div class="imb-legend">
+   <span><i class="imb-legend-line"></i>余剰単価：実線</span>
+   <span><i class="imb-legend-line dashed"></i>不足単価：点線</span>
+   <span><i class="imb-legend-volume"></i>インバランス量：棒グラフ（右軸）</span>
+   <span>線色はエリアごとに異なります</span>
+  </div>
+ </section>
+
+ <section class="panel imb-detail-panel">
+  <div class="imb-section-head imb-detail-head">
+   <div>
+    <h2>コマ別・エリア別詳細</h2>
+    <p id="imbHoverTitle">グラフ上のコマを選択すると、9エリアの詳細を表示します。</p>
+   </div>
+   <span class="imb-detail-tag">30分単位</span>
+  </div>
+  <div class="imb-table-wrap">
+   <table class="imb-detail-table">
+    <thead><tr><th>エリア</th><th class="num">余剰単価<br><small>円/kWh</small></th><th class="num">不足単価<br><small>円/kWh</small></th><th class="num">インバランス量<br><small>kWh</small></th></tr></thead>
+    <tbody id="imbDetailRows"><tr><td colspan="4" class="small">コマ未選択</td></tr></tbody>
+   </table>
+  </div>
+ </section>
+
+ <div class="imb-footnote">
+  <p>単価は税抜（円/kWh）。インバランス量は正が余剰、負が不足（kWh）です。対象期間は2022年4月以降。公表ファイルの更新・訂正により過去値が変更される場合があります。</p>
+  <p>取得元：<a href="https://www.imbalanceprices-cs.jp/imbalance-graph" target="_blank" rel="noopener">インバランス料金情報公表ウェブサイト ↗</a></p>
+  <div id="imbUpdated">データセット更新：---</div>
+ </div>
+</section>
 </main><footer>POWER GRID MONITOR · CSV駆動版 · データはブラウザ内(localStorage)に保存されます。実運用時は取得元・対象時刻・取得時刻・欠損状態を確認してください。</footer>
 
 <script>
@@ -2639,7 +2837,7 @@ function imbShiftDate(date,days){
  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
 }
 let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false;
-const imbColors=['#36c5e8','#35d39a','#f4c45e','#ff6577','#a78bfa','#6d9cff','#f59e0b','#2dd4bf','#e879f9'];
+const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
 function imbFmt(v,d=2){return v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('ja-JP',{maximumFractionDigits:d})}
@@ -2702,7 +2900,7 @@ function renderImbalance(){
 }
 function drawImbalance(){
  const c=$('imbChart');if(!c)return;
- const rect=c.getBoundingClientRect(),w=Math.max(320,rect.width),h=390,dpr=window.devicePixelRatio||1;
+ const rect=c.getBoundingClientRect(),w=Math.max(320,rect.width),h=430,dpr=window.devicePixelRatio||1;
  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const all=imbRecords(imbSelectedDate),selected=$('imbArea').value,only=$('imbOnly').checked;
@@ -2712,46 +2910,56 @@ function drawImbalance(){
  const vols=all.map(r=>r.volume).filter(v=>v!=null&&Number.isFinite(Number(v))).map(Number);
  const maxP=Math.max(10,...prices)*1.08,minP=Math.min(0,...prices)*1.08;
  const maxV=Math.max(1,...vols.map(Math.abs))*1.1;
- const L=62,R=66,T=20,B=42,PW=w-L-R,PH=h-T-B;
+ const L=76,R=82,T=30,B=54,PW=w-L-R,PH=h-T-B;
  const x=i=>L+(i+.5)*PW/48,y=v=>T+(maxP-v)/(maxP-minP)*PH,yv=v=>T+(maxV-v)/(2*maxV)*PH;
- ctx.font='10px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#263b52';ctx.fillStyle='#8da3ba';
- ctx.fillText('円/kWh',L,T-7);ctx.fillText('kWh',w-R+5,T-7);
+ ctx.font='12px system-ui';ctx.lineWidth=1;ctx.strokeStyle='#3a4547';ctx.fillStyle='#c2ccca';
+ ctx.textBaseline='middle';ctx.textAlign='left';
+ ctx.fillText('円/kWh',L,T-15);ctx.fillText('kWh',w-R+10,T-15);
  for(let k=0;k<=5;k++){
   const val=minP+(maxP-minP)*k/5,yy=y(val),vv=-maxV+2*maxV*k/5;
   ctx.beginPath();ctx.moveTo(L,yy);ctx.lineTo(w-R,yy);ctx.stroke();
-  ctx.fillStyle='#8da3ba';ctx.fillText(imbFmt(val,0),4,yy+3);ctx.fillText(imbFmt(vv,0),w-R+5,yy+3);
+  ctx.fillStyle='#c2ccca';ctx.textAlign='right';ctx.fillText(imbFmt(val,0),L-10,yy);
+  ctx.textAlign='left';ctx.fillText(imbFmt(vv,0),w-R+10,yy);
  }
- ctx.strokeStyle='#52657a';ctx.beginPath();ctx.moveTo(L,y(0));ctx.lineTo(w-R,y(0));ctx.stroke();
+ ctx.strokeStyle='#899593';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(L,y(0));ctx.lineTo(w-R,y(0));ctx.stroke();
  for(let i=0;i<=48;i+=4){
   const periodIndex=(start+i)%48,xx=L+i*PW/48;
-  ctx.fillStyle='#8da3ba';
-  ctx.fillText(String(Math.floor(periodIndex/2)).padStart(2,'0')+':'+(periodIndex%2?'30':'00'),xx-12,h-14);
+  const label=String(Math.floor(periodIndex/2)).padStart(2,'0')+':'+(periodIndex%2?'30':'00');
+  ctx.fillStyle='#d0d8d5';ctx.font='11px system-ui';ctx.textAlign='center';
+  ctx.fillText(label,xx,h-25);
  }
  areas.forEach((area,ai)=>{
   const byPeriod=new Map(all.filter(r=>r.area===area).map(r=>[Number(r.period),r]));
   const series=visible.map(p=>byPeriod.get(p));
-  const active=selected===area,alpha=(only||!selected||active)?1:.2;
+  const active=selected===area,alpha=(only||!selected||active)?1:.48;
   if($('imbShowVolume').checked){
-   ctx.globalAlpha=alpha*.55;ctx.fillStyle='#f4c45e';
+   ctx.globalAlpha=alpha*.5;ctx.fillStyle='#aab6b2';
    series.forEach((r,i)=>{if(!r||r.volume==null||!Number.isFinite(Number(r.volume)))return;const yy=yv(Number(r.volume)),zero=yv(0);ctx.fillRect(x(i)-3,Math.min(yy,zero),6,Math.max(1,Math.abs(zero-yy)))});
    ctx.globalAlpha=1;
   }
   const line=(key,dash)=>{
-   ctx.beginPath();ctx.strokeStyle=active?'#ffffff':imbColors[ai%imbColors.length];ctx.lineWidth=active?2.8:1.35;ctx.globalAlpha=alpha;ctx.setLineDash(dash);
+   ctx.beginPath();
+   ctx.strokeStyle=active?'#b8f7ca':imbColors[ai%imbColors.length];
+   ctx.lineWidth=active?3.2:1.65;ctx.globalAlpha=alpha;ctx.setLineDash(dash);
    let started=false;
    series.forEach((r,i)=>{const v=r?.[key];if(v==null||!Number.isFinite(Number(v))){started=false;return}if(!started){ctx.moveTo(x(i),y(Number(v)));started=true}else ctx.lineTo(x(i),y(Number(v)))});
    ctx.stroke();ctx.setLineDash([]);ctx.globalAlpha=1;
   };
   if($('imbShowSurplus').checked)line('surplus',[]);
-  if($('imbShowShortage').checked)line('shortage',[4,3]);
+  if($('imbShowShortage').checked)line('shortage',[5,4]);
  });
  if(imbHoverPeriod!=null){
   const idx=visible.indexOf(imbHoverPeriod);
-  if(idx>=0){ctx.strokeStyle='#f4c45e';ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x(idx),T);ctx.lineTo(x(idx),T+PH);ctx.stroke()}
+  if(idx>=0){
+   ctx.strokeStyle='#63e596';ctx.lineWidth=2;
+   ctx.beginPath();ctx.moveTo(x(idx),T);ctx.lineTo(x(idx),T+PH);ctx.stroke();
+   ctx.fillStyle='#63e596';ctx.beginPath();ctx.arc(x(idx),T,3,0,Math.PI*2);ctx.fill();
+  }
  }
+ ctx.textBaseline='alphabetic';
  const startIdx=(imbStartPeriod-1)%48;
  const hh=String(Math.floor(startIdx/2)).padStart(2,'0'),mm=startIdx%2?'30':'00';
- $('imbWindowLabel').textContent='表示範囲 '+hh+':'+mm+' を起点に24時間（3時間単位で移動）';
+ $('imbWindowLabel').textContent='表示開始 '+hh+':'+mm+' ／ 24時間（30分×48コマ）';
 }
 function showImbalanceDetail(period){
  imbHoverPeriod=period;
