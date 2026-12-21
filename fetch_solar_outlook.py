@@ -301,6 +301,8 @@ def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -
         position = flat.find("出力制御")
         snippet = flat[max(0, position - 120):position + 900] if position >= 0 else flat[:600]
         print(f"[DEBUG] {area}: tables={len(parser.tables)} relevant={relevant} text={snippet[:1100]}")
+    if area in {"北海道", "北陸", "四国", "九州"}:
+        print(f"[DEBUG] {area}: published={page_updated} forecast={{{', '.join(f'{k.isoformat()}: {v.get(\'status\')}' for k, v in forecast.items())}}}")
     return {
         "area": area,
         "sourceUrl": url,
@@ -375,24 +377,28 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     segment = normalized[position:position + 220]
     statuses = all_status_tokens(segment)
     # The issue date may appear before the dated forecast-table columns.
-    forecast_dates = [
-        d for d in parse_day_matches(text, today, min_days=-7)
-        if d != published
-    ]
+    all_pdf_dates = parse_day_matches(text, today, min_days=-7)
+    issue_date = published
+    if issue_date == date.min and len(all_pdf_dates) >= 2:
+        # Some notices expose only a generic PDF link title. The PDF's first
+        # date is the publication date, followed by dated forecast columns.
+        issue_date = all_pdf_dates[0]
+    forecast_dates = [d for d in all_pdf_dates if d != issue_date]
     if len(forecast_dates) >= 3 and len(statuses) >= 3:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates[-3:], statuses[:3])}
     elif forecast_dates and statuses:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates, statuses)}
     else:
         raise RuntimeError(
-            f"PDFから対象日と出力制御ステータスを抽出できませんでした dates={forecast_dates} statuses={statuses}"
+            f"PDFから対象日と出力制御ステータスを抽出できませんでした "
+            f"all_dates={all_pdf_dates} forecast_dates={forecast_dates} statuses={statuses}"
         )
-    is_stale = published != date.min and (today - published).days > 1
+    is_stale = issue_date != date.min and (today - issue_date).days > 1
     return {
         "area": "東北",
         "sourceUrl": pdf_url,
         "sourcePageUrl": article_url,
-        "sourceUpdated": title or (published.isoformat() if published != date.min else None),
+        "sourceUpdated": issue_date.isoformat() if issue_date != date.min else (title or None),
         "available": True,
         "forecast": mapping,
         "fetchStatus": "stale" if is_stale else "ok",
@@ -547,6 +553,7 @@ def self_test() -> int:
     assert mapping[today + timedelta(days=1)]["kind"] == "possible"
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
+    assert all_status_tokens("東北エリア - - - 佐渡 - - -")[:3] == ["-", "-", "-"]
     print("solar outlook parser self-test: OK")
     return 0
 
