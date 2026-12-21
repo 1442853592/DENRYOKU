@@ -1,0 +1,490 @@
+#!/usr/bin/env python3
+"""Fetch official renewable-energy output-control outlooks for DENRYOKU.
+
+The published values are qualitative statuses, not MW forecasts. Unknown values
+stay unknown; generation output is never treated as curtailment.
+"""
+from __future__ import annotations
+
+import argparse
+import concurrent.futures
+import json
+import re
+import sys
+import unicodedata
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, datetime, timedelta
+from html.parser import HTMLParser
+from pathlib import Path
+from typing import Any
+from zoneinfo import ZoneInfo
+
+JST = ZoneInfo("Asia/Tokyo")
+OUT = Path("solar_outlook.json")
+UA = "Mozilla/5.0 (compatible; DenryokuMonitor/2.0; +https://github.com/1442853592/DENRYOKU)"
+TIMEOUT = 25
+
+SOURCES = {
+    "北海道": ("https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html", ["北海道本土", "北海道エリア"]),
+    "東北": ("https://nw.tohoku-epco.co.jp/information/index.html", ["東北６県・新潟エリア", "東北6県・新潟エリア", "東北"]),
+    "東京": ("https://www.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
+    "中部": ("https://powergrid.chuden.co.jp/denkiyoho/", ["中部エリア", "中部"]),
+    "北陸": ("https://www.rikuden.co.jp/nw/denki-yoho/", ["北陸エリア", "北陸"]),
+    "関西": ("https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html", ["関西エリア", "関西"]),
+    "中国": ("https://www.energia.co.jp/nw/jukyuu/index.html", ["中国エリア", "中国"]),
+    "四国": ("https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/", ["四国エリア", "四国"]),
+    "九州": ("https://www.kyuden.co.jp/td/power-usages/temporary.html", ["九州本土", "九州エリア"]),
+    "沖縄": ("https://www.okiden.co.jp/denki2/index.html#re-energy", ["沖縄本島", "沖縄"]),
+}
+
+# The order matters: match the longer, more specific labels first.
+STATUS_RE = re.compile(
+    r"当日指示予定(?:[（(](?:バイオマス|蓄電池)[）)])?"
+    r"|指示実施(?:[（(](?:バイオマス|蓄電池)[）)])?"
+    r"|可能性あり(?:[（(](?:バイオマス|蓄電池)[）)])?",
+)
+DATE_RE = re.compile(r"(?:(20\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})日")
+DASHES = {"-", "－", "―", "ー", "‐", "–", "—", "−", "ｰ"}
+
+
+class HtmlTables(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.tables: list[list[list[str]]] = []
+        self._table: list[list[str]] | None = None
+        self._row: list[str] | None = None
+        self._cell: list[str] | None = None
+        self.links: list[tuple[str, str]] = []
+        self._anchor_href: str | None = None
+        self._anchor_text: list[str] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        attrs_map = dict(attrs)
+        if tag == "table":
+            self._table = []
+        elif tag == "tr" and self._table is not None:
+            self._row = []
+        elif tag in {"td", "th"} and self._row is not None:
+            self._cell = []
+        elif tag == "br":
+            if self._cell is not None:
+                self._cell.append(" ")
+            if self._anchor_text is not None:
+                self._anchor_text.append(" ")
+        elif tag == "a":
+            self._anchor_href = attrs_map.get("href")
+            self._anchor_text = []
+
+    def handle_data(self, data: str) -> None:
+        if self._cell is not None:
+            self._cell.append(data)
+        if self._anchor_text is not None:
+            self._anchor_text.append(data)
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag in {"td", "th"} and self._cell is not None and self._row is not None:
+            self._row.append(clean("".join(self._cell)))
+            self._cell = None
+        elif tag == "tr" and self._row is not None and self._table is not None:
+            if self._cell is not None:
+                self._row.append(clean("".join(self._cell)))
+                self._cell = None
+            self._table.append(self._row)
+            self._row = None
+        elif tag == "table" and self._table is not None:
+            self.tables.append(self._table)
+            self._table = None
+        elif tag == "a" and self._anchor_text is not None:
+            text = clean("".join(self._anchor_text))
+            if self._anchor_href:
+                self.links.append((text, self._anchor_href))
+            self._anchor_href = None
+            self._anchor_text = None
+
+
+def clean(value: str) -> str:
+    return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", value or "")).strip()
+
+
+def decode(raw: bytes) -> str:
+    for encoding in ("utf-8-sig", "cp932", "shift_jis", "euc_jp"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", errors="replace")
+
+
+def get_url(url: str) -> bytes:
+    req = urllib.request.Request(
+        url,
+        headers={
+            "User-Agent": UA,
+            "Accept": "text/html,application/pdf,application/xhtml+xml,*/*;q=0.8",
+            "Accept-Language": "ja,en;q=0.8",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=TIMEOUT) as response:
+        data = response.read()
+        if not data:
+            raise RuntimeError("空の応答")
+        return data
+
+
+def parse_day_matches(text: str, today: date) -> list[date]:
+    found: list[date] = []
+    for match in DATE_RE.finditer(unicodedata.normalize("NFKC", text or "")):
+        year_text, month_text, day_text = match.groups()
+        month, day_num = int(month_text), int(day_text)
+        years = [int(year_text)] if year_text else [today.year, today.year + 1, today.year - 1]
+        candidates: list[date] = []
+        for year in years:
+            try:
+                candidates.append(date(year, month, day_num))
+            except ValueError:
+                pass
+        if not candidates:
+            continue
+        selected = min(candidates, key=lambda item: abs((item - today).days))
+        if -1 <= (selected - today).days <= 5 and selected not in found:
+            found.append(selected)
+    return found
+
+
+def status_from_cell(cell: str) -> list[str]:
+    value = clean(cell)
+    compact = re.sub(r"\s+", "", value)
+    if compact in DASHES:
+        return ["－"]
+    return [clean(match.group(0)) for match in STATUS_RE.finditer(value)]
+
+
+def normalize_status(value: str) -> dict[str, str]:
+    s = clean(value).replace("(", "（").replace(")", "）")
+    s = s.replace(" ", "")
+    if s in DASHES or s in {"なし", "出力制御なし"}:
+        return {"status": "－", "label": "抑制見込みなし", "kind": "none"}
+    if "バイオマス" in s:
+        base = "可能性あり" if s.startswith("可能性あり") else "当日指示予定" if s.startswith("当日指示予定") else "指示実施"
+        return {"status": s, "label": base + "（バイオマスのみ）", "kind": "biomass"}
+    if "蓄電池" in s:
+        base = "可能性あり" if s.startswith("可能性あり") else "当日指示予定" if s.startswith("当日指示予定") else "指示実施"
+        return {"status": s, "label": base + "（蓄電池のみ）", "kind": "battery"}
+    if s == "可能性あり":
+        return {"status": s, "label": "可能性あり", "kind": "possible"}
+    if s == "当日指示予定":
+        return {"status": s, "label": "当日指示予定", "kind": "instruction"}
+    if s == "指示実施":
+        return {"status": s, "label": "指示実施", "kind": "instruction"}
+    return {"status": s, "label": s or "未取得", "kind": "unknown"}
+
+
+def is_relevant_table(rows: list[list[str]]) -> bool:
+    joined = " ".join(cell for row in rows for cell in row)
+    return "出力制御" in joined or "再生可能エネルギー" in joined
+
+
+def row_matches_area(row: list[str], aliases: list[str]) -> bool:
+    combined = clean(" ".join(row)).replace(" ", "")
+    return any(clean(alias).replace(" ", "") in combined for alias in aliases)
+
+
+def get_rows_forecast(
+    tables: list[list[list[str]]],
+    aliases: list[str],
+    today: date,
+    allow_unlabelled_single_row: bool,
+) -> tuple[dict[date, dict[str, str]], bool]:
+    """Extract statuses from official table rows, associating them with dated columns."""
+    for rows in tables:
+        if not rows or not is_relevant_table(rows):
+            continue
+        table_dates: list[date] = []
+        for row in rows:
+            for cell in row:
+                for day in parse_day_matches(cell, today):
+                    if day not in table_dates:
+                        table_dates.append(day)
+        table_dates = [d for d in table_dates if 0 <= (d - today).days <= 5]
+        table_dates.sort()
+        candidates: list[tuple[int, list[str]]] = []
+        for row in rows:
+            statuses: list[str] = []
+            for cell in row:
+                statuses.extend(status_from_cell(cell))
+            if not statuses:
+                continue
+            if row_matches_area(row, aliases):
+                candidates.append((3, statuses))
+            elif allow_unlabelled_single_row:
+                candidates.append((1, statuses))
+        if candidates:
+            candidates.sort(key=lambda item: item[0], reverse=True)
+            best_score = candidates[0][0]
+            best = next(statuses for score, statuses in candidates if score == best_score)
+            # Avoid interpreting several unrelated legend rows as one forecast.
+            if best_score == 1:
+                top = [statuses for score, statuses in candidates if score == 1]
+                if len(top) != 1:
+                    continue
+            if table_dates and len(best) >= 1:
+                mapping: dict[date, dict[str, str]] = {}
+                for target, status in zip(table_dates, best):
+                    mapping[target] = normalize_status(status)
+                return mapping, True
+    return {}, False
+
+
+def extract_page_updated(text: str, today: date) -> str | None:
+    patterns = [
+        r"更新日時\s*[:：]?\s*((?:20\d{2}年)?\s*\d{1,2}月\s*\d{1,2}日(?:\s*\d{1,2}時(?:\d{1,2}分)?)?)",
+        r"（\s*((?:20\d{2}年)?\s*\d{1,2}月\s*\d{1,2}日\s*\d{1,2}時(?:\d{1,2}分)?)(?:発表|更新)\s*）",
+        r"((?:20\d{2}年)?\s*\d{1,2}月\s*\d{1,2}日\s*\d{1,2}時(?:\d{1,2}分)?)(?:発表|更新)",
+    ]
+    for pattern in patterns:
+        m = re.search(pattern, unicodedata.normalize("NFKC", text or ""))
+        if m:
+            return clean(m.group(1))
+    return None
+
+
+def parse_regular_source(area: str, url: str, aliases: list[str], today: date) -> dict[str, Any]:
+    raw = get_url(url)
+    html = decode(raw)
+    parser = HtmlTables()
+    parser.feed(html)
+    forecast, available = get_rows_forecast(
+        parser.tables,
+        aliases,
+        today,
+        allow_unlabelled_single_row=area in {"東京", "中部", "北陸", "関西", "中国", "四国", "沖縄", "北海道"},
+    )
+    page_updated = extract_page_updated(re.sub(r"<[^>]+>", " ", html), today)
+    return {
+        "area": area,
+        "sourceUrl": url,
+        "sourceUpdated": page_updated,
+        "available": available,
+        "forecast": forecast,
+        "fetchStatus": "ok" if available else "unparsed",
+        "error": None if available else "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
+    }
+
+
+def parse_tohoku(today: date) -> dict[str, Any]:
+    """The Tohoku forecast page is temporarily replaced by dated PDF notices."""
+    listing_url = "https://nw.tohoku-epco.co.jp/information/index.html"
+    raw = get_url(listing_url)
+    parser = HtmlTables()
+    parser.feed(decode(raw))
+    pdf_candidates: list[tuple[date | None, str, str]] = []
+    for title, href in parser.links:
+        full_url = urllib.parse.urljoin(listing_url, href)
+        if ".pdf" not in full_url.lower():
+            continue
+        if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
+            continue
+        dates = parse_day_matches(title + " " + full_url, today)
+        publish_day = max(dates) if dates else None
+        pdf_candidates.append((publish_day, title, full_url))
+    if not pdf_candidates:
+        raise RuntimeError("公式お知らせ一覧から出力制御見通しPDFを検出できませんでした")
+    pdf_candidates.sort(key=lambda item: (item[0] or date.min, item[2]), reverse=True)
+    publish_day, title, pdf_url = pdf_candidates[0]
+    pdf_bytes = get_url(pdf_url)
+    try:
+        from pypdf import PdfReader  # type: ignore
+    except Exception as exc:
+        raise RuntimeError("PDF解析ライブラリ pypdf がありません") from exc
+    import io
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    normalized = clean(text)
+    area_alias = "東北６県・新潟エリア"
+    position = normalized.find(area_alias)
+    if position < 0:
+        position = normalized.find("東北6県・新潟エリア")
+    if position < 0:
+        raise RuntimeError("東北エリアの対象行をPDF内で検出できませんでした")
+    segment = normalized[position:position + 220]
+    statuses = status_from_cell(segment)
+    dates = [d for d in parse_day_matches(text, today) if d >= today]
+    # The issue date in the PDF title is not a forecast column; use the first
+    # target dates printed in the table, which follow the title/issue date.
+    if len(dates) >= 3 and len(statuses) >= 3:
+        mapping = {d: normalize_status(s) for d, s in zip(dates[-3:], statuses[:3])}
+    elif dates and statuses:
+        mapping = {d: normalize_status(s) for d, s in zip(dates, statuses)}
+    else:
+        raise RuntimeError("PDFから対象日と出力制御ステータスを抽出できませんでした")
+    return {
+        "area": "東北",
+        "sourceUrl": pdf_url,
+        "sourcePageUrl": listing_url,
+        "sourceUpdated": title or (publish_day.isoformat() if publish_day else None),
+        "available": True,
+        "forecast": mapping,
+        "fetchStatus": "ok",
+        "error": None,
+    }
+
+
+def empty_slot(label: str) -> dict[str, str]:
+    return {"status": "", "label": label, "kind": "unknown"}
+
+
+def build_area_output(
+    area: str,
+    result: dict[str, Any] | None,
+    today: date,
+    previous: dict[str, Any] | None,
+) -> dict[str, Any]:
+    tomorrow = today + timedelta(days=1)
+    base = {
+        "area": area,
+        "sourceUrl": SOURCES[area][0],
+        "sourceUpdated": None,
+        "available": False,
+        "fetchStatus": "error",
+        "error": None,
+        "today": empty_slot("未取得"),
+        "tomorrow": empty_slot("未取得"),
+    }
+    if result:
+        base.update({k: v for k, v in result.items() if k not in {"forecast"}})
+        forecast = result.get("forecast", {})
+        base["today"] = forecast.get(today, empty_slot("未掲載"))
+        base["tomorrow"] = forecast.get(tomorrow, empty_slot("未掲載"))
+        if result.get("available"):
+            base["available"] = True
+            base["fetchStatus"] = "ok"
+        else:
+            base["today"] = empty_slot("未取得")
+            base["tomorrow"] = empty_slot("未取得")
+    if not result or not result.get("available"):
+        if previous:
+            prev_today = previous.get("today")
+            prev_tomorrow = previous.get("tomorrow")
+            if previous.get("todayDate") == today.isoformat() and isinstance(prev_today, dict):
+                base["today"] = dict(prev_today)
+            if previous.get("tomorrowDate") == tomorrow.isoformat() and isinstance(prev_tomorrow, dict):
+                base["tomorrow"] = dict(prev_tomorrow)
+            if base["today"].get("label") != "未取得" or base["tomorrow"].get("label") != "未取得":
+                base["sourceUpdated"] = previous.get("sourceUpdated")
+                base["sourceUrl"] = previous.get("sourceUrl", base["sourceUrl"])
+                base["fetchStatus"] = "stale"
+                base["available"] = True
+                base["error"] = result.get("error") if result else "今回の取得に失敗しました"
+    base["todayDate"] = today.isoformat()
+    base["tomorrowDate"] = tomorrow.isoformat()
+    return base
+
+
+def load_previous() -> dict[str, Any]:
+    try:
+        return json.loads(OUT.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+
+
+def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
+    url, aliases = SOURCES[area]
+    try:
+        if area == "東北":
+            result = parse_tohoku(today)
+        else:
+            result = parse_regular_source(area, url, aliases, today)
+        return area, result
+    except Exception as exc:
+        return area, {
+            "area": area,
+            "sourceUrl": url,
+            "sourceUpdated": None,
+            "available": False,
+            "forecast": {},
+            "fetchStatus": "error",
+            "error": f"{type(exc).__name__}: {exc}"[:300],
+        }
+
+
+def run() -> int:
+    now = datetime.now(JST)
+    today = now.date()
+    previous = load_previous()
+    old_areas = {item.get("area"): item for item in previous.get("areas", []) if isinstance(item, dict)}
+    results: dict[str, dict[str, Any] | None] = {}
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
+        futures = {pool.submit(fetch_one, area, today): area for area in SOURCES}
+        for future in concurrent.futures.as_completed(futures):
+            area, result = future.result()
+            results[area] = result
+            if result and result.get("available"):
+                print(f"[OK] {area}: 公式見通しを取得")
+            else:
+                reason = (result or {}).get("error", "取得不可")
+                print(f"[WARN] {area}: {reason}")
+
+    areas = [
+        build_area_output(area, results.get(area), today, old_areas.get(area))
+        for area in SOURCES
+    ]
+    payload = {
+        "schemaVersion": 1,
+        "updated": now.strftime("%Y-%m-%d %H:%M:%S JST"),
+        "today": today.isoformat(),
+        "tomorrow": (today + timedelta(days=1)).isoformat(),
+        "areas": areas,
+        "note": "各社公式の出力制御見通し。公表されるステータスを表示し、万kWの数値予測ではありません。",
+    }
+
+    # Keep the published file unchanged when the actual source values are unchanged.
+    comparable = lambda obj: {
+        "today": obj.get("today"), "tomorrow": obj.get("tomorrow"),
+        "todayDate": obj.get("todayDate"), "tomorrowDate": obj.get("tomorrowDate"),
+        "sourceUpdated": obj.get("sourceUpdated"), "sourceUrl": obj.get("sourceUrl"),
+        "available": obj.get("available"), "fetchStatus": obj.get("fetchStatus"),
+    }
+    old_map = {item.get("area"): item for item in previous.get("areas", []) if isinstance(item, dict)}
+    changed = (
+        previous.get("today") != payload["today"]
+        or previous.get("tomorrow") != payload["tomorrow"]
+        or any(comparable(item) != comparable(old_map.get(item["area"], {})) for item in areas)
+    )
+    if not changed and previous:
+        print("公式公表値に変更がないため solar_outlook.json は維持します。")
+        return 0
+    OUT.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"solar_outlook.json 更新: {sum(1 for a in areas if a['fetchStatus']=='ok')} / {len(areas)} エリアを今回取得")
+    return 0
+
+
+def self_test() -> int:
+    parser = HtmlTables()
+    parser.feed("""
+      <table>
+        <tr><th colspan="3">再生可能エネルギー出力制御見通し</th></tr>
+        <tr><th>地域</th><th>12月21日</th><th>12月22日</th></tr>
+        <tr><th>四国</th><td>当日指示予定</td><td>可能性あり</td></tr>
+      </table>
+    """)
+    today = date(2026, 12, 21)
+    mapping, available = get_rows_forecast(
+        parser.tables, ["四国"], today, allow_unlabelled_single_row=False
+    )
+    assert available, "forecast row must be detected"
+    assert mapping[today]["kind"] == "instruction"
+    assert mapping[today + timedelta(days=1)]["kind"] == "possible"
+    assert normalize_status("－")["kind"] == "none"
+    assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
+    print("solar outlook parser self-test: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    sys.exit(self_test() if args.self_test else run())
