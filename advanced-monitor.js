@@ -377,6 +377,7 @@ function drawForecastChart(model){
   const top=panelIndex===0?12:139,plotTop=top+18,plotHeight=78,bottom=plotTop+plotHeight;
   const actual=model.samples.map(row=>row[panel.key]);
   const future=panel.fit||[];
+  const latestActual=actual.slice().reverse().find(value=>Number.isFinite(value));
   const values=actual.filter(Number.isFinite).concat(future.flatMap(item=>item?[item.low,item.high]:[]));
   if(!values.length)return;
   let min=Math.min(...values),max=Math.max(...values);
@@ -393,7 +394,7 @@ function drawForecastChart(model){
   ctx.textAlign='right';ctx.fillText(fmt(max,0),left-7,plotTop+4);ctx.fillText(fmt(min,0),left-7,bottom);
   if(model.canForecast&&future.length){
    ctx.beginPath();
-   future.forEach((item,index)=>{const xx=x(n+index);index?ctx.lineTo(xx,y(item.high)):ctx.moveTo(x(n-1),y(actual[n-1]??item.high));ctx.lineTo(xx,y(item.high))});
+   future.forEach((item,index)=>{const xx=x(n+index);index?ctx.lineTo(xx,y(item.high)):ctx.moveTo(x(n-1),y(latestActual??item.high));ctx.lineTo(xx,y(item.high))});
    for(let index=future.length-1;index>=0;index--)ctx.lineTo(x(n+index),y(future[index].low));
    ctx.closePath();ctx.fillStyle=panelIndex===0?'rgba(101,217,154,.12)':'rgba(98,197,216,.12)';ctx.fill();
   }
@@ -404,7 +405,7 @@ function drawForecastChart(model){
   });
   ctx.strokeStyle=panel.color;ctx.lineWidth=2.1;ctx.setLineDash([]);ctx.stroke();
   if(model.canForecast&&future.length){
-   ctx.beginPath();ctx.moveTo(x(n-1),y(actual[n-1]));
+   ctx.beginPath();ctx.moveTo(x(n-1),y(latestActual??future[0].value));
    future.forEach((item,index)=>ctx.lineTo(x(n+index),y(item.value)));
    ctx.strokeStyle=panel.color;ctx.lineWidth=2.1;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
   }
@@ -750,8 +751,13 @@ function inspectRecoveryTarget(target,data){
   }
  }else if(target.id==='occto02'||target.id==='occto05'){
   const expected=target.id==='occto02'?'02':'05';
-  if(String(data.dataType)!==expected||!Array.isArray(data.records)||!data.records.length){
-   bad('情報種別またはレコードが不正です（期待 jhSybt='+expected+'）。');return row;
+  if(String(data.dataType)!==expected){
+   bad('情報種別が一致しません（期待 jhSybt='+expected+'）。');return row;
+  }
+  if(!Array.isArray(data.records)||!data.records.length){
+   if(target.id==='occto05')warn('翌々日用（05）の対象データが未公表、または未取得です。02データで代替しません。',false);
+   else bad('当日・翌日用（02）のレコードがありません。');
+   return row;
   }
   const sourceAge=recoveryAgeMinutes(data.sourceDataUpdated);
   if(sourceAge!=null&&sourceAge>24*60)warn('CSVの元データが'+recoveryAgeText(sourceAge)+'です。公開元の更新を確認してください。',true);
@@ -1031,6 +1037,7 @@ function init(){
  initControls();
  renderThresholdInputs();
  renderCustomization();
+ renderRecoveryHistory();
  const options=['全国計'].concat(AREAS).map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  $('advCompareArea').innerHTML=options;
  $('advForecastArea').innerHTML=AREAS.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
