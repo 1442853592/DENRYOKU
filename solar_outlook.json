@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 23:39:36 JST",
-  "today": "2026-12-22",
-  "tomorrow": "2026-12-23",
-  "dayAfterTomorrow": "2026-12-24",
+  "updated": "2026-12-23 00:12:22 JST",
+  "today": "2026-12-23",
+  "tomorrow": "2026-12-24",
+  "dayAfterTomorrow": "2026-12-25",
   "areas": [
     {
       "area": "北海道",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -56,11 +56,11 @@
       "sourceUrl": "https://nw.tohoku-epco.co.jp/news/pdf/__icsFiles/afieldfile/2026/12/21/261221001.pdf",
       "sourceUpdated": "2026-12-21",
       "available": true,
-      "fetchStatus": "ok",
+      "fetchStatus": "stale",
       "fetchState": "success",
-      "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "error": "最新のお知らせが確認できず、前回公表PDFを表示しています",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -68,11 +68,6 @@
           "kind": "none"
         },
         "2026-12-24": {
-          "status": "－",
-          "label": "抑制見込みなし",
-          "kind": "none"
-        },
-        "2026-12-22": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
@@ -84,19 +79,19 @@
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-22",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "tomorrowDate": "2026-12-23",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
-        "status": "－",
-        "label": "抑制見込みなし",
-        "kind": "none"
+        "status": "",
+        "label": "未掲載",
+        "kind": "unknown"
       },
-      "dayAfterTomorrowDate": "2026-12-24"
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "東京",
@@ -106,8 +101,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -153,8 +148,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -200,8 +195,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -241,13 +236,13 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 23:34",
+      "sourceUpdated": "2026年12月23日 00:09",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -293,8 +288,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -334,13 +329,13 @@
     {
       "area": "四国",
       "sourceUrl": "https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/",
-      "sourceUpdated": "2026年12月22日 17時",
+      "sourceUpdated": "2026年12月23日 00時",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -380,13 +375,13 @@
     {
       "area": "九州",
       "sourceUrl": "https://www.kyuden.co.jp/td_power_usages/pc.html",
-      "sourceUpdated": "12月22日 23時0分",
+      "sourceUpdated": "12月23日 00時0分",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T23:39:36+09:00",
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "fetchedAt": "2026-12-23T00:12:22+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -433,7 +428,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式案内ページ（Cookie取得）: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPEr",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-22T23:39:36+09:00",
+      "lastAttemptAt": "2026-12-23T00:12:22+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
