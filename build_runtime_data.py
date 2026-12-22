@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -35,16 +35,6 @@ def today_rows(rows: list[dict], day: str, area: str) -> list[dict]:
         row for row in rows
         if isinstance(row, dict) and row.get("date") == day and row.get("area") == area
     ]
-
-
-def build_overlay(day_after: dict, tomorrow: str) -> dict:
-    records = day_after.get("records") if isinstance(day_after.get("records"), list) else []
-    return {
-        "dataType": day_after.get("dataType", "05"),
-        "targetDate": tomorrow,
-        "sourceDataUpdated": day_after.get("sourceDataUpdated"),
-        "records": [row for row in records if isinstance(row, dict) and row.get("targetDate") == tomorrow],
-    }
 
 
 def build_snapshot(today: str) -> dict:
@@ -135,15 +125,6 @@ def build_snapshot(today: str) -> dict:
 
 
 def self_test() -> None:
-    rows = [
-        {"targetDate": "2026-12-23", "area": "東京", "time": "00:30"},
-        {"targetDate": "2026-12-23", "area": "北海道", "time": "00:30"},
-        {"targetDate": "2026-12-24", "area": "東京", "time": "00:30"},
-    ]
-    overlay = build_overlay({"dataType": "05", "records": rows}, "2026-12-23")
-    assert overlay["dataType"] == "05"
-    assert len(overlay["records"]) == 2
-    assert all(row["targetDate"] == "2026-12-23" for row in overlay["records"])
     records = [
         {"date": "2026-12-22", "area": "東京", "period": 1},
         {"date": "2026-12-22", "area": "北海道", "period": 1},
@@ -158,22 +139,10 @@ def main() -> int:
         self_test()
         return 0
 
-    now = datetime.now(JST)
-    today = now.date().isoformat()
-    tomorrow = (now.date() + timedelta(days=1)).isoformat()
-
-    day_after = read_json(ROOT / "occto_reserve_dayafter.json")
-    overlay = build_overlay(day_after, tomorrow)
-    overlay_bytes = write_compact(ROOT / "occto_reserve_overlay.json", overlay)
-
+    today = datetime.now(JST).date().isoformat()
     snapshot = build_snapshot(today)
     snapshot_bytes = write_compact(ROOT / "tepcon_snapshot.json", snapshot)
-
-    print(
-        f"[OK] 軽量データ生成: Tepcon {snapshot_bytes:,} bytes / "
-        f"OCCTO翌日補完 {overlay_bytes:,} bytes / "
-        f"補完対象 {tomorrow} ({len(overlay['records'])} records)"
-    )
+    print(f"[OK] テプコン用軽量データ生成: {snapshot_bytes:,} bytes")
     return 0
 
 
