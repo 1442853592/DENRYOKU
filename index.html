@@ -24,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .panel h2{font-size:13px;margin:0 0 12px;letter-spacing:.04em}.panel h2 span{color:var(--muted);font-weight:400;font-size:11px;margin-left:6px}
 table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;color:var(--muted);font-weight:500;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid #203247;white-space:nowrap}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.area{font-weight:650}.status{display:inline-block;padding:3px 7px;border-radius:4px;font-size:10px}.good{color:var(--green);background:#123c35}.warn{color:var(--yellow);background:#40351d}.bad{color:var(--red);background:#421f2b}
 .bar{height:6px;background:#25394e;border-radius:9px;overflow:hidden;min-width:75px}.bar i{display:block;height:100%;background:var(--green);border-radius:9px}.bar.mid i{background:var(--yellow)}.bar.low i{background:var(--red)}
-.chart{height:220px;position:relative}.chart canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}
+.chart{height:220px;position:relative}.chart canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.balance-history-note{margin:-3px 0 9px}.balance-area-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.balance-area-card{min-width:0;padding:8px 7px 6px;border:1px solid #263c50;border-radius:8px;background:linear-gradient(145deg,#101e2d,#0b1725)}.balance-area-head{display:flex;justify-content:space-between;align-items:baseline;gap:5px;min-width:0}.balance-area-head strong{font-size:12px;color:var(--text);white-space:nowrap}.balance-area-head span{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.balance-area-chart{height:96px;position:relative;margin-top:3px}.balance-area-chart canvas{display:block;width:100%;height:100%}.balance-area-range{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.balance-area-empty{height:100%;min-height:70px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px}
 .source-list{display:grid;gap:8px}.source{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #203247}.source:last-child{border:0}.source a{color:var(--cyan);text-decoration:none}.source small{color:var(--muted);display:block}
 .fieldrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}select,input{background:#0a1828;border:1px solid #2a4159;color:var(--text);padding:8px;border-radius:6px;font-size:12px}
 .view{display:none}.view.active{display:block}.small{font-size:11px;color:var(--muted)}.alertrow{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #203247}.alertrow:last-child{border:0}.alerticon{width:8px;height:8px;border-radius:50%;background:var(--yellow);flex:none}
@@ -2199,7 +2199,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。需要・発電実績は外部集約データセット由来です。供給力データとは異なるため、この表から予備率は算出していません。</div></div>
-<div class="panel"><h2>需要・発電実績の推移 <span>9エリア合計</span></h2><div class="chart"><canvas id="balanceChart"></canvas></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア別・個別表示</span></h2><div class="small balance-history-note">各エリアを独立したスケールで表示。地域間の合算は行わず、それぞれの30分推移を確認できます。</div><div id="balanceAreaCharts" class="balance-area-grid"><div class="balance-area-empty">需給実績を読み込み中…</div></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -2934,25 +2934,25 @@ function renderOverview(){
  drawBalance();drawMix();
 }
 function drawBalance(){
- if(!records.length){clearChart('balanceChart');return}
- const areaByTime=new Map();
- records.forEach(r=>{
-  if(!areaByTime.has(r.ts))areaByTime.set(r.ts,[]);
-  areaByTime.get(r.ts).push(r);
+ const host=$('balanceAreaCharts');if(!host)return;
+ const numberOrNull=value=>value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
+ const areaRows=new Map(AREAS.map(area=>[area,records.filter(row=>row.area===area&&row.ts).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(-48)]));
+ host.innerHTML=AREAS.map((area,index)=>{
+  const rows=areaRows.get(area)||[];
+  const latest=rows.length?String(rows[rows.length-1].ts):'';
+  const range=rows.length?String(rows[0].ts).slice(5)+' 〜 '+latest.slice(5):'データ未取得';
+  return '<section class="balance-area-card"><div class="balance-area-head"><strong>'+area+'</strong><span>'+ (rows.length?'最新 '+latest:'未取得') +'</span></div>'+
+   '<div class="balance-area-chart">'+(rows.length?'<canvas id="balanceAreaChart'+index+'"></canvas>':'<div class="balance-area-empty">データなし</div>')+'</div>'+
+   '<div class="balance-area-range">'+(rows.length?rows.length+'点 / '+range:'このエリアの実績を取得できていません')+'</div></section>';
+ }).join('');
+ AREAS.forEach((area,index)=>{
+  const rows=areaRows.get(area)||[];
+  if(!rows.length)return;
+  lineChart('balanceAreaChart'+index,[
+   {color:'#36c5e8',vals:rows.map(row=>numberOrNull(row.demand))},
+   {color:'#35d39a',vals:rows.map(row=>numberOrNull(row.generation))}
+  ]);
  });
- const tsList=[...areaByTime.keys()].filter(ts=>{
-  const rows=areaByTime.get(ts);
-  return new Set(rows.map(r=>r.area)).size===9;
- }).sort();
- const dem=[],gen=[];
- tsList.forEach(ts=>{
-  const at=areaByTime.get(ts);
-  const demandRows=at.filter(r=>r.demand!=null);
-  const generationRows=at.filter(r=>r.generation!=null);
-  dem.push(demandRows.length===9?demandRows.reduce((s,r)=>s+Number(r.demand),0):null);
-  gen.push(generationRows.length===9?generationRows.reduce((s,r)=>s+Number(r.generation),0):null);
- });
- lineChart('balanceChart',[{color:'#36c5e8',vals:dem},{color:'#35d39a',vals:gen}]);
 }
 function drawMix(){
  const lat=atCommonLatest();if(lat.length!==9){clearChart('mixChart');return}
@@ -3086,10 +3086,25 @@ function toast(kind,msg){const n=$('notice');n.className='notice '+(kind==='ok'?
 
 function clearChart(id){const c=$(id);if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
 function lineChart(id,series){
- const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
- let mx=0;series.forEach(s=>s.vals.forEach(v=>{if(v>mx)mx=v}));if(mx<=0)mx=1;
- ctx.strokeStyle='#263b52';ctx.lineWidth=1;for(let i=0;i<=4;i++){let y=10+(h-30)*i/4;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-6,y);ctx.stroke()}
- series.forEach(s=>{ctx.strokeStyle=s.color;ctx.lineWidth=2;ctx.beginPath();s.vals.forEach((v,i)=>{let x=40+(w-46)*(i/Math.max(s.vals.length-1,1)),y=h-20-(v/mx)*(h-30);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()});
+ const c=$(id);if(!c)return;
+ const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;
+ if(w<2||h<2)return;
+ c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const values=series.flatMap(item=>item.vals.filter(value=>value!=null&&Number.isFinite(Number(value))).map(Number));
+ let mx=values.length?Math.max(...values):0;if(mx<=0)mx=1;
+ ctx.strokeStyle='#263b52';ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){let y=10+(h-30)*i/4;ctx.beginPath();ctx.moveTo(40,y);ctx.lineTo(w-6,y);ctx.stroke()}
+ series.forEach(item=>{
+  ctx.strokeStyle=item.color;ctx.lineWidth=2;ctx.beginPath();
+  let started=false;
+  item.vals.forEach((raw,index)=>{
+   if(raw==null||!Number.isFinite(Number(raw))){started=false;return}
+   const value=Number(raw),x=40+(w-46)*(index/Math.max(item.vals.length-1,1)),y=h-20-(value/mx)*(h-30);
+   if(started)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+   started=true;
+  });
+  ctx.stroke();
+ });
  ctx.fillStyle='#8da3ba';ctx.font='10px sans-serif';ctx.fillText(Math.round(mx).toLocaleString(),4,14);ctx.fillText('0',4,h-18);
 }
 function pieChart(id,vals,cols){
