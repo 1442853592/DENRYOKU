@@ -8,7 +8,8 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function log(kind,message){state.events.unshift({kind,message:String(message).slice(0,240),at:new Date()});state.events=state.events.slice(0,12);renderEvents()}
 function ensurePanel(){
- if($('selfRecoveryPanel'))return;
+ // 既存の高度分析パネルがある場合は、同名IDの診断パネルを重ねて作らない。
+ if($('selfRecoveryPanel')||($('recoveryRun')&&!$('recoveryBadge')))return;
  const quality=document.querySelector('.data-quality-panel');
  if(!quality)return;
  const panel=document.createElement('section');
@@ -88,7 +89,10 @@ async function repair(){
 window.addEventListener('error',e=>log('画面エラー',(e.message||'JavaScript error')+' '+(e.filename||'')+':'+(e.lineno||'')));
 window.addEventListener('unhandledrejection',e=>log('非同期エラー',e.reason?.message||e.reason||'Promise rejection'));
 window.addEventListener('offline',()=>log('通信','端末がオフラインになりました。'));
-window.addEventListener('online',()=>{log('通信','オンラインに復帰しました。自動再診断します。');setTimeout(()=>diagnose(),500)});
+window.addEventListener('online',()=>{
+ log('通信','オンラインに復帰しました。');
+ if($('recoveryBadge'))setTimeout(()=>diagnose(),500);
+});
 /* Retry only read-only same-origin dashboard JSON requests once after transient errors. */
 if(!window.__powerGridFetchRetry){
  const original=window.fetch.bind(window);
@@ -110,5 +114,12 @@ if(!window.__powerGridFetchRetry){
  };
  window.__powerGridFetchRetry=true;
 }
-document.addEventListener('DOMContentLoaded',()=>{ensurePanel();renderEvents();setTimeout(()=>diagnose(),1800)});
+document.addEventListener('DOMContentLoaded',()=>{
+ const integratedRecovery=$('recoveryRun')&&!$('recoveryBadge');
+ if(!integratedRecovery){
+  ensurePanel();
+  renderEvents();
+  setTimeout(()=>diagnose(),1800);
+ }
+});
 })();
