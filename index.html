@@ -2498,11 +2498,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  </section>
  <section class="panel recovery-panel" aria-labelledby="recoveryTitle">
   <div class="quality-head">
-   <div><h2 id="recoveryTitle">自動エラー診断・復旧</h2><p class="small">主要データの取得状態を診断し、失敗したデータは再取得を試みます。公表元の未更新と通信・取得エラーは区別して表示します。</p></div>
+   <div><h2 id="recoveryTitle">自動エラー診断・復旧</h2><p class="small">需給・OCCTO・インバランス・太陽光・軽量配信データを個別診断。通信障害・形式異常・公表遅延を分類し、問題のある取得元だけを再試行します。</p></div>
    <span class="status warn" id="recoveryOverall">診断待ち</span>
   </div>
   <div class="recovery-summary" id="recoverySummary">初回データ確認後に診断結果を表示します。</div>
-  <div class="recovery-actions"><button class="primary" id="recoveryRun" type="button">診断して再取得</button><span id="recoveryUpdated">最終診断：未実施</span></div>
+  <div class="recovery-checks" id="recoveryChecks" aria-live="polite"><span class="small">取得元ごとの診断結果を準備しています。</span></div>
+  <div class="recovery-actions"><button class="primary" id="recoveryRun" type="button">問題箇所を診断・復旧</button><button class="ghost" id="recoveryCheck" type="button">状態を再診断</button><span id="recoveryUpdated">最終診断：未実施</span></div>
+  <div class="recovery-history" id="recoveryHistory"><span class="small">復旧履歴はまだありません。</span></div>
  </section>
  <div class="adv-grid">
   <section class="adv-panel">
@@ -2535,11 +2537,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <p class="adv-hint" id="advCompareHint">需給の過去データは月別アーカイブへ順次蓄積します。蓄積開始前の前年データは未収録と表示します。</p>
   </section>
   <section class="adv-panel">
-   <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>直近最大12コマの傾向を延長する簡易推定です。公式予測値ではありません。</p></div><span class="adv-badge warn">参考推定</span></div>
-   <div class="adv-control" style="max-width:220px;margin-bottom:9px"><label for="advForecastArea">予測するエリア</label><select id="advForecastArea"><option>東京</option></select></div>
+   <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>連続した30分実績を最大12コマ分析し、需要・太陽光・風力を最大120分先まで推定します。気象予報や公式需給予測ではなく、更新鮮度と変動幅を併記する参考モデルです。</p></div><span class="adv-badge warn">短時間参考予測</span></div>
+   <div class="adv-forecast-controls">
+    <div class="adv-control"><label for="advForecastArea">予測するエリア</label><select id="advForecastArea"><option>東京</option></select></div>
+    <span id="advForecastConfidence" class="adv-badge warn">精度評価前</span>
+   </div>
+   <div class="adv-forecast-summary" id="advForecastSummary">最新の連続実績を取得後、予測を計算します。</div>
    <div class="adv-forecast-cards" id="advForecastCards"><div class="adv-empty">データを取得しています。</div></div>
-   <div class="adv-chart-frame"><canvas id="advForecastChart" width="640" height="170"></canvas></div>
-   <div class="adv-forecast-meta" id="advForecastMeta">推定に使用したデータの時刻を表示します。</div>
+   <div class="adv-forecast-legend"><span><i class="adv-forecast-dot demand"></i>需要</span><span><i class="adv-forecast-dot renewable"></i>太陽光＋風力</span><span><i class="adv-forecast-line"></i>実績</span><span><i class="adv-forecast-line forecast"></i>推定</span></div>
+   <div class="adv-chart-frame"><canvas id="advForecastChart" width="640" height="260"></canvas></div>
+   <div id="advForecastTable" class="adv-forecast-table-wrap"></div>
+   <div class="adv-forecast-meta" id="advForecastMeta">推定に使用したデータの時刻・連続コマ数・変動幅を表示します。</div>
   </section>
   <section class="adv-panel">
    <div class="adv-panel-head"><div><h2>データ取得状況モニター</h2><p>データファイルの取得時刻と、各エリア・公表元の最新状態を確認します。</p></div></div>
