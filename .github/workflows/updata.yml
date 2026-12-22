@@ -114,8 +114,10 @@ jobs:
           imbalance_source = Path("fetch_imbalance.py").read_text(encoding="utf-8")
           if '<select id="imbDate"' not in html or "function imbAvailableDates()" not in html or "function imbAvailablePeriods(" not in html or "if(imbAvailablePeriods().includes(period))showImbalanceDetail(period);" not in html:
               raise SystemExit("インバランスの日付／30分コマ選択が実データのある範囲に制限されていません")
-          if '"availableDates": available_dates' not in imbalance_source or "def available_date_keys(" not in imbalance_source:
+          if '"availableDates": available_dates' not in imbalance_source or '"availableDatesByArea": available_dates_by_area_payload' not in imbalance_source or "def available_date_keys(" not in imbalance_source or "def available_dates_by_area(" not in imbalance_source:
               raise SystemExit("インバランスの日付インデックスが生成されていません")
+          if "imbalanceIndex?.availableDatesByArea" not in html:
+              raise SystemExit("インバランスの日付選択がエリア別データに連動していません")
           if "mobile-compat.css" not in html or "self-recovery.js" not in html:
               raise SystemExit("iPhone互換CSS／自動復旧スクリプトの読み込みがありません")
           if not Path("mobile-compat.css").is_file() or not Path("self-recovery.js").is_file():
