@@ -118,7 +118,7 @@ jobs:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
-          if "balanceAreaCharts" in html or 'id="balanceChart"' not in html or 'id="balanceAreaLegend"' not in html or "#ff454f" not in html or "field==='generation'?[5,3]:[]" not in html or "areaColors[area]" not in html or ".balance-combined-chart{height:270px" not in html:
+          if "balanceAreaCharts" in html or 'id="balanceChart"' not in html or 'id="balanceAreaLegend"' not in html or "#ff454f" not in html or "field==='generation'?[5,3]:[]" not in html or "BALANCE_COLORS[area]" not in html or ".balance-combined-chart{height:270px" not in html:
               raise SystemExit("需要・発電実績の推移が1グラフの9エリア色分け／東京赤／需要実線・発電破線になっていません")
           advanced_js = Path("advanced-monitor.js").read_text(encoding="utf-8")
           for required in ["function fitForecastTrend(", "連続実績", "予測信頼度：", "function diagnoseRecovery(", "function runRecovery(", "function inspectRecoveryTarget(", "hooks.refreshAdvanced"]:
