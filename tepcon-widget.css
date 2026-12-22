@@ -339,3 +339,12 @@
 .occto-scroll-shell .occto-history td.occto-highlight-anchor{position:relative!important;left:auto!important;z-index:4!important}
 .occto-scroll-shell .occto-history thead th.occto-highlight-anchor{position:sticky!important;top:0!important;left:auto!important;z-index:5!important}
 @media(max-width:700px){.occto-scroll-shell .occto-history th.occto-highlight-anchor,.occto-scroll-shell .occto-history td.occto-highlight-anchor{left:auto!important}}
+
+/* Pause decorative mascot motion while this page is in a background tab. */
+.tepcon-card.is-page-hidden .tepcon-bunny,
+.tepcon-card.is-page-hidden .tepcon3d-model,
+.tepcon-card.is-page-hidden .tepcon3d-eye,
+.tepcon-card.is-page-hidden .tepcon3d-head,
+.tepcon-card.is-page-hidden .tepcon3d-ear-left,
+.tepcon-card.is-page-hidden .tepcon3d-ear-right,
+.tepcon-card.is-page-hidden .tepcon-speech{animation-play-state:paused!important;}
