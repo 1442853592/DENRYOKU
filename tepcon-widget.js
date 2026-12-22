@@ -200,11 +200,11 @@ function initTepconAi(){
  panel.setAttribute('role','dialog');
  panel.setAttribute('aria-label','テプコンAIチャット');
  panel.innerHTML=
-  '<div class="tepcon-ai-header"><div><b>テプコンAI</b><small>電力データを見ながらお話しするよ</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
-  '<div class="tepcon-ai-notice">監視データを参考に回答するAIだよ。回答のため質問文と表示中のデータ要約をCloudflare Workers AIへ送信します。パスワードなどの秘密情報は入力しないでね。</div>'+
+  '<div class="tepcon-ai-header"><div><b>テプコンAI</b><small>電力のことも、日常のことも何でも聞いてね</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
+  '<div class="tepcon-ai-notice">電力以外の一般的な質問や雑談にも答えるよ。質問文と公開監視データの要約をCloudflare Workers AIへ送信します。最新のニュースや価格などはリアルタイム確認できない場合があるよ。パスワードなどの秘密情報は入力しないでね。</div>'+
   '<div class="tepcon-ai-messages" aria-live="polite" aria-relevant="additions text"></div>'+
   '<div class="tepcon-ai-quick"><button type="button" data-question="東京エリアの最新の需給状況を教えて">東京の需給</button><button type="button" data-question="エリア予備率と広域予備率の違いを教えて">予備率の違い</button><button type="button" data-question="データの更新状況と古いデータがあるエリアを教えて">データ鮮度</button></div>'+
-  '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
+  '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに何でも質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
   '<div class="tepcon-ai-foot">AIの回答は参考情報です。重要な判断は各社・OCCTOの公表情報を確認してね。</div>';
  document.body.appendChild(panel);
 
