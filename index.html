@@ -2842,7 +2842,25 @@ function renderDataQuality(){
   '</div>';
  }).join('');
 }
-function renderAll(){renderKPI();renderOverview();renderArea();renderRenewable();renderBG();renderPlanning();renderAlerts();renderMeta();renderDataQuality()}
+function renderActiveView(viewId=document.querySelector('.view.active')?.id){
+ switch(viewId){
+  case 'overview':renderOverview();break;
+  case 'area':renderArea();break;
+  case 'renewable':renderRenewable();break;
+  case 'bg':renderBG();break;
+  case 'planning':renderPlanning();break;
+  case 'alerts':renderAlerts();break;
+  case 'wide-reserve':updateOcctoHistoryLights();break;
+  case 'imbalance':if(imbalanceIndex)renderImbalance();break;
+  case 'advanced-monitor':renderDataQuality();break;
+ }
+}
+function renderAll(){
+ renderKPI();
+ renderActiveView();
+ renderMeta();
+ renderDataQuality();
+}
 
 function renderMeta(){
  $('modePill').textContent=records.length?'● DATA SET':'● READY';
@@ -3195,7 +3213,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
  b.classList.add('active');target.classList.add('active');
- setTimeout(()=>{drawBalance();drawMix();if(b.dataset.view==='imbalance')drawImbalance()},10);
+ renderActiveView(b.dataset.view);
 }));
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
 $('areaSelect').addEventListener('change',renderArea);$('areaTime').addEventListener('change',renderArea);
@@ -3271,6 +3289,7 @@ function occtoSlotLabel(endMinute){
 function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoWideHistoryHead'),body=$('occtoWideHistoryRows'),summary=$('occtoWideHistorySummary');
+ const table=head?.closest('table');if(table)table.dataset.occtoVisualKey='';
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
  const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
@@ -3304,6 +3323,7 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
 function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
  const head=$('occtoHistoryHead'),body=$('occtoHistoryRows'),summary=$('occtoHistorySummary');
+ const table=head?.closest('table');if(table)table.dataset.occtoVisualKey='';
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
  const slots=timeline.slots, selectedDate=timeline.selectedDate;
  const ratesByArea=new Map(areaOrder.map(area=>[area,new Map()]));
@@ -3334,67 +3354,53 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const selectedDate=timeline.selectedDate;
  const todayKey=timeline.todayKey;
  const horizon=(occtoMode==='next'&&selectedDate===todayKey)?timeline.oneHourAheadEnd:null;
- document.querySelectorAll('.occto-history [data-slot-end]').forEach(cell=>{
-  cell.classList.remove('is-past','is-current','is-future','occto-highlight-anchor');
-  if(horizon==null)return;
-  const endMinute=Number(cell.dataset.slotEnd);
-  if(!Number.isFinite(endMinute))return;
-  if(endMinute<horizon)cell.classList.add('is-past');
-  else if(endMinute===horizon)cell.classList.add('is-current');
-  else cell.classList.add('is-future');
- });
- // Keep time columns chronological. The selected interval is aligned beside
- // the area label once on first render; it scrolls away normally with other times.
- const pinned=horizon!=null&&horizon<=2880;
- const anchorEnd=pinned?horizon:null;
- document.querySelectorAll('table.occto-history').forEach(table=>{
+ const visualKey=selectedDate+'|'+(horizon==null?'none':horizon);
+ const tables=[...document.querySelectorAll('table.occto-history')];
+ tables.forEach(table=>{
+  if(table.dataset.occtoVisualKey===visualKey)return;
+  table.querySelectorAll('[data-slot-end]').forEach(cell=>{
+   cell.classList.remove('is-past','is-current','is-future','occto-highlight-anchor');
+   if(horizon==null)return;
+   const endMinute=Number(cell.dataset.slotEnd);
+   if(!Number.isFinite(endMinute))return;
+   if(endMinute<horizon)cell.classList.add('is-past');
+   else if(endMinute===horizon)cell.classList.add('is-current');
+   else cell.classList.add('is-future');
+  });
+  const pinned=horizon!=null&&horizon<=2880;
+  const anchorEnd=pinned?horizon:null;
   const rows=[...(table.tHead?[...table.tHead.rows]:[]),...(table.tBodies[0]?[...table.tBodies[0].rows]:[])];
   let hasAnchor=false;
   rows.forEach(row=>{
-   const areaCell=[...row.cells].find(cell=>!cell.hasAttribute('data-slot-end'));
-   const ordered=[...row.cells].filter(cell=>cell.hasAttribute('data-slot-end')).sort((a,b)=>Number(a.dataset.slotEnd)-Number(b.dataset.slotEnd));
+   const cells=[...row.cells];
+   const areaCell=cells.find(cell=>!cell.hasAttribute('data-slot-end'));
+   const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'));
    if(!areaCell||!ordered.length)return;
    areaCell.classList.add('occto-area-left-edge');
    const highlighted=pinned?ordered.find(cell=>Number(cell.dataset.slotEnd)===anchorEnd):null;
-   const fragment=document.createDocumentFragment();
-   fragment.appendChild(areaCell);
-   ordered.forEach(cell=>{
-    if(cell===highlighted){
-     hasAnchor=true;
-     cell.classList.add('occto-highlight-anchor');
-    }
-    fragment.appendChild(cell);
-   });
-   row.appendChild(fragment);
+   if(highlighted){hasAnchor=true;highlighted.classList.add('occto-highlight-anchor')}
   });
   table.classList.toggle('timeline-pinned',pinned&&hasAnchor);
   const anchorKey=pinned&&hasAnchor?selectedDate+'|'+anchorEnd:'';
   const anchorChanged=anchorKey!==table.dataset.occtoAnchorKey;
   table.dataset.occtoAnchorKey=anchorKey;
+  table.dataset.occtoVisualKey=visualKey;
   if(anchorChanged&&anchorKey){
    requestAnimationFrame(()=>{
-    const wrapper=table.parentElement;
-    const header=table.tHead?.rows?.[0];
+    const wrapper=table.parentElement,header=table.tHead?.rows?.[0];
     const anchor=header?.querySelector('.occto-highlight-anchor');
     const area=header?.querySelector('.occto-area-left-edge');
     if(!wrapper||!anchor)return;
     wrapper.scrollLeft=0;
     const areaWidth=area?.getBoundingClientRect().width||88;
-    // Align the highlighted interval immediately after the fixed area column.
-    // Earlier intervals remain to its left and can be revealed by swiping right
-    // (decreasing scrollLeft); later intervals continue to its right.
-    const anchorRect=anchor.getBoundingClientRect();
-    const wrapperRect=wrapper.getBoundingClientRect();
-    const desired=Math.max(0,wrapper.scrollLeft+anchorRect.left-wrapperRect.left-areaWidth);
-    wrapper.scrollLeft=desired;
+    const anchorRect=anchor.getBoundingClientRect(),wrapperRect=wrapper.getBoundingClientRect();
+    wrapper.scrollLeft=Math.max(0,wrapper.scrollLeft+anchorRect.left-wrapperRect.left-areaWidth);
    });
   }
  });
  const targetLabel=horizon==null?'':' / 1時間後のコマ：'+occtoSlotLabel(horizon);
- const indicator=$('occtoCurrentSlot');
- if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
- const wideIndicator=$('occtoWideCurrentSlot');
- if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate+targetLabel;
+ const indicator=$('occtoCurrentSlot');if(indicator)indicator.textContent='対象日：'+selectedDate+targetLabel;
+ const wideIndicator=$('occtoWideCurrentSlot');if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate+targetLabel;
  const dateInput=$('occtoHistoryDate');
  if(dateInput){
   const keys=[...new Set((activeOcctoReserve()?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
@@ -3995,9 +4001,17 @@ async function loadSolarOutlook(){
 
 load();
 autoLoad();
-loadOcctoReserve();
-bindImbalance();loadImbalance();
-loadSolarOutlook();
+// 初回描画を優先し、追加データ系統はブラウザーが落ち着いてから取得する。
+let secondaryLoadsStarted=false;
+function startSecondaryLoads(){
+ if(secondaryLoadsStarted)return;
+ secondaryLoadsStarted=true;
+ loadOcctoReserve();
+ bindImbalance();loadImbalance();
+ loadSolarOutlook();
+}
+if('requestIdleCallback'in window)requestIdleCallback(startSecondaryLoads,{timeout:1800});
+else setTimeout(startSecondaryLoads,450);
 // タブが非表示の間は通信・描画を止め、復帰時に最新データを確認する。
 let lastHeavyRefresh=0;
 function refreshVisibleDashboard(){
@@ -4006,10 +4020,12 @@ function refreshVisibleDashboard(){
  const now=Date.now();
  if(now-lastHeavyRefresh>=5*60*1000){
   lastHeavyRefresh=now;
+  startSecondaryLoads();
   loadOcctoReserve();loadImbalance();loadSolarOutlook();
  }
- renderDataQuality();
- updateOcctoHistoryLights();
+ const activeView=document.querySelector('.view.active')?.id;
+ if(activeView==='advanced-monitor')renderDataQuality();
+ if(activeView==='wide-reserve')updateOcctoHistoryLights();
 }
 setInterval(refreshVisibleDashboard,60*1000);
 document.addEventListener('visibilitychange',()=>{
@@ -4019,7 +4035,16 @@ document.addEventListener('visibilitychange',()=>{
  }
 });
 updateOcctoHistoryLights();
-window.addEventListener('resize',()=>{drawBalance();drawMix();drawImbalance()});
+let dashboardResizeFrame=0;
+window.addEventListener('resize',()=>{
+ if(dashboardResizeFrame)return;
+ dashboardResizeFrame=requestAnimationFrame(()=>{
+  dashboardResizeFrame=0;
+  const activeView=document.querySelector('.view.active')?.id;
+  if(activeView==='overview'){drawBalance();drawMix()}
+  else if(activeView==='imbalance')drawImbalance();
+ });
+});
 
 
 
