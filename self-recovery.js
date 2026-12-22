@@ -33,7 +33,7 @@ function setStatus(kind,summary,rows){
  checks.innerHTML=rows.map(r=>'<div class="recovery-check-row"><span class="recovery-dot '+(r.ok?'ok':r.warn?'warn':'bad')+'"></span><b>'+esc(r.name)+'</b><span>'+esc(r.detail)+'</span></div>').join('');
 }
 const targets=[
- {name:'需給実績',url:'data.json'},
+ {name:'需給実績',url:'data.json',json:true},
  {name:'広域予備率・当日',url:'occto_reserve.json'},
  {name:'広域予備率・翌々日',url:'occto_reserve_dayafter.json'},
  {name:'インバランス索引',url:'imbalance_index.json',json:true},
@@ -49,7 +49,20 @@ async function probe(t){
   if(t.json){
    const data=await r.json();
    if(!data||typeof data!=='object')throw new Error('JSON形式が不正');
+   if(t.url==='data.json'){
+    if(!Array.isArray(data.areaStatus))throw new Error('エリア別更新状況なし');
+    const stale=data.areaStatus.filter(x=>['stale','fallback','error'].includes(x.status));
+    const failed=data.areaStatus.filter(x=>x.fetchState==='error');
+    if(stale.length||failed.length){
+     const details=[...stale.map(x=>x.area+' '+x.status),...failed.map(x=>x.area+' 取得失敗')];
+     return {name:t.name,ok:false,detail:'JSON配信は正常ですが、データ更新に注意：'+details.join('・')};
+    }
+   }
    if(t.url==='solar_outlook.json'&&!Array.isArray(data.areas))throw new Error('エリア一覧なし');
+   if(t.url==='solar_outlook.json'){
+    const unavailable=data.areas.filter(x=>!x.available||x.fetchState==='error'||x.fetchStatus==='stale');
+    if(unavailable.length)return {name:t.name,ok:false,detail:'JSON配信は正常ですが、公式データ未取得・更新遅延：'+unavailable.map(x=>x.area).join('・')};
+   }
    if(t.url==='imbalance_index.json'&&(!data.months||!Array.isArray(data.areas)))throw new Error('索引項目なし');
    if(t.url==='tepcon_snapshot.json'&&data.schemaVersion!==1)throw new Error('スナップショット形式不正');
   }
