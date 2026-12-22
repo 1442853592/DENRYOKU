@@ -131,3 +131,14 @@ table{max-width:100%}
   background:rgba(7,18,14,.98)!important;
  }
 }
+
+/* Cleaner, cheaper-to-render tab rail with a stronger active state. */
+#mainTabs{
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+ scrollbar-width:thin;
+ overscroll-behavior-x:contain;
+}
+#mainTabs .tab{min-height:42px;padding-inline:clamp(10px,1.15vw,16px)}
+#mainTabs .tab.active{background:linear-gradient(180deg,rgba(69,212,131,.13),rgba(69,212,131,.035));border-radius:7px 7px 0 0}
+#mainTabs .tab:focus-visible{outline:2px solid #75e6a0;outline-offset:-3px}
