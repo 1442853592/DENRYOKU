@@ -157,6 +157,21 @@ Webサイト上の「全データ更新」は、ブラウザー内にパスワ�
 7. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
 8. WorkerはIPアドレスごとに5分間で5回までの要求に制限します。CloudflareのRate Limitingルールも併用すると、さらに強固になります。KV bindingがない場合、Workerは更新要求を受け付けません。
 
+### テプコンAI（Cloudflare Workers AI）
+
+テプコンの既存3Dキャラクター表示は変更せず、チャットパネルからAIへ質問できます。AIは監視サイトの `tepcon_snapshot.json` に含まれる需給・OCCTO予備率・太陽光見通し・更新状態の要約を参考に回答します。
+
+初回のみCloudflareでWorkers AI Bindingを追加してください。
+
+1. Cloudflare Dashboard → Workers & Pages → `eit-manual-update` → Settings → Bindings。
+2. Productionを選択し、Add → Workers AIを選択。
+3. Variable nameを `AI` に設定して追加。
+4. Deployを実行。
+
+使用モデル： `@cf/google/gemma-4-26b-a4b-it`。ブラウザにはAPIキーを置かず、Workerの `env.AI` Bindingから実行します。AI質問はIPごとに5分間12回までに制限します。
+
+AIに送信するのは質問文、直近の会話履歴、公開監視データの要約です。パスワードやGitHubトークンは送信しません。回答は参考情報であり、公式運用判断の代わりにはなりません。
+
 ### セキュリティ上の注意
 
 - パスワードそのものとGitHubトークンは、HTML・JavaScript・GitHubリポジトリへ絶対に記載しないでください。

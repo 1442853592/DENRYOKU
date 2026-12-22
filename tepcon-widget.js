@@ -35,7 +35,7 @@ var staticLines=[
  ['数字が赤くても、すぐに断定しないで。対象時刻や取得状態も一緒に見よう！','concerned'],
  ['ふふっ、今日も一緒に電力の流れを追いかけようね！','shy']
 ];
-var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0,gestureIndex=0;
+var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0,gestureIndex=0,latestSnapshot=null;
 var gestures=['bounce','wave','look','wiggle'];
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function limits(){var r=card.getBoundingClientRect();return {maxX:Math.max(8,innerWidth-r.width-8),maxY:Math.max(8,innerHeight-r.height-8),width:r.width,height:r.height}}
@@ -167,6 +167,7 @@ async function refresh(){
   // キャラクター用の軽量スナップショットだけを取得。大型の履歴JSONは読み込まない。
   var snapshot=await json('tepcon_snapshot.json');
   if(!snapshot||snapshot.schemaVersion!==1)throw Error('テプコン用データ形式が不正です');
+  latestSnapshot=snapshot;
   // 小さな要約データなので5分ごとに再計算し、挨拶時刻やデータの経過時間も更新する。
   messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
   showMessage(Math.min(messageIndex,messages.length-1));
@@ -174,6 +175,128 @@ async function refresh(){
 }
 
 
+
+function initTepconAi(){
+ if(card.querySelector('.tepcon-ai-launch'))return;
+ var launcher=document.createElement('button');
+ launcher.type='button';
+ launcher.className='tepcon-ai-launch';
+ launcher.textContent='AI';
+ launcher.setAttribute('aria-label','テプコンAIに質問する');
+ launcher.title='テプコンAIに質問する';
+ card.appendChild(launcher);
+
+ var panel=document.createElement('section');
+ panel.className='tepcon-ai-panel';
+ panel.hidden=true;
+ panel.setAttribute('role','dialog');
+ panel.setAttribute('aria-label','テプコンAIチャット');
+ panel.innerHTML=
+  '<div class="tepcon-ai-header"><div><b>テプコンAI</b><small>電力データを見ながらお話しするよ</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
+  '<div class="tepcon-ai-notice">監視データを参考に回答するAIだよ。回答のため質問文と表示中のデータ要約をCloudflare Workers AIへ送信します。パスワードなどの秘密情報は入力しないでね。</div>'+
+  '<div class="tepcon-ai-messages" aria-live="polite" aria-relevant="additions text"></div>'+
+  '<div class="tepcon-ai-quick"><button type="button" data-question="東京エリアの最新の需給状況を教えて">東京の需給</button><button type="button" data-question="エリア予備率と広域予備率の違いを教えて">予備率の違い</button><button type="button" data-question="データの更新状況と古いデータがあるエリアを教えて">データ鮮度</button></div>'+
+  '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
+  '<div class="tepcon-ai-foot">AIの回答は参考情報です。重要な判断は各社・OCCTOの公表情報を確認してね。</div>';
+ document.body.appendChild(panel);
+
+ var messagesEl=panel.querySelector('.tepcon-ai-messages');
+ var form=panel.querySelector('.tepcon-ai-form');
+ var input=panel.querySelector('.tepcon-ai-input');
+ var send=panel.querySelector('.tepcon-ai-send');
+ var close=panel.querySelector('.tepcon-ai-close');
+ var chatHistory=[];
+ var busy=false;
+
+ function placePanel(){
+  if(panel.hidden)return;
+  var rect=card.getBoundingClientRect();
+  var width=panel.offsetWidth||Math.min(360,innerWidth-24);
+  var height=panel.offsetHeight||Math.min(520,innerHeight-24);
+  var left=rect.left-width-12;
+  if(left<12)left=Math.min(innerWidth-width-12,rect.right+12);
+  left=clamp(left,12,Math.max(12,innerWidth-width-12));
+  var top=clamp(rect.top,12,Math.max(12,innerHeight-height-12));
+  if(innerWidth<560){
+   left=12;
+   top=clamp(Math.min(rect.top,innerHeight-height-12),12,Math.max(12,innerHeight-height-12));
+  }
+  panel.style.left=left+'px';
+  panel.style.top=top+'px';
+  panel.style.right='auto';
+  panel.style.bottom='auto';
+ }
+ function addMessage(role,text,extraClass){
+  var row=document.createElement('div');
+  row.className='tepcon-ai-message '+(role==='user'?'is-user':'is-assistant')+(extraClass?' '+extraClass:'');
+  var name=document.createElement('b');
+  name.className='tepcon-ai-message-name';
+  name.textContent=role==='user'?'あなた':'テプコン';
+  var body=document.createElement('div');
+  body.className='tepcon-ai-message-body';
+  body.textContent=String(text||'');
+  row.appendChild(name);
+  row.appendChild(body);
+  messagesEl.appendChild(row);
+  messagesEl.scrollTop=messagesEl.scrollHeight;
+  return row;
+ }
+ function openPanel(){
+  panel.hidden=false;
+  placePanel();
+  if(!messagesEl.children.length){
+   addMessage('assistant','やっほー！テプコンAIだよ。東京を中心に、全国の需給・予備率・インバランス価格・太陽光出力制御について何でも聞いてね。データが古いときは、そのこともちゃんと伝えるよ！');
+  }
+  input.focus();
+ }
+ function closePanel(){panel.hidden=true;launcher.focus()}
+ async function ask(question){
+  if(busy)return;
+  var text=String(question||'').trim();
+  if(!text)return;
+  input.value='';
+  busy=true;send.disabled=true;input.disabled=true;
+  addMessage('user',text);
+  var thinking=addMessage('assistant','うーん…データを確認しながら考えているよ。','is-loading');
+  chatHistory.push({role:'user',content:text});
+  try{
+   if(!latestSnapshot)await refresh();
+   var gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim();
+   var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
+    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:text,history:chatHistory.slice(-8),data:latestSnapshot||{}})
+   });
+   var payload={};
+   try{payload=await response.json()}catch(e){}
+   if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー（HTTP '+response.status+'）'));
+   thinking.remove();
+   addMessage('assistant',payload.reply);
+   chatHistory.push({role:'assistant',content:payload.reply});
+   chatHistory=chatHistory.slice(-8);
+   bubble.textContent=payload.reply.slice(0,150);
+   card.dataset.mood='happy';
+   card.dataset.gesture=gestures[gestureIndex++%gestures.length];
+   card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
+  }catch(error){
+   thinking.remove();
+   addMessage('assistant',error&&error.message?error.message:'ごめんね、今はAIにつながらなかったよ。');
+  }finally{
+   busy=false;send.disabled=false;input.disabled=false;input.focus();messagesEl.scrollTop=messagesEl.scrollHeight;
+  }
+ }
+ launcher.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(panel.hidden)openPanel();else closePanel()});
+ close.addEventListener('click',closePanel);
+ form.addEventListener('submit',function(e){e.preventDefault();ask(input.value)});
+ panel.querySelector('.tepcon-ai-quick').addEventListener('click',function(e){
+  var button=e.target.closest('button[data-question]');
+  if(button)ask(button.getAttribute('data-question'));
+ });
+ window.addEventListener('resize',placePanel);
+ window.addEventListener('scroll',placePanel,true);
+}
+
+initTepconAi();
 restorePosition();showMessage(0);refresh();
 setInterval(nextMessage,7800);
 setInterval(refresh,300000);
