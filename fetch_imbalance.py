@@ -138,6 +138,22 @@ def parse_basis(rows: list[list[str]], parsed: dict) -> None:
                 parsed[key]["volume"] = number(row[5 + 2 * index])
 
 
+def available_date_keys(records: list[dict]) -> list[str]:
+    """Return only days with at least one published surplus/shortage price."""
+    dates = set()
+    for record in records:
+        day = record.get("date")
+        if not isinstance(day, str) or len(day) != 10:
+            continue
+        has_price = any(
+            value is not None and math.isfinite(float(value))
+            for value in (record.get("surplus"), record.get("shortage"))
+        )
+        if has_price:
+            dates.add(day)
+    return sorted(dates)
+
+
 def month_iter(now: datetime):
     year, month = START_YEAR, START_MONTH
     while (year, month) <= (now.year, now.month):
@@ -187,6 +203,11 @@ def self_test() -> None:
     assert date_key("20260230") is None
     assert number("***") is None
     assert number("−1,234.5") == -1234.5
+    assert available_date_keys([
+        {"date": "2026-12-20", "surplus": 1.2, "shortage": None},
+        {"date": "2026-12-20", "surplus": None, "shortage": 0.0},
+        {"date": "2026-12-21", "surplus": None, "shortage": None},
+    ]) == ["2026-12-20"]
     print("[OK] ICS価格・算定根拠CSVパーサーテスト成功")
 
 
@@ -282,13 +303,25 @@ def main() -> int:
             "count": len(records),
         }
 
+    # A compact date index lets the dashboard offer only dates with real prices
+    # without downloading every month file in the browser.
+    available_dates = []
+    for ym in sorted(months):
+        month_path = OUT_DIR / f"{ym}.json"
+        try:
+            month_payload = json.loads(month_path.read_text(encoding="utf-8"))
+            available_dates.extend(available_date_keys(month_payload.get("records", [])))
+        except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
+            print(f"[WARN] {ym}: 利用可能日一覧の読込に失敗: {exc}")
+    available_dates = sorted(set(available_dates))
+
     total = sum(int(meta.get("count", 0)) for meta in months.values())
     if total == 0:
         raise RuntimeError("インバランス料金データが1件も取得できませんでした")
 
     index_updated = (
         now.isoformat(timespec="seconds")
-        if data_changed or not old_index.get("updated")
+        if data_changed or available_dates != old_index.get("availableDates") or not old_index.get("updated")
         else old_index["updated"]
     )
     payload = {
@@ -297,6 +330,7 @@ def main() -> int:
         "sourceUrl": BASE,
         "unit": "円/kWh (税抜) / kWh",
         "areas": AREAS,
+        "availableDates": available_dates,
         "months": months,
     }
     temp = INDEX_PATH.with_suffix(".tmp")
