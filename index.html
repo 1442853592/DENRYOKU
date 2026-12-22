@@ -2597,19 +2597,29 @@ function activeOcctoReserve(){
 function occtoTodayKey(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
+// 最後に選択した表示対象日を保存し、自動更新・再読み込み後もボタン状態を維持する。
+const OCCTO_DAY_SELECTION_KEY='pgm_occto_day_selection_v1';
+let occtoSelectedDayOffset=0;
+try{
+ const savedOffset=Number(localStorage.getItem(OCCTO_DAY_SELECTION_KEY));
+ if([0,1,2].includes(savedOffset))occtoSelectedDayOffset=savedOffset;
+}catch(error){}
+function rememberOcctoDaySelection(offset){
+ if(![0,1,2].includes(offset))return;
+ occtoSelectedDayOffset=offset;
+ try{localStorage.setItem(OCCTO_DAY_SELECTION_KEY,String(offset))}catch(error){}
+}
 function updateOcctoModeControls(){
  const actual=currentOcctoDataMode();
- const today=occtoTodayKey(),tomorrow=shiftIsoDate(today,1),dayAfter=shiftIsoDate(today,2);
- const selected=$('occtoHistoryDate')?.value||activeOcctoReserve()?.defaultTargetDate||today;
  const choices=[
-  ['occtoSelectToday',today],
-  ['occtoSelectTomorrow',tomorrow],
-  ['occtoModeDayAfter',dayAfter]
+  ['occtoSelectToday',0],
+  ['occtoSelectTomorrow',1],
+  ['occtoModeDayAfter',2]
  ];
- choices.forEach(([id,date])=>{
+ choices.forEach(([id,offset])=>{
   const button=$(id);
   if(!button)return;
-  const active=selected===date;
+  const active=occtoSelectedDayOffset===offset;
   button.classList.toggle('primary',active);
   button.classList.toggle('ghost',!active);
   button.setAttribute('aria-pressed',active?'true':'false');
@@ -3671,6 +3681,9 @@ function setOcctoMode(mode){
  loadOcctoReserve();
 }
 async function selectOcctoTargetDay(offset){
+ // 取得成否にかかわらず、ユーザーが押した日付ボタンを直ちに記憶する。
+ rememberOcctoDaySelection(offset);
+ updateOcctoModeControls();
  const today=occtoTodayKey();
  const requestedDate=shiftIsoDate(today,offset);
  const wantedMode=offset===2?'day-after':'next';
