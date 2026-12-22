@@ -131,7 +131,7 @@ jobs:
                   raise SystemExit(f"高度分析パネルの分析・カスタマイズ処理がありません: {required}")
           if "adv-density-compact #advanced-monitor .adv-grid{grid-template-columns:repeat(3" not in Path("advanced-monitor.css").read_text(encoding="utf-8") or ".adv-panel-hidden{display:none!important}" not in Path("advanced-monitor.css").read_text(encoding="utf-8"):
               raise SystemExit("高度分析のコンパクト表示／パネル非表示スタイルがありません")
-          if "renderOperationalPanels();renderCustomization()" not in advanced_js or "id==='area-balance'" in advanced_js:
+          if "renderOperationalPanels();renderCustomization()" not in advanced_js or "function latestPowerByArea()" not in advanced_js:
               raise SystemExit("運用サマリーの再描画フックがありません")
           imbalance_source = Path("fetch_imbalance.py").read_text(encoding="utf-8")
           if '<select id="imbDate"' not in html or "function imbAvailableDates()" not in html or "function imbAvailablePeriods(" not in html or "if(imbAvailablePeriods().includes(period))showImbalanceDetail(period);" not in html:
