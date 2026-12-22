@@ -127,7 +127,10 @@ jobs:
           updater = html[update_start:update_end]
           if update_start < 0 or "const areaCell=cells.find(cell=>!cell.hasAttribute('data-slot-end'))" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
-          if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===horizon)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+offset" not in updater:
+          align_start = html.find("function alignOcctoHighlightTables(")
+          align_end = html.find("\\nfunction scheduleOcctoHighlightAlignment", align_start)
+          aligner = html[align_start:align_end]
+          if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===horizon)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in aligner or "wrapper.scrollLeft+offset" not in aligner:
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
           if "table.dataset.occtoVisualKey!==visualKey" not in updater or "scheduleOcctoHighlightAlignment" not in updater or "requestAnimationFrame(()=>requestAnimationFrame(alignOcctoHighlightTables))" not in html:
               raise SystemExit("広域予備率の重複ハイライト再計算／表示後の位置合わせを抑止できていません")
