@@ -1,7 +1,7 @@
 /* Password-gated GitHub Actions dispatcher for the EIT Power Grid Monitor.
  * Required Worker secrets: UPDATE_PASSWORD_PBKDF2, GITHUB_TOKEN.
  * Required variables: GITHUB_OWNER, GITHUB_REPO, GITHUB_WORKFLOW, ALLOWED_ORIGIN.
- * Optional KV binding: UPDATE_RATE_LIMIT_KV.
+ * Required KV binding: UPDATE_RATE_LIMIT_KV (5 attempts per 5-minute window).
  * Credential format: pbkdf2-sha256, iterations, salt hex, derived key hex, separated by dollar signs.
  */
 const DEFAULT_ORIGIN = 'https://1442853592.github.io';
@@ -92,8 +92,8 @@ export default {
     if (contentType !== 'application/json') return json({ message: 'JSON required.' }, 415, cors);
     const declaredLength = Number(request.headers.get('Content-Length') || 0);
     if (declaredLength > MAX_BODY_BYTES) return json({ message: 'Request too large.' }, 413, cors);
-    if (!env.UPDATE_PASSWORD_PBKDF2 || !env.GITHUB_TOKEN) {
-      return json({ message: '管理者側の更新ゲートウェイ設定が未完了です。' }, 503, cors);
+    if (!env.UPDATE_PASSWORD_PBKDF2 || !env.GITHUB_TOKEN || !env.UPDATE_RATE_LIMIT_KV) {
+      return json({ message: '認証情報・GitHub権限・試行回数制限の設定が未完了です。' }, 503, cors);
     }
     if (await isRateLimited(request, env)) return json({ message: '試行回数の上限に達しました。' }, 429, cors);
 

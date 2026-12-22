@@ -140,21 +140,22 @@ Webサイト上の「全データ更新」は、ブラウザー内にパスワ�
 ### 初回設定
 
 1. Cloudflare Dashboard → Workers & Pages で新しいWorkerを作成します。
-2. `worker/manual-update.js` の内容をWorkerのコードとして貼り付けてデプロイします。
-3. Workerの Settings → Variables and Secrets に次を設定します。
+2. Cloudflare DashboardのStorage & databases → KVからKV namespaceを作成し、WorkerのBindingsで `UPDATE_RATE_LIMIT_KV` という名前のKV namespace bindingを追加します。
+3. `worker/manual-update.js` の内容をWorkerのコードとして貼り付けてデプロイします。
+4. Workerの Settings → Variables and Secrets に次を設定します。
    - Secret `UPDATE_PASSWORD_PBKDF2`: PBKDF2-SHA256のソルト・反復回数・派生キー
    - Secret `GITHUB_TOKEN`: 対象リポジトリだけに権限を絞ったFine-grained personal access token
    - Variable `GITHUB_OWNER`: `1442853592`
    - Variable `GITHUB_REPO`: `POWER-GRID-MONITOR`
    - Variable `GITHUB_WORKFLOW`: `updata.yml`
    - Variable `ALLOWED_ORIGIN`: `https://1442853592.github.io`
-4. GitHub tokenは対象リポジトリに対する `Actions: Read and write` 権限を付けます。トークンはWorkerのSecretにのみ保存してください。
-5. 管理用パスワードのハッシュは、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。
+5. GitHub tokenは対象リポジトリに対する `Actions: Read and write` 権限を付けます。トークンはWorkerのSecretにのみ保存してください。
+6. 管理用パスワードのPBKDF2情報は、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。
    ```bash
    python -c 'import getpass,hashlib,secrets; p=getpass.getpass("更新パスワード: ").encode("utf-8"); s=secrets.token_bytes(24); n=310000; h=hashlib.pbkdf2_hmac("sha256",p,s,n,dklen=32); print(chr(36).join(["pbkdf2-sha256",str(n),s.hex(),h.hex()]))'
    ```
-6. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
-7. Cloudflare側にIPあたり5分間で5回程度のRate Limitingルールを追加することを推奨します。KV binding `UPDATE_RATE_LIMIT_KV` を追加すると、Worker側でも5分間の試行回数を制限できます。
+7. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
+8. WorkerはIPアドレスごとに5分間で5回までの要求に制限します。CloudflareのRate Limitingルールも併用すると、さらに強固になります。KV bindingがない場合、Workerは更新要求を受け付けません。
 
 ### セキュリティ上の注意
 
