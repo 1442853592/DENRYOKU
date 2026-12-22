@@ -417,3 +417,105 @@
 .tepcon-card[data-gesture] .tepcon-bunny,.tepcon-card.is-speaking .tepcon-bunny{animation:none!important}
 @media(max-width:900px){.tepcon-card .tepcon-bunny{width:128px!important;height:128px!important;flex-basis:128px!important}}
 @media(max-width:600px){.tepcon-card .tepcon-bunny{width:112px!important;height:112px!important;flex-basis:112px!important}}
+
+
+/* Tepcon: isolate the single official rabbit and give it gentle, lively motion. */
+.tepcon-card .tepcon-bunny{
+ position:relative!important;
+ display:block!important;
+ width:148px!important;height:180px!important;
+ min-width:148px!important;min-height:180px!important;
+ flex:0 0 180px!important;
+ overflow:visible!important;
+ background:transparent!important;border:0!important;border-radius:0!important;
+ filter:none!important;
+ animation:none!important;
+}
+.tepcon-card .tepcon-official-art{
+ position:relative;
+ display:block;
+ width:100%;height:100%;
+ background-color:#fff1ad;
+ background-image:url("https://www.tepco.co.jp/ep/tepcon/images/digital_bg_5.png");
+ background-repeat:no-repeat;
+ background-size:170% auto;
+ background-position:50% 42%;
+ border-radius:27px 27px 22px 22px;
+ box-shadow:0 7px 18px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.45);
+ transform-origin:50% 88%;
+ animation:tepcon-rabbit-idle 2.7s ease-in-out infinite;
+ will-change:transform;
+}
+.tepcon-card .tepcon-bunny:after{
+ content:""!important;
+ position:absolute!important;
+ z-index:-1!important;
+ left:29%!important;right:29%!important;bottom:1px!important;
+ height:8px!important;
+ border-radius:50%!important;
+ background:rgba(0,0,0,.24)!important;
+ filter:blur(5px)!important;
+ opacity:.45!important;
+ animation:tepcon-rabbit-shadow 2.7s ease-in-out infinite!important;
+}
+.tepcon-card .tepcon3d-stage,.tepcon-card .tepcon3d-model{display:none!important}
+.tepcon-card[data-gesture="bounce"] .tepcon-official-art,
+.tepcon-card.is-speaking .tepcon-official-art{
+ animation:tepcon-rabbit-hop .95s cubic-bezier(.2,.75,.25,1) 1!important;
+}
+.tepcon-card[data-gesture="wave"] .tepcon-official-art{
+ animation:tepcon-rabbit-wave 1.05s ease-in-out 1!important;
+}
+.tepcon-card[data-gesture="look"] .tepcon-official-art{
+ animation:tepcon-rabbit-look 1.15s ease-in-out 1!important;
+}
+.tepcon-card[data-gesture="wiggle"] .tepcon-official-art{
+ animation:tepcon-rabbit-wiggle .9s ease-in-out 1!important;
+}
+@keyframes tepcon-rabbit-idle{
+ 0%,100%{transform:translateY(0) rotate(0) scale(1,1)}
+ 22%{transform:translateY(-7px) rotate(-1.6deg) scale(.99,1.015)}
+ 48%{transform:translateY(0) rotate(0) scale(1.025,.985)}
+ 72%{transform:translateY(-3px) rotate(1.2deg) scale(1,1.005)}
+}
+@keyframes tepcon-rabbit-hop{
+ 0%{transform:translateY(0) rotate(0) scale(1,1)}
+ 28%{transform:translateY(-24px) rotate(-5deg) scale(.97,1.05)}
+ 52%{transform:translateY(1px) rotate(4deg) scale(1.06,.92)}
+ 72%{transform:translateY(-9px) rotate(-2deg) scale(.99,1.02)}
+ 100%{transform:translateY(0) rotate(0) scale(1,1)}
+}
+@keyframes tepcon-rabbit-wave{
+ 0%,100%{transform:translateY(0) rotate(0)}
+ 25%{transform:translateY(-5px) rotate(-5deg)}
+ 50%{transform:translateY(0) rotate(5deg)}
+ 75%{transform:translateY(-3px) rotate(-3deg)}
+}
+@keyframes tepcon-rabbit-look{
+ 0%,100%{transform:rotate(0) translateY(0)}
+ 35%{transform:rotate(4deg) translateY(-3px)}
+ 70%{transform:rotate(-4deg) translateY(-2px)}
+}
+@keyframes tepcon-rabbit-wiggle{
+ 0%,100%{transform:rotate(0) translateY(0)}
+ 20%{transform:rotate(-7deg) translateY(-3px)}
+ 40%{transform:rotate(7deg) translateY(-2px)}
+ 60%{transform:rotate(-5deg) translateY(-3px)}
+ 80%{transform:rotate(3deg) translateY(-1px)}
+}
+@keyframes tepcon-rabbit-shadow{
+ 0%,100%{transform:scaleX(1);opacity:.42}
+ 28%{transform:scaleX(.72);opacity:.22}
+ 52%{transform:scaleX(1.08);opacity:.5}
+ 72%{transform:scaleX(.85);opacity:.3}
+}
+@media(max-width:900px){
+ .tepcon-card .tepcon-bunny{width:138px!important;height:168px!important;min-width:138px!important;min-height:168px!important;flex-basis:168px!important}
+}
+@media(max-width:600px){
+ .tepcon-card .tepcon-bunny{width:122px!important;height:150px!important;min-width:122px!important;min-height:150px!important;flex-basis:150px!important}
+ .tepcon-card .tepcon-official-art{border-radius:23px 23px 19px 19px}
+}
+@media(prefers-reduced-motion:reduce){
+ .tepcon-card .tepcon-official-art,.tepcon-card .tepcon-bunny:after{animation:none!important}
+}
