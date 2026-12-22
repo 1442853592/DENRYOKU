@@ -579,9 +579,14 @@ async function refreshAll(showMessage=true){
  if(refreshing)return;
  refreshing=true;
  $('advLastRefresh').textContent='データ確認中…';
+ // メイン画面が取得済みのデータを共有し、大型JSONの二重ダウンロードを防ぐ。
+ const shared=window.PGM_DATA||{};
+ const fromDashboard=(value,path)=>value&&typeof value==='object'?Promise.resolve(value):fetchJson(path);
  const results=await Promise.allSettled([
-  fetchJson('data.json'),fetchJson('occto_reserve.json'),
-  fetchJson('solar_outlook.json'),fetchJson('imbalance_index.json')
+  fromDashboard(shared.power,'data.json'),
+  fromDashboard(shared.occto,'occto_reserve.json'),
+  fromDashboard(shared.solar,'solar_outlook.json'),
+  fromDashboard(shared.imbalanceIndex,'imbalance_index.json')
  ]);
  lastFetchResults=results;
  renderRecoveryStatus();
@@ -590,6 +595,8 @@ async function refreshAll(showMessage=true){
  if(results[2].status==='fulfilled')solarPayload=results[2].value;
  if(results[3].status==='fulfilled')imbalanceIndex=results[3].value;
  const ym=Object.keys(imbalanceIndex?.months||{}).sort().pop();
+ const sharedMonth=window.PGM_DATA?.imbalanceMonth;
+ if(ym&&sharedMonth?.month===ym&&Array.isArray(sharedMonth.records))monthCache.set(ym,sharedMonth);
  if(ym)await loadImbalanceMonth(ym);
  computeAndRenderAlerts();
  renderSourceHealth();renderRankings();renderForecast();renderCustomization();
