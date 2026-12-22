@@ -38,7 +38,7 @@ SOURCES = {
     "関西": ("https://www.kansai-td.co.jp/consignment/renewable-energy/kansai/control/disclosure.html", ["関西エリア", "関西"]),
     "中国": ("https://www.energia.co.jp/nw/jukyuu/denkiyohou.html", ["中国エリア", "中国"]),
     "四国": ("https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/", ["四国エリア", "四国"]),
-    "九州": ("https://www.kyuden.co.jp/td/power-usages/temporary.html", ["九州本土", "九州エリア"]),
+    "九州": ("https://www.kyuden.co.jp/td_power_usages/pc.html", ["九州本土", "九州エリア"]),
     "沖縄": ("https://www.okiden.co.jp/denki2/index.html#re-energy", ["沖縄本島", "沖縄"]),
 }
 
@@ -672,6 +672,38 @@ def parse_regular_source(
     }
 
 
+def parse_kyushu(today: date) -> dict[str, Any]:
+    """Read Kyuden's current electricity forecast page, with its temporary page as fallback.
+
+    The short-term renewable output-control outlook is now embedded in
+    td_power_usages/pc.html. The old temporary URL is retained only as a
+    fallback because the utility has used it during maintenance periods.
+    """
+    aliases = SOURCES["九州"][1]
+    candidates = [
+        "https://www.kyuden.co.jp/td_power_usages/pc.html",
+        "https://www.kyuden.co.jp/td/power-usages/temporary.html",
+    ]
+    errors: list[str] = []
+    for page_url in candidates:
+        try:
+            result = parse_regular_source("九州", page_url, aliases, today)
+            if result.get("available") and result.get("forecast"):
+                result["sourceUrl"] = page_url
+                result["sourcePageUrl"] = page_url
+                summary = {
+                    key.isoformat(): value.get("status")
+                    for key, value in sorted(result["forecast"].items())
+                }
+                print(f"[OK] 九州: 九州本土の公式見通し {summary} ({page_url})")
+                return result
+            errors.append(
+                f"{page_url}: {result.get('error') or '日付付きの九州本土見通しを検出できません'}"
+            )
+        except Exception as exc:
+            errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
+    raise RuntimeError("九州電力送配電の公式見通しを取得できません: " + " / ".join(errors))
+
 
 def parse_okinawa(today: date) -> dict[str, Any]:
     """Try Okinawa Electric Power's canonical and legacy official forecast pages."""
@@ -974,6 +1006,8 @@ def fetch_one(area: str, today: date) -> tuple[str, dict[str, Any] | None]:
             result = parse_chubu(today)
         elif area == "関西":
             result = parse_kansai(today)
+        elif area == "九州":
+            result = parse_kyushu(today)
         elif area == "沖縄":
             result = parse_okinawa(today)
         else:
@@ -1094,6 +1128,33 @@ def self_test() -> int:
     assert mapping[today]["kind"] == "instruction"
     assert mapping[today + timedelta(days=1)]["kind"] == "possible"
     assert mapping[today + timedelta(days=2)]["kind"] == "none"
+
+    # Kyuden moved its short-term outlook into the current electricity forecast
+    # page. Keep the Kyushu main-island row and all three dated status columns.
+    kyushu_parser = HtmlTables()
+    kyushu_parser.feed("""
+      <html><body>
+        <h2>再生可能エネルギー出力制御見通し（12月22日 17時0分発表）</h2>
+        <table>
+          <tr><th colspan="4">出力制御</th></tr>
+          <tr><th>地域</th><th>12月23日（水曜日）</th><th>12月24日（木曜日）</th><th>12月25日（金曜日）</th></tr>
+          <tr><th>九州本土</th><td>―</td><td>可能性あり</td><td>―</td></tr>
+        </table>
+      </body></html>
+    """)
+    kyushu_dates = parse_day_matches("12月22日 17時0分", date(2026, 12, 22))
+    kyushu_mapping, kyushu_available = get_rows_forecast(
+        kyushu_parser.tables,
+        SOURCES["九州"][1],
+        date(2026, 12, 22),
+        allow_unlabelled_single_row=False,
+        published_date=kyushu_dates[0] if kyushu_dates else None,
+    )
+    assert kyushu_available is True
+    assert kyushu_mapping[date(2026, 12, 23)]["kind"] == "none"
+    assert kyushu_mapping[date(2026, 12, 24)]["kind"] == "possible"
+    assert kyushu_mapping[date(2026, 12, 25)]["kind"] == "none"
+    assert SOURCES["九州"][0] == "https://www.kyuden.co.jp/td_power_usages/pc.html"
 
     three_day = build_area_output(
         "四国",
