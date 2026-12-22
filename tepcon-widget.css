@@ -408,3 +408,12 @@
 @media(max-width:560px){
  .tepcon-card .tepcon-ai-launch{width:28px!important;min-width:28px!important;height:25px!important;min-height:25px!important;top:-7px!important;right:-5px!important;font-size:8px!important}
 }
+
+/* Official TEPCO Tepcon artwork replaces the previous custom 3D mascot. */
+.tepcon-card .tepcon-bunny{width:148px!important;height:148px!important;min-width:0!important;min-height:0!important;flex:0 0 148px!important;background:transparent!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 7px 9px rgba(0,0,0,.3))!important;overflow:visible!important;animation:none!important}
+.tepcon-card .tepcon-official-art{display:block;width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.tepcon-card .tepcon-bunny:after{content:none!important}
+.tepcon-card .tepcon3d-stage,.tepcon-card .tepcon3d-model{display:none!important}
+.tepcon-card[data-gesture] .tepcon-bunny,.tepcon-card.is-speaking .tepcon-bunny{animation:none!important}
+@media(max-width:900px){.tepcon-card .tepcon-bunny{width:128px!important;height:128px!important;flex-basis:128px!important}}
+@media(max-width:600px){.tepcon-card .tepcon-bunny{width:112px!important;height:112px!important;flex-basis:112px!important}}
