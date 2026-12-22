@@ -2320,10 +2320,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
     <b class="small">表示対象日</b>
-    <button type="button" id="occtoSelectToday" class="primary occto-day-button" aria-pressed="true">当日</button>
-    <button type="button" id="occtoSelectTomorrow" class="ghost occto-day-button" aria-pressed="false">翌日</button>
+    <button type="button" id="occtoSelectTodayTomorrow" class="primary occto-day-button" aria-pressed="true">当日・翌日</button>
     <button type="button" id="occtoModeDayAfter" class="ghost occto-day-button" aria-pressed="false">翌々日</button>
-    <span class="small" id="occtoModeHint">当日・翌日の公表データを日付ごとに切り替えます。</span>
+    <span class="small" id="occtoModeHint">当日・翌日（jhSybt=02）を連続した時間軸で表示します。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
     公表更新：<b id="occtoSourceUpdated">---</b>
@@ -2586,15 +2585,13 @@ let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', d
 let dashboardPowerPayload=null,solarOutlookPayload=null;
 let occtoReserve=null;
 let occtoReserveDayAfter=null;
-let occtoDayAfterOverlay=null;
-let occtoDisplayOverride=null;
 let occtoFallbackNotice='';
 let occtoMode='next';
 let occtoResolvedMode='next';
 let occtoLoadPromises={auto:null,next:null,'day-after':null};
 function currentOcctoDataMode(){return occtoResolvedMode;}
 function activeOcctoReserve(){
- return occtoDisplayOverride||(occtoResolvedMode==='day-after'?occtoReserveDayAfter:occtoReserve);
+ return occtoResolvedMode==='day-after'?occtoReserveDayAfter:occtoReserve;
 }
 function occtoTodayKey(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -2604,18 +2601,17 @@ const OCCTO_DAY_SELECTION_KEY='pgm_occto_day_selection_v1';
 let occtoSelectedDayOffset=0;
 try{
  const savedOffset=Number(localStorage.getItem(OCCTO_DAY_SELECTION_KEY));
- if([0,1,2].includes(savedOffset))occtoSelectedDayOffset=savedOffset;
+ if([0,2].includes(savedOffset))occtoSelectedDayOffset=savedOffset;
 }catch(error){}
 function rememberOcctoDaySelection(offset){
- if(![0,1,2].includes(offset))return;
+ if(![0,2].includes(offset))return;
  occtoSelectedDayOffset=offset;
  try{localStorage.setItem(OCCTO_DAY_SELECTION_KEY,String(offset))}catch(error){}
 }
 function updateOcctoModeControls(){
  const actual=currentOcctoDataMode();
  const choices=[
-  ['occtoSelectToday',0],
-  ['occtoSelectTomorrow',1],
+  ['occtoSelectTodayTomorrow',0],
   ['occtoModeDayAfter',2]
  ];
  choices.forEach(([id,offset])=>{
@@ -2633,7 +2629,7 @@ function updateOcctoModeControls(){
  }else if(actual==='day-after'){
   $('occtoModeHint').textContent='翌々日専用CSV（jhSybt=05）を表示中。';
  }else{
-  $('occtoModeHint').textContent='当日・翌日を専用ボタンで切り替えできます（jhSybt=02）。';
+  $('occtoModeHint').textContent='当日・翌日を同じ表示で確認します（jhSybt=02）。翌日分は02の公表データだけを使用します。';
  }
  $('occtoToday').textContent=actual==='day-after'?'翌々日の対象日へ':'表示中の対象日へ';
 }
@@ -3279,26 +3275,34 @@ function occtoHistoryTimeline(dateKey){
  const part=(list,name)=>list.find(item=>item.type===name)?.value||'00';
  const todayKey=part(parts,'year')+'-'+part(parts,'month')+'-'+part(parts,'day');
  const currentMinutes=Number(part(clock,'hour'))*60+Number(part(clock,'minute'));
- // The interval end one hour ahead; values after 24:00 use the next day's rows.
- const oneHourAheadEnd=Math.ceil((currentMinutes+60)/30)*30;
+ // Select the half-hour interval containing the time one hour ahead.
+ const oneHourAheadEnd=Math.floor((currentMinutes+60)/30)*30+30;
  const selectedDate=dateKey||todayKey;
  const slots=[];
- for(let end=30;end<=2880;end+=30){
-  const dayOffset=Math.floor((end-1)/1440);
-  const dayEnd=end-dayOffset*1440;
-  const hour=Math.floor(dayEnd/60),minute=dayEnd%60;
-  const time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+ const slotCount=occtoMode==='day-after'?48:96;
+ for(let index=0;index<slotCount;index++){
+  const startMinute=index*30;
+  const dayOffset=Math.floor(startMinute/1440);
+  const minuteOfDay=startMinute-dayOffset*1440;
+  const endOfDay=minuteOfDay+30;
+  const sourceTime=endOfDay===1440?'24:00':String(Math.floor(endOfDay/60)).padStart(2,'0')+':'+String(endOfDay%60).padStart(2,'0');
+  const displayTime=String(Math.floor(minuteOfDay/60)).padStart(2,'0')+':'+String(minuteOfDay%60).padStart(2,'0');
   const targetDate=dayOffset?shiftIsoDate(selectedDate,dayOffset):selectedDate;
-  slots.push({time,targetDate,endMinute:end,dayOffset,label:dayOffset?'翌日 '+time:time});
+  const endLabel=endOfDay===1440?'24:00':String(Math.floor(endOfDay/60)).padStart(2,'0')+':'+String(endOfDay%60).padStart(2,'0');
+  slots.push({
+   time:sourceTime,targetDate,endMinute:startMinute+30,dayOffset,
+   label:(dayOffset?'翌日 ':'')+displayTime,
+   title:targetDate+' '+displayTime+'〜'+endLabel
+  });
  }
  return {slots,todayKey,selectedDate,oneHourAheadEnd};
 }
 function occtoSlotLabel(endMinute){
- const dayOffset=Math.floor((endMinute-1)/1440);
- const dayEnd=endMinute-dayOffset*1440;
- const hour=Math.floor(dayEnd/60),minute=dayEnd%60;
- const time=String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
- return dayOffset?'翌日 '+time:time;
+ const startMinute=Math.max(0,endMinute-30);
+ const dayOffset=Math.floor(startMinute/1440);
+ const minuteOfDay=startMinute-dayOffset*1440;
+ const time=String(Math.floor(minuteOfDay/60)).padStart(2,'0')+':'+String(minuteOfDay%60).padStart(2,'0');
+ return (dayOffset?'翌日 ':'')+time;
 }
 function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
  const raw=Array.isArray(data.records)?data.records:[];
@@ -3331,7 +3335,7 @@ function renderOcctoWideHistory(data,timeline=occtoHistoryTimeline()){
   return '<tr><td><b>'+area+'</b></td>'+cells+'</tr>';
  }).join('');
  const total=areaOrder.reduce((sum,area)=>sum+ratesByArea.get(area).size,0);
- summary.textContent='OCCTO公表の広域予備率(%)／9エリア・30分ごと最大48コマ。データ '+total+' 件。';
+ summary.textContent='OCCTO公表の広域予備率(%)／9エリア・30分ごと'+slots.length+'コマ。データ '+total+' 件。';
  updateOcctoHistoryLights(timeline);
 }
 function renderOcctoHistory(data,timeline=occtoHistoryTimeline()){
@@ -3494,7 +3498,7 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const futureTargets=occtoDates(data).filter(date=>date>todayKey);
  const expectedTarget=data.dataType==='05'?(futureTargets[futureTargets.length-1]||''):todayKey;
  const oldTarget=!occtoFallbackNotice&&!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
- $('occtoStatus').textContent=!blocks.length?'未取得':occtoFallbackNotice?'● 翌日データで代替表示':oldTarget?'● 最新の対象日データ未公表（前回分）':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
+ $('occtoStatus').textContent=!blocks.length?'未取得':occtoFallbackNotice?'● 翌日（02）データ未掲載':oldTarget?'● 最新の対象日データ未公表（前回分）':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
  $('occtoStatus').className='status '+(!blocks.length||stale||oldTarget||occtoFallbackNotice?'warn':'good');
 
  $('occtoWideRows').innerHTML=blocks.length?blocks.map(b=>{
@@ -3525,13 +3529,6 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const columns=data.csvColumns||[];
  $('occtoColumns').textContent=['更新日時（CSV先頭行）',...columns].join('、');
  $('occtoContentType').textContent='形式: '+(data.contentType||'CSV')+' / 対象日: '+(data.queryDateFrom||'---')+'〜'+(data.queryDateTo||'---');
-}
-async function fetchOcctoOverlay(){
- const response=await fetch('occto_reserve_overlay.json',{cache:'no-cache'});
- if(!response.ok)throw new Error('occto_reserve_overlay.json HTTP '+response.status);
- const payload=await response.json();
- if(payload.dataType!=='05'||!Array.isArray(payload.records))throw new Error('OCCTO翌日補完データの形式が不正です');
- return payload;
 }
 async function fetchOcctoDataset(mode){
  const isDayAfter=mode==='day-after';
@@ -3587,81 +3584,33 @@ function occtoMakeDateView(payload,targetDate){
 function occtoDates(payload){
  return [...new Set((payload?.records||[]).map(row=>row.targetDate).filter(Boolean))].sort();
 }
-function occtoMergeNextDay(nextData,dayAfterData,targetDate){
- const overlay=(dayAfterData?.records||[]).filter(row=>String(row.targetDate||'')===targetDate);
- if(!overlay.length)return {...nextData,nextDaySupplemented:false,nextDaySupplementDate:targetDate};
- const map=new Map();
- (nextData.records||[]).forEach(row=>{
-  map.set([row.targetDate,row.time,row.area].join('|'),row);
- });
- overlay.forEach(row=>{
-  map.set([row.targetDate,row.time,row.area].join('|'),row);
- });
- return {
-  ...nextData,
-  records:[...map.values()],
-  nextDaySupplemented:true,
-  nextDaySupplementDate:targetDate,
-  nextDaySupplementRecords:overlay.length
- };
-}
 async function loadOcctoReserve(){
  const requestedMode=occtoMode;
  if(occtoLoadPromises[requestedMode])return occtoLoadPromises[requestedMode];
  occtoLoadPromises[requestedMode]=(async()=>{
-  let payload=null,actualMode=requestedMode,nextCache=null,dayAfterCache=null;
-  let displayOverride=null,fallbackNotice='';
+  let payload=null;
   try{
    if(requestedMode==='day-after'){
-    try{
-     const dayAfter=await fetchOcctoDataset('day-after');
-     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-     const futureDates=occtoDates(dayAfter).filter(date=>date>today);
-     const target=futureDates[futureDates.length-1]||'';
-     if(!target)throw new Error('翌々日CSVに未到来の対象日がありません');
-     payload=occtoMakeDateView(dayAfter,target);
-     actualMode='day-after';
-     dayAfterCache=dayAfter;
-    }catch(dayAfterError){
-     const nextData=await fetchOcctoDataset('next');
-     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-     const tomorrow=shiftIsoDate(today,1);
-     const dates=occtoDates(nextData);
-     const target=dates.includes(tomorrow)?tomorrow:(dates.includes(nextData.defaultTargetDate)?nextData.defaultTargetDate:dates[dates.length-1]);
-     if(!target)throw new Error('当日・翌日データに表示可能な対象日がありません');
-     payload=occtoMakeDateView(nextData,target);
-     actualMode='next';
-     nextCache=nextData;
-     displayOverride=payload;
-     fallbackNotice=target===tomorrow
-      ?'翌々日データは未公表のため、翌日（'+target+'）のデータをこの「翌々日」画面内に表示しています。'
-      :'翌々日データは未公表で、翌日分も未掲載のため、当日・翌日データの最新対象日（'+target+'）を代わりに表示しています。';
-    }
+    // 翌々日表示はjhSybt=05だけを使用し、02データで代替しない。
+    const dayAfter=await fetchOcctoDataset('day-after');
+    const today=occtoTodayKey();
+    const futureDates=occtoDates(dayAfter).filter(date=>date>today);
+    const target=futureDates[futureDates.length-1]||'';
+    if(!target)throw new Error('翌々日CSVに未到来の対象日がありません');
+    payload=occtoMakeDateView(dayAfter,target);
+    occtoReserveDayAfter=dayAfter;
+    occtoResolvedMode='day-after';
+    occtoFallbackNotice='';
    }else{
-    const nextData=await fetchOcctoDataset('next');
-    actualMode='next';
-    const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
-    const tomorrow=shiftIsoDate(today,1);
-    try{
-     // 通常表示では翌々日CSV全体を取得せず、翌日分だけの軽量補完データを使う。
-     occtoDayAfterOverlay=await fetchOcctoOverlay();
-     nextCache=occtoMergeNextDay(nextData,occtoDayAfterOverlay,tomorrow);
-     if(!nextCache.nextDaySupplemented){
-      fallbackNotice='翌日 '+tomorrow+' の予備率データは翌々日用CSVにもまだ掲載されていません。';
-     }
-    }catch(dayAfterError){
-     nextCache=nextData;
-     fallbackNotice='翌日 '+tomorrow+' の補完データ（軽量ファイル）を取得できませんでした。';
-    }
-    payload=nextCache;
+    // 当日・翌日表示はjhSybt=02のみ。05の翌々日データは混ぜない。
+    payload=await fetchOcctoDataset('next');
+    occtoReserve=payload;
+    occtoResolvedMode='next';
+    const tomorrow=shiftIsoDate(occtoTodayKey(),1);
+    const hasTomorrow=occtoDates(payload).includes(tomorrow);
+    occtoFallbackNotice=hasTomorrow?'':'翌日 '+tomorrow+' のデータはjhSybt=02で未公表です。翌々日用（05）のデータは混在させていません。';
    }
-   // Do not let an older request overwrite the tab the user has since selected.
    if(requestedMode!==occtoMode)return;
-   occtoResolvedMode=actualMode;
-   if(nextCache)occtoReserve=nextCache;
-   if(dayAfterCache)occtoReserveDayAfter=dayAfterCache;
-   occtoDisplayOverride=displayOverride;
-   occtoFallbackNotice=fallbackNotice;
    updateOcctoModeControls();
    renderOcctoReserve(payload);
   }catch(error){
@@ -3672,15 +3621,15 @@ async function loadOcctoReserve(){
     $('occtoStatus').textContent='● 更新失敗・前回取得値を表示';
     $('occtoStatus').className='status warn';
    }else{
-    $('occtoStatus').textContent=requestedMode==='day-after'?'翌々日・翌日データ未取得':'取得データなし';
+    $('occtoStatus').textContent=requestedMode==='day-after'?'翌々日データ未取得':'当日・翌日データ未取得';
     $('occtoStatus').className='status warn';
     $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">'+escapeHtml(error.message)+'。データを取得できません。</td></tr>';
     $('occtoWideHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';
-    if(requestedMode==='day-after'){
-     $('occtoModeHint').textContent='翌々日データと当日・翌日データの両方が取得できませんでした。';
-    }
+    $('occtoModeHint').textContent=requestedMode==='day-after'
+     ?'翌々日用CSV（jhSybt=05）が未公表または取得できません。'
+     :'当日・翌日用CSV（jhSybt=02）を取得できません。';
    }
   }finally{occtoLoadPromises[requestedMode]=null;}
  })();
@@ -3690,7 +3639,6 @@ function setOcctoMode(mode){
  if(!['next','day-after'].includes(mode)||mode===occtoMode)return;
  occtoMode=mode;
  occtoFallbackNotice='';
- occtoDisplayOverride=null;
  occtoResolvedMode=mode;
  const data=activeOcctoReserve();
  const input=$('occtoHistoryDate');
@@ -3700,7 +3648,7 @@ function setOcctoMode(mode){
  else{
   $('occtoStatus').textContent=mode==='day-after'?'翌々日CSVを確認中':'当日・翌日データ取得中';
   $('occtoStatus').className='status warn';
-  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日優先（未公表時は翌日を表示）':'当日・翌日計画';
+  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日計画（jhSybt=05）':'当日・翌日計画（jhSybt=02）';
   $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">選択したデータを確認しています。</td></tr>';
   $('occtoWideHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
   $('occtoHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
@@ -3714,6 +3662,7 @@ async function selectOcctoTargetDay(offset){
  updateOcctoModeControls();
  const today=occtoTodayKey();
  const requestedDate=shiftIsoDate(today,offset);
+ if(![0,2].includes(offset))return;
  const wantedMode=offset===2?'day-after':'next';
  if(wantedMode!==occtoMode){
   setOcctoMode(wantedMode);
@@ -3730,7 +3679,7 @@ async function selectOcctoTargetDay(offset){
   if(offset===2&&occtoFallbackNotice&&data.defaultTargetDate){
    target=data.defaultTargetDate;
   }else{
-   $('occtoModeHint').textContent=(offset===0?'当日':offset===1?'翌日':'翌々日')+'（'+requestedDate+'）の広域予備率データはまだ公表・取得されていません。前回値を当日値として表示することはしません。';
+   $('occtoModeHint').textContent=(offset===0?'当日・翌日':'翌々日')+'（'+requestedDate+'）の広域予備率データはまだ公表・取得されていません。別の情報種別のデータを代用することはしません。';
    return;
   }
  }
@@ -3739,8 +3688,7 @@ async function selectOcctoTargetDay(offset){
  renderOcctoReserve(data);
  updateOcctoModeControls();
 }
-$('occtoSelectToday')?.addEventListener('click',()=>selectOcctoTargetDay(0));
-$('occtoSelectTomorrow')?.addEventListener('click',()=>selectOcctoTargetDay(1));
+$('occtoSelectTodayTomorrow')?.addEventListener('click',()=>selectOcctoTargetDay(0));
 $('occtoModeDayAfter')?.addEventListener('click',()=>selectOcctoTargetDay(2));
 
 
