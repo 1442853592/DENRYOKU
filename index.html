@@ -3730,7 +3730,8 @@ function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalance
 function imbAvailableDates(){
  const area=$('imbArea')?.value||'';
  const byArea=imbalanceIndex?.availableDatesByArea;
- const dates=area?(Array.isArray(byArea?.[area])?byArea[area]:[]):(Array.isArray(imbalanceIndex?.availableDates)?imbalanceIndex.availableDates:[]);
+ const hasAreaIndex=byArea&&typeof byArea==='object'&&!Array.isArray(byArea);
+ const dates=area&&hasAreaIndex?(Array.isArray(byArea[area])?byArea[area]:[]):(Array.isArray(imbalanceIndex?.availableDates)?imbalanceIndex.availableDates:[]);
  const today=imbJstDate();
  return dates.filter(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=today).sort();
 }
