@@ -4,8 +4,8 @@ const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 const SHELL_FILES=['','index.html','manifest.webmanifest','icon.svg','advanced-monitor.css','advanced-monitor.js','tepcon-widget.css','tepcon-widget.js','mobile-compat.css','self-recovery.js'];
-const SMALL_DATA=/^(data\.json|solar_outlook\.json|tepcon_snapshot\.json|imbalance_index\.json)$/;
-const MONTHLY_DATA=/^imbalance_data\/\d{6}\.json$/;
+const SMALL_DATA=/^(data[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
+const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL_FILES.map(path=>new URL(path,BASE).href))).then(()=>self.skipWaiting()));
