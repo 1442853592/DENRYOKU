@@ -5,14 +5,11 @@ from __future__ import annotations
 import hashlib
 import json
 import sys
-from datetime import date, datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 JST = timezone(timedelta(hours=9))
-AREAS = ["北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"]
-
-
 def read_json(path: Path) -> dict:
     if not path.is_file():
         raise FileNotFoundError(f"必要なデータファイルがありません: {path}")
