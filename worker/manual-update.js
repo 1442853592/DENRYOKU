@@ -135,7 +135,7 @@ export default {
     } catch (_) {
       return json({ message: 'GitHub Actionsへの接続に失敗しました。' }, 502, cors);
     }
-    if (dispatch.status !== 204) {
+    if (dispatch.status !== 200 && dispatch.status !== 204) {
       return json({ message: 'GitHub Actionsが更新要求を受け付けませんでした。権限とワークフロー状態を確認してください。' }, 502, cors);
     }
     return json({ accepted: true }, 202, cors);

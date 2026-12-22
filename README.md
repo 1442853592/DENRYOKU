@@ -45,7 +45,7 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 
 ## 自動更新
 
-`.github/workflows/updata.yml` が5分間隔で実行します。GitHub ActionsでデータJSONが更新された場合は、その更新内容をGitHub Pagesにも反映するため、公開成果物を最新のmainブランチからビルドします。
+`.github/workflows/updata.yml` が5分間隔で実行します。
 
 - 9エリアの需要・発電実績CSVを取得・検証
 - OCCTO公式CSV（情報種別02）を取得・検証
