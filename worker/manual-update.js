@@ -2,7 +2,8 @@
  * Required Worker secrets: UPDATE_PASSWORD_PBKDF2, GITHUB_TOKEN.
  * Required variables: GITHUB_OWNER, GITHUB_REPO, GITHUB_WORKFLOW, ALLOWED_ORIGIN.
  * Required KV binding: UPDATE_RATE_LIMIT_KV (5 attempts per 5-minute window).
- * Credential format: pbkdf2-sha256, iterations, salt hex, derived key hex, separated by dollar signs.
+ * Credential format: pbkdf2-sha256, 100000 iterations, salt hex, derived key hex, separated by dollar signs.
+ * Cloudflare Workers currently rejects PBKDF2 iteration counts above 100000.
  */
 const DEFAULT_ORIGIN = 'https://1442853592.github.io';
 const MAX_BODY_BYTES = 2048;
@@ -60,8 +61,11 @@ async function verifyPassword(password, credentialText) {
   const iterations = Number(parts[1]);
   const saltHex = parts[2].toLowerCase();
   const expectedKey = parts[3].toLowerCase();
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 600000) {
+  if (!Number.isInteger(iterations) || iterations < 1) {
     throw new Error('INVALID_PASSWORD_CREDENTIAL_FORMAT');
+  }
+  if (iterations !== 100000) {
+    throw new Error('UNSUPPORTED_PASSWORD_CREDENTIAL_ITERATIONS');
   }
   if (!/^(?:[a-f0-9]{2}){16,64}$/.test(saltHex) || !/^[a-f0-9]{64}$/.test(expectedKey)) {
     throw new Error('INVALID_PASSWORD_CREDENTIAL_FORMAT');
@@ -123,6 +127,9 @@ export default {
     } catch (error) {
       if (error && error.message === 'INVALID_PASSWORD_CREDENTIAL_FORMAT') {
         return json({ message: 'CloudflareのUPDATE_PASSWORD_PBKDF2 Secretの形式が不正です。PBKDF2文字列を先頭から末尾まで再登録してください。' }, 503, cors);
+      }
+      if (error && error.message === 'UNSUPPORTED_PASSWORD_CREDENTIAL_ITERATIONS') {
+        return json({ message: 'Cloudflare WorkersではPBKDF2の反復回数を100000にしてください。100000回で照合文字列を再生成し、Secretを更新してください。' }, 503, cors);
       }
       return json({ message: 'パスワード照合処理でエラーが発生しました。Workerの実行環境を確認してください。' }, 503, cors);
     }

@@ -150,9 +150,9 @@ Webサイト上の「全データ更新」は、ブラウザー内にパスワ�
    - Variable `GITHUB_WORKFLOW`: `updata.yml`
    - Variable `ALLOWED_ORIGIN`: `https://1442853592.github.io`
 5. GitHub tokenは対象リポジトリに対する `Actions: Read and write` 権限を付けます。トークンはWorkerのSecretにのみ保存してください。
-6. 管理用パスワードのPBKDF2情報は、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。
+6. 管理用パスワードのPBKDF2情報は、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。 Cloudflare WorkersのPBKDF2は反復回数100000を超える設定を拒否するため、必ず100000回を使用してください。
    ```bash
-   python -c 'import getpass,hashlib,secrets; p=getpass.getpass("更新パスワード: ").encode("utf-8"); s=secrets.token_bytes(24); n=310000; h=hashlib.pbkdf2_hmac("sha256",p,s,n,dklen=32); print(chr(36).join(["pbkdf2-sha256",str(n),s.hex(),h.hex()]))'
+   python -c 'import getpass,hashlib,secrets; p=getpass.getpass("更新パスワード: ").encode("utf-8"); s=secrets.token_bytes(24); n=100000; h=hashlib.pbkdf2_hmac("sha256",p,s,n,dklen=32); print(chr(36).join(["pbkdf2-sha256",str(n),s.hex(),h.hex()]))'
    ```
 7. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
 8. WorkerはIPアドレスごとに5分間で5回までの要求に制限します。CloudflareのRate Limitingルールも併用すると、さらに強固になります。KV bindingがない場合、Workerは更新要求を受け付けません。
