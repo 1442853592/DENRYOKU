@@ -3,22 +3,40 @@
 'use strict';
 var card=document.querySelector('.tepcon-card');
 if(!card||card.dataset.widgetReady==='1')return;
+/* Move out of tab/layout stacking contexts so the mascot stays above every tab. */
+if(card.parentElement!==document.body)document.body.appendChild(card);
 var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
 card.dataset.widgetReady='1';
 var STORE='denryoku_tepcon_position_v2',messageIndex=0,refreshStamp='';
 var staticLines=[
- ['おはよう！今日も東京の電力需給をいっしょに見守ろうね！','happy'],
- ['予備率は「供給の余力」を見る数字だよ。需要と供給力もセットで確認しよう！','thinking'],
- ['インバランス価格は30分ごとに変わるよ。東京エリアの最新コマをチェックしてね！','curious'],
- ['データの「取得時刻」と「対象時刻」は別もの。ここを分けて見るのが監視のコツだよ！','wink'],
- ['太陽光の出力制御は、当日だけじゃなく翌日・翌々日の見通しも大切なんだ！','excited'],
- ['数字が更新されていないときは、需給が変わっていないのではなく、公表待ちかもしれないよ。','concerned'],
- ['北海道から九州まで、エリアを切り替えて比べてみよう！','happy'],
- ['ぼくの吹き出しをクリックすると、別のお話に切り替わるよ。たくさん聞いてね！','playful'],
- ['古い実績を「今の値」と思い込まないように、データの鮮度も確認しようね！','serious']
+ ['おはよう！今日も全国の電力需給をいっしょに見守ろうね！','happy'],
+ ['東京エリアの数字を中心に、全国の動きもチェックしていこう！','excited'],
+ ['予備率は供給の余力を示す目安だよ。需要・供給力・予備力もセットで見てね！','thinking'],
+ ['広域ブロックの予備率と、各エリア単独の予備率は別の指標だよ。混同しないでね！','serious'],
+ ['予備率が低いときは、数字だけでなく対象時刻と公表元も確認しよう！','concerned'],
+ ['インバランス価格は30分ごとのコマで見ると、変化の流れがつかみやすいよ！','curious'],
+ ['不足側と余剰側の単価は別々に確認しよう。片方だけでは全体像が分からないんだ！','thinking'],
+ ['価格が急に動いたら、前後のコマやインバランス量も一緒に見てみよう！','surprised'],
+ ['太陽光の出力制御見通しは、当日・翌日・翌々日を分けて確認してね！','excited'],
+ ['「未取得」と「公表待ち」は意味が違うよ。データがない理由も大切なんだ！','serious'],
+ ['取得時刻と対象時刻は別もの。最新ファイルでも中身の対象時刻が古いことがあるよ！','wink'],
+ ['データが更新されていないときは、前回値なのか、公式発表待ちなのかを確かめようね。','concerned'],
+ ['北海道から九州まで、エリアごとの違いを見比べてみるのも面白いよ！','happy'],
+ ['需要が大きいエリアが、必ずしも予備率も低いとは限らないんだ。割合も見ようね！','thinking'],
+ ['ぼくの吹き出しをタップすると、次のお話に切り替わるよ！','playful'],
+ ['今日はどのエリアの数字が気になる？東京以外も一緒に見ていこう！','curious'],
+ ['数字は単位とセットで読むのがコツ。MW、万kW、円/kWh、％を確認してね！','serious'],
+ ['広域予備率の表は横にスクロールできるよ。時間をずらして変化を見てみよう！','wink'],
+ ['過去の実績と未来の見通しは区別してね。予測を実績のように扱わないのが大切！','thinking'],
+ ['ぼくはデータを盛らずに、分からないものは分からないって伝えるよ！','happy'],
+ ['監視画面の更新ボタンを使うと、表示中のデータをもう一度確認できるよ！','excited'],
+ ['小さな変化も見逃さないように、時刻・エリア・指標の3つをそろえて見ようね！','curious'],
+ ['数字が赤くても、すぐに断定しないで。対象時刻や取得状態も一緒に見よう！','concerned'],
+ ['ふふっ、今日も一緒に電力の流れを追いかけようね！','shy']
 ];
-var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0;
+var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0,gestureIndex=0;
+var gestures=['bounce','wave','look','wiggle'];
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function limits(){var r=card.getBoundingClientRect();return {maxX:Math.max(8,innerWidth-r.width-8),maxY:Math.max(8,innerHeight-r.height-8),width:r.width,height:r.height}}
 function position(px,py,persist){
@@ -37,6 +55,7 @@ function showMessage(i){
  if(!messages.length)return;
  messageIndex=(i+messages.length)%messages.length;
  var item=messages[messageIndex];bubble.textContent=item[0];card.dataset.mood=item[1]||'happy';
+ card.dataset.gesture=gestures[gestureIndex++%gestures.length];
  card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
  card.setAttribute('aria-label','テプコン：'+item[0]);
 }
@@ -86,7 +105,8 @@ function add(list,text,mood){list.push([text,mood])}
 function makeLive(power,occto,idx,solar,month){
  var out=[],today=jstDate(),now=new Date(),h=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
  var dp=today.split('-'),spokenDate=Number(dp[0])+'年'+Number(dp[1])+'月'+Number(dp[2])+'日';
- add(out,'やっほー！今日は'+spokenDate+' '+h+'。東京の電力データを見ていくよ！','happy');
+ var hour=Number(h.split(':')[0]),greeting=hour<5?'夜遅くまでおつかれさま！':hour<10?'おはよう！':hour<17?'こんにちは！':'こんばんは！';
+ add(out,greeting+'今日は'+spokenDate+' '+h+'。東京を中心に全国の電力データをチェックするよ！','happy');
  if(occto&&Array.isArray(occto.areas)){
   var t=occto.areas.find(function(a){return a.area==='東京'});
   if(t){
@@ -94,17 +114,24 @@ function makeLive(power,occto,idx,solar,month){
    add(out,'東京エリアの最新公表値（対象時刻 '+dateLabel(t.ts)+'）！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand,0)+'MW、供給力は'+fmt(supply,0)+'MW。余力は'+fmt(reserve,0)+'MWだよ。','happy');
    var ranks=occto.areas.filter(function(a){return Number.isFinite(Number(a.reserveRate))}).sort(function(a,b){return Number(b.reserveRate)-Number(a.reserveRate)});
    var rank=ranks.findIndex(function(a){return a.area==='東京'})+1;
-   if(rank>0)add(out,'東京のエリア予備率は'+fmt(rate,2)+'％。掲載されている9エリアの中では高い方から'+rank+'番目だよ。','curious');
+   if(rank>0)add(out,'東京のエリア予備率は'+fmt(rate,2)+'％。掲載されているエリアの中では高い方から'+rank+'番目だよ。','curious');
+   if(Number.isFinite(rate)&&rate<3)add(out,'東京の予備率は3％を下回っているよ。対象時刻と公表内容を確認して、需給の余裕に注意してね。','concerned');
+   else if(Number.isFinite(rate)&&rate<5)add(out,'東京の予備率は5％未満。ほかのエリアの状況や広域ブロックの数字もあわせて確認しよう！','serious');
+   else if(Number.isFinite(rate)&&rate>=8)add(out,'東京の予備率は'+fmt(rate,2)+'％。この値は対象時刻の公表値だから、最新の更新状況も忘れずに見てね！','happy');
   }
   var block=(occto.blocks||[]).find(function(b){return Array.isArray(b.areas)&&b.areas.includes('東京')});
-  if(block)add(out,'東京が属する第3ブロックの広域予備率は'+fmt(block.reserveRate,2)+'％。東京単独のエリア予備率とは別の数字だから、見比べるときは注意してね！','thinking');
+  if(block)add(out,'東京を含む広域ブロックの予備率は'+fmt(block.reserveRate,2)+'％。東京単独のエリア予備率とは別の数字だから、見比べるときは注意してね！','thinking');
+  var ranking=occto.areas.filter(function(a){return a.reserveRate!=null&&Number.isFinite(Number(a.reserveRate))}).sort(function(a,b){return Number(a.reserveRate)-Number(b.reserveRate)});
+  if(ranking.length>=2){var low=ranking[0],high=ranking[ranking.length-1];add(out,'取得済みエリアの中では'+low.area+'が'+fmt(low.reserveRate,2)+'％で最も低く、'+high.area+'が'+fmt(high.reserveRate,2)+'％で最も高いよ。','curious');}
  }
  if(idx&&month&&Array.isArray(month.records)){
   var rows=month.records.filter(function(r){return r.area==='東京'&&r.date===today&&Number(r.period)>=1&&Number(r.period)<=48}).sort(function(a,b){return Number(a.period)-Number(b.period)});
   var r=rows[rows.length-1];
   if(r){
    add(out,'東京のインバランス価格、最新掲載コマは'+periodLabel(r.period)+'。不足側 '+fmt(r.shortage,2)+'円/kWh、余剰側 '+fmt(r.surplus,2)+'円/kWhだよ！','curious');
-   add(out,'東京の価格データは'+r.period+'コマ目（'+periodLabel(r.period)+'）。30分ごとに動くから、ひとつ前のコマと比べるのもおすすめ！','thinking');
+   add(out,'東京の価格データは'+r.period+'コマ目（'+periodLabel(r.period)+'）。30分ごとの変化を追うと動きが見やすいよ！','thinking');
+   var shortage=Number(r.shortage),surplus=Number(r.surplus);
+   if(Number.isFinite(shortage)&&Number.isFinite(surplus)){var spread=Math.abs(shortage-surplus);add(out,'今回の東京は不足側と余剰側の価格差が'+fmt(spread,2)+'円/kWh。どちらの側が高いかも確認してね。','curious');if(shortage>surplus)add(out,'このコマでは不足側の単価が余剰側を上回っているよ。対象コマを間違えずに見てね。','serious');else if(surplus>shortage)add(out,'このコマでは余剰側の単価が不足側を上回っているよ。価格の方向にも注目だね！','thinking');}
   }else add(out,'東京の本日分インバランス価格は、まだ掲載コマが見つからないよ。更新時刻も確認してね。','concerned');
   if(idx.updated)add(out,'インバランス価格データの更新時刻は'+dateLabel(idx.updated)+'。価格の対象コマと取得・更新時刻は分けて見るんだよ！','thinking');
  }
@@ -114,6 +141,7 @@ function makeLive(power,occto,idx,solar,month){
    var old=Date.now()-parseDate(pr.ts)>3*60*60*1000;
    if(old)add(out,'東京の需給実績は'+dateLabel(pr.ts)+'が最新で、'+ageLabel(pr.ts)+'前のデータ。需要 '+fmt(pr.demand,1)+'万kW、発電 '+fmt(pr.generation,1)+'万kWだよ。今の実績ではなく、更新遅れとして見てね。','concerned');
    else add(out,'東京の最新需給実績は'+dateLabel(pr.ts)+'。需要 '+fmt(pr.demand,1)+'万kW、発電 '+fmt(pr.generation,1)+'万kWだよ！','happy');
+   if(pr.demand!=null&&pr.generation!=null){var balance=Number(pr.generation)-Number(pr.demand);add(out,'東京の掲載実績では発電と需要の差が'+fmt(balance,1)+'万kW。これは実績値の差で、予備率そのものではないよ！','thinking');}
   }
  }
  if(solar&&Array.isArray(solar.areas)){
@@ -126,7 +154,10 @@ function makeLive(power,occto,idx,solar,month){
  }
  if(power&&Array.isArray(power.areaStatus)){
   var ts=power.areaStatus.find(function(a){return a.area==='東京'});
-  if(ts&&ts.latest&&Date.now()-parseDate(ts.latest)>3*60*60*1000)add(out,'東京の実績データは'+ts.latest+'以降の値がまだ届いていないよ。ファイルの取得成功と、データ自体の新しさは別々に確認しようね。','concerned');
+  if(ts&&ts.latest&&Date.now()-parseDate(ts.latest)>3*60*60*1000)add(out,'東京の実績データは'+ts.latest+'が最新で、'+ageLabel(ts.latest)+'前の値だよ。ファイルの取得成功とデータ自体の新しさは分けて見ようね。','concerned');
+  if(ts&&['error','stale','fallback'].includes(ts.status))add(out,'東京エリアの取得状態は「'+ts.status+'」だよ。最新の実績時刻と取得状況を確認してね。','serious');
+  var delayed=(power.areaStatus||[]).filter(function(a){return ['error','stale','fallback'].includes(a.status)});
+  if(delayed.length)add(out,'取得状態に注意が必要なエリアは'+delayed.map(function(a){return a.area}).join('・')+'。前回値や更新遅れの可能性もあるので、現在値と決めつけないでね。','concerned');
  }
  return out.concat(staticLines);
 }
@@ -140,5 +171,5 @@ async function refresh(){
 }
 
 
-restorePosition();showMessage(0);refresh();setInterval(nextMessage,9500);setInterval(refresh,300000);
+restorePosition();showMessage(0);refresh();setInterval(nextMessage,7800);setInterval(refresh,300000);
 })();
