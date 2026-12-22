@@ -2291,9 +2291,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
     <b class="small">時間断面</b>
-    <button type="button" id="occtoModeNext" class="primary">翌日・当日</button>
+    <button type="button" id="occtoModeNext" class="primary">当日・翌日</button>
     <button type="button" id="occtoModeDayAfter" class="ghost">翌々日</button>
-    <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら翌日・当日データを表示します。</span>
+    <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら当日・翌日データを表示します。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
     公表更新：<b id="occtoSourceUpdated">---</b>
@@ -2561,7 +2561,7 @@ function updateOcctoModeControls(){
  $('occtoModeDayAfter').classList.toggle('primary',occtoMode==='day-after');
  $('occtoModeDayAfter').classList.toggle('ghost',occtoMode!=='day-after');
  $('occtoDataCode').textContent='jhSybt='+(actual==='day-after'?'05':'02');
- $('occtoDataType').textContent=actual==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（翌日・当日） / 02';
+ $('occtoDataType').textContent=actual==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（当日・翌日） / 02';
  if(occtoFallbackNotice){
   $('occtoModeHint').textContent=occtoFallbackNotice;
  }else if(occtoMode==='day-after'){
@@ -2569,7 +2569,7 @@ function updateOcctoModeControls(){
    ?'OCCTOの翌々日専用CSV（jhSybt=05）を表示中。'
    :'翌々日CSVが未公表のため、翌日データをこの画面内に表示します。';
  }else{
-  $('occtoModeHint').textContent='翌日・当日データを表示しています（jhSybt=02）。';
+  $('occtoModeHint').textContent='当日・翌日データを表示しています（jhSybt=02）。';
  }
  $('occtoToday').textContent=actual==='day-after'?'翌々日の対象日へ':'表示中の対象日へ';
 }
@@ -3396,7 +3396,7 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
  const blocks=data.blocks||[],areas=data.areas||[];
- $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'翌日・当日計画'))+' / '+(data.selectedAt||'時刻不明');
+ $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画'))+' / '+(data.selectedAt||'時刻不明');
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
  const sourceStamp=data.sourceDataUpdated?new Date(data.sourceDataUpdated):null;
@@ -3426,9 +3426,9 @@ function renderOcctoReserve(data=activeOcctoReserve()){
    '<td class="num">'+fmtMW(a.demandMW)+'</td><td class="num">'+fmtMW(a.supplyMW)+'</td><td class="num">'+fmtMW(a.reserveMW)+'</td></tr>';
  }).join(''):'<tr><td colspan="5" class="small">エリア別データがありません。</td></tr>';
 
- $('occtoSourcePage').textContent=data.sourcePageTitle||'広域予備率情報表示（翌日・当日）';
+ $('occtoSourcePage').textContent=data.sourcePageTitle||'広域予備率情報表示（当日・翌日）';
  $('occtoDownloadPage').textContent=data.downloadPageTitle||'情報ダウンロード';
- $('occtoDataType').textContent=(data.dataTypeName||'広域予備率ブロック情報（翌日・当日）')+' / '+(data.dataType||'02');
+ $('occtoDataType').textContent=(data.dataTypeName||'広域予備率ブロック情報（当日・翌日）')+' / '+(data.dataType||'02');
  $('occtoDataCode').textContent='jhSybt='+(data.dataType||'02');
  updateOcctoModeControls();
  if(oldTarget)$('occtoModeHint').textContent='最新の対象日 '+expectedTarget+' は未公表。前回取得データを表示中。';
@@ -3533,14 +3533,14 @@ async function loadOcctoReserve(){
      const tomorrow=shiftIsoDate(today,1);
      const dates=occtoDates(nextData);
      const target=dates.includes(tomorrow)?tomorrow:(dates.includes(nextData.defaultTargetDate)?nextData.defaultTargetDate:dates[dates.length-1]);
-     if(!target)throw new Error('翌日・当日データに表示可能な対象日がありません');
+     if(!target)throw new Error('当日・翌日データに表示可能な対象日がありません');
      payload=occtoMakeDateView(nextData,target);
      actualMode='next';
      nextCache=nextData;
      displayOverride=payload;
      fallbackNotice=target===tomorrow
       ?'翌々日データは未公表のため、翌日（'+target+'）のデータをこの「翌々日」画面内に表示しています。'
-      :'翌々日データは未公表で、翌日分も未掲載のため、翌日・当日データの最新対象日（'+target+'）を代わりに表示しています。';
+      :'翌々日データは未公表で、翌日分も未掲載のため、当日・翌日データの最新対象日（'+target+'）を代わりに表示しています。';
     }
    }else{
     const nextData=await fetchOcctoDataset('next');
@@ -3583,7 +3583,7 @@ async function loadOcctoReserve(){
     $('occtoHistoryRows').innerHTML='<tr><td class="small">この時間断面のデータはまだありません。</td></tr>';
     $('occtoAreaRows').innerHTML='<tr><td colspan="5" class="small">データ未取得</td></tr>';
     if(requestedMode==='day-after'){
-     $('occtoModeHint').textContent='翌々日データと翌日・当日データの両方が取得できませんでした。';
+     $('occtoModeHint').textContent='翌々日データと当日・翌日データの両方が取得できませんでした。';
     }
    }
   }finally{occtoLoadPromises[requestedMode]=null;}
@@ -3602,9 +3602,9 @@ function setOcctoMode(mode){
  updateOcctoModeControls();
  if(data)renderOcctoReserve(data);
  else{
-  $('occtoStatus').textContent=mode==='day-after'?'翌々日CSVを確認中':'翌日・当日データ取得中';
+  $('occtoStatus').textContent=mode==='day-after'?'翌々日CSVを確認中':'当日・翌日データ取得中';
   $('occtoStatus').className='status warn';
-  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日優先（未公表時は翌日を表示）':'翌日・当日計画';
+  $('occtoSelectedAt').textContent=mode==='day-after'?'翌々日優先（未公表時は翌日を表示）':'当日・翌日計画';
   $('occtoWideRows').innerHTML='<tr><td colspan="6" class="small">選択したデータを確認しています。</td></tr>';
   $('occtoWideHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
   $('occtoHistoryRows').innerHTML='<tr><td class="small">選択したデータを確認しています。</td></tr>';
