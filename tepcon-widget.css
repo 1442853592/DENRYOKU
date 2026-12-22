@@ -317,3 +317,19 @@
 
 /* Keep the mascot above dashboard panels without a chat overlay. */
 .tepcon-card{z-index:2147483645!important;isolation:isolate!important;}
+
+/* Tepcon always-on top layer and expressive gestures. */
+.tepcon-card{position:fixed!important;z-index:2147483647!important;isolation:isolate!important;pointer-events:auto!important}
+.tepcon-card .tepcon-speech{border-width:1.5px;box-shadow:0 9px 26px rgba(0,0,0,.38),0 0 18px rgba(105,193,143,.16),inset 0 1px 0 rgba(255,255,255,.95)}
+.tepcon-card .tepcon-bunny{will-change:transform,filter}
+.tepcon-card[data-gesture="bounce"] .tepcon-bunny{animation:tepcon-gesture-bounce .9s cubic-bezier(.2,.8,.25,1) 1!important}
+.tepcon-card[data-gesture="wave"] .tepcon3d-ear-left{animation:tepcon-gesture-wave .9s ease-in-out 1!important}
+.tepcon-card[data-gesture="look"] .tepcon3d-head{animation:tepcon-gesture-look 1s ease-in-out 1!important}
+.tepcon-card[data-gesture="wiggle"] .tepcon-bunny{animation:tepcon-gesture-wiggle .85s ease-in-out 1!important}
+.tepcon-card[data-gesture="wave"] .tepcon3d-spark{animation:tepcon-gesture-spark .8s ease-out 1!important}
+.tepcon-card.is-speaking .tepcon-speech{box-shadow:0 10px 28px rgba(0,0,0,.4),0 0 22px rgba(105,193,143,.3),inset 0 1px 0 #fff}
+@keyframes tepcon-gesture-bounce{0%,100%{transform:translateY(0) rotate(0) scale(1)}25%{transform:translateY(-24px) rotate(-8deg) scale(1.08)}48%{transform:translateY(2px) rotate(5deg) scale(.96)}70%{transform:translateY(-12px) rotate(-3deg) scale(1.03)}}
+@keyframes tepcon-gesture-wave{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-28deg) translateY(-4px)}50%{transform:rotate(18deg) translateY(-7px)}75%{transform:rotate(-20deg) translateY(-3px)}}
+@keyframes tepcon-gesture-look{0%,100%{transform:translateZ(15px) rotateY(0) rotate(0)}28%{transform:translateZ(18px) rotateY(22deg) rotate(7deg)}65%{transform:translateZ(18px) rotateY(-18deg) rotate(-5deg)}}
+@keyframes tepcon-gesture-wiggle{0%,100%{transform:translateX(0) rotate(0)}20%{transform:translateX(-8px) rotate(-8deg)}40%{transform:translateX(7px) rotate(7deg)}60%{transform:translateX(-5px) rotate(-5deg)}80%{transform:translateX(3px) rotate(3deg)}}
+@keyframes tepcon-gesture-spark{0%,100%{opacity:.55;filter:brightness(1)}35%{opacity:1;filter:brightness(1.8)}70%{opacity:.8;filter:brightness(1.3)}}
