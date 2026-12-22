@@ -111,6 +111,11 @@ jobs:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
+          imbalance_source = Path("fetch_imbalance.py").read_text(encoding="utf-8")
+          if '<select id="imbDate"' not in html or "function imbAvailableDates()" not in html or "function imbAvailablePeriods(" not in html or "if(imbAvailablePeriods().includes(period))showImbalanceDetail(period);" not in html:
+              raise SystemExit("インバランスの日付／30分コマ選択が実データのある範囲に制限されていません")
+          if '"availableDates": available_dates' not in imbalance_source or "def available_date_keys(" not in imbalance_source:
+              raise SystemExit("インバランスの日付インデックスが生成されていません")
           if "mobile-compat.css" not in html or "self-recovery.js" not in html:
               raise SystemExit("iPhone互換CSS／自動復旧スクリプトの読み込みがありません")
           if not Path("mobile-compat.css").is_file() or not Path("self-recovery.js").is_file():
@@ -134,6 +139,8 @@ jobs:
           aligner = html[align_start:align_end]
           if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===horizon)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in aligner or "wrapper.scrollLeft+offset" not in aligner:
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
+          if "table.dataset.occtoDayAfterStartKey" not in aligner or "if(occtoMode==='day-after')" not in aligner or "wrapper.scrollLeft=0" not in aligner:
+              raise SystemExit("翌々日タブの全時系列表が先頭コマから表示されません")
           if "table.dataset.occtoVisualKey!==visualKey" not in updater or "scheduleOcctoHighlightAlignment" not in updater or "requestAnimationFrame(()=>requestAnimationFrame(alignOcctoHighlightTables))" not in html:
               raise SystemExit("広域予備率の重複ハイライト再計算／表示後の位置合わせを抑止できていません")
           if "function renderActiveView(" not in html or "function startSecondaryLoads(viewId,force=false)" not in html or "secondaryRefreshAt" not in html:
