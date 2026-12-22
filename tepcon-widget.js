@@ -258,6 +258,7 @@ function initTepconAi(){
   busy=true;send.disabled=true;input.disabled=true;
   addMessage('user',text);
   var thinking=addMessage('assistant','うーん…データを確認しながら考えているよ。','is-loading');
+  var priorHistory=chatHistory.slice(-8);
   chatHistory.push({role:'user',content:text});
   try{
    if(!latestSnapshot)await refresh();
@@ -265,7 +266,7 @@ function initTepconAi(){
    var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
     method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:text,history:chatHistory.slice(-8),data:latestSnapshot||{}})
+    body:JSON.stringify({message:text,history:priorHistory,data:latestSnapshot||{}})
    });
    var payload={};
    try{payload=await response.json()}catch(e){}
@@ -280,6 +281,7 @@ function initTepconAi(){
    card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
   }catch(error){
    thinking.remove();
+   if(chatHistory.length&&chatHistory[chatHistory.length-1].role==='user')chatHistory.pop();
    addMessage('assistant',error&&error.message?error.message:'ごめんね、今はAIにつながらなかったよ。');
   }finally{
    busy=false;send.disabled=false;input.disabled=false;input.focus();messagesEl.scrollTop=messagesEl.scrollHeight;
