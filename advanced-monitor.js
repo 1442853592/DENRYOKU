@@ -731,10 +731,27 @@ function init(){
  $('advForecastArea').innerHTML=AREAS.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  $('advCompareArea').value='東京';
  $('advForecastArea').value='東京';
- refreshAll(false);
- setInterval(()=>{if(document.visibilityState!=='hidden'&&Date.now()-lastRefresh>4*60*1000)refreshAll(false)},60*1000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-lastRefresh>4*60*1000)refreshAll(false)});
- window.addEventListener('resize',()=>drawForecastChart([]));
+ // 高度分析は初回表示では取得せず、タブを開いたときに初回ロードする。
+ const tabs=$('mainTabs');
+ tabs?.addEventListener('click',event=>{
+  const tab=event.target.closest('.tab[data-view="advanced-monitor"]');
+  if(tab&&!lastRefresh)refreshAll(false);
+ });
+ const isActive=()=>$('advanced-monitor')?.classList.contains('active')===true;
+ setInterval(()=>{
+  if(document.visibilityState!=='hidden'&&isActive()&&Date.now()-lastRefresh>4*60*1000)refreshAll(false);
+ },60*1000);
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&isActive()&&Date.now()-lastRefresh>4*60*1000)refreshAll(false);
+ });
+ let resizeFrame=0;
+ window.addEventListener('resize',()=>{
+  if(resizeFrame)return;
+  resizeFrame=requestAnimationFrame(()=>{
+   resizeFrame=0;
+   if(isActive())renderForecast();
+  });
+ });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
