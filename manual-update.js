@@ -10,7 +10,7 @@
   const link = $('manualUpdateRunLink');
   if (!dialog || !form || !password || !status || !submit) return;
 
-  const gatewayUrl = String(window.PGM_UPDATE_GATEWAY_URL || '').trim();
+  const gatewayUrl = String(window.PGM_UPDATE_GATEWAY_URL || 'https://eit-manual-update.1442853592fan.workers.dev').trim();
   const setStatus = (message, type = '') => {
     status.textContent = message;
     status.className = 'update-status' + (type ? ' ' + type : '');
