@@ -75,6 +75,21 @@ function showMessage(i){
  card.setAttribute('aria-label','テプコン：'+item[0]);
 }
 function nextMessage(){showMessage(messageIndex+1)}
+/* Autonomous cute motions continue between speech messages as well. */
+var autonomousMotionTimer=0;
+function scheduleAutonomousMotion(){
+ if(autonomousMotionTimer)clearTimeout(autonomousMotionTimer);
+ autonomousMotionTimer=setTimeout(function(){
+  if(!document.hidden&&!drag&&card.isConnected){
+   card.dataset.gesture=pickGesture();
+  }
+  scheduleAutonomousMotion();
+ },2800+Math.floor(Math.random()*3400));
+}
+scheduleAutonomousMotion();
+document.addEventListener('visibilitychange',function(){
+ if(!document.hidden&&!drag)card.dataset.gesture=pickGesture();
+});
 bubble.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();nextMessage()});
 bubble.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();e.stopPropagation();nextMessage()}});
 bubble.setAttribute('role','button');bubble.setAttribute('tabindex','0');bubble.setAttribute('aria-live','polite');
