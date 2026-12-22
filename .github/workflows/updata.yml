@@ -101,7 +101,7 @@ jobs:
               raise SystemExit(f"HTMLのidが重複しています: {duplicates}")
 
           required_ids = [
-              "imbChart", "imbDate", "imbArea", "imbOnly",
+              "balanceAreaCharts", "imbChart", "imbDate", "imbArea", "imbOnly",
               "imbShowSurplus", "imbShowShortage", "imbShowVolume",
               "imbPrevDay", "imbNextDay", "imbBack3", "imbForward3",
               "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows", "qualityAreas", "qualitySummary", "qualityOverall",
@@ -115,6 +115,8 @@ jobs:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
+          if "9エリア合計" in html or 'id="balanceChart"' in html or "function drawBalance(){" not in html or "records.filter(row=>row.area===area&&row.ts)" not in html or ".balance-area-grid{display:grid" not in html:
+              raise SystemExit("需要・発電実績の推移が9エリア別の個別表示になっていません")
           advanced_js = Path("advanced-monitor.js").read_text(encoding="utf-8")
           for required in ["function fitForecastTrend(", "連続実績", "予測信頼度：", "function diagnoseRecovery(", "function runRecovery(", "function inspectRecoveryTarget(", "hooks.refreshAdvanced"]:
               if required not in advanced_js:
