@@ -52,12 +52,20 @@ function fromHex(hex) {
 async function verifyPassword(password, credentialText) {
   const separator = String.fromCharCode(36);
   const parts = String(credentialText || '').trim().split(separator);
-  if (parts.length !== 4 || parts[0] !== 'pbkdf2-sha256') return false;
+  // Distinguish a malformed Cloudflare Secret from a genuinely incorrect password.
+  // Never include the secret, salt, or derived key in an error response or log.
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2-sha256') {
+    throw new Error('INVALID_PASSWORD_CREDENTIAL_FORMAT');
+  }
   const iterations = Number(parts[1]);
   const saltHex = parts[2].toLowerCase();
   const expectedKey = parts[3].toLowerCase();
-  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 600000) return false;
-  if (!/^(?:[a-f0-9]{2}){16,64}$/.test(saltHex) || !/^[a-f0-9]{64}$/.test(expectedKey)) return false;
+  if (!Number.isInteger(iterations) || iterations < 100000 || iterations > 600000) {
+    throw new Error('INVALID_PASSWORD_CREDENTIAL_FORMAT');
+  }
+  if (!/^(?:[a-f0-9]{2}){16,64}$/.test(saltHex) || !/^[a-f0-9]{64}$/.test(expectedKey)) {
+    throw new Error('INVALID_PASSWORD_CREDENTIAL_FORMAT');
+  }
   const keyMaterial = await crypto.subtle.importKey(
     'raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']
   );
@@ -110,8 +118,15 @@ export default {
     const password = typeof body.password === 'string' ? body.password : '';
     if (!password || password.length > 256) return json({ message: 'Invalid password.' }, 401, cors);
     let valid = false;
-    try { valid = await verifyPassword(password, env.UPDATE_PASSWORD_PBKDF2); } catch (_) { valid = false; }
-    if (!valid) return json({ message: 'パスワードが一致しません。' }, 401, cors);
+    try {
+      valid = await verifyPassword(password, env.UPDATE_PASSWORD_PBKDF2);
+    } catch (error) {
+      if (error && error.message === 'INVALID_PASSWORD_CREDENTIAL_FORMAT') {
+        return json({ message: 'CloudflareのUPDATE_PASSWORD_PBKDF2 Secretの形式が不正です。PBKDF2文字列を先頭から末尾まで再登録してください。' }, 503, cors);
+      }
+      return json({ message: 'パスワード照合処理でエラーが発生しました。Workerの実行環境を確認してください。' }, 503, cors);
+    }
+    if (!valid) return json({ message: 'パスワードが一致しません。照合データの形式は正常ですが、入力パスワードと一致しません。' }, 401, cors);
 
     const owner = String(env.GITHUB_OWNER || '1442853592');
     const targetRepo = String(env.GITHUB_REPO || 'POWER-GRID-MONITOR');
