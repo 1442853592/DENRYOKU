@@ -3707,7 +3707,8 @@ let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSele
 // 他の監視モジュールが同じデータを再ダウンロードしないための共有参照。
 window.PGM_DATA=Object.defineProperties({},{
  power:{get:()=>dashboardPowerPayload},
- occto:{get:()=>activeOcctoReserve()},
+ // 高度分析は常に当日・翌日（02）を参照し、翌々日（05）を混ぜない。
+ occto:{get:()=>occtoReserve},
  solar:{get:()=>solarOutlookPayload},
  imbalanceIndex:{get:()=>imbalanceIndex},
  imbalanceMonth:{get:()=>imbalanceData}
