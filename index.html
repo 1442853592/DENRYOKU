@@ -2583,8 +2583,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_bg_v1';
 let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='', areaStatuses=[];
+let dashboardPowerPayload=null,solarOutlookPayload=null;
 let occtoReserve=null;
 let occtoReserveDayAfter=null;
+let occtoDayAfterOverlay=null;
 let occtoDisplayOverride=null;
 let occtoFallbackNotice='';
 let occtoMode='next';
@@ -3524,6 +3526,13 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  $('occtoColumns').textContent=['更新日時（CSV先頭行）',...columns].join('、');
  $('occtoContentType').textContent='形式: '+(data.contentType||'CSV')+' / 対象日: '+(data.queryDateFrom||'---')+'〜'+(data.queryDateTo||'---');
 }
+async function fetchOcctoOverlay(){
+ const response=await fetch('occto_reserve_overlay.json',{cache:'no-cache'});
+ if(!response.ok)throw new Error('occto_reserve_overlay.json HTTP '+response.status);
+ const payload=await response.json();
+ if(payload.dataType!=='05'||!Array.isArray(payload.records))throw new Error('OCCTO翌日補完データの形式が不正です');
+ return payload;
+}
 async function fetchOcctoDataset(mode){
  const isDayAfter=mode==='day-after';
  const file=isDayAfter?'occto_reserve_dayafter.json':'occto_reserve.json';
@@ -3634,14 +3643,15 @@ async function loadOcctoReserve(){
     const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
     const tomorrow=shiftIsoDate(today,1);
     try{
-     dayAfterCache=await fetchOcctoDataset('day-after');
-     nextCache=occtoMergeNextDay(nextData,dayAfterCache,tomorrow);
+     // 通常表示では翌々日CSV全体を取得せず、翌日分だけの軽量補完データを使う。
+     occtoDayAfterOverlay=await fetchOcctoOverlay();
+     nextCache=occtoMergeNextDay(nextData,occtoDayAfterOverlay,tomorrow);
      if(!nextCache.nextDaySupplemented){
       fallbackNotice='翌日 '+tomorrow+' の予備率データは翌々日用CSVにもまだ掲載されていません。';
      }
     }catch(dayAfterError){
      nextCache=nextData;
-     fallbackNotice='翌日 '+tomorrow+' の補完データ（jhSybt=05）は取得できませんでした。';
+     fallbackNotice='翌日 '+tomorrow+' の補完データ（軽量ファイル）を取得できませんでした。';
     }
     payload=nextCache;
    }
@@ -3744,6 +3754,14 @@ function imbShiftDate(date,days){
  return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
 }
 let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSelectedDate=imbJstDate(),imbStartPeriod=1,imbHoverPeriod=null,imbBound=false,imbAreaInitialized=false;
+// 他の監視モジュールが同じデータを再ダウンロードしないための共有参照。
+window.PGM_DATA=Object.defineProperties({},{
+ power:{get:()=>dashboardPowerPayload},
+ occto:{get:()=>activeOcctoReserve()},
+ solar:{get:()=>solarOutlookPayload},
+ imbalanceIndex:{get:()=>imbalanceIndex},
+ imbalanceMonth:{get:()=>imbalanceData}
+});
 const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
@@ -3941,6 +3959,7 @@ async function autoLoad({silent=false}={}){
     const res=await fetch('data.json',{cache:'no-cache'});
     if(!res.ok)throw new Error('HTTP '+res.status);
     const j=await res.json();
+    dashboardPowerPayload=j;
     const rows=Array.isArray(j)?j:(j.records||[]);
     if(!rows.length)throw new Error('空データ');
     const stamp=String(j.updated||'')+'|'+rows.length;
@@ -3971,6 +3990,7 @@ async function loadSolarOutlook(){
   if(!response.ok)throw new Error('HTTP '+response.status);
   const payload=await response.json();
   if(!Array.isArray(payload.areas))throw new Error('エリアデータがありません');
+  solarOutlookPayload=payload;
   const dateLabel=(slot,date)=>{
    if(!date)return slot;
    const parts=String(date).split('-');
