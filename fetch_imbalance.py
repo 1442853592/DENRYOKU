@@ -154,6 +154,23 @@ def available_date_keys(records: list[dict]) -> list[str]:
     return sorted(dates)
 
 
+def available_dates_by_area(records: list[dict]) -> dict[str, list[str]]:
+    """Return only dates with published prices, grouped by area."""
+    grouped: dict[str, set[str]] = {}
+    for record in records:
+        area = record.get("area")
+        day = record.get("date")
+        if area not in AREAS or not isinstance(day, str) or len(day) != 10:
+            continue
+        has_price = any(
+            value is not None and math.isfinite(float(value))
+            for value in (record.get("surplus"), record.get("shortage"))
+        )
+        if has_price:
+            grouped.setdefault(area, set()).add(day)
+    return {area: sorted(days) for area, days in grouped.items()}
+
+
 def month_iter(now: datetime):
     year, month = START_YEAR, START_MONTH
     while (year, month) <= (now.year, now.month):
@@ -203,11 +220,15 @@ def self_test() -> None:
     assert date_key("20260230") is None
     assert number("***") is None
     assert number("−1,234.5") == -1234.5
-    assert available_date_keys([
-        {"date": "2026-12-20", "surplus": 1.2, "shortage": None},
-        {"date": "2026-12-20", "surplus": None, "shortage": 0.0},
-        {"date": "2026-12-21", "surplus": None, "shortage": None},
-    ]) == ["2026-12-20"]
+    sample_records = [
+        {"date": "2026-12-20", "area": "東京", "surplus": 1.2, "shortage": None},
+        {"date": "2026-12-20", "area": "北海道", "surplus": None, "shortage": 0.0},
+        {"date": "2026-12-21", "area": "東京", "surplus": None, "shortage": None},
+    ]
+    assert available_date_keys(sample_records) == ["2026-12-20"]
+    assert available_dates_by_area(sample_records) == {
+        "東京": ["2026-12-20"], "北海道": ["2026-12-20"]
+    }
     print("[OK] ICS価格・算定根拠CSVパーサーテスト成功")
 
 
@@ -306,14 +327,21 @@ def main() -> int:
     # A compact date index lets the dashboard offer only dates with real prices
     # without downloading every month file in the browser.
     available_dates = []
+    area_dates: dict[str, set[str]] = {area: set() for area in AREAS}
     for ym in sorted(months):
         month_path = OUT_DIR / f"{ym}.json"
         try:
             month_payload = json.loads(month_path.read_text(encoding="utf-8"))
-            available_dates.extend(available_date_keys(month_payload.get("records", [])))
+            records = month_payload.get("records", [])
+            available_dates.extend(available_date_keys(records))
+            for area, dates in available_dates_by_area(records).items():
+                area_dates[area].update(dates)
         except (OSError, json.JSONDecodeError, AttributeError, TypeError, ValueError) as exc:
             print(f"[WARN] {ym}: 利用可能日一覧の読込に失敗: {exc}")
     available_dates = sorted(set(available_dates))
+    available_dates_by_area_payload = {
+        area: sorted(dates) for area, dates in area_dates.items() if dates
+    }
 
     total = sum(int(meta.get("count", 0)) for meta in months.values())
     if total == 0:
@@ -321,7 +349,10 @@ def main() -> int:
 
     index_updated = (
         now.isoformat(timespec="seconds")
-        if data_changed or available_dates != old_index.get("availableDates") or not old_index.get("updated")
+        if data_changed
+        or available_dates != old_index.get("availableDates")
+        or available_dates_by_area_payload != old_index.get("availableDatesByArea")
+        or not old_index.get("updated")
         else old_index["updated"]
     )
     payload = {
@@ -331,6 +362,7 @@ def main() -> int:
         "unit": "円/kWh (税抜) / kWh",
         "areas": AREAS,
         "availableDates": available_dates,
+        "availableDatesByArea": available_dates_by_area_payload,
         "months": months,
     }
     temp = INDEX_PATH.with_suffix(".tmp")
