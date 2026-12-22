@@ -33,19 +33,26 @@ function setStatus(kind,summary,rows){
  checks.innerHTML=rows.map(r=>'<div class="recovery-check-row"><span class="recovery-dot '+(r.ok?'ok':r.warn?'warn':'bad')+'"></span><b>'+esc(r.name)+'</b><span>'+esc(r.detail)+'</span></div>').join('');
 }
 const targets=[
- {name:'需給実績',url:'data.json',json:true},
+ {name:'需給実績',url:'data.json'},
  {name:'広域予備率・当日',url:'occto_reserve.json'},
  {name:'広域予備率・翌々日',url:'occto_reserve_dayafter.json'},
  {name:'インバランス索引',url:'imbalance_index.json',json:true},
- {name:'太陽光抑制見通し',url:'solar_outlook.json',json:true}
+ {name:'太陽光抑制見通し',url:'solar_outlook.json',json:true},
+ {name:'テプコン用軽量データ',url:'tepcon_snapshot.json',json:true}
 ];
 async function probe(t){
  try{
-  const r=await fetch(t.url,{method:'GET',cache:'no-store',headers:{'Accept':'application/json'}});
+  // 大型履歴JSONはHEADで配信可否だけを確認し、診断のために全量をダウンロードしない。
+  const r=await fetch(t.url,{method:t.json?'GET':'HEAD',cache:'no-store',headers:{'Accept':'application/json'}});
   if(!r.ok)throw new Error('HTTP '+r.status);
   const size=Number(r.headers.get('content-length')||0);
-  if(t.json){const data=await r.json();if(!data||typeof data!=='object')throw new Error('JSON形式が不正');if(t.url==='solar_outlook.json'&&!Array.isArray(data.areas))throw new Error('エリア一覧なし');if(t.url==='imbalance_index.json'&&(!data.months||!Array.isArray(data.areas)))throw new Error('索引項目なし');}
-  else await r.body?.cancel();
+  if(t.json){
+   const data=await r.json();
+   if(!data||typeof data!=='object')throw new Error('JSON形式が不正');
+   if(t.url==='solar_outlook.json'&&!Array.isArray(data.areas))throw new Error('エリア一覧なし');
+   if(t.url==='imbalance_index.json'&&(!data.months||!Array.isArray(data.areas)))throw new Error('索引項目なし');
+   if(t.url==='tepcon_snapshot.json'&&data.schemaVersion!==1)throw new Error('スナップショット形式不正');
+  }
   return {name:t.name,ok:true,detail:'取得可能'+(size?' / '+Math.round(size/1024)+'KB':'')};
  }catch(e){return {name:t.name,ok:false,detail:e.message||'通信エラー'}}
 }
