@@ -125,7 +125,7 @@ jobs:
           updater = html[update_start:update_end]
           if update_start < 0 or "fragment.appendChild(areaCell)" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
-          if "ordered.forEach(cell=>" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+anchorRect.left" not in updater or "wrapper.scrollTo" not in updater:
+          if "ordered.forEach(cell=>" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+anchorRect.left" not in updater or ("wrapper.scrollTo" not in updater and "wrapper.scrollLeft=desired" not in updater):
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
           if ".occto-scroll-shell{\n width:100%;max-width:100%;overflow-x:auto" not in html or "display:table!important;width:max-content!important" not in html:
               raise SystemExit("OCCTO horizontal scroll container is not configured")
