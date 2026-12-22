@@ -16,6 +16,7 @@ let previousAlertIds=loadStored(ACTIVE_KEY,[]);
 let powerPayload=null,reservePayload=null,solarPayload=null,imbalanceIndex=null;
 let monthCache=new Map(),powerHistoryCache=new Map(),lastRefresh=0,refreshing=false;
 let currentAlerts=[];
+let lastFetchResults=[];
 
 function loadStored(key,fallback){
  try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch(e){return fallback}
@@ -558,6 +559,22 @@ async function requestNotifications(){
  saveStored(STATE_KEY,settings);
  $('advNotifyState').textContent=settings.notify?'通知ON':'通知OFF';
 }
+function renderRecoveryStatus(){
+ const el=$('recoverySummary'),badge=$('recoveryOverall'),stamp=$('recoveryUpdated');
+ if(!el||!badge||!stamp)return;
+ if(!lastFetchResults.length){el.textContent='初回データ確認後に診断結果を表示します。';return;}
+ const names=['需給データ data.json','広域予備率 occto_reserve.json','太陽光見通し solar_outlook.json','インバランス索引 imbalance_index.json'];
+ const failed=lastFetchResults.map((r,i)=>({r,i})).filter(x=>x.r.status==='rejected');
+ const ok=lastFetchResults.length-failed.length;
+ if(failed.length){
+  badge.textContent='取得エラー '+failed.length+'件';badge.className='status bad';
+  el.innerHTML='<b>'+ok+'/'+lastFetchResults.length+' 系統の取得成功</b><ul>'+failed.map(x=>'<li>'+names[x.i]+'：'+esc(x.r.reason?.message||'取得に失敗しました')+'</li>').join('')+'</ul><p>「診断して再取得」で4系統を再取得します。公表元の未更新は通信エラーとは別に扱います。</p>';
+ }else{
+  badge.textContent='取得正常';badge.className='status good';
+  el.innerHTML='<b>主要 '+ok+' 系統の取得に成功しました。</b><p>データの鮮度・エリア別の更新状況は上の「データ健全性」で確認してください。</p>';
+ }
+ stamp.textContent='最終診断：'+new Date().toLocaleString('ja-JP',{hour12:false});
+}
 async function refreshAll(showMessage=true){
  if(refreshing)return;
  refreshing=true;
@@ -566,6 +583,8 @@ async function refreshAll(showMessage=true){
   fetchJson('data.json'),fetchJson('occto_reserve.json'),
   fetchJson('solar_outlook.json'),fetchJson('imbalance_index.json')
  ]);
+ lastFetchResults=results;
+ renderRecoveryStatus();
  if(results[0].status==='fulfilled')powerPayload=results[0].value;
  if(results[1].status==='fulfilled')reservePayload=results[1].value;
  if(results[2].status==='fulfilled')solarPayload=results[2].value;
@@ -674,6 +693,11 @@ function exportCharts(){
 }
 function initControls(){
  $('advRefresh').addEventListener('click',()=>refreshAll(true));
+ $('recoveryRun')?.addEventListener('click',async()=>{
+  const button=$('recoveryRun');if(button.disabled)return;button.disabled=true;button.textContent='診断・再取得中…';
+  try{await refreshAll(true);if(lastFetchResults.some(x=>x.status==='rejected'))await refreshAll(true);renderRecoveryStatus();}
+  finally{button.disabled=false;button.textContent='診断して再取得';}
+ });
  $('advSaveThresholds').addEventListener('click',saveThresholds);
  $('advNotify').addEventListener('click',requestNotifications);
  $('advSaveCustomization').addEventListener('click',saveCustomization);
