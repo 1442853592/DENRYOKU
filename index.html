@@ -2478,6 +2478,10 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  </div>
  <div class="adv-overview" id="advAlertSummary">
   <div class="adv-stat"><span>重大アラート</span><b>—</b></div>
+  <div class="adv-stat"><span>注意アラート</span><b>—</b></div>
+  <div class="adv-stat"><span>監視エリア</span><b>9</b></div>
+  <div class="adv-stat"><span>履歴保存</span><b>—</b></div>
+ </div>
  <section class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
   <div class="quality-head">
     <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は元データの対象時刻、「取得成功」は本ツールが取得できた時刻、「最終確認」は取得を試みた時刻です。公表データの更新待ちと通信エラー・前回値補完を分けて表示します。</p></div>
@@ -2485,9 +2489,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
   <div class="quality-areas" id="qualityAreas"></div>
-</section>
-<div class="adv-stat"><span>注意アラート</span><b>—</b></div><div class="adv-stat"><span>監視エリア</span><b>9</b></div><div class="adv-stat"><span>履歴保存</span><b>—</b></div>
- </div>
+ </section>
+ <section class="panel recovery-panel" aria-labelledby="recoveryTitle">
+  <div class="quality-head">
+   <div><h2 id="recoveryTitle">自動エラー診断・復旧</h2><p class="small">主要データの取得状態を診断し、失敗したデータは再取得を試みます。公表元の未更新と通信・取得エラーは区別して表示します。</p></div>
+   <span class="status warn" id="recoveryOverall">診断待ち</span>
+  </div>
+  <div class="recovery-summary" id="recoverySummary">初回データ確認後に診断結果を表示します。</div>
+  <div class="recovery-actions"><button class="primary" id="recoveryRun" type="button">診断して再取得</button><span id="recoveryUpdated">最終診断：未実施</span></div>
+ </section>
  <div class="adv-grid">
   <section class="adv-panel">
    <div class="adv-panel-head"><div><h2>異常検知・アラート設定</h2><p>予備率・価格・需要変動・取得遅延・出力制御見通しを監視します。</p></div><span class="adv-badge">しきい値設定</span></div>
