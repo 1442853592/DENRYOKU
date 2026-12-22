@@ -3450,7 +3450,7 @@ async function installPwa(){
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
 setInterval(renderOverviewFreshness,60000);
 if('serviceWorker'in navigator&&location.protocol==='https:'){
- window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.warn('PWA service worker registration failed',error)));
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).catch(error=>console.warn('PWA service worker registration failed',error)));
 }
 $('areaSelect').addEventListener('change',renderArea);$('areaTime').addEventListener('change',renderArea);
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ingest(parseCSV(decode(r.result)),f.name)};r.readAsArrayBuffer(f);e.target.value=''});
@@ -4391,7 +4391,8 @@ window.addEventListener('resize',()=>{
 <script src="tepcon-widget.js"></script>
 <script src="advanced-monitor.js"></script>
 <script src="self-recovery.js"></script>
-<script src="manual-update-config.js"></script>
-<script src="manual-update.js"></script>
+<script src="manual-update-config.js?v=20261222-connection-fix"></script>
+<script>window.PGM_UPDATE_GATEWAY_URL = 'https://eit-manual-update.1442853592fan.workers.dev';</script>
+<script src="manual-update.js?v=20261222-connection-fix"></script>
 
 </body></html>
