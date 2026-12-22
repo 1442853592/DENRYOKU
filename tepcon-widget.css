@@ -397,3 +397,14 @@
  .tepcon-card .tepcon-ai-launch{right:-8px!important;top:-12px!important}
 }
 @media(prefers-reduced-motion:reduce){.tepcon-card .tepcon-ai-launch{transition:none!important}}
+
+
+/* Compact AI Talk launcher: smaller badge, same chat behavior. */
+.tepcon-card .tepcon-ai-launch{
+ width:30px!important;min-width:30px!important;height:27px!important;min-height:27px!important;
+ top:-6px!important;right:-7px!important;padding:0!important;font-size:9px!important;
+ box-shadow:0 3px 9px rgba(0,0,0,.3),0 0 8px rgba(80,218,139,.16)!important;
+}
+@media(max-width:560px){
+ .tepcon-card .tepcon-ai-launch{width:28px!important;min-width:28px!important;height:25px!important;min-height:25px!important;top:-7px!important;right:-5px!important;font-size:8px!important}
+}
