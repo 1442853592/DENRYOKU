@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 20:21:18 JST",
+  "updated": "2026-12-22 20:45:39 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -106,8 +106,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -153,8 +153,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -195,13 +195,13 @@
     {
       "area": "北陸",
       "sourceUrl": "https://www.rikuden.co.jp/nw/denki-yoho/",
-      "sourceUpdated": "12月22日19時55分",
+      "sourceUpdated": "12月22日20時25分",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -241,13 +241,13 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 20:14",
+      "sourceUpdated": "2026年12月22日 20:39",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -293,8 +293,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -339,8 +339,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T20:21:18+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -379,20 +379,15 @@
     },
     {
       "area": "九州",
-      "sourceUrl": "https://www.kyuden.co.jp/td/power-usages/temporary.html",
-      "sourceUpdated": "12月21日 17時0分",
+      "sourceUrl": "https://www.kyuden.co.jp/td_power_usages/pc.html",
+      "sourceUpdated": "12月22日 20時0分",
       "available": true,
-      "fetchStatus": "stale",
-      "fetchState": "error",
-      "error": "HTTPError: HTTP Error 404: Not Found",
-      "fetchedAt": "2026-12-22T17:48:57+09:00",
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "fetchStatus": "ok",
+      "fetchState": "success",
+      "error": null,
+      "fetchedAt": "2026-12-22T20:45:39+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {
-        "2026-12-22": {
-          "status": "当日指示予定",
-          "label": "当日指示予定",
-          "kind": "instruction"
-        },
         "2026-12-23": {
           "status": "－",
           "label": "抑制見込みなし",
@@ -402,27 +397,32 @@
           "status": "可能性あり",
           "label": "可能性あり",
           "kind": "possible"
+        },
+        "2026-12-25": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
         }
       },
-      "sourcePageUrl": null,
+      "sourcePageUrl": "https://www.kyuden.co.jp/td_power_usages/pc.html",
       "today": {
-        "status": "当日指示予定",
-        "label": "当日指示予定",
-        "kind": "instruction"
-      },
-      "todayDate": "2026-12-22",
-      "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "tomorrowDate": "2026-12-23",
-      "dayAfterTomorrow": {
+      "todayDate": "2026-12-23",
+      "tomorrow": {
         "status": "可能性あり",
         "label": "可能性あり",
         "kind": "possible"
       },
-      "dayAfterTomorrowDate": "2026-12-24"
+      "tomorrowDate": "2026-12-24",
+      "dayAfterTomorrow": {
+        "status": "－",
+        "label": "抑制見込みなし",
+        "kind": "none"
+      },
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "沖縄",
@@ -433,7 +433,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式案内ページ（Cookie取得）: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPEr",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-22T20:21:18+09:00",
+      "lastAttemptAt": "2026-12-22T20:45:39+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
