@@ -2045,6 +2045,28 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 }
 
 
+/* Dedicated day selector for the OCCTO wide-area reserve view. */
+#occtoPlanSwitcher{
+ display:flex;align-items:center;flex-wrap:wrap;gap:8px;
+ padding:11px 13px;border:1px solid rgba(85,220,255,.28);border-radius:11px;
+ background:linear-gradient(105deg,rgba(10,48,67,.78),rgba(10,26,43,.92));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.035),0 7px 20px rgba(0,0,0,.14);
+}
+#occtoPlanSwitcher .occto-day-button{
+ min-width:82px;min-height:42px;font-weight:800;letter-spacing:.05em;
+}
+#occtoPlanSwitcher .occto-day-button[aria-pressed="true"]{
+ color:#f3fcff;border-color:#70d9f2;
+ background:linear-gradient(135deg,#087d9e,#13527c);
+ box-shadow:0 0 0 1px rgba(85,220,255,.14),0 0 18px rgba(85,220,255,.16);
+}
+#occtoModeHint{flex:1 1 260px;line-height:1.55}
+@media(max-width:600px){
+ #occtoPlanSwitcher{gap:7px;padding:9px}
+ #occtoPlanSwitcher .occto-day-button{flex:1 1 28%;min-width:0;padding:9px 6px}
+ #occtoModeHint{flex:1 1 100%}
+}
+ 
 /* The scroll shell owns horizontal movement; keep the table itself as a real wide table. */
 .occto-scroll-shell{
  width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
@@ -3645,7 +3667,6 @@ async function selectOcctoTargetDay(offset){
    target=data.defaultTargetDate;
   }else{
    $('occtoModeHint').textContent=(offset===0?'当日':offset===1?'翌日':'翌々日')+'（'+requestedDate+'）の広域予備率データはまだ公表・取得されていません。前回値を当日値として表示することはしません。';
-   updateOcctoModeControls();
    return;
   }
  }
