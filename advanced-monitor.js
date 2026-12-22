@@ -8,7 +8,7 @@ const HISTORY_KEY='pgm_advanced_alert_history_v1';
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
- demandSpike:15,density:'normal',hiddenKpis:[],favorites:['東京'],notify:false,widgetOrder:{}
+ demandSpike:15,density:'compact',hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{}
 };
 let settings=loadStored(STATE_KEY,DEFAULTS);
 let eventHistory=loadStored(HISTORY_KEY,[]);
@@ -661,28 +661,89 @@ function moveOverviewWidget(groupId,widgetId,direction){
  reorderOverviewGroup(groupId);
  renderOverviewOrder();
 }
+function advancedPanelNodes(){
+ return [...document.querySelectorAll('#advanced-monitor .adv-grid>.adv-panel[data-adv-panel]')];
+}
+function advancedPanelLabel(panel){
+ return panel.querySelector('h2')?.textContent?.trim()||panel.dataset.advPanel;
+}
+function reorderAdvancedPanels(){
+ const grid=document.querySelector('#advanced-monitor .adv-grid');
+ if(!grid)return;
+ const nodes=advancedPanelNodes();
+ const map=new Map(nodes.map(panel=>[panel.dataset.advPanel,panel]));
+ const order=Array.isArray(settings.panelOrder)?settings.panelOrder:[];
+ order.forEach(id=>{const panel=map.get(id);if(panel){grid.appendChild(panel);map.delete(id)}});
+ map.forEach(panel=>grid.appendChild(panel));
+}
+function renderAdvancedPanelControls(){
+ const panels=advancedPanelNodes();
+ const visibility=$('advPanelVisibility'),orderHost=$('advPanelOrder');
+ if(visibility){
+  visibility.innerHTML=panels.map(panel=>{
+   const id=panel.dataset.advPanel;
+   const checked=!(settings.hiddenPanels||[]).includes(id);
+   return '<label class="adv-check"><input type="checkbox" data-adv-panel-visible="'+esc(id)+'" '+(checked?'checked':'')+'><span>'+esc(advancedPanelLabel(panel))+'</span></label>';
+  }).join('');
+ }
+ if(orderHost){
+  orderHost.innerHTML=panels.map((panel,index)=>{
+   const id=panel.dataset.advPanel;
+   return '<div class="adv-widget-row"><span>'+esc(advancedPanelLabel(panel))+'</span><span><button type="button" data-adv-panel-move="'+esc(id)+'" data-direction="-1" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-adv-panel-move="'+esc(id)+'" data-direction="1" '+(index===panels.length-1?'disabled':'')+'>↓</button></span></div>';
+  }).join('');
+ }
+}
 function applySettings(){
  document.body.classList.toggle('adv-density-compact',settings.density==='compact');
  const kpis=[...document.querySelectorAll('.kpis>.panel')];
  kpis.forEach((card,i)=>card.classList.toggle('adv-kpi-hidden',(settings.hiddenKpis||[]).includes(i)));
+ advancedPanelNodes().forEach(panel=>panel.classList.toggle('adv-panel-hidden',(settings.hiddenPanels||[]).includes(panel.dataset.advPanel)));
  overviewGroups().forEach(group=>reorderOverviewGroup(group.id));
+ reorderAdvancedPanels();
 }
 function renderCustomization(){
  const names=['全国予備率','全国エリア需要','再エネ出力制御量','データ最終更新'];
  $('advKpiOptions').innerHTML=names.map((name,i)=>'<label class="adv-check"><input type="checkbox" data-adv-kpi="'+i+'" '+(!(settings.hiddenKpis||[]).includes(i)?'checked':'')+'><span>'+name+'</span></label>').join('');
  $('advFavoriteAreas').innerHTML=AREAS.map(area=>'<label class="adv-check"><input type="checkbox" data-adv-favorite="'+area+'" '+(settings.favorites.includes(area)?'checked':'')+'><span>'+area+'</span></label>').join('');
- $('advDensity').value=settings.density||'normal';
+ if(!['normal','compact'].includes(settings.density))settings.density='compact';
+ $('advDensity').value=settings.density;
  applySettings();
  renderOverviewOrder();
+ renderAdvancedPanelControls();
 }
 function saveCustomization(){
  settings.hiddenKpis=[...document.querySelectorAll('[data-adv-kpi]:not(:checked)')].map(x=>Number(x.dataset.advKpi));
+ settings.hiddenPanels=[...document.querySelectorAll('[data-adv-panel-visible]:not(:checked)')].map(x=>x.dataset.advPanelVisible);
  settings.favorites=[...document.querySelectorAll('[data-adv-favorite]:checked')].map(x=>x.dataset.advFavorite);
  settings.density=$('advDensity').value;
+ settings.panelOrder=advancedPanelNodes().map(panel=>panel.dataset.advPanel);
  saveStored(STATE_KEY,settings);
  applySettings();
- $('advCustomizeStatus').textContent='表示設定を保存しました（このブラウザ内）';
+ renderAdvancedPanelControls();
+ $('advCustomizeStatus').textContent='表示設定を保存しました（このブラウザー内）。パネル '+(advancedPanelNodes().length-settings.hiddenPanels.length)+'/'+advancedPanelNodes().length+'件を表示中です。';
  renderRankings();
+}
+function setAdvancedPanelPreset(mode){
+ const panels=advancedPanelNodes();
+ const basic=['operations','area-balance','alerts-live','forecast','sources','rankings'];
+ if(mode==='all')settings.hiddenPanels=[];
+ else settings.hiddenPanels=panels.map(panel=>panel.dataset.advPanel).filter(id=>!basic.includes(id));
+ saveStored(STATE_KEY,settings);
+ applySettings();
+ renderAdvancedPanelControls();
+ document.querySelectorAll('[data-adv-panel-visible]').forEach(input=>input.checked=!settings.hiddenPanels.includes(input.dataset.advPanelVisible));
+ const status=$('advCustomizeStatus');
+ if(status)status.textContent=mode==='all'?'すべての高度分析パネルを表示しました。':'基本セットを適用しました。必要なパネルは個別に再表示できます。';
+}
+function moveAdvancedPanel(id,direction){
+ const order=advancedPanelNodes().map(panel=>panel.dataset.advPanel);
+ const from=order.indexOf(id),to=from+direction;
+ if(from<0||to<0||to>=order.length)return;
+ [order[from],order[to]]=[order[to],order[from]];
+ settings.panelOrder=order;
+ saveStored(STATE_KEY,settings);
+ reorderAdvancedPanels();
+ renderAdvancedPanelControls();
 }
 function renderThresholdInputs(){
  $('advReserveCritical').value=settings.reserveCritical;
