@@ -4078,6 +4078,49 @@ async function loadSolarOutlook(){
  }
 }
 
+/* Read-only hooks used by the advanced monitor's targeted self-recovery. */
+window.PGM_RECOVERY_HOOKS={
+ power:async()=>{
+  await autoLoad({silent:true});
+  if(!dashboardPowerPayload)throw new Error('data.json の再取得に失敗しました');
+  return dashboardPowerPayload;
+ },
+ occto02:async()=>{
+  if(occtoMode==='next'){
+   await loadOcctoReserve();
+   if(!occtoReserve)throw new Error('jhSybt=02 の再取得に失敗しました');
+   return occtoReserve;
+  }
+  const payload=await fetchOcctoDataset('next');
+  occtoReserve=payload;
+  return payload;
+ },
+ occto05:async()=>{
+  if(occtoMode==='day-after'){
+   await loadOcctoReserve();
+   if(!occtoReserveDayAfter)throw new Error('jhSybt=05 の再取得に失敗しました');
+   return occtoReserveDayAfter;
+  }
+  const payload=await fetchOcctoDataset('day-after');
+  occtoReserveDayAfter=payload;
+  return payload;
+ },
+ imbalance:async()=>{
+  await loadImbalance();
+  if(!imbalanceIndex)throw new Error('インバランス索引の再取得に失敗しました');
+  return imbalanceIndex;
+ },
+ solar:async()=>{
+  await loadSolarOutlook();
+  if(!solarOutlookPayload)throw new Error('太陽光見通しの再取得に失敗しました');
+  return solarOutlookPayload;
+ },
+ snapshot:async()=>{
+  const response=await fetch('tepcon_snapshot.json',{cache:'no-cache'});
+  if(!response.ok)throw new Error('tepcon_snapshot.json HTTP '+response.status);
+  return response.json();
+ }
+};
 load();
 autoLoad();
 // 大型の追加データは、必要なタブを初めて開いた時にだけ取得する。
