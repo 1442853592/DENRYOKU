@@ -17,6 +17,9 @@ let powerPayload=null,reservePayload=null,solarPayload=null,imbalanceIndex=null;
 let monthCache=new Map(),powerHistoryCache=new Map(),lastRefresh=0,refreshing=false;
 let currentAlerts=[];
 let lastFetchResults=[];
+let latestForecastModel=null;
+let recoveryHistory=loadStored('pgm_recovery_history_v2',[]);
+let recoveryRunning=false;
 
 function loadStored(key,fallback){
  try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch(e){return fallback}
@@ -698,22 +701,163 @@ async function requestNotifications(){
  saveStored(STATE_KEY,settings);
  $('advNotifyState').textContent=settings.notify?'通知ON':'通知OFF';
 }
-function renderRecoveryStatus(){
- const el=$('recoverySummary'),badge=$('recoveryOverall'),stamp=$('recoveryUpdated');
- if(!el||!badge||!stamp)return;
- if(!lastFetchResults.length){el.textContent='初回データ確認後に診断結果を表示します。';return;}
- const names=['需給データ data.json','広域予備率 occto_reserve.json','太陽光見通し solar_outlook.json','インバランス索引 imbalance_index.json'];
- const failed=lastFetchResults.map((r,i)=>({r,i})).filter(x=>x.r.status==='rejected');
- const ok=lastFetchResults.length-failed.length;
- if(failed.length){
-  badge.textContent='取得エラー '+failed.length+'件';badge.className='status bad';
-  el.innerHTML='<b>'+ok+'/'+lastFetchResults.length+' 系統の取得成功</b><ul>'+failed.map(x=>'<li>'+names[x.i]+'：'+esc(x.r.reason?.message||'取得に失敗しました')+'</li>').join('')+'</ul><p>「診断して再取得」で4系統を再取得します。公表元の未更新は通信エラーとは別に扱います。</p>';
- }else{
-  badge.textContent='取得正常';badge.className='status good';
-  el.innerHTML='<b>主要 '+ok+' 系統の取得に成功しました。</b><p>データの鮮度・エリア別の更新状況は上の「データ健全性」で確認してください。</p>';
+const recoveryTargets=[
+ {id:'power',name:'需給実績',path:'data.json',cached:()=>powerPayload},
+ {id:'occto02',name:'広域予備率・当日翌日（02）',path:'occto_reserve.json',cached:()=>reservePayload},
+ {id:'occto05',name:'広域予備率・翌々日（05）',path:'occto_reserve_dayafter.json',cached:()=>null},
+ {id:'imbalance',name:'インバランス価格',path:'imbalance_index.json',cached:()=>imbalanceIndex},
+ {id:'solar',name:'太陽光・出力制御見通し',path:'solar_outlook.json',cached:()=>solarPayload},
+ {id:'snapshot',name:'テプコン軽量データ',path:'tepcon_snapshot.json',cached:()=>null}
+];
+function recoveryAgeMinutes(stamp){
+ if(!stamp)return null;
+ const date=parseDateTime(stamp);
+ return date?Math.max(0,(Date.now()-date.getTime())/60000):null;
+}
+function recoveryAgeText(minutes){
+ if(minutes==null)return '時刻不明';
+ if(minutes<60)return Math.round(minutes)+'分前';
+ if(minutes<1440)return (minutes/60).toFixed(1)+'時間前';
+ return (minutes/1440).toFixed(1)+'日前';
+}
+function inspectRecoveryTarget(target,data){
+ const row={id:target.id,name:target.name,state:'ok',label:'正常',detail:'JSON形式・必須項目を確認しました。',retryable:false};
+ const warn=(detail,retryable=false)=>{row.state='warning';row.label='注意';row.detail=detail;row.retryable=retryable};
+ const bad=(detail)=>{row.state='bad';row.label='エラー';row.detail=detail;row.retryable=true};
+ if(!data||typeof data!=='object'){bad('JSONデータが空、またはオブジェクト形式ではありません。');return row;}
+ if(target.id==='power'){
+  const records=Array.isArray(data.records)?data.records:[];
+  const statuses=Array.isArray(data.areaStatus)?data.areaStatus:[];
+  if(!records.length||statuses.length!==AREAS.length){bad('需給実績または9エリア分の取得状態が不足しています。');return row;}
+  const stale=statuses.filter(item=>['stale','fallback'].includes(item.status));
+  const failed=statuses.filter(item=>item.status==='error'||item.fetchState==='error');
+  const areas=new Set(records.map(item=>item.area));
+  if(failed.length||stale.length){
+   warn('実績 '+areas.size+'/9エリア / 公表更新遅延 '+stale.length+' / 取得失敗・前回補完 '+failed.length+'。'+(failed[0]?.warning||stale[0]?.warning||''),true);
+  }else{
+   row.detail='9エリアの実績 '+records.length.toLocaleString('ja-JP')+'件 / 取得時刻 '+(data.updated||'不明');
+  }
+ }else if(target.id==='occto02'||target.id==='occto05'){
+  const expected=target.id==='occto02'?'02':'05';
+  if(String(data.dataType)!==expected||!Array.isArray(data.records)||!data.records.length){
+   bad('情報種別またはレコードが不正です（期待 jhSybt='+expected+'）。');return row;
+  }
+  const sourceAge=recoveryAgeMinutes(data.sourceDataUpdated);
+  if(sourceAge!=null&&sourceAge>24*60)warn('CSVの元データが'+recoveryAgeText(sourceAge)+'です。公開元の更新を確認してください。',true);
+  else row.detail='jhSybt='+expected+' / '+data.records.length.toLocaleString('ja-JP')+'件 / 取得 '+(data.updated||'時刻不明');
+ }else if(target.id==='imbalance'){
+  const months=data.months&&typeof data.months==='object'?data.months:{};
+  const keys=Object.keys(months).sort();
+  if(!Array.isArray(data.areas)||!keys.length){bad('月別索引またはエリア一覧がありません。');return row;}
+  const latest=months[keys[keys.length-1]]||{};
+  const stamp=latest.fetchedAt||latest.updated||data.updated;
+  const age=recoveryAgeMinutes(stamp);
+  if(age!=null&&age>180)warn('最新月 '+keys[keys.length-1]+' の取得が'+recoveryAgeText(age)+'です。',true);
+  else row.detail='全'+keys.length+'か月 / '+(Array.isArray(data.availableDates)?data.availableDates.length:'—')+'日分の日付索引 / 最新月 '+keys[keys.length-1];
+ }else if(target.id==='solar'){
+  const areas=Array.isArray(data.areas)?data.areas:[];
+  if(!areas.length){bad('エリア別見通しがありません。');return row;}
+  const success=areas.filter(item=>item.available&&item.fetchState!=='error'&&item.fetchStatus!=='stale').length;
+  const problems=areas.filter(item=>!item.available||item.fetchState==='error'||['error','unparsed','stale'].includes(item.fetchStatus));
+  if(!success)bad('公式データの取得成功エリアがありません。');
+  else if(problems.length)warn('公式取得 '+success+'/'+areas.length+'エリア。未取得・前回値・公表遅延：'+problems.map(item=>item.area).join('・'),true);
+  else row.detail='公式データ '+success+'/'+areas.length+'エリア / ファイル更新 '+(data.updated||'時刻不明');
+ }else if(target.id==='snapshot'){
+  if(data.schemaVersion!==1||!data.sourceStamp||!data.power||!data.occto||!data.solar){bad('スナップショットの必須項目またはschemaVersionが不正です。');return row;}
+  row.detail='schemaVersion '+data.schemaVersion+' / sourceStamp '+String(data.sourceStamp).slice(0,12);
  }
+ return row;
+}
+async function diagnoseRecovery({force=false,record=false}={}){
+ const results=await Promise.all(recoveryTargets.map(async target=>{
+  try{
+   let data=!force?target.cached?.():null;
+   if(!data)data=await fetchJson(target.path);
+   return inspectRecoveryTarget(target,data);
+  }catch(error){
+   return {id:target.id,name:target.name,state:'bad',label:'取得失敗',detail:String(error?.message||error).slice(0,240),retryable:true};
+  }
+ }));
+ renderRecoveryStatus(results);
+ if(record){
+  const bad=results.filter(item=>item.state==='bad').length;
+  const warn=results.filter(item=>item.state==='warning').length;
+  const status=bad?'bad':warn?'warning':'ok';
+  const entry={
+   at:new Date().toISOString(),status,
+   summary:bad?'取得エラー '+bad+'件':warn?'注意 '+warn+'件':'全項目正常',
+   detail:results.filter(item=>item.state!=='ok').map(item=>item.name+'：'+item.detail).join(' / ')||'取得元6系統の確認に成功'
+  };
+  recoveryHistory.unshift(entry);recoveryHistory=recoveryHistory.slice(0,20);
+  saveStored('pgm_recovery_history_v2',recoveryHistory);
+  renderRecoveryHistory();
+ }
+ return results;
+}
+function renderRecoveryStatus(results=[]){
+ const el=$('recoverySummary'),badge=$('recoveryOverall'),stamp=$('recoveryUpdated'),checks=$('recoveryChecks');
+ if(!el||!badge||!stamp||!checks)return;
+ if(!results.length){el.textContent='初回データ確認後に診断結果を表示します。';return;}
+ const bad=results.filter(item=>item.state==='bad'),warn=results.filter(item=>item.state==='warning');
+ badge.textContent=bad.length?'要復旧 '+bad.length+'件':warn.length?'注意 '+warn.length+'件':'全系統正常';
+ badge.className='status '+(bad.length?'bad':warn.length?'warn':'good');
+ el.innerHTML='<b>'+results.length+'系統を診断：正常 '+(results.length-bad.length-warn.length)+' / 注意 '+warn.length+' / エラー '+bad.length+'</b><p>'+(bad.length?'取得失敗・形式異常を検知しました。問題のある取得元だけ再試行します。':warn.length?'通信は可能ですが、公表データの遅延や一部エリアの未取得があります。':'主要データの必須項目と配信状態に異常はありません。')+'</p>';
+ checks.innerHTML=results.map(item=>'<div class="recovery-check-row '+item.state+'"><i class="recovery-check-dot"></i><b>'+esc(item.name)+'</b><span>'+esc(item.detail)+'</span><em>'+esc(item.label)+'</em></div>').join('');
  stamp.textContent='最終診断：'+new Date().toLocaleString('ja-JP',{hour12:false});
 }
+function renderRecoveryHistory(){
+ const el=$('recoveryHistory');if(!el)return;
+ el.innerHTML=recoveryHistory.length?recoveryHistory.slice(0,5).map(item=>{
+  const level=item.status==='bad'?'bad':item.status==='warning'?'warning':'ok';
+  const label=level==='bad'?'エラー':level==='warning'?'注意':'正常';
+  return '<div class="recovery-history-row"><span><b>'+label+' / '+esc(item.summary)+'</b><br>'+esc(item.detail)+'</span><time>'+new Date(item.at).toLocaleString('ja-JP',{hour12:false})+'</time></div>';
+ }).join(''):'<span class="small">復旧履歴はまだありません。</span>';
+}
+async function runRecovery(){
+ if(recoveryRunning)return;
+ recoveryRunning=true;
+ const button=$('recoveryRun');
+ if(button){button.disabled=true;button.textContent='診断・復旧中…'}
+ const el=$('recoverySummary');if(el)el.textContent='6系統の公開状態・データ形式・更新鮮度を再確認しています…';
+ try{
+  const before=await diagnoseRecovery({force:true});
+  const retryTargets=before.filter(item=>item.state!=='ok'&&item.retryable);
+  const actions=[];
+  const hooks=window.PGM_RECOVERY_HOOKS||{};
+  for(const item of retryTargets){
+   try{
+    const hook=hooks[item.id];
+    if(typeof hook==='function')await hook();
+    else await fetchJson(recoveryTargets.find(target=>target.id===item.id).path);
+    actions.push(item.name+'：再取得を実行');
+   }catch(error){
+    actions.push(item.name+'：再取得失敗（'+String(error?.message||error).slice(0,100)+'）');
+   }
+  }
+  if(hooks.refreshAdvanced)await hooks.refreshAdvanced();
+  const after=await diagnoseRecovery({force:true});
+  const resolved=before.filter(item=>item.state!=='ok').filter(old=>after.find(item=>item.id===old.id)?.state==='ok').length;
+  const remained=after.filter(item=>item.state!=='ok').length;
+  if(el){
+   el.innerHTML='<b>復旧処理完了：改善 '+resolved+'件 / 残存 '+remained+'件</b><p>'+esc(actions.length?actions.join(' / '):'再取得が必要なエラーはありませんでした。')+'</p><p>'+(remained?'残った注意・エラーは公表元の未更新、取得制限、またはデータ欠損の可能性があります。':'全6系統の再診断が正常です。')+'</p>';
+  }
+  const bad=after.filter(item=>item.state==='bad').length,warn=after.filter(item=>item.state==='warning').length;
+  const status=bad?'bad':warn?'warning':'ok';
+  recoveryHistory.unshift({
+   at:new Date().toISOString(),status,
+   summary:'改善 '+resolved+'件 / 残存 '+remained+'件',
+   detail:actions.join(' / ')||'再取得対象なし'
+  });
+  recoveryHistory=recoveryHistory.slice(0,20);saveStored('pgm_recovery_history_v2',recoveryHistory);
+  renderRecoveryStatus(after);renderRecoveryHistory();
+ }catch(error){
+  if(el)el.textContent='診断・復旧処理でエラーが発生しました：'+String(error?.message||error);
+ }finally{
+  recoveryRunning=false;
+  if(button){button.disabled=false;button.textContent='問題箇所を診断・復旧'}
+ }
+}
+
 async function refreshAll(showMessage=true){
  if(refreshing)return;
  refreshing=true;
@@ -737,6 +881,7 @@ async function refreshAll(showMessage=true){
  const sharedMonth=window.PGM_DATA?.imbalanceMonth;
  if(ym&&sharedMonth?.month===ym&&Array.isArray(sharedMonth.records))monthCache.set(ym,sharedMonth);
  if(ym)await loadImbalanceMonth(ym);
+ await diagnoseRecovery({force:false});
  computeAndRenderAlerts();
  renderSourceHealth();renderRankings();renderForecast();renderCustomization();
  updateComparisonDefaults();
@@ -839,10 +984,12 @@ function exportCharts(){
 }
 function initControls(){
  $('advRefresh').addEventListener('click',()=>refreshAll(true));
- $('recoveryRun')?.addEventListener('click',async()=>{
-  const button=$('recoveryRun');if(button.disabled)return;button.disabled=true;button.textContent='診断・再取得中…';
-  try{await refreshAll(true);if(lastFetchResults.some(x=>x.status==='rejected'))await refreshAll(true);renderRecoveryStatus();}
-  finally{button.disabled=false;button.textContent='診断して再取得';}
+ $('recoveryRun')?.addEventListener('click',runRecovery);
+ $('recoveryCheck')?.addEventListener('click',async()=>{
+  const button=$('recoveryCheck');if(button.disabled)return;
+  button.disabled=true;button.textContent='診断中…';
+  try{await diagnoseRecovery({force:true,record:true})}
+  finally{button.disabled=false;button.textContent='状態を再診断'}
  });
  $('advSaveThresholds').addEventListener('click',saveThresholds);
  $('advNotify').addEventListener('click',requestNotifications);
