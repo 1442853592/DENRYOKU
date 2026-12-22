@@ -123,10 +123,14 @@ jobs:
           update_start = html.find("function updateOcctoHistoryLights(")
           update_end = html.find("\nfunction changeOcctoHistoryDate", update_start)
           updater = html[update_start:update_end]
-          if update_start < 0 or "fragment.appendChild(areaCell)" not in updater or "occto-highlight-anchor" not in updater:
+          if update_start < 0 or "const areaCell=cells.find(cell=>!cell.hasAttribute('data-slot-end'))" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
-          if "ordered.forEach(cell=>" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+anchorRect.left" not in updater or ("wrapper.scrollTo" not in updater and "wrapper.scrollLeft=desired" not in updater):
+          if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===anchorEnd)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+anchorRect.left" not in updater:
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
+          if "table.dataset.occtoVisualKey===visualKey" not in updater or "requestAnimationFrame" not in updater:
+              raise SystemExit("広域予備率の重複ハイライト再計算を抑止できていません")
+          if "function renderActiveView(" not in html or "requestIdleCallback(startSecondaryLoads" not in html:
+              raise SystemExit("初回描画優先・追加データ遅延読込が設定されていません")
           if ".occto-scroll-shell{\n width:100%;max-width:100%;overflow-x:auto" not in html or "display:table!important;width:max-content!important" not in html:
               raise SystemExit("OCCTO horizontal scroll container is not configured")
           if "function occtoMergeNextDay(" not in html or "occtoMergeNextDay(nextData,dayAfterCache,tomorrow)" not in html:
