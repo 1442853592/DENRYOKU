@@ -71,7 +71,8 @@ async function verifyPassword(password, credentialText) {
 
 export default {
   async fetch(request, env) {
-    const allowedOrigin = String(env.ALLOWED_ORIGIN || DEFAULT_ORIGIN).replace(/\\/$/, '');
+    const rawAllowedOrigin = String(env.ALLOWED_ORIGIN || DEFAULT_ORIGIN);
+    const allowedOrigin = rawAllowedOrigin.endsWith('/') ? rawAllowedOrigin.slice(0, -1) : rawAllowedOrigin;
     const origin = request.headers.get('Origin') || '';
     const cors = {
       'Access-Control-Allow-Origin': allowedOrigin,
