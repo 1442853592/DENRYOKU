@@ -276,7 +276,18 @@ function renderForecast(){
   if(segment.length>=12)break;
  }
  const samples=segment.slice(-12);
- const latest=samples[samples.length-1]||validRows[validRows.length-1];
+ if(!samples.length){
+  latestForecastModel=null;
+  $('advForecastConfidence').textContent='予測不可';
+  $('advForecastConfidence').className='adv-badge bad';
+  $('advForecastSummary').textContent=area+'：需要実績の数値がありません。';
+  $('advForecastCards').innerHTML='<div class="adv-empty">有効な需要実績が見つかりません。</div>';
+  $('advForecastTable').innerHTML='';
+  $('advForecastMeta').textContent='予測未実施';
+  drawForecastChart(null);
+  return;
+ }
+ const latest=samples[samples.length-1];
  const age=latest?ageHours(latest.ts):null;
  const baseDemand=samples.map(row=>forecastNumber(row.demand));
  const solarValues=samples.map(row=>forecastNumber(row.solar));
@@ -872,7 +883,6 @@ async function refreshAll(showMessage=true){
   fromDashboard(shared.imbalanceIndex,'imbalance_index.json')
  ]);
  lastFetchResults=results;
- renderRecoveryStatus();
  if(results[0].status==='fulfilled')powerPayload=results[0].value;
  if(results[1].status==='fulfilled')reservePayload=results[1].value;
  if(results[2].status==='fulfilled')solarPayload=results[2].value;
@@ -891,6 +901,8 @@ async function refreshAll(showMessage=true){
  lastRefresh=Date.now();
  refreshing=false;
 }
+window.PGM_RECOVERY_HOOKS=window.PGM_RECOVERY_HOOKS||{};
+window.PGM_RECOVERY_HOOKS.refreshAdvanced=()=>refreshAll(false);
 function computeAndRenderAlerts(){
  detectAlerts();
  renderAlerts();
