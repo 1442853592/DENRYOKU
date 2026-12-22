@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07111f"><meta name="description" content="全国9エリアの電力需給・広域予備率・インバランス価格・再エネ出力制御を横断監視するシステム"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>全国電力需給・総合監視システム（自動更新）</title>
 <style>
 :root{--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#263b52;--muted:#8da3ba;--text:#e7f0fa;--cyan:#91bd9c;--green:#69c18f;--yellow:#f4c45e;--red:#ff6577;--blue:#6d9cff}
@@ -2145,13 +2145,52 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .recovery-summary ul{margin:8px 0;padding-left:20px;color:#ffb6a7}.recovery-summary p{margin:6px 0 0;color:var(--muted)}
 .recovery-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.recovery-actions span{font-size:10px;color:var(--muted)}
 #recoveryRun:disabled{opacity:.65;cursor:wait}
+
+/* Interactive multi-area comparison, freshness and PWA controls. */
+.balance-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:8px 0 9px}
+.balance-controls label{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:10px}
+.balance-controls select{min-height:32px;padding:5px 8px;font-size:11px}
+.balance-toggle{min-height:32px;padding:5px 9px;font-size:10px}
+.balance-toggle[aria-pressed="false"]{opacity:.48;background:transparent;border-style:dashed}
+.balance-area-key{appearance:none;border:1px solid #33475b;border-radius:6px;background:#0b1929;padding:5px 8px;cursor:pointer;text-align:left}
+.balance-area-key[aria-pressed="false"]{opacity:.38;filter:grayscale(1);background:transparent}
+.balance-area-key:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
+.balance-chart-wrap{position:relative}
+.balance-chart-tooltip{position:absolute;z-index:2;max-width:min(320px,88%);max-height:58%;overflow:auto;padding:8px 10px;border:1px solid #58746a;border-radius:7px;background:rgba(5,13,12,.96);box-shadow:0 8px 24px #0009;color:#eaf4ed;font-size:10px;line-height:1.55;white-space:normal;pointer-events:none}
+.balance-chart-tooltip[hidden]{display:none}
+.balance-chart-tooltip>b{display:block;margin-bottom:3px;color:#a8efc0}
+.balance-tooltip-row{display:flex;justify-content:space-between;gap:12px}
+.data-freshness-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:-3px 0 13px;padding:9px 12px;border:1px solid #354c44;border-radius:8px;background:linear-gradient(100deg,rgba(34,69,48,.32),rgba(12,25,21,.7))}
+.data-freshness-banner.warn{border-color:#79613a;background:rgba(65,49,24,.34)}
+.data-freshness-banner.bad{border-color:#7b4147;background:rgba(75,30,38,.32)}
+.data-freshness-copy{display:grid;gap:2px;min-width:0}
+.data-freshness-copy b{font-size:11px;color:#e7f3ea}
+.data-freshness-copy span{font-size:10px;color:var(--muted);overflow-wrap:anywhere}
+.data-freshness-areas{display:flex;gap:5px;flex-wrap:wrap}
+.data-freshness-areas span{font-size:9px;padding:3px 6px;border-radius:5px;background:#153426;color:#aee7c0}
+.data-freshness-areas .warn{background:#41351f;color:#f0d08b}
+.data-freshness-areas .bad{background:#46262b;color:#ffb3b6}
+.quality-source-link{display:inline-block;margin-top:5px;color:var(--cyan);font-size:9px;text-decoration:none}
+.quality-source-link:hover{text-decoration:underline}
+#connectivityPill.offline{border-color:#7b4147;color:#ffb3b6;background:#421f2b}
+#connectivityPill.online{border-color:#27634f;color:#a9f0d8}
+@media(max-width:700px){
+ .balance-controls{gap:6px}
+ .balance-controls label{flex:1 1 100%}
+ .balance-controls select{width:100%;min-height:40px}
+ .balance-toggle{flex:1 1 auto}
+ .balance-area-legend{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .balance-chart-tooltip{max-width:92%;font-size:9px}
+ .data-freshness-banner{align-items:flex-start}
+ .data-freshness-copy{width:100%}
+}
 </style>
 <link rel="stylesheet" href="advanced-monitor.css">
 <link rel="stylesheet" href="tepcon-widget.css">
 <link rel="stylesheet" href="mobile-compat.css">
 </head>
 <body>
-<header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span id="clock">--:--:--</span></div></header>
+<header><div class="brand"><div class="mark">PG</div><div><b>POWER GRID MONITOR</b><small>全国電力需給・総合監視システム</small></div></div><div class="topright"><span class="hide">SYSTEM STATUS</span><span class="pill" id="modePill">● READY</span><span class="pill online" id="connectivityPill">● ONLINE</span><span id="clock">--:--:--</span></div></header>
 <main>
 <div class="heading"><div><div class="eyebrow">NATIONAL GRID / CONTROL ROOM</div><h1>全国電力需給モニター</h1><div class="sub">需給バランス・広域予備率・再エネ出力制御・BG管理</div></div>
 
@@ -2175,8 +2214,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  </span>
 </div>
 
-<div class="actions"><button class="primary" id="manualUpdateBtn" onclick="const pw=window.prompt('全データ更新を実行するため、パスワードを入力してください');if(pw==='A'){window.open('https://github.com/1442853592/DENRYOKU/actions/workflows/updata.yml','_blank','noopener,noreferrer')}else if(pw!==null){window.alert('パスワードが違います。')}">↻ 全データ更新</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
-<div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div>
+<div class="actions"><button class="primary" id="manualUpdateBtn" type="button" onclick="window.open('https://github.com/1442853592/EIT-Electricity-Information-Tool-/actions/workflows/updata.yml','_blank','noopener,noreferrer')">↻ 全データ更新</button><button type="button" id="installAppBtn" class="ghost" onclick="installPwa()">ホーム画面に追加</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
+<div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」を押すとGitHub Actionsの実行画面が開きます。Actions画面で「Run workflow」を押すと、需給・OCCTO広域予備率・インバランス価格などを再取得します。実行にはGitHubの書き込み権限が必要です。</div><div class="data-freshness-banner" id="overviewFreshness" aria-live="polite"><div class="data-freshness-copy"><b>需給データの鮮度を確認中</b><span>取得元の更新時刻をエリア別に確認しています。</span></div></div>
 
 <section class="kpis">
 <div class="panel"><div class="kpi-label">データ取得エリア数</div><div class="kpi-value" id="kReserve">---<span class="unit"> %</span></div><div class="kpi-foot" id="kReserveFoot">データ未取得</div></div>
@@ -2199,7 +2238,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。需要・発電実績は外部集約データセット由来です。供給力データとは異なるため、この表から予備率は算出していません。</div></div>
-<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。エリアごとに色分けし、東京は赤。需要は実線、発電実績は破線です。</div><div class="chart balance-combined-chart"><canvas id="balanceChart"></canvas></div><div id="balanceAreaLegend" class="balance-area-legend"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。エリア・系列・期間を切り替えられます。東京は赤色、需要は実線、発電実績は破線です。</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24" selected>直近24時間</option><option value="48">直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -2274,12 +2313,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
 </div>
  <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/renewable_energy/output_control/outlook/">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.yonden.co.jp/nw/">四国電力送配電</a></p></div>
-<div class="panel solar-source-card" data-solar-area="九州"><div class="eyebrow">09 / KYUSHU</div><h2>九州 <span>九州電力送配電</span></h2><p class="small">九州エリアの出力制御見通し（臨時ページ）</p><div class="solar-outlook-values">
+<div class="panel solar-source-card" data-solar-area="九州"><div class="eyebrow">09 / KYUSHU</div><h2>九州 <span>九州電力送配電</span></h2><p class="small">九州本土の出力制御見通し（現行ページ）</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="dayAfterTomorrow">翌々日</span><b class="status warn" data-solar-slot="dayAfterTomorrow">未取得</b></div>
 </div>
- <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/td/power-usages/temporary.html">公式の需給実績を開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/">九州電力送配電</a></p></div>
+ <p class="small solar-source-updated" data-solar-updated>公表更新：未取得</p><a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/td_power_usages/pc.html">公式の需給見通しを開く ↗</a><p class="small">参考：<a target="_blank" rel="noopener noreferrer" href="https://www.kyuden.co.jp/">九州電力送配電</a></p></div>
 <div class="panel solar-source-card" data-solar-area="沖縄"><div class="eyebrow">10 / OKINAWA</div><h2>沖縄 <span>沖縄電力</span></h2><p class="small">沖縄エリアの出力制御見通し</p><div class="solar-outlook-values">
   <div class="solar-outlook-item"><span class="small" data-solar-date="today">当日</span><b class="status warn" data-solar-slot="today">未取得</b></div>
   <div class="solar-outlook-item"><span class="small" data-solar-date="tomorrow">翌日</span><b class="status warn" data-solar-slot="tomorrow">未取得</b></div>
@@ -2491,7 +2530,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  <div class="adv-command-strip"><span><i class="adv-command-light"></i> 運用インサイト</span><span id="advCommandUpdated">データ確認中</span></div>
  <section data-adv-panel="data-health" class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
   <div class="quality-head">
-    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は元データの対象時刻、「取得成功」は本ツールが取得できた時刻、「最終確認」は取得を試みた時刻です。公表データの更新待ちと通信エラー・前回値補完を分けて表示します。</p></div>
+    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は外部集約CSVの対象時刻、「取得成功」は本ツールの取得時刻です。更新待ちと通信障害・前回値補完を区別し、各エリアの公式公表先も直接確認できます。</p></div>
     <span class="status warn" id="qualityOverall">確認中</span>
   </div>
   <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
@@ -2605,6 +2644,17 @@ const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','
 const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_bg_v1';
 let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='', areaStatuses=[];
 let dashboardPowerPayload=null,solarOutlookPayload=null;
+const BALANCE_PREF_KEY='pgm_balance_chart_prefs_v1';
+const BALANCE_COLORS={'北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f','中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43','中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'};
+function loadBalancePrefs(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(BALANCE_PREF_KEY)||'null')||{};
+  const validRanges=['12','24','48','168'];
+  return {range:validRanges.includes(String(saved.range))?String(saved.range):'24',areas:Array.isArray(saved.areas)?AREAS.filter(area=>saved.areas.includes(area)):AREAS.slice(),demand:saved.demand!==false,generation:saved.generation!==false};
+ }catch(error){return {range:'24',areas:AREAS.slice(),demand:true,generation:true}}
+}
+let balancePrefs=loadBalancePrefs(),balanceChartModel=null;
+function saveBalancePrefs(){try{localStorage.setItem(BALANCE_PREF_KEY,JSON.stringify(balancePrefs))}catch(error){}}
 let occtoReserve=null;
 let occtoReserveDayAfter=null;
 let occtoFallbackNotice='';
@@ -2871,6 +2921,7 @@ function renderDataQuality(){
    '<div class="quality-area-head"><b>'+x.area+'</b><em>'+x.statusText+'</em></div>'+
    '<span>最新データ '+stampLabel(x.dataTs)+'（'+dataAge+'）</span>'+
    '<span>'+fetchText+' / '+attemptText+'</span>'+
+   (x.meta.officialSource?'<a class="quality-source-link" href="'+escapeHtml(x.meta.officialSource)+'" target="_blank" rel="noopener noreferrer">公式公表先を確認 ↗</a>':'')+
   '</div>';
  }).join('');
 }
@@ -2911,6 +2962,24 @@ function renderKPI(){
  $('kUpdated').textContent=datasetUpdated?new Date(datasetUpdated).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}):(latestTs()||'未接続');
  $('kUpdatedFoot').textContent=datasetUpdated?'需給データセット取得時刻（日本時間）':'各エリアの最終データ時刻';
 }
+function renderOverviewFreshness(){
+ const host=$('overviewFreshness');if(!host)return;
+ if(!areaStatuses.length){host.className='data-freshness-banner';host.innerHTML='<div class="data-freshness-copy"><b>需給データの鮮度を確認中</b><span>エリア別の取得状態を読み込みます。</span></div>';return}
+ const failed=areaStatuses.filter(item=>item.status==='error'||(item.fetchState==='error'&&item.status!=='fallback'));
+ const fallback=areaStatuses.filter(item=>item.status==='fallback');
+ const stale=areaStatuses.filter(item=>item.status==='stale');
+ const latest=areaStatuses.map(item=>item.latest).filter(Boolean).sort().pop()||'時刻不明';
+ const cls=failed.length?'bad':(stale.length||fallback.length)?'warn':'';
+ const headline=failed.length?'取得エラー '+failed.length+' エリア':fallback.length?'前回データで補完 '+fallback.length+' エリア':stale.length?'公表データ更新待ち '+stale.length+' エリア':'9エリアの取得状態は正常';
+ const details=areaStatuses.map(item=>{
+  const issue=item.status==='error'||(item.fetchState==='error'&&item.status!=='fallback');
+  const stateClass=issue?'bad':(item.status==='fallback'||item.status==='stale')?'warn':'';
+  const label=item.status==='fallback'?'補完':item.status==='stale'?'更新待ち':item.status==='error'?'エラー':'取得';
+  return '<span class="'+stateClass+'">'+escapeHtml(item.area)+' '+label+'</span>';
+ }).join('');
+ host.className='data-freshness-banner '+cls;
+ host.innerHTML='<div class="data-freshness-copy"><b>'+escapeHtml(headline)+'</b><span>最新実績時刻：'+escapeHtml(latest)+' JST ・対象時刻と取得時刻を分けて管理しています。</span></div><div class="data-freshness-areas">'+details+'</div>';
+}
 function renderOverview(){
  const lat=atLatest();
  $('ovTime').textContent=latestTs()||'LATEST';
@@ -2931,76 +3000,101 @@ function renderOverview(){
  $('ovCurtailNote').textContent=known.length+'エリアの公開実績を集計。各エリアの最終データ時刻は異なる場合があります。';
  $('ovCurtailBadge').textContent=known.length?'公開実績':'未取得';
  $('ovCurtailBadge').className='status '+(known.length?'good':'warn');
- drawBalance();drawMix();
+ drawBalance();drawMix();renderOverviewFreshness();
+}
+
+function updateBalanceControlUI(){
+ const range=$('balanceRangeSelect');if(range)range.value=balancePrefs.range;
+ const demand=$('balanceDemandToggle'),generation=$('balanceGenerationToggle');
+ if(demand){demand.setAttribute('aria-pressed',String(balancePrefs.demand));demand.classList.toggle('primary',balancePrefs.demand)}
+ if(generation){generation.setAttribute('aria-pressed',String(balancePrefs.generation));generation.classList.toggle('primary',balancePrefs.generation)}
+}
+function setupBalanceControls(){
+ const legend=$('balanceAreaLegend');
+ if(legend&&!legend.dataset.bound){legend.dataset.bound='1';legend.addEventListener('click',event=>{
+  const button=event.target.closest('[data-balance-area]');if(!button)return;
+  const selected=new Set(balancePrefs.areas),area=button.dataset.balanceArea;
+  if(selected.has(area))selected.delete(area);else selected.add(area);
+  balancePrefs.areas=AREAS.filter(value=>selected.has(value));saveBalancePrefs();drawBalance();
+ })}
+ const bind=(id,event,fn)=>{const node=$(id);if(node&&!node.dataset.bound){node.dataset.bound='1';node.addEventListener(event,fn)}};
+ bind('balanceRangeSelect','change',event=>{balancePrefs.range=event.target.value;saveBalancePrefs();drawBalance()});
+ bind('balanceDemandToggle','click',()=>{balancePrefs.demand=!balancePrefs.demand;saveBalancePrefs();drawBalance()});
+ bind('balanceGenerationToggle','click',()=>{balancePrefs.generation=!balancePrefs.generation;saveBalancePrefs();drawBalance()});
+ bind('balanceShowAllAreas','click',()=>{balancePrefs.areas=AREAS.slice();saveBalancePrefs();drawBalance()});
+ bind('balanceClearAreas','click',()=>{balancePrefs.areas=[];saveBalancePrefs();drawBalance()});
+ const canvas=$('balanceChart');
+ if(canvas&&!canvas.dataset.tooltipBound){
+  canvas.dataset.tooltipBound='1';
+  const hide=()=>{const tip=$('balanceChartTooltip');if(tip)tip.hidden=true};
+  const show=event=>{
+   const model=balanceChartModel,tip=$('balanceChartTooltip');if(!model||!tip||!model.timestamps.length){hide();return}
+   const rect=canvas.getBoundingClientRect(),px=event.clientX-rect.left;
+   const idx=Math.max(0,Math.min(model.timestamps.length-1,Math.round((px-model.left)/Math.max(1,model.plotWidth)*(model.timestamps.length-1))));
+   const stamp=model.timestamps[idx],rows=[];
+   balancePrefs.areas.forEach(area=>{
+    const row=model.byArea.get(area)?.get(stamp);if(!row)return;
+    const values=[];
+    if(balancePrefs.demand&&row.demand!=null)values.push('<span>需要 '+fmt(row.demand,1)+' 万kW</span>');
+    if(balancePrefs.generation&&row.generation!=null)values.push('<span>発電 '+fmt(row.generation,1)+' 万kW</span>');
+    if(values.length)rows.push('<div class="balance-tooltip-row"><b style="color:'+BALANCE_COLORS[area]+'">'+area+'</b>'+values.join('')+'</div>');
+   });
+   tip.innerHTML='<b>'+escapeHtml(stamp)+' JST</b>'+(rows.join('')||'このコマのデータはありません');tip.hidden=false;
+   const maxW=Math.min(320,rect.width*.88),left=Math.max(4,Math.min(rect.width-maxW-4,px+12));
+   const top=Math.max(4,Math.min(rect.height-tip.offsetHeight-4,event.clientY-rect.top+8));
+   tip.style.left=left+'px';tip.style.top=top+'px';
+  };
+  canvas.addEventListener('pointermove',show);canvas.addEventListener('pointerdown',show);canvas.addEventListener('pointerleave',hide);
+ }
+ updateBalanceControlUI();
 }
 function drawBalance(){
  const canvas=$('balanceChart');if(!canvas)return;
- const areaColors={
-  '北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f',
-  '中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43',
-  '中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'
- };
  const legend=$('balanceAreaLegend');
- if(legend)legend.innerHTML=AREAS.map(area=>'<span class="balance-area-key"><i style="background:'+areaColors[area]+'"></i>'+area+'</span>').join('');
- const rows=records.filter(row=>row.ts);
- const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-48);
- const ctx=canvas.getContext('2d');
- const width=canvas.clientWidth,height=canvas.clientHeight,d=window.devicePixelRatio||1;
+ if(legend)legend.innerHTML=AREAS.map(area=>{
+  const active=balancePrefs.areas.includes(area);
+  return '<button type="button" class="balance-area-key" data-balance-area="'+area+'" aria-pressed="'+String(active)+'"><i style="background:'+BALANCE_COLORS[area]+'"></i>'+area+'</button>';
+ }).join('');
+ updateBalanceControlUI();
+ const rows=records.filter(row=>row.ts),slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
+ const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-slots);
+ const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=window.devicePixelRatio||1;
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
- if(!timestamps.length){
-  ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('需給実績データがありません',width/2,height/2);return;
+ const selectedAreas=AREAS.filter(area=>balancePrefs.areas.includes(area));
+ const selectedFields=[...(balancePrefs.demand?['demand']:[]),...(balancePrefs.generation?['generation']:[])];
+ if(!timestamps.length||!selectedAreas.length||!selectedFields.length){
+  balanceChartModel=null;
+  const msg=!timestamps.length?'需給実績データがありません':!selectedAreas.length?'表示するエリアを選択してください':'需要または発電実績を選択してください';
+  ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(msg,width/2,height/2);return;
  }
  const byArea=new Map(AREAS.map(area=>[area,new Map()]));
- rows.forEach(row=>{
-  if(!byArea.has(row.area))return;
-  byArea.get(row.area).set(String(row.ts),row);
- });
+ rows.forEach(row=>{if(byArea.has(row.area))byArea.get(row.area).set(String(row.ts),row)});
  const plotted=[];
- AREAS.forEach(area=>{
-  const map=byArea.get(area);
-  ['demand','generation'].forEach(field=>map.forEach(row=>{
-   const value=row[field];
-   if(value!=null&&value!==''&&Number.isFinite(Number(value)))plotted.push(Number(value));
-  }));
- });
- const maxValue=plotted.length?Math.max(...plotted):0;
- const axisMax=Math.max(10,Math.ceil(maxValue/50)*50);
- const left=45,right=12,top=17,bottom=31;
- const plotWidth=Math.max(1,width-left-right),plotHeight=Math.max(1,height-top-bottom);
- const x=index=>left+(timestamps.length<=1?plotWidth/2:index/(timestamps.length-1)*plotWidth);
+ selectedAreas.forEach(area=>selectedFields.forEach(field=>byArea.get(area).forEach(row=>{
+  const value=row[field];if(value!=null&&value!==''&&Number.isFinite(Number(value)))plotted.push(Number(value));
+ })));
+ const maxValue=plotted.length?Math.max(...plotted):0,axisMax=Math.max(10,Math.ceil(maxValue/50)*50);
+ const left=48,right=12,top=18,bottom=31,plotWidth=Math.max(1,width-left-right),plotHeight=Math.max(1,height-top-bottom);
+ const x=i=>left+(timestamps.length<=1?plotWidth/2:i/(timestamps.length-1)*plotWidth);
  const y=value=>top+plotHeight-(value/axisMax)*plotHeight;
- ctx.font='10px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#8da3ba';
- ctx.strokeStyle='#263b52';ctx.lineWidth=1;
- for(let tick=0;tick<=4;tick++){
-  const value=axisMax*tick/4,yy=y(value);
-  ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(width-right,yy);ctx.stroke();
-  ctx.fillText(Math.round(value).toLocaleString(),left-7,yy);
- }
+ ctx.font='10px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#8da3ba';ctx.strokeStyle='#263b52';ctx.lineWidth=1;
+ for(let tick=0;tick<=4;tick++){const value=axisMax*tick/4,yy=y(value);ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(width-right,yy);ctx.stroke();ctx.fillText(Math.round(value).toLocaleString(),left-7,yy)}
  ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#8da3ba';ctx.fillText('万kW',5,10);
- const labelIndexes=[...new Set([0,Math.floor((timestamps.length-1)/4),Math.floor((timestamps.length-1)/2),Math.floor((timestamps.length-1)*3/4),timestamps.length-1])];
+ const indexes=[...new Set([0,Math.floor((timestamps.length-1)/4),Math.floor((timestamps.length-1)/2),Math.floor((timestamps.length-1)*3/4),timestamps.length-1])];
  ctx.textAlign='center';ctx.fillStyle='#8da3ba';ctx.font='9px sans-serif';
- labelIndexes.forEach(index=>{
-  const stamp=timestamps[index]||'';
-  const label=stamp.length>=16?stamp.slice(11,16):stamp;
-  ctx.fillText(label,x(index),height-10);
- });
- AREAS.forEach(area=>{
-  const map=byArea.get(area);
-  ['demand','generation'].forEach(field=>{
-   ctx.beginPath();let started=false;
-   timestamps.forEach((stamp,index)=>{
-    const raw=map.get(stamp)?.[field];
-    if(raw==null||raw===''||!Number.isFinite(Number(raw))){started=false;return;}
-    const xx=x(index),yy=y(Number(raw));
-    if(started)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);
-    started=true;
+ indexes.forEach(i=>{const stamp=timestamps[i]||'',label=stamp.length>=16?stamp.slice(5,16):stamp;ctx.fillText(label,x(i),height-10)});
+ selectedAreas.forEach(area=>{
+  selectedFields.forEach(field=>{
+   const map=byArea.get(area);ctx.beginPath();let started=false;
+   timestamps.forEach((stamp,i)=>{
+    const raw=map.get(stamp)?.[field];if(raw==null||raw===''||!Number.isFinite(Number(raw))){started=false;return}
+    const xx=x(i),yy=y(Number(raw));if(started)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);started=true;
    });
-   ctx.strokeStyle=areaColors[area];ctx.lineWidth=area==='東京'?2.8:1.8;
-   ctx.setLineDash(field==='generation'?[5,3]:[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+   ctx.strokeStyle=BALANCE_COLORS[area];ctx.lineWidth=area==='東京'?2.8:1.8;ctx.setLineDash(field==='generation'?[5,3]:[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
   });
  });
- ctx.setLineDash([]);
+ ctx.setLineDash([]);balanceChartModel={timestamps,byArea,left,right,top,bottom,plotWidth,plotHeight,width,height};
 }
 function drawMix(){
  const lat=atCommonLatest();if(lat.length!==9){clearChart('mixChart');return}
@@ -3299,6 +3393,7 @@ function setupTabReordering(){
  updateMoveButtons();
 }
 setupTabReordering();
+setupBalanceControls();
 
 document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  if($('mainTabs')?.classList.contains('reorder-mode'))return;
@@ -3312,7 +3407,24 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  // 広域予備率タブを表示した後、非表示中に失敗した初期スクロール位置合わせを再試行する。
  if(b.dataset.view==='wide-reserve')scheduleOcctoHighlightAlignment();
 }));
+function updateConnectivity(){
+ const pill=$('connectivityPill');if(!pill)return;const online=navigator.onLine;
+ pill.textContent=online?'● ONLINE':'● OFFLINE';pill.classList.toggle('online',online);pill.classList.toggle('offline',!online);
+}
+window.addEventListener('online',updateConnectivity);window.addEventListener('offline',updateConnectivity);updateConnectivity();
+let deferredInstallPrompt=null;
+window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();deferredInstallPrompt=event});
+async function installPwa(){
+ if(window.matchMedia('(display-mode: standalone)').matches){alert('このシステムはすでにアプリとして起動しています。');return}
+ if(deferredInstallPrompt){const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;await promptEvent.prompt();return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert('Safariの共有ボタンを押し、「ホーム画面に追加」を選択してください。追加後はホーム画面からアプリのように起動できます。');return}
+ alert('ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。');
+}
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
+setInterval(renderOverviewFreshness,60000);
+if('serviceWorker'in navigator&&location.protocol==='https:'){
+ window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./'}).catch(error=>console.warn('PWA service worker registration failed',error)));
+}
 $('areaSelect').addEventListener('change',renderArea);$('areaTime').addEventListener('change',renderArea);
 $('csv').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{ingest(parseCSV(decode(r.result)),f.name)};r.readAsArrayBuffer(f);e.target.value=''});
 const drop=$('drop');

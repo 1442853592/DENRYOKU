@@ -1,0 +1,45 @@
+'use strict';
+const VERSION='pgm-pwa-v1';
+const SHELL_CACHE=VERSION+'-shell';
+const DATA_CACHE=VERSION+'-data';
+const BASE=self.registration.scope;
+const SHELL_FILES=['','index.html','manifest.webmanifest','icon.svg','advanced-monitor.css','advanced-monitor.js','tepcon-widget.css','tepcon-widget.js','mobile-compat.css','self-recovery.js'];
+const SMALL_DATA=/^(data\.json|solar_outlook\.json|tepcon_snapshot\.json|imbalance_index\.json)$/;
+const MONTHLY_DATA=/^imbalance_data\/\d{6}\.json$/;
+function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
+self.addEventListener('install',event=>{
+ event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL_FILES.map(path=>new URL(path,BASE).href))).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate',event=>{
+ event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pgm-pwa-')&&![SHELL_CACHE,DATA_CACHE].includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+});
+async function networkFirst(request,cacheName,cacheable){
+ const cache=await caches.open(cacheName);
+ try{
+  const response=await fetch(request);
+  if(response&&response.ok&&cacheable(response))await cache.put(request,response.clone());
+  return response;
+ }catch(error){
+  const cached=await cache.match(request);
+  if(cached)return cached;
+  throw error;
+ }
+}
+self.addEventListener('fetch',event=>{
+ const request=event.request;if(request.method!=='GET')return;
+ const url=new URL(request.url);if(!inScope(url))return;
+ const relative=url.pathname.slice(new URL(BASE).pathname.length);
+ if(request.mode==='navigate'){
+  event.respondWith(networkFirst(request,SHELL_CACHE,()=>true).catch(async()=>await caches.match(new URL('index.html',BASE).href)));
+  return;
+ }
+ if(SMALL_DATA.test(relative)||MONTHLY_DATA.test(relative)){
+  event.respondWith(networkFirst(request,DATA_CACHE,response=>{
+   const length=Number(response.headers.get('content-length')||0);return !length||length<2500000;
+  }).catch(()=>new Response(JSON.stringify({offline:true,error:'このデータはまだ端末に保存されていません。オンライン時に再読み込みしてください。'}),{status:503,headers:{'Content-Type':'application/json; charset=utf-8'}})));
+  return;
+ }
+ if(/\.(css|js|svg|webmanifest)$/.test(relative)){
+  event.respondWith(networkFirst(request,SHELL_CACHE,()=>true).catch(async()=>await caches.match(request)));
+ }
+});

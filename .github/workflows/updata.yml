@@ -17,6 +17,9 @@ on:
       - "tepcon-widget.css"
       - "mobile-compat.css"
       - "self-recovery.js"
+      - "manifest.webmanifest"
+      - "service-worker.js"
+      - "icon.svg"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -206,6 +209,30 @@ jobs:
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
           if [[ -f self-recovery.js ]]; then node --check self-recovery.js; fi
+
+      - name: Validate PWA shell and comparison controls
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifest = json.loads(Path("manifest.webmanifest").read_text(encoding="utf-8"))
+          required = {"name", "short_name", "start_url", "scope", "display", "icons"}
+          if not required.issubset(manifest):
+              raise SystemExit("PWA manifest の必須項目がありません")
+          if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
+              raise SystemExit("PWA アイコンが manifest にありません")
+          sw = Path("service-worker.js").read_text(encoding="utf-8")
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json"):
+              if name not in sw:
+                  raise SystemExit(f"Service Worker に {name} がありません")
+          html = Path("index.html").read_text(encoding="utf-8")
+          for name in ("balanceRangeSelect", "balanceDemandToggle", "balanceGenerationToggle", "balanceChartTooltip", "overviewFreshness", "installAppBtn", "connectivityPill"):
+              if f'id="{name}"' not in html:
+                  raise SystemExit(f"画面要素 {name} がありません")
+          if "1442853592/DENRYOKU/actions" in html:
+              raise SystemExit("旧リポジトリへの更新リンクが残っています")
+          print("PWA・グラフ操作・鮮度表示の静的検証OK")
+          PY
 
       - name: Fetch and validate data.json
         shell: bash

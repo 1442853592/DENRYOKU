@@ -1,0 +1,24 @@
+{
+  "name": "全国電力需給・総合監視システム",
+  "short_name": "電力需給監視",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#07111f",
+  "theme_color": "#07111f",
+  "description": "全国9エリアの需給・予備率・価格・再エネ出力制御を横断監視",
+  "categories": [
+    "utilities",
+    "productivity"
+  ],
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

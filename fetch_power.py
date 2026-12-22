@@ -44,6 +44,19 @@ AREAS = [
 
 BASE_URL = "https://japanesepower.org/"
 
+# 公式公表値の照合先。自動取得元（Japanese Power Market Data Hub）とは区別して表示する。
+OFFICIAL_SOURCES = {
+    "北海道": "https://www.hepco.co.jp/network/con_service/public_document/supply_demand_results/index.html",
+    "東北": "https://nw.tohoku-epco.co.jp/consignment/retailservice/supplyanddemand/",
+    "東京": "https://www.tepco.co.jp/forecast/html/area_j.html",
+    "中部": "https://powergrid.chuden.co.jp/denkiyoho/",
+    "北陸": "https://www.rikuden.co.jp/nw_jyukyudata/area_jisseki.html",
+    "関西": "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
+    "中国": "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
+    "四国": "https://www.yonden.co.jp/nw/supply_demand/",
+    "九州": "https://www.kyuden.co.jp/td_area_jukyu/jukyu.html",
+}
+
 ALIASES = {
     "demand": [
         "Area Demand (MW)", "Area Demand", "Demand (MW)", "Demand",
@@ -474,6 +487,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
             area_status.append({
                 "area": area,
                 "source": url,
+                "officialSource": OFFICIAL_SOURCES.get(area),
                 "latest": latest_stamp.strftime("%Y-%m-%d %H:%M"),
                 "records": len(selected),
                 "status": status,
@@ -499,6 +513,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 area_status.append({
                     "area": area,
                     "source": url,
+                    "officialSource": OFFICIAL_SOURCES.get(area),
                     "latest": None,
                     "records": 0,
                     "status": "error",
@@ -518,6 +533,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
             area_status.append({
                 "area": area,
                 "source": url,
+                "officialSource": OFFICIAL_SOURCES.get(area),
                 "latest": cached_latest.strftime("%Y-%m-%d %H:%M"),
                 "records": len(cached_records),
                 "status": "fallback",
@@ -586,6 +602,8 @@ def self_test() -> None:
     assert len([r for r in isolated["records"] if r["area"] == "東北"]) == 0
     assert len({r["area"] for r in isolated["records"]}) == 8
     assert all(item.get("lastAttemptAt") for item in isolated["areaStatus"])
+    assert all(item.get("officialSource", "").startswith("https://") for item in isolated["areaStatus"])
+    assert set(OFFICIAL_SOURCES) == {area for area, _english, _filename in AREAS}
     assert all(item.get("fetchedAt") for item in isolated["areaStatus"] if item["status"] == "ok")
     print("[OK] 英語・日本語CSV / エリア個別障害分離 / 取得時刻メタデータのテストに成功しました")
 
