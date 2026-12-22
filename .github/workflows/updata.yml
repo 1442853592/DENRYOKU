@@ -9,6 +9,7 @@ on:
       - "fetch_occto_reserve.py"
       - "fetch_imbalance.py"
       - "fetch_solar_outlook.py"
+      - "build_runtime_data.py"
       - "index.html"
       - "advanced-monitor.js"
       - "advanced-monitor.css"
@@ -59,6 +60,7 @@ jobs:
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
+          python build_runtime_data.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
@@ -585,6 +587,9 @@ jobs:
               raise SystemExit("インバランスデータが0件です")
           print(f"インバランス検証OK: {len(months)}か月 / {total}レコード")
           PY
+
+      - name: Build compact browser runtime feeds
+        run: python build_runtime_data.py
 
       - name: Commit and push when data changes
         shell: bash
