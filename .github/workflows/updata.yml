@@ -127,16 +127,18 @@ jobs:
           updater = html[update_start:update_end]
           if update_start < 0 or "const areaCell=cells.find(cell=>!cell.hasAttribute('data-slot-end'))" not in updater or "occto-highlight-anchor" not in updater:
               raise SystemExit("広域予備率のエリア左端・ハイライト列配置が不正です")
-          if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===anchorEnd)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+anchorRect.left" not in updater:
+          if "const ordered=cells.filter(cell=>cell.hasAttribute('data-slot-end'))" not in updater or "ordered.find(cell=>Number(cell.dataset.slotEnd)===horizon)" not in updater or "anchorRect.left-wrapperRect.left-areaWidth" not in updater or "wrapper.scrollLeft+offset" not in updater:
               raise SystemExit("広域予備率の時系列順・対象コマへの自動スクロールが不正です")
-          if "table.dataset.occtoVisualKey===visualKey" not in updater or "requestAnimationFrame" not in updater:
-              raise SystemExit("広域予備率の重複ハイライト再計算を抑止できていません")
-          if "function renderActiveView(" not in html or "requestIdleCallback(startSecondaryLoads" not in html:
-              raise SystemExit("初回描画優先・追加データ遅延読込が設定されていません")
+          if "table.dataset.occtoVisualKey!==visualKey" not in updater or "scheduleOcctoHighlightAlignment" not in updater or "requestAnimationFrame(()=>requestAnimationFrame(alignOcctoHighlightTables))" not in html:
+              raise SystemExit("広域予備率の重複ハイライト再計算／表示後の位置合わせを抑止できていません")
+          if "function renderActiveView(" not in html or "function startSecondaryLoads(viewId,force=false)" not in html or "secondaryRefreshAt" not in html:
+              raise SystemExit("初回描画優先・タブ別の遅延データ読込が設定されていません")
           if ".occto-scroll-shell{\n width:100%;max-width:100%;overflow-x:auto" not in html or "display:table!important;width:max-content!important" not in html:
               raise SystemExit("OCCTO horizontal scroll container is not configured")
-          if "function occtoMergeNextDay(" not in html or "occtoMergeNextDay(nextData,dayAfterCache,tomorrow)" not in html:
-              raise SystemExit("翌日0時以降のOCCTO補完データ連携がありません")
+          if "function occtoMergeNextDay(" not in html or "function fetchOcctoOverlay(" not in html or "occtoMergeNextDay(nextData,occtoDayAfterOverlay,tomorrow)" not in html:
+              raise SystemExit("軽量な翌日OCCTO補完データ連携がありません")
+          if "PGM_DATA" not in html or "tepcon_snapshot.json" not in Path("tepcon-widget.js").read_text(encoding="utf-8"):
+              raise SystemExit("データ共有／テプコン軽量スナップショットが設定されていません")
 
           tepcon_markup = html.find('id="tepconSpeech"')
           if tepcon_markup < 0 or 'class="tepcon-card"' not in html:
