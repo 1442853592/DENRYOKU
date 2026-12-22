@@ -105,12 +105,22 @@ jobs:
               "imbShowSurplus", "imbShowShortage", "imbShowVolume",
               "imbPrevDay", "imbNextDay", "imbBack3", "imbForward3",
               "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows", "qualityAreas", "qualitySummary", "qualityOverall",
+              "advForecastConfidence", "advForecastSummary", "advForecastTable",
+              "recoveryChecks", "recoveryCheck", "recoveryHistory",
           ]
           missing = [item for item in required_ids if f'id="{item}"' not in html]
           if missing:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
+          advanced_js = Path("advanced-monitor.js").read_text(encoding="utf-8")
+          for required in ["function fitForecastTrend(", "連続実績", "予測信頼度：", "function diagnoseRecovery(", "function runRecovery(", "function inspectRecoveryTarget(", "hooks.refreshAdvanced"]:
+              if required not in advanced_js:
+                  raise SystemExit(f"高度分析・自動復旧の必須処理がありません: {required}")
+          if "window.PGM_RECOVERY_HOOKS={" not in html or "occto02:async" not in html or "occto05:async" not in html:
+              raise SystemExit("復旧モジュールに取得元別の安全な再取得フックがありません")
+          if "adv-forecast-table" not in Path("advanced-monitor.css").read_text(encoding="utf-8") or ".recovery-check-row" not in Path("advanced-monitor.css").read_text(encoding="utf-8"):
+              raise SystemExit("予測表／取得元別診断のUIスタイルがありません")
           imbalance_source = Path("fetch_imbalance.py").read_text(encoding="utf-8")
           if '<select id="imbDate"' not in html or "function imbAvailableDates()" not in html or "function imbAvailablePeriods(" not in html or "if(imbAvailablePeriods().includes(period))showImbalanceDetail(period);" not in html:
               raise SystemExit("インバランスの日付／30分コマ選択が実データのある範囲に制限されていません")
