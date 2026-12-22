@@ -162,14 +162,26 @@ function makeLive(power,occto,idx,solar,month){
  return out.concat(staticLines);
 }
 async function refresh(){
+ if(document.visibilityState==='hidden')return;
  try{
-  var date=jstDate(),key=date.slice(0,4)+date.slice(5,7);
-  var all=await Promise.all([json('data.json'),json('occto_reserve.json'),json('imbalance_index.json'),json('solar_outlook.json'),json('imbalance_data/'+key+'.json')]);
-  var stamp=all.map(function(v){return v&&v.updated||''}).join('|');
-  if(stamp!==refreshStamp){messages=makeLive(all[0],all[1],all[2],all[3],all[4]);refreshStamp=stamp;showMessage(Math.min(messageIndex,messages.length-1))}
+  // キャラクター用の軽量スナップショットだけを取得。大型の履歴JSONは読み込まない。
+  var snapshot=await json('tepcon_snapshot.json');
+  if(!snapshot||snapshot.schemaVersion!==1)throw Error('テプコン用データ形式が不正です');
+  var stamp=String(snapshot.sourceStamp||'');
+  if(stamp!==refreshStamp){
+   messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
+   refreshStamp=stamp;
+   showMessage(Math.min(messageIndex,messages.length-1));
+  }
  }catch(e){/* Keep last good values and never invent live statistics. */}
 }
 
 
-restorePosition();showMessage(0);refresh();setInterval(nextMessage,7800);setInterval(refresh,300000);
+restorePosition();showMessage(0);refresh();
+setInterval(nextMessage,7800);
+setInterval(refresh,300000);
+document.addEventListener('visibilitychange',function(){
+ card.classList.toggle('is-page-hidden',document.visibilityState==='hidden');
+ if(document.visibilityState==='visible')refresh();
+});
 })();
