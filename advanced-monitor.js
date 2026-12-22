@@ -8,7 +8,7 @@ const HISTORY_KEY='pgm_advanced_alert_history_v1';
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
- demandSpike:15,density:'compact',hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{}
+ demandSpike:15,density:'compact',layoutVersion:1,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{}
 };
 let settings=loadStored(STATE_KEY,DEFAULTS);
 let eventHistory=loadStored(HISTORY_KEY,[]);
@@ -1190,7 +1190,7 @@ function initControls(){
  $('advCompareDate').addEventListener('change',()=>{$('advCompareDate').dataset.userChanged='1';renderComparison()});
  ['advCompareArea','advCompareMetric'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='advCompareMetric')delete $('advCompareDate').dataset.userChanged;updateComparisonDefaults();renderComparison()}));
  $('advForecastArea').addEventListener('change',renderForecast);
- if(settings.density!=='compact'){settings.density='compact';saveStored(STATE_KEY,settings)}
+ if(settings.layoutVersion!==1){settings.density='compact';settings.layoutVersion=1;saveStored(STATE_KEY,settings)}
  $('advPowerExport').addEventListener('click',exportPowerMonth);
  $('advImbalanceExport').addEventListener('click',exportImbalanceMonth);
  $('advDailyReport').addEventListener('click',dailyReport);
