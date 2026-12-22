@@ -2,7 +2,7 @@
 
 GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・広域予備率・インバランス料金の監視画面です。
 
-公開サイト: https://1442853592.github.io/EIT-Electricity-Information-Tool-/
+公開サイト: https://1442853592.github.io/POWER-GRID-MONITOR/
 
 ## 表示エリア
 
