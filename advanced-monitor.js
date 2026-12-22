@@ -822,7 +822,7 @@ function saveCustomization(){
  saveStored(STATE_KEY,settings);
  applySettings();
  renderAdvancedPanelControls();
- $('advCustomizeStatus').textContent='表示設定を保存しました（このブラウザー内）。パネル '+(advancedPanelNodes().length-settings.hiddenPanels.length)+'/'+advancedPanelNodes().length+'件を表示中です。';
+ $('advCustomizeStatus').textContent='表示設定を保存しました（このブラウザー内）。パネル '+(allAdvancedPanelNodes().length-settings.hiddenPanels.length)+'/'+allAdvancedPanelNodes().length+'件を表示中です。';
  renderRankings();
 }
 function setAdvancedPanelPreset(mode){
