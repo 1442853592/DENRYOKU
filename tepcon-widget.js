@@ -8,10 +8,13 @@ if(card.parentElement!==document.body)document.body.appendChild(card);
 var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
 /* Use the official TEPCO Tepcon artwork, hosted on TEPCO's official domain. */
-var officialArt=document.createElement('div');
+var officialArt=document.createElement('img');
 officialArt.className='tepcon-official-art';
-officialArt.setAttribute('role','img');
-officialArt.setAttribute('aria-label','東京電力エナジーパートナー公式キャラクター テプコン');
+officialArt.src='./assets/tepcon-rabbit-3d.webp';
+officialArt.alt='テプコンのうさぎ';
+officialArt.loading='eager';
+officialArt.decoding='async';
+officialArt.draggable=false;
 bunny.replaceChildren(officialArt);
 card.dataset.widgetReady='1';
 var STORE='denryoku_tepcon_position_v2',messageIndex=0;
@@ -42,7 +45,13 @@ var staticLines=[
  ['ふふっ、今日も一緒に電力の流れを追いかけようね！','shy']
 ];
 var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0,gestureIndex=0,latestSnapshot=null;
-var gestures=['bounce','wave','look','wiggle'];
+var gestures=['hop','double-hop','high-hop','side-hop','squat-bounce','wiggle','sway','excited-shake','tiptoe','float','twist','spin','bow','stretch','dash','happy-hop','tiny-hop','big-bounce','tilt-left','tilt-right','boing','shimmy','swing','hover'];
+function pickGesture(){
+ var next=Math.floor(Math.random()*gestures.length);
+ if(gestures.length>1&&gestures[next]===card.dataset.gesture)next=(next+1+Math.floor(Math.random()*(gestures.length-1)))%gestures.length;
+ gestureIndex=next;
+ return gestures[next];
+}
 function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
 function limits(){var r=card.getBoundingClientRect();return {maxX:Math.max(8,innerWidth-r.width-8),maxY:Math.max(8,innerHeight-r.height-8),width:r.width,height:r.height}}
 function position(px,py,persist){
@@ -61,7 +70,7 @@ function showMessage(i){
  if(!messages.length)return;
  messageIndex=(i+messages.length)%messages.length;
  var item=messages[messageIndex];bubble.textContent=item[0];card.dataset.mood=item[1]||'happy';
- card.dataset.gesture=gestures[gestureIndex++%gestures.length];
+ card.dataset.gesture=pickGesture();
  card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
  card.setAttribute('aria-label','テプコン：'+item[0]);
 }
@@ -283,7 +292,7 @@ function initTepconAi(){
    chatHistory=chatHistory.slice(-8);
    bubble.textContent=payload.reply.slice(0,150);
    card.dataset.mood='happy';
-   card.dataset.gesture=gestures[gestureIndex++%gestures.length];
+   card.dataset.gesture=pickGesture();
    card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
   }catch(error){
    thinking.remove();
