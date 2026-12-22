@@ -2290,10 +2290,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <span class="status warn" id="occtoStatus">未取得</span>
   </div>
   <div class="fieldrow" id="occtoPlanSwitcher" style="margin:0 0 12px;align-items:center">
-    <b class="small">時間断面</b>
-    <button type="button" id="occtoModeNext" class="primary">当日・翌日</button>
-    <button type="button" id="occtoModeDayAfter" class="ghost">翌々日</button>
-    <span class="small" id="occtoModeHint">翌々日データがあれば優先表示し、未公表なら当日・翌日データを表示します。</span>
+    <b class="small">表示対象日</b>
+    <button type="button" id="occtoSelectToday" class="primary occto-day-button" aria-pressed="true">当日</button>
+    <button type="button" id="occtoSelectTomorrow" class="ghost occto-day-button" aria-pressed="false">翌日</button>
+    <button type="button" id="occtoModeDayAfter" class="ghost occto-day-button" aria-pressed="false">翌々日</button>
+    <span class="small" id="occtoModeHint">当日・翌日の公表データを日付ごとに切り替えます。</span>
   </div>
   <div class="small" style="margin-bottom:8px">
     公表更新：<b id="occtoSourceUpdated">---</b>
@@ -2554,22 +2555,34 @@ function currentOcctoDataMode(){return occtoResolvedMode;}
 function activeOcctoReserve(){
  return occtoDisplayOverride||(occtoResolvedMode==='day-after'?occtoReserveDayAfter:occtoReserve);
 }
+function occtoTodayKey(){
+ return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+}
 function updateOcctoModeControls(){
  const actual=currentOcctoDataMode();
- $('occtoModeNext').classList.toggle('primary',occtoMode==='next');
- $('occtoModeNext').classList.toggle('ghost',occtoMode!=='next');
- $('occtoModeDayAfter').classList.toggle('primary',occtoMode==='day-after');
- $('occtoModeDayAfter').classList.toggle('ghost',occtoMode!=='day-after');
+ const today=occtoTodayKey(),tomorrow=shiftIsoDate(today,1),dayAfter=shiftIsoDate(today,2);
+ const selected=$('occtoHistoryDate')?.value||activeOcctoReserve()?.defaultTargetDate||today;
+ const choices=[
+  ['occtoSelectToday',today],
+  ['occtoSelectTomorrow',tomorrow],
+  ['occtoModeDayAfter',dayAfter]
+ ];
+ choices.forEach(([id,date])=>{
+  const button=$(id);
+  if(!button)return;
+  const active=selected===date;
+  button.classList.toggle('primary',active);
+  button.classList.toggle('ghost',!active);
+  button.setAttribute('aria-pressed',active?'true':'false');
+ });
  $('occtoDataCode').textContent='jhSybt='+(actual==='day-after'?'05':'02');
  $('occtoDataType').textContent=actual==='day-after'?'広域予備率ブロック情報（翌々日） / 05':'広域予備率ブロック情報（当日・翌日） / 02';
  if(occtoFallbackNotice){
   $('occtoModeHint').textContent=occtoFallbackNotice;
- }else if(occtoMode==='day-after'){
-  $('occtoModeHint').textContent=actual==='day-after'
-   ?'OCCTOの翌々日専用CSV（jhSybt=05）を表示中。'
-   :'翌々日CSVが未公表のため、翌日データをこの画面内に表示します。';
+ }else if(actual==='day-after'){
+  $('occtoModeHint').textContent='翌々日専用CSV（jhSybt=05）を表示中。';
  }else{
-  $('occtoModeHint').textContent='当日・翌日データを表示しています（jhSybt=02）。';
+  $('occtoModeHint').textContent='当日・翌日を専用ボタンで切り替えできます（jhSybt=02）。';
  }
  $('occtoToday').textContent=actual==='day-after'?'翌々日の対象日へ':'表示中の対象日へ';
 }
@@ -3357,11 +3370,8 @@ function changeOcctoHistoryDate(nextDate){
   if((min&&nextDate<min)||(max&&nextDate>max))return;
   input.value=nextDate;
   const data=activeOcctoReserve();
-  if(data){
-   const timeline=occtoHistoryTimeline(nextDate);
-   renderOcctoHistory(data,timeline);
-   renderOcctoWideHistory(data,timeline);
-  }
+  if(data)renderOcctoReserve(data);
+  updateOcctoModeControls();
 }
 function bindOcctoHistoryDate(){
  const input=$('occtoHistoryDate');
@@ -3391,12 +3401,15 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const current=input?.value;
  const selected=current&&dateKeys.includes(current)?current:suggested;
  if(input)input.value=selected;
- $('occtoToday').textContent=currentOcctoDataMode()==='day-after'?'翌々日の対象日へ':'表示中の対象日へ';
+ let selectedData=data;
+ if((data.records||[]).some(row=>row.targetDate===selected)){
+  try{selectedData=occtoMakeDateView(data,selected)}catch(error){selectedData=data}
+ }
  const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
- const blocks=data.blocks||[],areas=data.areas||[];
- $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画'))+' / '+(data.selectedAt||'時刻不明');
+ const blocks=selectedData.blocks||[],areas=selectedData.areas||[];
+ $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画'))+' / '+(selectedData.selectedAt||data.selectedAt||'時刻不明');
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
  const sourceStamp=data.sourceDataUpdated?new Date(data.sourceDataUpdated):null;
@@ -3612,8 +3625,38 @@ function setOcctoMode(mode){
  }
  loadOcctoReserve();
 }
-$('occtoModeNext')?.addEventListener('click',()=>setOcctoMode('next'));
-$('occtoModeDayAfter')?.addEventListener('click',()=>setOcctoMode('day-after'));
+async function selectOcctoTargetDay(offset){
+ const today=occtoTodayKey();
+ const requestedDate=shiftIsoDate(today,offset);
+ const wantedMode=offset===2?'day-after':'next';
+ if(wantedMode!==occtoMode){
+  setOcctoMode(wantedMode);
+ }
+ await loadOcctoReserve();
+ const data=activeOcctoReserve();
+ if(!data){
+  $('occtoModeHint').textContent='選択した日のデータを取得できませんでした。';
+  return;
+ }
+ const dates=occtoDates(data);
+ let target=requestedDate;
+ if(!dates.includes(target)){
+  if(offset===2&&occtoFallbackNotice&&data.defaultTargetDate){
+   target=data.defaultTargetDate;
+  }else{
+   $('occtoModeHint').textContent=(offset===0?'当日':offset===1?'翌日':'翌々日')+'（'+requestedDate+'）の広域予備率データはまだ公表・取得されていません。前回値を当日値として表示することはしません。';
+   updateOcctoModeControls();
+   return;
+  }
+ }
+ const input=$('occtoHistoryDate');
+ if(input)input.value=target;
+ renderOcctoReserve(data);
+ updateOcctoModeControls();
+}
+$('occtoSelectToday')?.addEventListener('click',()=>selectOcctoTargetDay(0));
+$('occtoSelectTomorrow')?.addEventListener('click',()=>selectOcctoTargetDay(1));
+$('occtoModeDayAfter')?.addEventListener('click',()=>selectOcctoTargetDay(2));
 
 
 function imbJstDate(dateObj=new Date()){
