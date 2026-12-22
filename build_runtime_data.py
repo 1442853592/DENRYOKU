@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build compact browser feeds for Tepcon and OCCTO next-day overlay."""
+"""Build the compact browser feed for Tepcon from data without OCCTO day-after input."""
 from __future__ import annotations
 
 import hashlib
