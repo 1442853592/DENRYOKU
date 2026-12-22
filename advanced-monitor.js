@@ -760,6 +760,9 @@ function moveOverviewWidget(groupId,widgetId,direction){
 function advancedPanelNodes(){
  return [...document.querySelectorAll('#advanced-monitor .adv-grid>.adv-panel[data-adv-panel]')];
 }
+function allAdvancedPanelNodes(){
+ return [...document.querySelectorAll('#advanced-monitor [data-adv-panel]')];
+}
 function advancedPanelLabel(panel){
  return panel.querySelector('h2')?.textContent?.trim()||panel.dataset.advPanel;
 }
@@ -771,12 +774,15 @@ function reorderAdvancedPanels(){
  const order=Array.isArray(settings.panelOrder)?settings.panelOrder:[];
  order.forEach(id=>{const panel=map.get(id);if(panel){grid.appendChild(panel);map.delete(id)}});
  map.forEach(panel=>grid.appendChild(panel));
+ const pinned=grid.querySelector('.adv-panel[data-adv-panel-settings]');
+ if(pinned)grid.appendChild(pinned);
 }
 function renderAdvancedPanelControls(){
  const panels=advancedPanelNodes();
+ const allPanels=allAdvancedPanelNodes();
  const visibility=$('advPanelVisibility'),orderHost=$('advPanelOrder');
  if(visibility){
-  visibility.innerHTML=panels.map(panel=>{
+  visibility.innerHTML=allPanels.map(panel=>{
    const id=panel.dataset.advPanel;
    const checked=!(settings.hiddenPanels||[]).includes(id);
    return '<label class="adv-check"><input type="checkbox" data-adv-panel-visible="'+esc(id)+'" '+(checked?'checked':'')+'><span>'+esc(advancedPanelLabel(panel))+'</span></label>';
@@ -793,7 +799,7 @@ function applySettings(){
  document.body.classList.toggle('adv-density-compact',settings.density==='compact');
  const kpis=[...document.querySelectorAll('.kpis>.panel')];
  kpis.forEach((card,i)=>card.classList.toggle('adv-kpi-hidden',(settings.hiddenKpis||[]).includes(i)));
- advancedPanelNodes().forEach(panel=>panel.classList.toggle('adv-panel-hidden',(settings.hiddenPanels||[]).includes(panel.dataset.advPanel)));
+ allAdvancedPanelNodes().forEach(panel=>panel.classList.toggle('adv-panel-hidden',(settings.hiddenPanels||[]).includes(panel.dataset.advPanel)));
  overviewGroups().forEach(group=>reorderOverviewGroup(group.id));
  reorderAdvancedPanels();
 }
@@ -820,8 +826,8 @@ function saveCustomization(){
  renderRankings();
 }
 function setAdvancedPanelPreset(mode){
- const panels=advancedPanelNodes();
- const basic=['operations','area-balance','alerts-live','forecast','sources','rankings'];
+ const panels=allAdvancedPanelNodes();
+ const basic=['data-health','recovery','operations','area-balance','alerts-live','forecast','sources','rankings'];
  if(mode==='all')settings.hiddenPanels=[];
  else settings.hiddenPanels=panels.map(panel=>panel.dataset.advPanel).filter(id=>!basic.includes(id));
  saveStored(STATE_KEY,settings);
