@@ -2316,7 +2316,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div class="occto-date-buttons"><button class="btn" id="occtoPrevDate" type="button">← 前日</button><button class="btn" id="occtoToday" type="button">当日</button><button class="btn" id="occtoNextDate" type="button">翌日 →</button></div>
     <span class="status good occto-target-status" id="occtoWideCurrentSlot">対象日：---</span>
    </div>
-   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>エリア名は左端に固定</span><span>表を左右にスワイプして時間を移動</span></div>
+   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>初期表示ではエリア名の右隣に表示</span><span>横スクロールすると他の時間を確認できます</span></div>
    <div class="small occto-table-summary" id="occtoWideHistorySummary">取得した時間断面の公表日別データを確認できます。</div>
    <div class="occto-scroll-shell occto-wide-shell">
     <table class="occto-history occto-wide-history">
@@ -2330,7 +2330,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div><span class="occto-kicker">AREA RESERVE</span><h2>エリア別予備率の時間推移</h2><p>北海道から九州まで、エリアごとの予備率を同じ時間軸で比較できます。</p></div>
     <span class="occto-live-mark">9 AREAS</span>
    </div>
-   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>左端：エリア名</span><span>左右スワイプ対応</span></div>
+   <div class="occto-table-guide"><span class="occto-guide-current">■ ハイライト：1時間先の対象コマ</span><span>初期表示：エリア列の直右</span><span>横スクロールで他の時間を確認</span></div>
    <div class="occto-table-summary"><span class="small" id="occtoHistorySummary">選択した日付の9エリア・30分ごとの予備率を表示します。</span><span class="status good" id="occtoCurrentSlot">対象日：---</span></div>
    <div class="occto-scroll-shell occto-area-shell">
     <table class="occto-history">
@@ -3291,8 +3291,8 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
   else if(endMinute===horizon)cell.classList.add('is-current');
   else cell.classList.add('is-future');
  });
- // Keep the table chronological. The selected time cell becomes sticky beside
- // the fixed area label only while it reaches the left edge of the viewport.
+ // Keep time columns chronological. The selected interval is aligned beside
+ // the area label once on first render; it scrolls away normally with other times.
  const pinned=horizon!=null&&horizon<=2880;
  const anchorEnd=pinned?horizon:null;
  document.querySelectorAll('table.occto-history').forEach(table=>{
@@ -3334,7 +3334,7 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
     const anchorRect=anchor.getBoundingClientRect();
     const wrapperRect=wrapper.getBoundingClientRect();
     const desired=Math.max(0,wrapper.scrollLeft+anchorRect.left-wrapperRect.left-areaWidth);
-    wrapper.scrollTo({left:desired,behavior:'smooth'});
+    wrapper.scrollLeft=desired;
    });
   }
  });
