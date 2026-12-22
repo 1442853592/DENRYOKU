@@ -120,8 +120,10 @@ jobs:
           timeline_start = html.find("function occtoHistoryTimeline(")
           timeline_end = html.find("\nfunction occtoSlotLabel", timeline_start)
           timeline = html[timeline_start:timeline_end]
-          if timeline_start < 0 or "end<=2880" not in timeline or "Math.ceil((currentMinutes+60)/30)*30" not in timeline:
-              raise SystemExit("広域予備率の翌日またぎ／1時間先ハイライト計算が不正です")
+          if timeline_start < 0 or "slotCount=occtoMode==='day-after'?48:96" not in timeline or "startMinute=index*30" not in timeline or "sourceTime=endOfDay===1440?'24:00'" not in timeline or "Math.floor((currentMinutes+60)/30)*30+30" not in timeline:
+              raise SystemExit("広域予備率の当日・翌日96コマ／翌々日48コマ／00:00開始の時系列計算が不正です")
+          if 'id="occtoSelectTodayTomorrow"' not in html or 'id="occtoSelectToday"' in html or 'id="occtoSelectTomorrow"' in html:
+              raise SystemExit("当日・翌日の統合ボタン構成が不正です")
           update_start = html.find("function updateOcctoHistoryLights(")
           update_end = html.find("\nfunction changeOcctoHistoryDate", update_start)
           updater = html[update_start:update_end]
@@ -138,8 +140,10 @@ jobs:
               raise SystemExit("初回描画優先・タブ別の遅延データ読込が設定されていません")
           if ".occto-scroll-shell{\n width:100%;max-width:100%;overflow-x:auto" not in html or "display:table!important;width:max-content!important" not in html:
               raise SystemExit("OCCTO horizontal scroll container is not configured")
-          if "function occtoMergeNextDay(" not in html or "function fetchOcctoOverlay(" not in html or "occtoMergeNextDay(nextData,occtoDayAfterOverlay,tomorrow)" not in html:
-              raise SystemExit("軽量な翌日OCCTO補完データ連携がありません")
+          if "function occtoMergeNextDay(" in html or "function fetchOcctoOverlay(" in html or "occto_reserve_overlay.json" in html or "occtoDayAfterOverlay" in html:
+              raise SystemExit("当日・翌日（02）へ翌々日（05）データを混在させる処理が残っています")
+          if "occtoMode==='day-after'?48:96" not in html or "occtoReserveDayAfter" not in html:
+              raise SystemExit("翌々日（05）の独立表示が設定されていません")
           if "PGM_DATA" not in html or "tepcon_snapshot.json" not in Path("tepcon-widget.js").read_text(encoding="utf-8"):
               raise SystemExit("データ共有／テプコン軽量スナップショットが設定されていません")
 
