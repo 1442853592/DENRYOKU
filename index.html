@@ -24,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 .panel h2{font-size:13px;margin:0 0 12px;letter-spacing:.04em}.panel h2 span{color:var(--muted);font-weight:400;font-size:11px;margin-left:6px}
 table{border-collapse:collapse;width:100%;font-size:12px}th{text-align:left;color:var(--muted);font-weight:500;padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px 8px;border-bottom:1px solid #203247;white-space:nowrap}tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums}.area{font-weight:650}.status{display:inline-block;padding:3px 7px;border-radius:4px;font-size:10px}.good{color:var(--green);background:#123c35}.warn{color:var(--yellow);background:#40351d}.bad{color:var(--red);background:#421f2b}
 .bar{height:6px;background:#25394e;border-radius:9px;overflow:hidden;min-width:75px}.bar i{display:block;height:100%;background:var(--green);border-radius:9px}.bar.mid i{background:var(--yellow)}.bar.low i{background:var(--red)}
-.chart{height:220px;position:relative}.chart canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.balance-history-note{margin:-3px 0 9px}.balance-area-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.balance-area-card{min-width:0;padding:8px 7px 6px;border:1px solid #263c50;border-radius:8px;background:linear-gradient(145deg,#101e2d,#0b1725)}.balance-area-head{display:flex;justify-content:space-between;align-items:baseline;gap:5px;min-width:0}.balance-area-head strong{font-size:12px;color:var(--text);white-space:nowrap}.balance-area-head span{font-size:9px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.balance-area-chart{height:96px;position:relative;margin-top:3px}.balance-area-chart canvas{display:block;width:100%;height:100%}.balance-area-range{font-size:9px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.balance-area-empty{height:100%;min-height:70px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:10px}
+.chart{height:220px;position:relative}.chart canvas{width:100%;height:100%}.legend{display:flex;gap:13px;flex-wrap:wrap;color:var(--muted);font-size:10px;margin-top:8px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px}.balance-history-note{margin:-3px 0 9px}.balance-combined-chart{height:270px;position:relative}.balance-combined-chart canvas{display:block;width:100%;height:100%}.balance-area-legend{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px 10px;margin-top:9px}.balance-area-key{display:flex;align-items:center;gap:6px;min-width:0;color:var(--muted);font-size:10px;white-space:nowrap}.balance-area-key i{display:inline-block;width:9px;height:9px;border-radius:50%;flex:none}.balance-line-style-legend{margin-top:6px}.balance-style-line{display:inline-block;width:18px;border-top:2px solid #aab8c5;vertical-align:middle;margin-right:5px}.balance-style-line.dashed{border-top-style:dashed}
 .source-list{display:grid;gap:8px}.source{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #203247}.source:last-child{border:0}.source a{color:var(--cyan);text-decoration:none}.source small{color:var(--muted);display:block}
 .fieldrow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}select,input{background:#0a1828;border:1px solid #2a4159;color:var(--text);padding:8px;border-radius:6px;font-size:12px}
 .view{display:none}.view.active{display:block}.small{font-size:11px;color:var(--muted)}.alertrow{display:flex;gap:10px;align-items:center;padding:10px;border-bottom:1px solid #203247}.alertrow:last-child{border:0}.alerticon{width:8px;height:8px;border-radius:50%;background:var(--yellow);flex:none}
@@ -2199,7 +2199,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。需要・発電実績は外部集約データセット由来です。供給力データとは異なるため、この表から予備率は算出していません。</div></div>
-<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア別・個別表示</span></h2><div class="small balance-history-note">各エリアを独立したスケールで表示。地域間の合算は行わず、それぞれの30分推移を確認できます。</div><div id="balanceAreaCharts" class="balance-area-grid"><div class="balance-area-empty">需給実績を読み込み中…</div></div><div class="legend"><span><i class="dot" style="background:#36c5e8"></i>需要</span><span><i class="dot" style="background:#35d39a"></i>発電実績</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。エリアごとに色分けし、東京は赤。需要は実線、発電実績は破線です。</div><div class="chart balance-combined-chart"><canvas id="balanceChart"></canvas></div><div id="balanceAreaLegend" class="balance-area-legend"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -2934,25 +2934,73 @@ function renderOverview(){
  drawBalance();drawMix();
 }
 function drawBalance(){
- const host=$('balanceAreaCharts');if(!host)return;
- const numberOrNull=value=>value==null||value===''||!Number.isFinite(Number(value))?null:Number(value);
- const areaRows=new Map(AREAS.map(area=>[area,records.filter(row=>row.area===area&&row.ts).sort((a,b)=>String(a.ts).localeCompare(String(b.ts))).slice(-48)]));
- host.innerHTML=AREAS.map((area,index)=>{
-  const rows=areaRows.get(area)||[];
-  const latest=rows.length?String(rows[rows.length-1].ts):'';
-  const range=rows.length?String(rows[0].ts).slice(5)+' 〜 '+latest.slice(5):'データ未取得';
-  return '<section class="balance-area-card"><div class="balance-area-head"><strong>'+area+'</strong><span>'+ (rows.length?'最新 '+latest:'未取得') +'</span></div>'+
-   '<div class="balance-area-chart">'+(rows.length?'<canvas id="balanceAreaChart'+index+'"></canvas>':'<div class="balance-area-empty">データなし</div>')+'</div>'+
-   '<div class="balance-area-range">'+(rows.length?rows.length+'点 / '+range:'このエリアの実績を取得できていません')+'</div></section>';
- }).join('');
- AREAS.forEach((area,index)=>{
-  const rows=areaRows.get(area)||[];
-  if(!rows.length)return;
-  lineChart('balanceAreaChart'+index,[
-   {color:'#36c5e8',vals:rows.map(row=>numberOrNull(row.demand))},
-   {color:'#35d39a',vals:rows.map(row=>numberOrNull(row.generation))}
-  ]);
+ const canvas=$('balanceChart');if(!canvas)return;
+ const areaColors={
+  '北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f',
+  '中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43',
+  '中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'
+ };
+ const legend=$('balanceAreaLegend');
+ if(legend)legend.innerHTML=AREAS.map(area=>'<span class="balance-area-key"><i style="background:'+areaColors[area]+'"></i>'+area+'</span>').join('');
+ const rows=records.filter(row=>row.ts);
+ const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-48);
+ const ctx=canvas.getContext('2d');
+ const width=canvas.clientWidth,height=canvas.clientHeight,d=window.devicePixelRatio||1;
+ if(width<2||height<2)return;
+ canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
+ if(!timestamps.length){
+  ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText('需給実績データがありません',width/2,height/2);return;
+ }
+ const byArea=new Map(AREAS.map(area=>[area,new Map()]));
+ rows.forEach(row=>{
+  if(!byArea.has(row.area))return;
+  byArea.get(row.area).set(String(row.ts),row);
  });
+ const plotted=[];
+ AREAS.forEach(area=>{
+  const map=byArea.get(area);
+  ['demand','generation'].forEach(field=>map.forEach(row=>{
+   const value=row[field];
+   if(value!=null&&value!==''&&Number.isFinite(Number(value)))plotted.push(Number(value));
+  }));
+ });
+ const maxValue=plotted.length?Math.max(...plotted):0;
+ const axisMax=Math.max(10,Math.ceil(maxValue/50)*50);
+ const left=45,right=12,top=17,bottom=31;
+ const plotWidth=Math.max(1,width-left-right),plotHeight=Math.max(1,height-top-bottom);
+ const x=index=>left+(timestamps.length<=1?plotWidth/2:index/(timestamps.length-1)*plotWidth);
+ const y=value=>top+plotHeight-(value/axisMax)*plotHeight;
+ ctx.font='10px sans-serif';ctx.textAlign='right';ctx.textBaseline='middle';ctx.fillStyle='#8da3ba';
+ ctx.strokeStyle='#263b52';ctx.lineWidth=1;
+ for(let tick=0;tick<=4;tick++){
+  const value=axisMax*tick/4,yy=y(value);
+  ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(width-right,yy);ctx.stroke();
+  ctx.fillText(Math.round(value).toLocaleString(),left-7,yy);
+ }
+ ctx.textAlign='left';ctx.textBaseline='alphabetic';ctx.fillStyle='#8da3ba';ctx.fillText('万kW',5,10);
+ const labelIndexes=[...new Set([0,Math.floor((timestamps.length-1)/4),Math.floor((timestamps.length-1)/2),Math.floor((timestamps.length-1)*3/4),timestamps.length-1])];
+ ctx.textAlign='center';ctx.fillStyle='#8da3ba';ctx.font='9px sans-serif';
+ labelIndexes.forEach(index=>{
+  const stamp=timestamps[index]||'';
+  const label=stamp.length>=16?stamp.slice(11,16):stamp;
+  ctx.fillText(label,x(index),height-10);
+ });
+ AREAS.forEach(area=>{
+  const map=byArea.get(area);
+  ['demand','generation'].forEach(field=>{
+   ctx.beginPath();let started=false;
+   timestamps.forEach((stamp,index)=>{
+    const raw=map.get(stamp)?.[field];
+    if(raw==null||raw===''||!Number.isFinite(Number(raw))){started=false;return;}
+    const xx=x(index),yy=y(Number(raw));
+    if(started)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);
+    started=true;
+   });
+   ctx.strokeStyle=areaColors[area];ctx.lineWidth=area==='東京'?2.8:1.8;
+   ctx.setLineDash(field==='generation'?[5,3]:[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+  });
+ });
+ ctx.setLineDash([]);
 }
 function drawMix(){
  const lat=atCommonLatest();if(lat.length!==9){clearChart('mixChart');return}
