@@ -4020,11 +4020,10 @@ function refreshVisibleDashboard(){
  const now=Date.now();
  if(now-lastHeavyRefresh>=5*60*1000){
   lastHeavyRefresh=now;
-  startSecondaryLoads();
-  loadOcctoReserve();loadImbalance();loadSolarOutlook();
+  if(!secondaryLoadsStarted)startSecondaryLoads();
+  else{loadOcctoReserve();loadImbalance();loadSolarOutlook();}
  }
  const activeView=document.querySelector('.view.active')?.id;
- if(activeView==='advanced-monitor')renderDataQuality();
  if(activeView==='wide-reserve')updateOcctoHistoryLights();
 }
 setInterval(refreshVisibleDashboard,60*1000);
