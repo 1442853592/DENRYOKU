@@ -2850,7 +2850,7 @@ function renderActiveView(viewId=document.querySelector('.view.active')?.id){
   case 'bg':renderBG();break;
   case 'planning':renderPlanning();break;
   case 'alerts':renderAlerts();break;
-  case 'wide-reserve':updateOcctoHistoryLights();break;
+  case 'wide-reserve':if(activeOcctoReserve())renderOcctoReserve(activeOcctoReserve());else updateOcctoHistoryLights();break;
   case 'imbalance':if(imbalanceIndex)renderImbalance();break;
   case 'advanced-monitor':renderDataQuality();break;
  }
@@ -2859,7 +2859,6 @@ function renderAll(){
  renderKPI();
  renderActiveView();
  renderMeta();
- renderDataQuality();
 }
 
 function renderMeta(){
@@ -3213,6 +3212,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{
  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
  document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
  b.classList.add('active');target.classList.add('active');
+ if(['wide-reserve','imbalance','solar-sources'].includes(b.dataset.view))startSecondaryLoads();
  renderActiveView(b.dataset.view);
 }));
 function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
@@ -3919,7 +3919,7 @@ async function autoLoad({silent=false}={}){
       remoteRecords=rows.filter(row=>row&&AREAS.includes(row.area)&&String(row.ts||'').trim());
       composeRecords();save();renderAll();
       lastAutoLoadDataStamp=stamp;
-    }else{
+    }else if($('advanced-monitor')?.classList.contains('active')){
       renderDataQuality();
     }
     const toastKey=String(j.updated||'data.json');
@@ -4013,7 +4013,7 @@ function startSecondaryLoads(){
 if('requestIdleCallback'in window)requestIdleCallback(startSecondaryLoads,{timeout:1800});
 else setTimeout(startSecondaryLoads,450);
 // タブが非表示の間は通信・描画を止め、復帰時に最新データを確認する。
-let lastHeavyRefresh=0;
+let lastHeavyRefresh=Date.now();
 function refreshVisibleDashboard(){
  if(document.visibilityState==='hidden')return;
  autoLoad({silent:true});
