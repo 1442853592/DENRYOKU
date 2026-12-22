@@ -240,7 +240,7 @@ async function handleTepconChat(request, env, cors) {
     '回答は質問に応じた長さにしてください。簡単な質問は簡潔に、複雑な相談は見出しや箇条書きを使って分かりやすく説明してください。',
     '電力需給運用や市場取引の最終判断では、公式情報・運用規程を優先するよう案内してください。',
     '監視データJSON（質問に関係する場合のみ参照）: ' + JSON.stringify(context)
-  ].join('\\n');
+  ].join('\n');
 
   try {
     const result = await env.AI.run(CHAT_MODEL, {
@@ -249,8 +249,8 @@ async function handleTepconChat(request, env, cors) {
         ...history,
         { role: 'user', content: question }
       ],
-      max_tokens: 650,
-      temperature: 0.35,
+      max_tokens: 1000,
+      temperature: 0.45,
       chat_template_kwargs: { enable_thinking: false }
     }, { rejectIfBusy: true });
 
