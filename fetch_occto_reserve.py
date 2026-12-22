@@ -527,7 +527,7 @@ def main() -> int:
         return 1
 
     temp = output_path.with_suffix(".json.tmp")
-    temp.write_text(json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     temp.replace(output_path)
     print(
         f"[OK] OCCTO {data_type_name} / {len(payload['blocks'])}ブロック / "
