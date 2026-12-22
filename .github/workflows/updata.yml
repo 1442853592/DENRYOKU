@@ -107,6 +107,8 @@ jobs:
               "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows", "qualityAreas", "qualitySummary", "qualityOverall",
               "advForecastConfidence", "advForecastSummary", "advForecastTable",
               "recoveryChecks", "recoveryCheck", "recoveryHistory",
+              "advOpsCards", "advOpsInsights", "advAreaBalanceRows", "advCommandUpdated",
+              "advPanelVisibility", "advPanelOrder", "advShowAllPanels", "advBasicPanels",
           ]
           missing = [item for item in required_ids if f'id="{item}"' not in html]
           if missing:
@@ -121,6 +123,16 @@ jobs:
               raise SystemExit("復旧モジュールに取得元別の安全な再取得フックがありません")
           if "adv-forecast-table" not in Path("advanced-monitor.css").read_text(encoding="utf-8") or ".recovery-check-row" not in Path("advanced-monitor.css").read_text(encoding="utf-8"):
               raise SystemExit("予測表／取得元別診断のUIスタイルがありません")
+          advanced_panel_ids = re.findall(r'data-adv-panel="([^"]+)"', html)
+          if len(advanced_panel_ids) != len(set(advanced_panel_ids)) or not {"data-health", "recovery", "operations", "area-balance", "forecast", "sources", "rankings"}.issubset(set(advanced_panel_ids)):
+              raise SystemExit("高度分析パネルのID重複、または必須パネル不足です")
+          for required in ["function renderOperationalPanels(", "function allAdvancedPanelNodes(", "function renderAdvancedPanelControls(", "function moveAdvancedPanel(", "function setAdvancedPanelPreset(", "settings.hiddenPanels", "settings.panelOrder"]:
+              if required not in advanced_js:
+                  raise SystemExit(f"高度分析パネルの分析・カスタマイズ処理がありません: {required}")
+          if "adv-density-compact #advanced-monitor .adv-grid{grid-template-columns:repeat(3" not in Path("advanced-monitor.css").read_text(encoding="utf-8") or ".adv-panel-hidden{display:none!important}" not in Path("advanced-monitor.css").read_text(encoding="utf-8"):
+              raise SystemExit("高度分析のコンパクト表示／パネル非表示スタイルがありません")
+          if "renderOperationalPanels();renderCustomization()" not in advanced_js or "id==='area-balance'" in advanced_js:
+              raise SystemExit("運用サマリーの再描画フックがありません")
           imbalance_source = Path("fetch_imbalance.py").read_text(encoding="utf-8")
           if '<select id="imbDate"' not in html or "function imbAvailableDates()" not in html or "function imbAvailablePeriods(" not in html or "if(imbAvailablePeriods().includes(period))showImbalanceDetail(period);" not in html:
               raise SystemExit("インバランスの日付／30分コマ選択が実データのある範囲に制限されていません")
