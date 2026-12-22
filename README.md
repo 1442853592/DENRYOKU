@@ -151,7 +151,7 @@ Webサイト上の「全データ更新」は、ブラウザー内にパスワ�
 4. GitHub tokenは対象リポジトリに対する `Actions: Read and write` 権限を付けます。トークンはWorkerのSecretにのみ保存してください。
 5. 管理用パスワードのハッシュは、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。
    ```bash
-   python -c 'import getpass,hashlib,secrets; p=getpass.getpass("更新パスワード: ").encode("utf-8"); s=secrets.token_bytes(24); n=310000; h=hashlib.pbkdf2_hmac("sha256",p,s,n,dklen=32); print(f"pbkdf2-sha256${n}${s.hex()}${h.hex()}")'
+   python -c 'import getpass,hashlib,secrets; p=getpass.getpass("更新パスワード: ").encode("utf-8"); s=secrets.token_bytes(24); n=310000; h=hashlib.pbkdf2_hmac("sha256",p,s,n,dklen=32); print(chr(36).join(["pbkdf2-sha256",str(n),s.hex(),h.hex()]))'
    ```
 6. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
 7. Cloudflare側にIPあたり5分間で5回程度のRate Limitingルールを追加することを推奨します。KV binding `UPDATE_RATE_LIMIT_KV` を追加すると、Worker側でも5分間の試行回数を制限できます。
