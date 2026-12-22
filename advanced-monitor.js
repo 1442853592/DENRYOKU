@@ -203,65 +203,204 @@ async function renderComparison(){
   ?'インバランス価格は同じエリア・同じ30分コマで比較します。'
   :'需要・発電・再エネは基準日の最新取得時刻と同じ時刻で比較します。前年データはアーカイブ蓄積開始前だと未収録になります。';
 }
+function forecastNumber(value){
+ if(value==null||value===''||!Number.isFinite(Number(value)))return null;
+ return Number(value);
+}
+function fitForecastTrend(values){
+ const pairs=values.map((value,index)=>({x:index,y:forecastNumber(value)})).filter(item=>item.y!=null);
+ if(pairs.length<4)return null;
+ const newestIndex=values.length-1;
+ const weights=pairs.map(item=>0.7+0.9*(item.x/Math.max(1,newestIndex)));
+ const sumWeight=weights.reduce((a,b)=>a+b,0);
+ const meanX=pairs.reduce((sum,item,i)=>sum+item.x*weights[i],0)/sumWeight;
+ const meanY=pairs.reduce((sum,item,i)=>sum+item.y*weights[i],0)/sumWeight;
+ let numerator=0,denominator=0;
+ pairs.forEach((item,i)=>{
+  numerator+=weights[i]*(item.x-meanX)*(item.y-meanY);
+  denominator+=weights[i]*(item.x-meanX)*(item.x-meanX);
+ });
+ const slope=denominator?numerator/denominator:0;
+ const intercept=meanY-slope*meanX;
+ const residuals=pairs.map(item=>item.y-(intercept+slope*item.x));
+ const rmse=Math.sqrt(residuals.reduce((sum,value)=>sum+value*value,0)/Math.max(1,residuals.length-2));
+ const last=pairs[pairs.length-1].y;
+ const forecasts=[1,2,3,4].map(step=>{
+  const dampedSteps=(1-Math.pow(0.72,step))/(1-0.72);
+  const value=Math.max(0,last+slope*dampedSteps);
+  const margin=Math.max(rmse*1.45*Math.sqrt(step),Math.abs(value)*0.005,0.2);
+  return {value,low:Math.max(0,value-margin),high:value+margin,margin};
+ });
+ return {last,slope,rmse,relativeError:rmse/Math.max(1,Math.abs(meanY)),forecasts,count:pairs.length};
+}
+function trendLabel(fit){
+ if(!fit)return '算出不可';
+ const rate=fit.slope*2/Math.max(1,Math.abs(fit.last))*100;
+ if(rate>0.45)return '上昇傾向';
+ if(rate< -0.45)return '低下傾向';
+ return 'おおむね横ばい';
+}
 function renderForecast(){
  const area=$('advForecastArea')?.value||'東京';
- const rows=(powerPayload?.records||[]).filter(r=>r.area===area).slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
- const latestDate=rows.reduce((v,r)=>String(r.ts).slice(0,10)>v?String(r.ts).slice(0,10):v,'');
- const dayRows=rows.filter(r=>String(r.ts).slice(0,10)===latestDate);
- const samples=dayRows.filter(r=>Number.isFinite(Number(r.demand))).slice(-12);
- const latest=samples[samples.length-1];
- const age=latest?ageHours(latest.ts):null;
- if(samples.length<3||!latest){
-  $('advForecastCards').innerHTML='<div class="adv-empty">予測に必要な連続データが不足しています。</div>';
+ const rows=(powerPayload?.records||[]).filter(row=>row.area===area&&row.ts).slice().sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+ const unique=new Map();
+ rows.forEach(row=>unique.set(String(row.ts),row));
+ const ordered=[...unique.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+ if(!ordered.length){
+  latestForecastModel=null;
+  $('advForecastConfidence').textContent='予測不可';
+  $('advForecastConfidence').className='adv-badge bad';
+  $('advForecastSummary').textContent=area+' の需給実績がありません。データ取得状況を確認してください。';
+  $('advForecastCards').innerHTML='<div class="adv-empty">対象エリアの実績データがありません。</div>';
+  $('advForecastTable').innerHTML='';
   $('advForecastMeta').textContent='予測未実施';
-  drawForecastChart([]);
+  drawForecastChart(null);
   return;
  }
- const regression=values=>{
-  const n=values.length,meanX=(n-1)/2,meanY=values.reduce((a,b)=>a+b,0)/n;
-  let num=0,den=0;
-  values.forEach((v,i)=>{num+=(i-meanX)*(v-meanY);den+=(i-meanX)*(i-meanX)});
-  return {last:values[values.length-1],slope:den?num/den:0};
+ const latestDate=String(ordered[ordered.length-1].ts).slice(0,10);
+ const dayRows=ordered.filter(row=>String(row.ts).slice(0,10)===latestDate);
+ const validRows=dayRows.filter(row=>forecastNumber(row.demand)!=null&&parseDateTime(row.ts));
+ // 予測入力は30分間隔が途切れない直近区間だけを使う。
+ const segment=[];
+ for(let i=validRows.length-1;i>=0;i--){
+  const current=validRows[i];
+  if(segment.length){
+   const newer=parseDateTime(segment[0].ts),older=parseDateTime(current.ts);
+   const gap=newer&&older?(newer.getTime()-older.getTime())/60000:NaN;
+   if(Math.round(gap)!==30)break;
+  }
+  segment.unshift(current);
+  if(segment.length>=12)break;
+ }
+ const samples=segment.slice(-12);
+ const latest=samples[samples.length-1]||validRows[validRows.length-1];
+ const age=latest?ageHours(latest.ts):null;
+ const baseDemand=samples.map(row=>forecastNumber(row.demand));
+ const solarValues=samples.map(row=>forecastNumber(row.solar));
+ const windValues=samples.map(row=>forecastNumber(row.wind));
+ const renewableValues=samples.map((row,index)=>{
+  const solar=solarValues[index],wind=windValues[index];
+  return solar==null&&wind==null?null:(solar||0)+(wind||0);
+ });
+ const generationValues=samples.map(row=>forecastNumber(row.generation));
+ const demandFit=fitForecastTrend(baseDemand);
+ const solarFit=fitForecastTrend(solarValues);
+ const windFit=fitForecastTrend(windValues);
+ const renewableFit=fitForecastTrend(renewableValues);
+ const generationFit=fitForecastTrend(generationValues);
+ const stale=age==null||age<0||age>3;
+ const enough=samples.length>=6&&demandFit&&renewableFit;
+ const canForecast=!stale&&enough;
+ const fitError=Math.max(demandFit?.relativeError||0,renewableFit?.relativeError||0);
+ let confidence='低',confidenceReason='';
+ if(canForecast&&age<=0.75&&samples.length>=10&&fitError<=0.045){confidence='高';confidenceReason='データが新しく、連続コマ数と変動の安定度が十分です。'}
+ else if(canForecast&&age<=1.5&&samples.length>=8&&fitError<=0.12){confidence='中';confidenceReason='直近実績を利用できますが、変動幅を含む参考値です。'}
+ else if(canForecast){confidence='低';confidenceReason='更新間隔または直近の変動が大きいため、参考レンジを広めに見てください。'}
+ else if(stale){confidenceReason='最新実績が3時間を超えて古いため、現在時点の短時間予測は停止しています。'}
+ else{confidenceReason='連続した30分実績が6コマ未満、または再エネ・需要の入力が不足しています。'}
+ const confidenceNode=$('advForecastConfidence');
+ confidenceNode.textContent='予測信頼度：'+(canForecast?confidence:'算出不可');
+ confidenceNode.className='adv-badge '+(canForecast&&confidence==='高'?'':canForecast&&confidence==='中'?'warn':'bad');
+ const valueOrNull=fit=>fit?.forecasts||[];
+ const demandForecast=valueOrNull(demandFit),solarForecast=valueOrNull(solarFit),windForecast=valueOrNull(windFit),renewableForecast=valueOrNull(renewableFit),generationForecast=valueOrNull(generationFit);
+ const cards=[];
+ const addCard=(label,value,unit,sub='')=>{
+  cards.push('<div class="adv-forecast-card"><span>'+esc(label)+'</span><b>'+fmt(value,1)+' <small>'+esc(unit)+'</small></b>'+(sub?'<span>'+esc(sub)+'</span>':'')+'</div>');
  };
- const demandFit=regression(samples.map(r=>Number(r.demand)));
- const renewableValues=samples.map(r=>(Number(r.solar)||0)+(Number(r.wind)||0));
- const renewableFit=regression(renewableValues);
- const forecasts=[1,2,3].map(step=>Math.max(0,demandFit.last+demandFit.slope*step));
- const renewableForecasts=[1,2,3].map(step=>Math.max(0,renewableFit.last+renewableFit.slope*step));
- const generation=Number(latest.generation);
- const renewable=renewableFit.last;
- const ratio=generation>0?renewable/generation*100:null;
- const maxRow=dayRows.reduce((best,r)=>!best||Number(r.demand)>Number(best.demand)?r:best,null);
- const peak=maxRow?Number(maxRow.demand):null;
- $('advForecastCards').innerHTML=
-  '<div class="adv-forecast-card"><span>直近需要</span><b>'+fmt(demandFit.last,1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>需要 30分後</span><b>'+fmt(forecasts[0],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>需要 60分後</span><b>'+fmt(forecasts[1],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>需要 90分後</span><b>'+fmt(forecasts[2],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>直近の太陽光・風力</span><b>'+fmt(renewable,1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>再エネ 30分後</span><b>'+fmt(renewableForecasts[0],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>再エネ 60分後</span><b>'+fmt(renewableForecasts[1],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>再エネ 90分後</span><b>'+fmt(renewableForecasts[2],1)+' <small>万kW</small></b></div>'+
-  '<div class="adv-forecast-card"><span>直近の再エネ比率</span><b>'+fmt(ratio,1)+' <small>%</small></b></div>'+
-  '<div class="adv-forecast-card"><span>当日観測ピーク</span><b>'+fmt(peak,1)+' <small>万kW</small></b></div>';
- $('advForecastMeta').textContent='対象 '+area+' / 最終データ '+latest.ts+' / '+(age==null?'時刻不明':age.toFixed(1)+'時間前')+'。需要・再エネとも直近12コマ以内の線形傾向を延長した参考値です。元データが古い場合、予測も最新状況を表しません。';
- drawForecastChart([demandFit.last].concat(forecasts));
+ addCard('最新需要',demandFit?.last,'万kW',latest?.ts||'');
+ if(canForecast){
+  [0,1,2,3].forEach(index=>addCard('需要 '+((index+1)*30)+'分後',demandForecast[index]?.value,'万kW','±'+fmt(demandForecast[index]?.margin,1)+' 万kW'));
+  addCard('太陽光 60分後',solarForecast[1]?.value,'万kW');
+  addCard('太陽光 120分後',solarForecast[3]?.value,'万kW');
+  addCard('風力 60分後',windForecast[1]?.value,'万kW');
+  addCard('風力 120分後',windForecast[3]?.value,'万kW');
+  const ratioNow=generationFit?.last>0&&renewableFit?.last!=null?renewableFit.last/generationFit.last*100:null;
+  const ratio60=generationForecast[1]?.value>0&&renewableForecast[1]?.value!=null?renewableForecast[1].value/generationForecast[1].value*100:null;
+  addCard('直近の再エネ比率',ratioNow,'%');
+  addCard('再エネ比率 60分後',ratio60,'%');
+  addCard('需要の変化',demandFit.slope*2,'万kW/時',trendLabel(demandFit));
+  addCard('再エネの変化',renewableFit.slope*2,'万kW/時',trendLabel(renewableFit));
+ }else{
+  addCard('直近太陽光',solarFit?.last,'万kW');
+  addCard('直近風力',windFit?.last,'万kW');
+  addCard('直近再エネ',renewableFit?.last,'万kW');
+ }
+ $('advForecastCards').innerHTML=cards.join('');
+ if(canForecast){
+  $('advForecastSummary').textContent=area+'：需要は'+trendLabel(demandFit)+'、再エネは'+trendLabel(renewableFit)+'。直近'+samples.length+'コマ（約'+(samples.length*0.5)+'時間）の連続実績を重み付けして外挿しています。'+confidenceReason;
+  const rows=[1,2,3,4].map((step,index)=>{
+   const d=demandForecast[index],r=renewableForecast[index],ratio=generationForecast[index]?.value>0?r?.value/generationForecast[index].value*100:null;
+   return '<tr><td>+'+(step*30)+'分</td><td class="num">'+fmt(d?.value,1)+'</td><td class="num">±'+fmt(d?.margin,1)+'</td><td class="num">'+fmt(r?.value,1)+'</td><td class="num">±'+fmt(r?.margin,1)+'</td><td class="num">'+fmt(ratio,1)+'%</td></tr>';
+  }).join('');
+  $('advForecastTable').innerHTML='<table class="adv-forecast-table"><thead><tr><th>予測時点</th><th class="num">需要（万kW）</th><th class="num">需要参考幅</th><th class="num">再エネ（万kW）</th><th class="num">再エネ参考幅</th><th class="num">再エネ比率</th></tr></thead><tbody>'+rows+'</tbody></table>';
+ }else{
+  $('advForecastSummary').textContent=area+'：'+confidenceReason+' 最新実績は '+latest.ts+' です。表示中の数値は実績であり、未来値ではありません。';
+  $('advForecastTable').innerHTML='<div class="adv-empty">'+esc(confidenceReason)+'</div>';
+ }
+ $('advForecastMeta').textContent='対象 '+area+' / 最新実績 '+latest.ts+' / '+(age==null?'時刻不明':age.toFixed(1)+'時間前')+' / 連続実績 '+samples.length+'コマ / 予測方式：重み付き傾向＋時間経過による減衰 / 参考幅は直近残差と予測時間から計算。公式予測・統計的な信頼区間ではありません。';
+ latestForecastModel={
+  samples:samples.map(row=>({time:String(row.ts).slice(11,16),demand:forecastNumber(row.demand),renewable:((forecastNumber(row.solar)==null&&forecastNumber(row.wind)==null)?null:(forecastNumber(row.solar)||0)+(forecastNumber(row.wind)||0))})),
+  demand:demandForecast,renewable:renewableForecast,
+  canForecast,area
+ };
+ drawForecastChart(latestForecastModel);
 }
-function drawForecastChart(values){
+function drawForecastChart(model){
  const canvas=$('advForecastChart');if(!canvas)return;
- const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=170,dpr=window.devicePixelRatio||1;
+ const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=260,dpr=window.devicePixelRatio||1;
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- if(values.length<2)return;
- const min=Math.min(...values)*.98,max=Math.max(...values)*1.02,range=Math.max(1,max-min);
- const left=44,right=14,top=18,bottom=30,pw=w-left-right,ph=h-top-bottom;
- const x=i=>left+i*pw/(values.length-1),y=v=>top+(max-v)/range*ph;
- ctx.strokeStyle='rgba(181,198,188,.2)';ctx.fillStyle='#aebbb3';ctx.font='10px system-ui';
- for(let i=0;i<4;i++){const yy=top+i*ph/3;ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke()}
- ctx.strokeStyle='#65d99a';ctx.lineWidth=2.5;ctx.beginPath();values.forEach((v,i)=>i?ctx.lineTo(x(i),y(v)):ctx.moveTo(x(i),y(v)));ctx.stroke();
- values.forEach((v,i)=>{ctx.fillStyle=i===0?'#e2d0a0':'#65d99a';ctx.beginPath();ctx.arc(x(i),y(v),3.5,0,Math.PI*2);ctx.fill()});
- const labels=['直近','+30分','+60分','+90分'];
- ctx.fillStyle='#b8c5bd';ctx.textAlign='center';labels.forEach((t,i)=>ctx.fillText(t,x(i),h-9));
+ if(!model?.samples?.length){
+  ctx.fillStyle='#9eaca3';ctx.font='12px system-ui';ctx.textAlign='center';ctx.fillText('連続した実績データがありません',w/2,h/2);return;
+ }
+ const n=model.samples.length,total=n+(model.canForecast?4:0),left=52,right=18,plotWidth=w-left-right;
+ const labels=model.samples.map(row=>row.time).concat(model.canForecast?['+30','+60','+90','+120']:[]);
+ const panels=[
+  {key:'demand',label:'需要（万kW）',color:'#65d99a',fit:model.demand},
+  {key:'renewable',label:'太陽光＋風力（万kW）',color:'#62c5d8',fit:model.renewable}
+ ];
+ panels.forEach((panel,panelIndex)=>{
+  const top=panelIndex===0?12:139,plotTop=top+18,plotHeight=78,bottom=plotTop+plotHeight;
+  const actual=model.samples.map(row=>row[panel.key]);
+  const future=panel.fit||[];
+  const values=actual.filter(Number.isFinite).concat(future.flatMap(item=>item?[item.low,item.high]:[]));
+  if(!values.length)return;
+  let min=Math.min(...values),max=Math.max(...values);
+  const pad=Math.max((max-min)*0.16,Math.max(0.5,Math.abs(max)*0.01));
+  min=Math.max(0,min-pad);max=max+pad;
+  const y=value=>plotTop+(max-value)/Math.max(0.01,max-min)*plotHeight;
+  const x=index=>left+index*plotWidth/Math.max(1,total-1);
+  ctx.strokeStyle='rgba(181,198,188,.17)';ctx.lineWidth=1;
+  for(let line=0;line<=2;line++){
+   const yy=plotTop+line*plotHeight/2;
+   ctx.beginPath();ctx.moveTo(left,yy);ctx.lineTo(w-right,yy);ctx.stroke();
+  }
+  ctx.fillStyle='#b8c5bd';ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText(panel.label,8,top+9);
+  ctx.textAlign='right';ctx.fillText(fmt(max,0),left-7,plotTop+4);ctx.fillText(fmt(min,0),left-7,bottom);
+  if(model.canForecast&&future.length){
+   ctx.beginPath();
+   future.forEach((item,index)=>{const xx=x(n+index);index?ctx.lineTo(xx,y(item.high)):ctx.moveTo(x(n-1),y(actual[n-1]??item.high));ctx.lineTo(xx,y(item.high))});
+   for(let index=future.length-1;index>=0;index--)ctx.lineTo(x(n+index),y(future[index].low));
+   ctx.closePath();ctx.fillStyle=panelIndex===0?'rgba(101,217,154,.12)':'rgba(98,197,216,.12)';ctx.fill();
+  }
+  ctx.beginPath();let started=false;
+  actual.forEach((value,index)=>{
+   if(value==null||!Number.isFinite(value)){started=false;return}
+   if(!started){ctx.moveTo(x(index),y(value));started=true}else ctx.lineTo(x(index),y(value));
+  });
+  ctx.strokeStyle=panel.color;ctx.lineWidth=2.1;ctx.setLineDash([]);ctx.stroke();
+  if(model.canForecast&&future.length){
+   ctx.beginPath();ctx.moveTo(x(n-1),y(actual[n-1]));
+   future.forEach((item,index)=>ctx.lineTo(x(n+index),y(item.value)));
+   ctx.strokeStyle=panel.color;ctx.lineWidth=2.1;ctx.setLineDash([5,4]);ctx.stroke();ctx.setLineDash([]);
+  }
+  const marks=[0,Math.max(0,n-1),...(model.canForecast?[n+1,n+3]:[])];
+  [...new Set(marks)].forEach(index=>{
+   if(index>=total)return;
+   ctx.fillStyle='#b8c5bd';ctx.textAlign='center';ctx.font='9px system-ui';
+   ctx.fillText(labels[index]||'',x(index),bottom+13);
+  });
+ });
 }
 function latestImbalanceRows(payload){
  const records=payload?.records||[];
