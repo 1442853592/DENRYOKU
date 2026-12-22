@@ -20,6 +20,10 @@ on:
       - "manifest.webmanifest"
       - "service-worker.js"
       - "icon.svg"
+      - "manual-update.css"
+      - "manual-update.js"
+      - "manual-update-config.js"
+      - "worker/manual-update.js"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -209,6 +213,9 @@ jobs:
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
           if [[ -f self-recovery.js ]]; then node --check self-recovery.js; fi
+          if [[ -f manual-update.js ]]; then node --check manual-update.js; fi
+          if [[ -f manual-update-config.js ]]; then node --check manual-update-config.js; fi
+          if [[ -f worker/manual-update.js ]]; then node --check --input-type=module < worker/manual-update.js; fi
 
       - name: Validate PWA shell and comparison controls
         run: |
@@ -222,7 +229,7 @@ jobs:
           if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
               raise SystemExit("PWA アイコンが manifest にありません")
           sw = Path("service-worker.js").read_text(encoding="utf-8")
-          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json"):
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js", "worker/manual-update.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
@@ -231,6 +238,16 @@ jobs:
                   raise SystemExit(f"画面要素 {name} がありません")
           if "1442853592/DENRYOKU/actions" in html:
               raise SystemExit("旧リポジトリへの更新リンクが残っています")
+          for required in ('id="manualUpdateDialog"', 'id="manualUpdatePassword"', 'id="manualUpdateForm"', 'id="manualUpdateBtn"'):
+              if required not in html:
+                  raise SystemExit(f"パスワード付き更新UIがありません: {required}")
+          if "manual-update.js" not in html or "manual-update-config.js" not in html:
+              raise SystemExit("パスワード付き更新スクリプトの読み込みがありません")
+          if "EIT-Electricity-Information-Tool-/actions" in html:
+              raise SystemExit("旧リポジトリへの手動更新リンクが残っています")
+          config = Path("manual-update-config.js").read_text(encoding="utf-8")
+          if "PGM_UPDATE_GATEWAY_URL" not in config:
+              raise SystemExit("更新ゲートウェイ設定がありません")
           print("PWA・グラフ操作・鮮度表示の静的検証OK")
           PY
 

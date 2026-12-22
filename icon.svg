@@ -1,6 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#173b2a"/><stop offset="1" stop-color="#07111f"/></linearGradient><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9af0b6"/><stop offset="1" stop-color="#41b77b"/></linearGradient></defs>
-<rect width="512" height="512" rx="112" fill="url(#g)"/><rect x="34" y="34" width="444" height="444" rx="86" fill="none" stroke="#5db982" stroke-opacity=".65" stroke-width="8"/>
-<path d="M280 74 160 278h82l-14 160 126-220h-87l13-144Z" fill="url(#m)" stroke="#d9ffe5" stroke-width="7" stroke-linejoin="round"/>
-<path d="M94 358h70m184 0h70M116 396h52m176 0h52" stroke="#b5e9c6" stroke-opacity=".6" stroke-width="12" stroke-linecap="round"/>
+<defs>
+ <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#19372a"/><stop offset=".58" stop-color="#091711"/><stop offset="1" stop-color="#050b16"/></linearGradient>
+ <linearGradient id="bolt" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e2ffe9"/><stop offset="1" stop-color="#63c889"/></linearGradient>
+ <filter id="glow" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<path d="M256 38 425 102v130c0 119-66 194-169 241C153 426 87 351 87 232V102L256 38Z" fill="#0c1d14" stroke="#76c792" stroke-width="13"/>
+<path d="M139 170h78m-78 52h55m-55 52h55M295 170h78m-78 52h78m-78 52h78" fill="none" stroke="#5f9d74" stroke-width="13" stroke-linecap="round" opacity=".72"/>
+<path d="m270 91-105 193h82l-16 137 118-211h-83l4-119Z" fill="url(#bolt)" stroke="#effff2" stroke-width="7" stroke-linejoin="round" filter="url(#glow)"/>
+<path d="M140 347h58m116 0h58M158 382h46m104 0h46" stroke="#9fdbb0" stroke-width="9" stroke-linecap="round" opacity=".8"/>
 </svg>

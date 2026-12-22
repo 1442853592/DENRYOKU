@@ -131,3 +131,35 @@ GitHub Pages の公開URLを iPhone の Safari で開き、共有メニューか
 ## データ鮮度と公式公表先
 
 需給実績は外部集約CSVを自動取得し、取得時刻と対象時刻を分けて表示します。エリア別の公式公表先リンクもデータ品質パネルに表示し、元データの更新待ちと取得障害を区別します。公式公表先リンクは照合用であり、リンク先の掲載値を本ツールが直接取り込んでいることを意味しません。
+
+
+## パスワード付き全データ更新（Cloudflare Worker）
+
+Webサイト上の「全データ更新」は、ブラウザー内にパスワードやGitHubトークンを保存せず、Cloudflare Workerで認証してからGitHub Actionsの `updata.yml` を起動します。
+
+### 初回設定
+
+1. Cloudflare Dashboard → Workers & Pages で新しいWorkerを作成します。
+2. `worker/manual-update.js` の内容をWorkerのコードとして貼り付けてデプロイします。
+3. Workerの Settings → Variables and Secrets に次を設定します。
+   - Secret `UPDATE_PASSWORD_SHA256`: 管理用パスワードのSHA-256ハッシュ
+   - Secret `GITHUB_TOKEN`: 対象リポジトリだけに権限を絞ったFine-grained personal access token
+   - Variable `GITHUB_OWNER`: `1442853592`
+   - Variable `GITHUB_REPO`: `POWER-GRID-MONITOR`
+   - Variable `GITHUB_WORKFLOW`: `updata.yml`
+   - Variable `ALLOWED_ORIGIN`: `https://1442853592.github.io`
+4. GitHub tokenは対象リポジトリに対する `Actions: Read and write` 権限を付けます。トークンはWorkerのSecretにのみ保存してください。
+5. 管理用パスワードのハッシュは、ローカル端末で次のPythonコマンドを実行して作成し、結果だけをWorkerのSecretに登録します。入力したパスワード自体はコードやGitHubへ登録しません。
+   ```bash
+   python -c "import getpass,hashlib; print(hashlib.sha256(getpass.getpass('更新パスワード: ').encode('utf-8')).hexdigest())"
+   ```
+6. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
+7. Cloudflare側にIPあたり5分間で5回程度のRate Limitingルールを追加することを推奨します。KV binding `UPDATE_RATE_LIMIT_KV` を追加すると、Worker側でも5分間の試行回数を制限できます。
+
+### セキュリティ上の注意
+
+- パスワードそのものとGitHubトークンは、HTML・JavaScript・GitHubリポジトリへ絶対に記載しないでください。
+- `UPDATE_PASSWORD_SHA256` と `GITHUB_TOKEN` はCloudflare WorkerのSecretとして管理します。
+- `manual-update-config.js` に登録してよいのはWorkerの公開URLだけです。
+- Workerが未設定の場合、画面は更新要求を送らず、設定未完了の案内を表示します。
+- GitHub Actionsが要求を受け付けた時点で「受付」と表示します。データ取得・公開の完了とは区別してください。
