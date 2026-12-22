@@ -16,8 +16,6 @@ on:
       - "tepcon-widget.css"
       - "mobile-compat.css"
       - "self-recovery.js"
-      - "tepcon-chat-config.js"
-      - "worker/tepcon-chat.js"
       - ".github/workflows/updata.yml"
   schedule:
     # 5分ごとに実行（GitHub Actionsのschedule最短間隔）
@@ -137,13 +135,9 @@ jobs:
           tepcon_markup = html.find('id="tepconSpeech"')
           if tepcon_markup < 0 or 'class="tepcon-card"' not in html:
               raise SystemExit("テプコンの吹き出し／キャラクターがありません")
-          chat_worker = Path("tepcon-chat-worker/src/index.js")
-          if not chat_worker.is_file():
-              raise SystemExit("テプコンAIチャットのWorkerバックエンドがありません")
-          worker_text = chat_worker.read_text(encoding="utf-8")
-          for token in ["api.openai.com/v1/responses", "OPENAI_API_KEY", "dashboardData", "store: false"]:
-              if token not in worker_text:
-                  raise SystemExit(f"テプコンWorkerに必要な実装がありません: {token}")
+          widget_js = Path("tepcon-widget.js").read_text(encoding="utf-8")
+          if "setupChat" in widget_js or "tepconChatPanel" in html or "tepcon-chat-config.js" in html:
+              raise SystemExit("テプコンに不要なAIチャット連携が残っています")
 
           widget_css = Path("tepcon-widget.css")
           if not widget_css.is_file():
@@ -162,8 +156,6 @@ jobs:
           node --check /tmp/dashboard.js
           if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
-          if [[ -f tepcon-chat-worker/src/index.js ]]; then node --check tepcon-chat-worker/src/index.js; fi
-          if [[ -f worker/tepcon-chat.js ]]; then node --check worker/tepcon-chat.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
           if [[ -f self-recovery.js ]]; then node --check self-recovery.js; fi
 
