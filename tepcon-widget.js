@@ -8,7 +8,7 @@ if(card.parentElement!==document.body)document.body.appendChild(card);
 var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
 card.dataset.widgetReady='1';
-var STORE='denryoku_tepcon_position_v2',messageIndex=0,refreshStamp='';
+var STORE='denryoku_tepcon_position_v2',messageIndex=0;
 var staticLines=[
  ['おはよう！今日も全国の電力需給をいっしょに見守ろうね！','happy'],
  ['東京エリアの数字を中心に、全国の動きもチェックしていこう！','excited'],
@@ -167,12 +167,9 @@ async function refresh(){
   // キャラクター用の軽量スナップショットだけを取得。大型の履歴JSONは読み込まない。
   var snapshot=await json('tepcon_snapshot.json');
   if(!snapshot||snapshot.schemaVersion!==1)throw Error('テプコン用データ形式が不正です');
-  var stamp=String(snapshot.sourceStamp||'');
-  if(stamp!==refreshStamp){
-   messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
-   refreshStamp=stamp;
-   showMessage(Math.min(messageIndex,messages.length-1));
-  }
+  // 小さな要約データなので5分ごとに再計算し、挨拶時刻やデータの経過時間も更新する。
+  messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
+  showMessage(Math.min(messageIndex,messages.length-1));
  }catch(e){/* Keep last good values and never invent live statistics. */}
 }
 
