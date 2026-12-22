@@ -2156,14 +2156,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="panel"><div class="kpi-label">データ最終更新</div><div class="kpi-value" id="kUpdated" style="font-size:20px">未接続</div><div class="kpi-foot" id="kUpdatedFoot">取得元・取得時刻</div></div>
 </section>
 
-<section class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
-  <div class="quality-head">
-    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は元データの対象時刻、「取得成功」は本ツールが取得できた時刻、「最終確認」は取得を試みた時刻です。公表データの更新待ちと通信エラー・前回値補完を分けて表示します。</p></div>
-    <span class="status warn" id="qualityOverall">確認中</span>
-  </div>
-  <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
-  <div class="quality-areas" id="qualityAreas"></div>
-</section>
+
 
 <div class="tab-toolbar" id="tabReorderToolbar">
   <button type="button" class="tab-reorder-toggle" id="tabReorderToggle" aria-pressed="false">↕ タブを並べ替え</button>
@@ -2461,7 +2454,16 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="adv-head-actions"><span id="advLastRefresh">データ確認前</span><button class="primary" id="advRefresh" type="button">↻ 分析データ更新</button></div>
  </div>
  <div class="adv-overview" id="advAlertSummary">
-  <div class="adv-stat"><span>重大アラート</span><b>—</b></div><div class="adv-stat"><span>注意アラート</span><b>—</b></div><div class="adv-stat"><span>監視エリア</span><b>9</b></div><div class="adv-stat"><span>履歴保存</span><b>—</b></div>
+  <div class="adv-stat"><span>重大アラート</span><b>—</b></div>
+ <section class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
+  <div class="quality-head">
+    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は元データの対象時刻、「取得成功」は本ツールが取得できた時刻、「最終確認」は取得を試みた時刻です。公表データの更新待ちと通信エラー・前回値補完を分けて表示します。</p></div>
+    <span class="status warn" id="qualityOverall">確認中</span>
+  </div>
+  <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
+  <div class="quality-areas" id="qualityAreas"></div>
+</section>
+<div class="adv-stat"><span>注意アラート</span><b>—</b></div><div class="adv-stat"><span>監視エリア</span><b>9</b></div><div class="adv-stat"><span>履歴保存</span><b>—</b></div>
  </div>
  <div class="adv-grid">
   <section class="adv-panel">
