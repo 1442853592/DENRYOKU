@@ -7,6 +7,14 @@ if(!card||card.dataset.widgetReady==='1')return;
 if(card.parentElement!==document.body)document.body.appendChild(card);
 var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
+/* Use the official TEPCO Tepcon artwork, hosted on TEPCO's official domain. */
+var officialArt=document.createElement('img');
+officialArt.className='tepcon-official-art';
+officialArt.src='https://www.tepco.co.jp/ep/tepcon/images/tepcon_kv_tx.png';
+officialArt.alt='東京電力エナジーパートナー公式キャラクター テプコン';
+officialArt.loading='eager';officialArt.decoding='async';
+officialArt.referrerPolicy='strict-origin-when-cross-origin';
+bunny.replaceChildren(officialArt);
 card.dataset.widgetReady='1';
 var STORE='denryoku_tepcon_position_v2',messageIndex=0;
 var staticLines=[
