@@ -48,7 +48,7 @@ BASE_URL = "https://japanesepower.org/"
 OFFICIAL_SOURCES = {
     "北海道": "https://www.hepco.co.jp/network/con_service/public_document/supply_demand_results/index.html",
     "東北": "https://nw.tohoku-epco.co.jp/consignment/retailservice/supplyanddemand/",
-    "東京": "https://www.tepco.co.jp/forecast/html/area_j.html",
+    "東京": "https://www4.tepco.co.jp/forecast/html/area_data-j.html",
     "中部": "https://powergrid.chuden.co.jp/denkiyoho/",
     "北陸": "https://www.rikuden.co.jp/nw_jyukyudata/area_jisseki.html",
     "関西": "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
