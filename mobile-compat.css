@@ -30,6 +30,9 @@ table{max-width:100%}
  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))!important}
  .chart{width:100%;min-width:0}
  .chart canvas{display:block;width:100%!important;max-width:100%;height:100%!important}
+ .balance-area-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ .balance-area-card{padding:7px 6px 5px}
+ .balance-area-chart{height:88px}
  .solar-outlook-values{grid-template-columns:repeat(2,minmax(0,1fr))}
  .quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
  .adv-overview{grid-template-columns:repeat(2,minmax(0,1fr))}
