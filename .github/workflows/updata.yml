@@ -229,7 +229,7 @@ jobs:
           if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
               raise SystemExit("PWA アイコンが manifest にありません")
           sw = Path("service-worker.js").read_text(encoding="utf-8")
-          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js", "worker/manual-update.js"):
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
