@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-22T10:59:29+09:00",
+  "updated": "2026-12-22T11:05:32+09:00",
   "sourceDataUpdated": "2026-12-21T17:49+09:00",
   "selectedAt": "2026-12-23 00:30",
   "defaultTargetDate": "2026-12-23",
@@ -12,7 +12,7 @@
   "dataTypeName": "広域予備率ブロック情報（翌々日）",
   "queryDateFrom": "2026/11/24",
   "queryDateTo": "2026/12/24",
-  "downloadedFileName": "広域予備率ブロック情報(翌々日)_20261222105930004.csv",
+  "downloadedFileName": "広域予備率ブロック情報(翌々日)_20261222110533648.csv",
   "downloadedFileNameSource": "HTTP Content-Disposition",
   "suggestedFileName": "OCCTO_広域予備率ブロック情報（翌々日）_20261124_20261224.csv",
   "contentType": "application/csv",
