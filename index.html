@@ -3728,7 +3728,9 @@ const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
 function imbAvailableDates(){
- const dates=Array.isArray(imbalanceIndex?.availableDates)?imbalanceIndex.availableDates:[];
+ const area=$('imbArea')?.value||'';
+ const byArea=imbalanceIndex?.availableDatesByArea;
+ const dates=area?(Array.isArray(byArea?.[area])?byArea[area]:[]):(Array.isArray(imbalanceIndex?.availableDates)?imbalanceIndex.availableDates:[]);
  const today=imbJstDate();
  return dates.filter(date=>typeof date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(date)&&date<=today).sort();
 }
@@ -3774,14 +3776,14 @@ async function loadImbalance(){
   const payload=await res.json();
   if(!payload||typeof payload.months!=='object'||!Array.isArray(payload.areas))throw Error('索引JSON形式が不正です');
   imbalanceIndex=payload;
-  const availableDates=imbAvailableDates();
-  if(availableDates.length&&!availableDates.includes(imbSelectedDate))imbSelectedDate=availableDates[availableDates.length-1];
   const sel=$('imbArea');
   if(sel.options.length===1)(payload.areas||AREAS).forEach(a=>{const o=document.createElement('option');o.value=a;o.textContent=a;sel.appendChild(o)});
   if(!imbAreaInitialized){
    if([...sel.options].some(option=>option.value==='東京'))sel.value='東京';
    imbAreaInitialized=true;
   }
+  const availableDates=imbAvailableDates();
+  if(availableDates.length&&!availableDates.includes(imbSelectedDate))imbSelectedDate=availableDates[availableDates.length-1];
   const count=Object.keys(payload.months||{}).length;
   $('imbUpdated').textContent='データセット更新：'+(payload.updated||'---')+' / 収録月数：'+count+'（月別読込）';
   const selectedMonth=imbMonth(imbSelectedDate),currentMonth=imbMonth(imbJstDate()),previousMonth=imbMonth(imbShiftDate(imbJstDate(),-1));
@@ -3930,7 +3932,18 @@ function bindImbalance(){
  });
  $('imbPrevDay').addEventListener('click',()=>shiftImbDay(-1));
  $('imbNextDay').addEventListener('click',()=>shiftImbDay(1));
- $('imbArea').addEventListener('change',()=>{const latest=imbLatestPeriod(imbRecords(imbSelectedDate),$('imbArea').value);if(latest!=null)showImbalanceDetail(latest);else{imbHoverPeriod=null;drawImbalance();$('imbDetailRows').innerHTML='<tr><td colspan="4" class="small">選択エリアのデータがありません。</td></tr>'}});
+ $('imbArea').addEventListener('change',()=>{
+  const dates=imbAvailableDates();
+  if(dates.length&&!dates.includes(imbSelectedDate)){
+   const previous=dates.filter(date=>date<=imbSelectedDate);
+   const next=previous[previous.length-1]||dates[0];
+   const oldMonth=imbMonth(imbSelectedDate);
+   imbSelectedDate=next;imbHoverPeriod=null;imbStartPeriod=1;
+   if(imbMonth(next)!==oldMonth)loadImbalanceMonth(imbMonth(next));else renderImbalance();
+   return;
+  }
+  renderImbalance();
+ });
  ['imbOnly','imbShowSurplus','imbShowShortage','imbShowVolume'].forEach(id=>$(id).addEventListener('change',drawImbalance));
  $('imbBack3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod-7+48)%48)+1;drawImbalance()});
  $('imbForward3').addEventListener('click',()=>{imbStartPeriod=((imbStartPeriod+5)%48)+1;drawImbalance()});
