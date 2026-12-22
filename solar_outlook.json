@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-22 17:28:46 JST",
+  "updated": "2026-12-22 17:48:57 JST",
   "today": "2026-12-22",
   "tomorrow": "2026-12-23",
   "dayAfterTomorrow": "2026-12-24",
@@ -8,25 +8,25 @@
     {
       "area": "北海道",
       "sourceUrl": "https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html",
-      "sourceUpdated": "12月21日 17時07分",
+      "sourceUpdated": "12月22日 17時37分",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
-        "2026-12-22": {
-          "status": "－",
-          "label": "抑制見込みなし",
-          "kind": "none"
-        },
         "2026-12-23": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
         },
         "2026-12-24": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-25": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
@@ -37,19 +37,19 @@
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-22",
+      "todayDate": "2026-12-23",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "tomorrowDate": "2026-12-23",
+      "tomorrowDate": "2026-12-24",
       "dayAfterTomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "dayAfterTomorrowDate": "2026-12-24"
+      "dayAfterTomorrowDate": "2026-12-25"
     },
     {
       "area": "東北",
@@ -59,8 +59,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -106,8 +106,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -153,8 +153,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -195,13 +195,13 @@
     {
       "area": "北陸",
       "sourceUrl": "https://www.rikuden.co.jp/nw/denki-yoho/",
-      "sourceUpdated": "12月22日16時55分",
+      "sourceUpdated": "12月22日17時26分",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -241,13 +241,13 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月22日 17:24",
+      "sourceUpdated": "2026年12月22日 17:44",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -293,8 +293,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -339,8 +339,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -385,8 +385,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-22T17:28:46+09:00",
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "fetchedAt": "2026-12-22T17:48:57+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {
         "2026-12-22": {
           "status": "当日指示予定",
@@ -432,7 +432,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式案内ページ（Cookie取得）: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPEr",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-22T17:28:46+09:00",
+      "lastAttemptAt": "2026-12-22T17:48:57+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
