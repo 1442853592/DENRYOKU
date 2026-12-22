@@ -128,10 +128,15 @@ export default {
       if (error && error.message === 'INVALID_PASSWORD_CREDENTIAL_FORMAT') {
         return json({ message: 'CloudflareのUPDATE_PASSWORD_PBKDF2 Secretの形式が不正です。PBKDF2文字列を先頭から末尾まで再登録してください。' }, 503, cors);
       }
-      if (error && error.message === 'UNSUPPORTED_PASSWORD_CREDENTIAL_ITERATIONS') {
-        return json({ message: 'Cloudflare WorkersではPBKDF2の反復回数を100000にしてください。100000回で照合文字列を再生成し、Secretを更新してください。' }, 503, cors);
+      if (
+        (error && error.message === 'UNSUPPORTED_PASSWORD_CREDENTIAL_ITERATIONS') ||
+        (error && error.name === 'NotSupportedError')
+      ) {
+        return json({ message: 'PBKDF2の反復回数がCloudflare Workersの上限を超えています。100000回で照合文字列を再生成し、ProductionのUPDATE_PASSWORD_PBKDF2 Secretを更新してください。' }, 503, cors);
       }
-      return json({ message: 'パスワード照合処理でエラーが発生しました。Workerの実行環境を確認してください。' }, 503, cors);
+      // Log only the exception class, never the password or credential string.
+      console.error('Manual update password verification failed:', error && error.name ? error.name : 'UnknownError');
+      return json({ message: 'パスワード照合処理で実行エラーが発生しました。Cloudflare WorkerのDeploy状態とPBKDF2設定を確認してください。' }, 503, cors);
     }
     if (!valid) return json({ message: 'パスワードが一致しません。照合データの形式は正常ですが、入力パスワードと一致しません。' }, 401, cors);
 
