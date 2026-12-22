@@ -2603,6 +2603,8 @@ try{
  const savedOffset=Number(localStorage.getItem(OCCTO_DAY_SELECTION_KEY));
  if([0,2].includes(savedOffset))occtoSelectedDayOffset=savedOffset;
 }catch(error){}
+occtoMode=occtoSelectedDayOffset===2?'day-after':'next';
+occtoResolvedMode=occtoMode;
 function rememberOcctoDaySelection(offset){
  if(![0,2].includes(offset))return;
  occtoSelectedDayOffset=offset;
@@ -3676,7 +3678,7 @@ async function selectOcctoTargetDay(offset){
  const dates=occtoDates(data);
  let target=requestedDate;
  if(!dates.includes(target)){
-  if(offset===2&&occtoFallbackNotice&&data.defaultTargetDate){
+  if(offset===2&&data.defaultTargetDate&&dates.includes(data.defaultTargetDate)){
    target=data.defaultTargetDate;
   }else{
    $('occtoModeHint').textContent=(offset===0?'当日・翌日':'翌々日')+'（'+requestedDate+'）の広域予備率データはまだ公表・取得されていません。別の情報種別のデータを代用することはしません。';
