@@ -143,3 +143,59 @@
 .adv-widget-row button{width:27px;min-width:27px;height:26px;min-height:26px;padding:0;margin-left:3px;border-radius:5px;font-size:12px}
 .adv-widget-row button:disabled{opacity:.25;cursor:default}
 @media(max-width:700px){.adv-rank-grid,.adv-widget-order{grid-template-columns:minmax(0,1fr)}}
+
+
+/* Forecast confidence, dual-series chart and source-level recovery diagnostics. */
+.adv-forecast-controls{display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.adv-forecast-controls .adv-control{max-width:240px;flex:0 1 220px}
+#advForecastConfidence{margin:0 0 2px}
+.adv-forecast-summary{padding:10px 12px;margin:0 0 10px;border:1px solid #3c5145;border-radius:7px;background:linear-gradient(100deg,rgba(36,73,49,.24),rgba(17,27,24,.3));color:#cbd8cf;font-size:11px;line-height:1.65;overflow-wrap:anywhere}
+.adv-forecast-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.adv-forecast-card{min-height:68px}
+.adv-forecast-card small{font-size:9px}
+.adv-forecast-legend{display:flex;gap:13px;align-items:center;flex-wrap:wrap;margin:0 0 7px;color:#b4c2b9;font-size:9px}
+.adv-forecast-legend>span{display:inline-flex;align-items:center;gap:5px}
+.adv-forecast-dot{display:inline-block;width:8px;height:8px;border-radius:50%}
+.adv-forecast-dot.demand{background:#65d99a}
+.adv-forecast-dot.renewable{background:#62c5d8}
+.adv-forecast-line{display:inline-block;width:18px;height:0;border-top:2px solid #9caea3}
+.adv-forecast-line.forecast{border-top-style:dashed;border-top-color:#e2c982}
+.adv-chart-frame #advForecastChart{height:260px}
+.adv-forecast-table-wrap{width:100%;overflow:auto;margin-top:9px;border:1px solid #34413b;border-radius:7px;background:#101615}
+.adv-forecast-table{width:100%;min-width:520px;border-collapse:collapse;white-space:nowrap;font-size:10px}
+.adv-forecast-table th{padding:7px 8px;text-align:left;background:#293532;color:#cbd7ce;border-bottom:1px solid #46544b}
+.adv-forecast-table td{padding:7px 8px;color:#e0e9e2;border-bottom:1px solid rgba(150,170,157,.12);font-variant-numeric:tabular-nums}
+.adv-forecast-table td.num,.adv-forecast-table th.num{text-align:right}
+.adv-forecast-table tr:last-child td{border-bottom:0}
+.recovery-checks{display:grid;gap:6px;margin:10px 0}
+.recovery-check-row{display:grid;grid-template-columns:9px minmax(110px,155px) minmax(0,1fr) auto;align-items:center;gap:8px;padding:8px 10px;border:1px solid #394640;border-radius:7px;background:rgba(255,255,255,.018)}
+.recovery-check-dot{width:8px;height:8px;border-radius:50%;background:#6bd493;box-shadow:0 0 8px rgba(107,212,147,.22)}
+.recovery-check-row.warning .recovery-check-dot{background:#e3bf69;box-shadow:0 0 8px rgba(227,191,105,.22)}
+.recovery-check-row.bad .recovery-check-dot{background:#eb777d;box-shadow:0 0 8px rgba(235,119,125,.24)}
+.recovery-check-row b{font-size:10px;color:#e4eee7}
+.recovery-check-row span{font-size:10px;color:#b4c1b8;line-height:1.45;overflow-wrap:anywhere}
+.recovery-check-row em{font-style:normal;font-size:9px;font-weight:800;white-space:nowrap;color:#a8eabd}
+.recovery-check-row.warning em{color:#f0d18e}
+.recovery-check-row.bad em{color:#ffafb2}
+.recovery-history{display:grid;gap:4px;margin-top:8px}
+.recovery-history-row{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;padding:6px 2px;border-top:1px solid rgba(150,170,157,.12);font-size:9px;color:#aebbb3}
+.recovery-history-row b{font-size:9px;color:#dce7df}
+.recovery-history-row span{min-width:0;overflow-wrap:anywhere}
+.recovery-history-row time{white-space:nowrap;color:#89988e}
+.recovery-actions button{min-height:38px}
+.recovery-actions button:disabled{opacity:.55;cursor:wait}
+@media(max-width:900px){
+ .adv-forecast-cards{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .recovery-check-row{grid-template-columns:9px minmax(90px,120px) minmax(0,1fr)}
+ .recovery-check-row em{grid-column:3}
+}
+@media(max-width:600px){
+ .adv-forecast-controls{align-items:stretch}
+ .adv-forecast-controls .adv-control{max-width:none;flex:1 1 100%}
+ .adv-forecast-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .adv-chart-frame #advForecastChart{height:245px}
+ .recovery-check-row{grid-template-columns:9px minmax(0,1fr) auto;gap:6px}
+ .recovery-check-row span{grid-column:2/-1}
+ .recovery-check-row em{grid-column:3;grid-row:1}
+ .recovery-history-row{flex-direction:column;gap:2px}
+}
