@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
+      - "fetch_official_power.py"
       - "official_daily_snapshots.json"
       - "fetch_power_history.py"
       - "fetch_occto_reserve.py"
@@ -64,6 +65,7 @@ jobs:
       - name: Run parser self-tests
         run: |
           python fetch_power.py --self-test
+          python fetch_official_power.py --self-test
           python fetch_power_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
@@ -274,7 +276,7 @@ jobs:
             # 補完対象は本日中に取得済みのデータのみ。前日以前は当日データに流用しない。
             rm -f data.json
 
-            if python fetch_power.py --previous-data "$previous_data"; then
+            if python fetch_official_power.py --previous-data "$previous_data"; then
               success=1
               break
             fi
