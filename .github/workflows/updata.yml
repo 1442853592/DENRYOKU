@@ -6,6 +6,11 @@ on:
     paths:
       - "fetch_power.py"
       - "fetch_official_power.py"
+      - "fetch_generation_mix.py"
+      - "generation_mix.json"
+      - "generation_history/**"
+      - "grid-command-center.js"
+      - "service-worker.js"
       - "official_daily_snapshots.json"
       - "fetch_power_history.py"
       - "fetch_occto_reserve.py"
@@ -65,6 +70,7 @@ jobs:
       - name: Run parser self-tests
         run: |
           python fetch_official_power.py --self-test
+          python fetch_generation_mix.py --self-test
           python fetch_power_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
@@ -450,6 +456,35 @@ jobs:
               print("需給レコードまたはエリア別取得状態に変更があります。更新をコミットします。")
           PY
           fi
+
+      - name: Fetch and validate nine-area generation mix
+        run: |
+          python fetch_generation_mix.py
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          payload = json.loads(Path("generation_mix.json").read_text(encoding="utf-8"))
+          if payload.get("schemaVersion") != 1 or payload.get("unit") != "万kW":
+              raise SystemExit("generation_mix.json schema/unit is invalid")
+          latest = payload.get("latestByArea")
+          if not isinstance(latest, list) or {r.get("area") for r in latest} != expected:
+              raise SystemExit("発電実績の最新コマが9エリア揃っていません")
+          for row in latest:
+              if not row.get("ts") or row.get("generation") is None:
+                  raise SystemExit(f"{row.get('area')}: 発電実績合計または対象時刻がありません")
+              for key in ("generation", "solar", "wind", "hydro", "thermal", "nuclear", "geothermal", "biomass"):
+                  value = row.get(key)
+                  if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):
+                      raise SystemExit(f"{row.get('area')}: {key} が不正です")
+          archive = Path("generation_history") / (payload["updated"][:10] + ".json")
+          if not archive.is_file():
+              raise SystemExit("日別発電実績アーカイブがありません")
+          archived = json.loads(archive.read_text(encoding="utf-8"))
+          if archived.get("date") != payload["updated"][:10] or not archived.get("records"):
+              raise SystemExit("日別発電実績アーカイブの内容が不正です")
+          print(f"発電実績検証OK: {len(latest)}/9エリア / 48時間窓 {len(payload.get('records48h', []))}件 / 日別保存 {len(archived['records'])}件")
+          PY
 
       - name: Archive recent power demand data
         run: python fetch_power_history.py
