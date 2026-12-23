@@ -439,13 +439,31 @@ function renderOperationalPanels(){
  const instructions=solarAreas.filter(row=>row.today?.kind==='instruction');
  const possibles=solarAreas.filter(row=>row.today?.kind==='possible');
  const missingPower=(powerPayload?.areaStatus||[]).filter(row=>['stale','fallback','error'].includes(row.status));
+ const solarOk=solarAreas.filter(row=>row.fetchStatus==='ok').length;
+ const solarStale=solarAreas.filter(row=>row.fetchStatus==='stale').length;
+ const solarFailed=solarAreas.filter(row=>['error','unparsed'].includes(row.fetchStatus)).length;
+ const wideRates=reserveSnapshot();
+ const worstWide=wideRates.length?wideRates.reduce((a,b)=>a.rate<b.rate?a:b):null;
+ const worstPrice=prices[0]?.price;
+ // Transparent heuristic index: this is an internal monitoring aid, not an OCCTO metric.
+ const scoreParts=[];
+ if(worstWide)scoreParts.push({weight:35,score:worstWide.rate<settings.reserveCritical?100:worstWide.rate<settings.reserveWarning?65:0});
+ if(Number.isFinite(worstPrice))scoreParts.push({weight:20,score:worstPrice>=settings.priceCritical?100:worstPrice>=settings.priceWarning?65:0});
+ if(solarAreas.length)scoreParts.push({weight:20,score:instructions.length?100:possibles.length?60:solarFailed||solarStale?25:0});
+ if(demandMoves.length)scoreParts.push({weight:15,score:Math.min(100,Math.abs(demandMoves[0].delta)/Math.max(1,settings.demandSpike)*65)});
+ if(powerPayload?.areaStatus?.length)scoreParts.push({weight:10,score:Math.min(100,missingPower.length/9*100));
+ const scoreWeight=scoreParts.reduce((n,x)=>n+x.weight,0);
+ const riskScore=scoreWeight>=35?Math.round(scoreParts.reduce((n,x)=>n+x.score*x.weight,0)/scoreWeight):null;
+ const riskLevel=riskScore==null?'未評価':riskScore>=65?'高':riskScore>=40?'上昇':riskScore>=20?'注意':'低';
+ const riskTone=riskScore==null?'':riskScore>=65?'bad':riskScore>=20?'warning':'';
  const cards=[
   {label:'エリア別需要合計',value:fmt(demand,1),unit:'万kW',note:'各エリアの最新値を合算'},
   {label:'発電実績合計',value:fmt(generation,1),unit:'万kW',note:rows.length+'/9エリアの最新値'},
   {label:'太陽光＋風力',value:fmt(renewable,1),unit:'万kW',note:'発電実績比 '+fmt(ratio,1)+'%'},
   {label:'最低エリア予備率',value:reserve.length?fmt(reserve[0].rate,2):'—',unit:'%',note:reserve.length?reserve[0].area+' / '+reserve[0].time:'OCCTOデータ未取得',tone:reserve.length&&reserve[0].rate<settings.reserveCritical?'bad':reserve.length&&reserve[0].rate<settings.reserveWarning?'warning':''},
   {label:'最高インバランス価格',value:prices.length?fmt(prices[0].price,2):'—',unit:'円/kWh',note:prices.length?prices[0].area+' / '+prices[0].date+' 第'+prices[0].period+'コマ':'月別価格データ未取得',tone:prices.length&&prices[0].price>=settings.priceCritical?'bad':prices.length&&prices[0].price>=settings.priceWarning?'warning':''},
-  {label:'出力制御見通し',value:instructions.length+'件',unit:'指示',note:'可能性 '+possibles.length+'件 / 公式取得 '+solarAreas.filter(row=>row.fetchStatus==='ok').length+'/'+solarAreas.length+'エリア',tone:instructions.length?'bad':possibles.length?'warning':''}
+  {label:'出力制御見通し',value:instructions.length+'件',unit:'指示',note:'可能性 '+possibles.length+'件 / 正常 '+solarOk+'・遅延 '+solarStale+'・失敗 '+solarFailed, tone:instructions.length?'bad':possibles.length||solarStale||solarFailed?'warning':''},
+  {label:'総合需給リスク指数',value:riskScore==null?'—':riskScore,unit:riskScore==null?'':'/100',note:riskScore==null?'評価材料が不足':riskLevel+' / 独自参考指標・公式指標ではありません',tone:riskTone}
  ];
  const host=$('advOpsCards');
  if(host)host.innerHTML=cards.map(card=>'<div class="adv-ops-card '+(card.tone||'')+'"><span>'+esc(card.label)+'</span><b>'+esc(card.value)+' <small>'+esc(card.unit)+'</small></b><em>'+esc(card.note)+'</em></div>').join('');
@@ -598,6 +616,7 @@ function detectAlerts(){
   if(status.kind==='instruction')push('solar-instruction-'+item.area,'critical','再エネ出力制御の指示予定',item.area+' / '+status.label);
   else if(status.kind==='possible')push('solar-possible-'+item.area,'warning','再エネ出力制御の可能性',item.area+' / '+status.label);
   if(item.fetchStatus==='error'||item.fetchStatus==='unparsed')push('solar-source-'+item.area,'warning','出力制御見通しの取得失敗',item.area+' / '+(item.error||'未取得'));
+  else if(item.fetchStatus==='stale')push('solar-stale-'+item.area,'warning','出力制御見通しが古いデータ',item.area+' / '+(item.sourceUpdated||'前回公表値')+' / '+(item.error||'最新公表を確認できません'));
  });
  const activeIds=list.map(x=>x.id);
  const newAlerts=list.filter(x=>!previousAlertIds.includes(x.id));
@@ -633,7 +652,13 @@ function renderSourceHealth(){
  const latestMonth=Object.keys(imbalanceIndex?.months||{}).sort().pop();
  const monthPayload=latestMonth?monthCache.get(latestMonth):null;
  cards.push({name:'インバランス価格',stamp:monthPayload&&typeof monthPayload.then!=='function'?monthPayload.updated:(imbalanceIndex?.updated||'未取得'),age:ageHours(monthPayload&&typeof monthPayload.then!=='function'?monthPayload.updated:imbalanceIndex?.updated),level:imbalanceIndex?'good':'bad',detail:latestMonth?latestMonth.slice(0,4)+'/'+latestMonth.slice(4,6):'月別索引なし'});
- cards.push({name:'太陽光抑制見通し',stamp:solarPayload?.updated||'未取得',age:ageHours(solarPayload?.updated),level:!solarPayload?'bad':'good',detail:(solarPayload?.areas||[]).filter(x=>x.fetchStatus==='ok').length+'/10エリア取得'});
+ const solarRows=solarPayload?.areas||[];
+ const solarGood=solarRows.filter(x=>x.fetchStatus==='ok').length;
+ const solarStaleRows=solarRows.filter(x=>x.fetchStatus==='stale');
+ const solarBadRows=solarRows.filter(x=>['error','unparsed'].includes(x.fetchStatus));
+ const solarLevel=!solarPayload||solarBadRows.length?'bad':solarStaleRows.length?'warning':'good';
+ const solarProblemNames=[...solarStaleRows,...solarBadRows].map(x=>x.area+(x.fetchStatus==='stale'?'(遅延)':'(取得失敗)'));
+ cards.push({name:'太陽光抑制見通し',stamp:solarPayload?.updated||'未取得',age:ageHours(solarPayload?.updated),level:solarLevel,detail:solarGood+'/'+solarRows.length+'エリア正常'+(solarProblemNames.length?' / '+solarProblemNames.join('・'):'')});
  $('advSourceCards').innerHTML=cards.map(x=>{
   const age=x.age;
   const level=x.level==='bad'||(age!=null&&age>24)?'bad':x.level==='warning'||(age!=null&&age>3)?'warning':'good';
