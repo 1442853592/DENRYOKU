@@ -768,11 +768,18 @@ def self_test() -> None:
     finally:
         if previous_path and os.path.exists(previous_path):
             os.unlink(previous_path)
-    assert no_today["records"] == []
     assert len(no_today["areaStatus"]) == 9
-    assert all(item["latest"] is None and item["records"] == 0 for item in no_today["areaStatus"])
-    assert all(item["status"] == "stale" and item["fetchState"] == "success" for item in no_today["areaStatus"])
-    assert all("前日以前のデータは採用していません" in item["warning"] for item in no_today["areaStatus"])
+    expected_snapshot_areas = {"北陸", "四国", "九州"}
+    assert {row["area"] for row in no_today["records"]} == expected_snapshot_areas
+    assert all(row["ts"].startswith(now.date().isoformat()) for row in no_today["records"])
+    for item in no_today["areaStatus"]:
+        assert item["status"] == "stale" and item["fetchState"] == "success"
+        if item["area"] in expected_snapshot_areas:
+            assert item["records"] == 1 and item["latest"].startswith(now.date().isoformat())
+            assert item["officialSource"].startswith("https://")
+        else:
+            assert item["latest"] is None and item["records"] == 0
+            assert "前日以前のデータは採用していません" in item["warning"]
 
     # Official daily snapshots are admitted only for their exact JST date,
     # retain their original observation intervals, and keep public supply
