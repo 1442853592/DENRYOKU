@@ -105,7 +105,7 @@ function renderMap(snapshot){
  const replayReserve=state.replay?reserveSnapshot(snapshot.occto,state.timeline[state.replayIndex]):state.reserveMap;
  host.innerHTML=AREAS.map(area=>{
   const row=viewMap.get(area),gen=snapshot.generationLatest.get(area),priorCsv=priorAreas.has(area),reserve=replayReserve.get(area),cls=statusForArea(area,row,reserve),demand=row?fmt(row.demand,0):'—',generation=gen&&gen.generation!=null?fmt(gen.generation,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
-  const rateText=reserve?rate+'%':'未取得';const demandText=(row?(priorCsv?'需要 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'需要未取得')+'<br>発電 '+generation+' <small>万kW'+(gen?' · '+shortStamp(gen.ts):'')+'</small>';
+  const rateText=reserve?rate+'%':'未取得';const demandText=(row?(priorCsv?'需要 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'需要未取得')+'<br>発電 '+generation+' <small>万kW'+(gen?' · '+shortStamp(gen.ts)+(jstDateKey(gen.ts)!==todayJstKey()?' · 更新遅延':''):'')+'</small>';
   return '<button type="button" class="pgm-map-pin '+cls+(priorCsv?' is-prior-reading':'')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、'+(row?(priorCsv?'公式CSV直近実績 '+demand+' 万kW '+row.ts:'需要 '+demand+' 万kW'):'本日データ未取得')+'">'+
    '<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span><span class="pgm-map-block">'+block+'</span></span>'+
    '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">'+demandText+'</span></button>';
