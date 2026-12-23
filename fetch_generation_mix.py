@@ -47,7 +47,8 @@ def self_test():
     rows = parse_feed(sample, "北海道")
     assert len(rows) == 1
     row = rows[0][1]
-    assert row["generation"] == 52.5
+    assert row["generation"] == 49.5
+    assert row["areaSupply"] == 52.5
     assert row["solar"] == 2.0 and row["demand"] == 100.0
     assert row["supply"] is None
     print("[OK] generation mix parser self-test")
