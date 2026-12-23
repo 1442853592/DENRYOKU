@@ -51,7 +51,7 @@ function mount(){
    '<div class="site-command-input-wrap"><span aria-hidden="true">⌕</span><input id="siteCommandInput" type="search" autocomplete="off" spellcheck="false" placeholder="例：予備率、価格、太陽光…"><kbd>/</kbd></div>'+
    '<button type="button" id="siteCommandClear" hidden aria-label="検索をクリア">×</button>'+
   '</div>'+
-  '<div class="site-command-tools"><span id="siteCommandCount">10 MODULES</span><button type="button" id="siteCommandTop" title="ページ先頭へ">↑ TOP</button></div>';
+  '<div class="site-command-tools"><span id="siteCommandCount">10 MODULES</span></div>';
  mainTabs.before(bar);
  search=$('siteCommandInput');
  count=$('siteCommandCount');
@@ -67,7 +67,25 @@ function mount(){
   }
  });
  clearButton.addEventListener('click',()=>clearSearch(true));
- $('siteCommandTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
+ const floatingTop=document.createElement('button');
+ floatingTop.id='siteFloatingTop';
+ floatingTop.type='button';
+ floatingTop.className='site-floating-top';
+ floatingTop.setAttribute('aria-label','ページの一番上へ戻る');
+ floatingTop.setAttribute('aria-hidden','true');
+ floatingTop.tabIndex=-1;
+ floatingTop.innerHTML='<span aria-hidden="true">↑</span><small>TOP</small>';
+ document.body.append(floatingTop);
+ floatingTop.addEventListener('click',()=>window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'}));
+ const syncFloatingTop=()=>{
+  const visible=window.scrollY>320;
+  floatingTop.classList.toggle('is-visible',visible);
+  floatingTop.setAttribute('aria-hidden',visible?'false':'true');
+  floatingTop.tabIndex=visible?0:-1;
+ };
+ window.addEventListener('scroll',syncFloatingTop,{passive:true});
+ window.addEventListener('resize',syncFloatingTop,{passive:true});
+ syncFloatingTop();
  mainTabs.addEventListener('click',event=>{
   if(event.target.closest('.tab'))setTimeout(syncActive,0);
  });
