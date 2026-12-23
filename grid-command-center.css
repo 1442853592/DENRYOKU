@@ -243,3 +243,4 @@ body.pgm-command-fallback{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  .pgm-command-deck *, .pgm-command-deck *:before,.pgm-command-deck *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+body.pgm-command-fullscreen .tepcon-card{display:none!important}
