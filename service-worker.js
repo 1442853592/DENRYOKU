@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v47';
+const VERSION='pgm-pwa-v48';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -31,7 +31,7 @@ const SHELL_FILES=[
  'site-ui.js?v=20261223-ui3',
  'site-clarity.css?v=20261223-clarity1',
  'grid-command-center.css?v=20261223-cc8',
- 'grid-command-center.js?v=20261224-cc13',
+ 'grid-command-center.js?v=20261224-generation1',
  'site-experience.css?v=20261223-experience3',
  'site-experience.js?v=20261223-experience2',
  'site-layout-lock.css?v=20261224-layout5'
