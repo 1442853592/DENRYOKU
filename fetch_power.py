@@ -80,12 +80,12 @@ ALIASES = {
     "hydro": ["Hydroelectric", "Hydro", "水力"],
     "geothermal": ["Geothermal", "地熱"],
     "biomass": ["Biomass", "バイオマス"],
-    "solar": ["Solar PV Output", "Solar Output", "太陽光発電実績", "太陽光"],
+    "solar": ["Solar PV Output", "Solar Output", "太陽光発電実績"],
     "solar_cut": [
         "Solar PV Curtailment", "Solar Curtailment", "太陽光出力制御量",
         "太陽光制御量",
     ],
-    "wind": ["Wind Power Output", "Wind Output", "風力発電実績", "風力"],
+    "wind": ["Wind Power Output", "Wind Output", "風力発電実績"],
     "wind_cut": [
         "Wind Power Curtailment", "Wind Curtailment", "風力出力制御量",
         "風力制御量",
@@ -777,6 +777,16 @@ def self_test() -> None:
     rows = parse_feed(japanese, "関西")
     assert rows[0][0] == datetime(2026, 12, 20, 12, 30)
     assert rows[0][1]["demand"] == 1000.0
+
+    # Generic "太陽光"/"風力" substrings must not capture curtailment columns.
+    ambiguous = """年月日,時刻コード,エリア需要,太陽光出力制御量,風力出力制御量,合計(MW)
+2026/12/20,25,10000,-500,-100,9400
+"""
+    ambiguous_rows = parse_feed(ambiguous, "東北")
+    assert ambiguous_rows[0][1]["solar"] is None
+    assert ambiguous_rows[0][1]["wind"] is None
+    assert ambiguous_rows[0][1]["solarCut"] == -50.0
+    assert ambiguous_rows[0][1]["windCut"] == -10.0
 
     # A single area's HTTP failure must not discard the other eight areas.
     from unittest.mock import patch
