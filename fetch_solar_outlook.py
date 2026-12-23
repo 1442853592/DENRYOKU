@@ -23,6 +23,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
+from PIL import Image
 
 JST = ZoneInfo("Asia/Tokyo")
 OUT = Path("solar_outlook.json")
