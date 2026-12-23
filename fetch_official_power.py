@@ -69,6 +69,9 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
     "中国": {
         "name": "中国電力ネットワーク・供給区域の需給実績",
         "page": "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
+        # 公式ページの年月日指定フォームが生成する日別CSV候補。
+        # 実取得で応答を検証し、存在しない候補はステータスに残す。
+        "csv": "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_{date}_07.csv",
         "interval": 30, "unit": "万kW",
     },
     "四国": {
@@ -167,6 +170,12 @@ def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
         previous_url = cfg["csv"].format(date=yesterday.strftime("%Y%m%d"), month=yesterday.strftime("%Y%m"))
         if previous_url not in candidates:
             candidates.append(previous_url)
+    if area == "中国":
+        # フォーム上の年・月・日指定に対応する日別ファイル名のほか、
+        # 過去データ公開で使われてきた月単位ファイル名も確認する。
+        monthly_url = "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_" + now.strftime("%Y%m") + "_07.csv"
+        if monthly_url not in candidates:
+            candidates.append(monthly_url)
     errors = []
     for url in candidates:
         try:
@@ -763,7 +772,7 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert source_url("中部", now).endswith("juyo_cepco003.csv")
     assert source_url("北陸", now) is None
     assert source_url("関西", now).endswith("eria_jukyu_202612_06.csv")
-    assert source_url("中国", now) is None
+    assert source_url("中国", now) == "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_20261224_07.csv"
     assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\d{8}\.csv"
     assert OFFICIAL_SOURCES["北陸"]["discover"] == r"juyo_05_\d{8}\.csv"
     assert OFFICIAL_SOURCES["東北"]["discover"] == r"juyo_02_\d{8}\.csv"
