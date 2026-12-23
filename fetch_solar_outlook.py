@@ -770,7 +770,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         # The outlook is published as an image, not an HTML table. Resolve its
         # current URL from the official page rather than hard-coding a filename.
         image_match = re.search(
-            r"""(?:src|data-src)=["']([^"']*(?:seigyo|mitoshi)[^"']*\\.(?:gif|png|jpe?g)(?:\\?[^"']*)?)["']""",
+            r"""(?:src|data-src)=["']([^"']*(?:seigyo|mitoshi)[^"']*\.(?:gif|png|jpe?g)(?:\?[^"']*)?)["']""",
             html,
             flags=re.I,
         )
@@ -830,7 +830,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         if not mapping:
             raise RuntimeError("公式見通し画像から有効な日付付きデータを生成できません")
         updated_match = re.search(
-            r"(20\\d{2}[年/.-]\\s*\\d{1,2}[月/.-]\\s*\\d{1,2}日?[^<]{0,30})",
+            r"(20\d{2}[年/.-]\s*\d{1,2}[月/.-]\s*\d{1,2}日?[^<]{0,30})",
             html,
         )
         updated = clean(updated_match.group(1)) if updated_match else datetime.now(JST).isoformat(timespec="minutes")
@@ -862,7 +862,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         full_url = urllib.parse.urljoin(listing_url, href)
         if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
             continue
-        match = re.search(r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日", title)
+        match = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", title)
         if match:
             try:
                 published = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -899,7 +899,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     except Exception as exc:
         raise RuntimeError("PDF解析ライブラリ pypdf がありません") from exc
     reader = PdfReader(io.BytesIO(pdf_bytes))
-    pdf_text = "\\n".join(page.extract_text() or "" for page in reader.pages)
+    pdf_text = "\n".join(page.extract_text() or "" for page in reader.pages)
     normalized = clean(pdf_text)
     aliases = ("東北６県・新潟エリア", "東北6県・新潟エリア")
     position = max((normalized.find(alias) for alias in aliases), default=-1)
