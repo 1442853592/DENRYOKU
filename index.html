@@ -2610,6 +2610,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <section data-adv-panel="precision-anomaly" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>統計的異常検知センター</h2><p>各エリアの最新実績を、同じ30分時刻における過去10日間の中央値・MADと比較します。急変や大幅な偏差を検出します。</p></div><span class="adv-badge">ロバスト統計</span></div>
    <div class="precision-summary" id="precisionAnomalySummary"><span>履歴データを読み込んでいます。</span></div>
+   <div class="adv-action-row"><button class="primary" id="precisionAiReportButton" type="button">テプコンAIで総合レポートを生成</button></div>
+   <div class="precision-ai-report" id="precisionAiReport" aria-live="polite">ボタンを押すと、最新の需給・予備率・価格・出力制御見通しと統計検知結果を基にAIレポートを作成します。</div>
    <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>エリア</th><th>指標</th><th class="num">最新値</th><th class="num">過去中央値</th><th class="num">偏差</th><th>比較数</th><th>最新時刻</th></tr></thead><tbody id="precisionAnomalyRows"><tr><td colspan="7">分析待ち</td></tr></tbody></table></div>
    <p class="adv-hint">統計的な偏差は異常の候補です。天候・休日・設備運用などによる自然な変化も含み、故障・需給逼迫・出力制御を断定しません。履歴不足や鮮度不良は評価対象外にします。</p>
   </section>
@@ -4438,7 +4440,7 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
 <script src="advanced-monitor.js"></script>
-<script src="precision-analytics.js?v=1"></script>
+<script src="precision-analytics.js?v=2"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
 <script>window.PGM_UPDATE_GATEWAY_URL = 'https://eit-manual-update.1442853592fan.workers.dev';</script>
