@@ -279,3 +279,29 @@
 @media(max-width:700px){
  .adv-density-compact #advanced-monitor .adv-ops-cards{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Precision analytics extensions */
+.precision-summary{display:flex;flex-direction:column;gap:5px;margin:0 0 9px;padding:10px 12px;border:1px solid #34443b;border-radius:7px;background:linear-gradient(145deg,#1a2721,#111816);color:#c9d7ce;font-size:10px;line-height:1.5}
+.precision-summary b{font-size:12px;color:#e5f2e8;font-variant-numeric:tabular-nums}
+.precision-summary span{color:#9eafa5}
+.precision-slider-group{display:grid;gap:6px;margin:10px 0}
+.precision-slider-group label{display:flex;align-items:center;justify-content:space-between;gap:12px;color:#b8c7bd;font-size:10px}
+.precision-slider-group label b{color:#e3f1e7;font-size:13px;font-variant-numeric:tabular-nums}
+.precision-slider-group input[type=range],.precision-replay-range{width:100%;accent-color:#65d99a;cursor:pointer}
+.precision-sim-result{margin:12px 0 4px}
+.precision-sim-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.precision-sim-grid>div,.precision-value-card{min-width:0;padding:10px;border:1px solid #34443b;border-radius:7px;background:linear-gradient(145deg,#1d2a24,#111816)}
+.precision-sim-grid span,.precision-value-card span{display:block;color:#9eafa5;font-size:9px;line-height:1.4}
+.precision-sim-grid b,.precision-value-card b{display:block;margin-top:5px;color:#e5f2e8;font-size:17px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.precision-value-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:10px}
+.precision-value-card b small{font-size:9px;color:#aebbb3;font-weight:500}
+.precision-replay-range{margin:8px 0}
+#precisionAnomalyRows td{font-size:9px;padding:7px}
+#precisionAnomalyRows .adv-up{color:#f0a0a2}
+#precisionAnomalyRows .adv-down{color:#76d6a0}
+@media(max-width:700px){
+ .precision-sim-grid,.precision-value-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .precision-sim-grid>div:last-child{grid-column:1/-1}
+ .precision-sim-grid b,.precision-value-card b{font-size:15px}
+}
