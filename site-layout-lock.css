@@ -2,13 +2,22 @@
    Keep navigation, grids and panel geometry stable across themes and viewports.
    Theme colors continue to inherit from the active theme variables. */
 :root{
+  --pgm-header-height:74px;
+  --pgm-main-tabs-height:54px;
   --pgm-card-radius:16px;
   --pgm-control-radius:10px;
   --pgm-layout-gap:clamp(10px,1.25vw,18px);
   --pgm-layout-max:1880px;
 }
 *{box-sizing:border-box}
-html{scroll-padding-top:100px;scroll-behavior:smooth}
+body[data-pgm-theme]{
+  --pgm-header-height:74px;
+  --pgm-main-tabs-height:54px;
+}
+html{
+  scroll-padding-top:calc(var(--pgm-header-height) + var(--pgm-main-tabs-height) + 16px);
+  scroll-behavior:smooth;
+}
 body{min-width:320px;overflow-x:hidden}
 main{
   width:min(100%,var(--pgm-layout-max))!important;
@@ -75,9 +84,9 @@ main{
   font-size:10px;
   line-height:1.45;
 }
-#mainTabs.tabs{
+body[data-pgm-theme] #mainTabs.tabs{
   position:sticky!important;
-  top:58px!important;
+  top:var(--pgm-header-height)!important;
   z-index:30!important;
   display:flex!important;
   flex-flow:row nowrap!important;
@@ -178,7 +187,10 @@ main{
 }
 .adv-subtab-toolbar button[data-reset]{border-color:var(--line,rgba(120,160,190,.2));background:transparent;color:var(--muted,#a9bac9)}
 .adv-subtab-toolbar small{font-size:10px;color:var(--muted,#91a4b8)}
-body[data-pgm-theme] #advSubtabs.adv-subtabs{
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs.adv-subtabs{
+  position:sticky!important;
+  top:calc(var(--pgm-header-height) + var(--pgm-main-tabs-height) + 8px)!important;
+  z-index:18!important;
   display:grid!important;
   grid-template-columns:repeat(5,minmax(0,1fr))!important;
   align-items:stretch;
@@ -223,15 +235,24 @@ body[data-pgm-theme] #advSubtabs .adv-subtab.is-drop-target{outline:2px solid rg
   outline:2px solid var(--accent,#63d6e8)!important;outline-offset:3px!important;
 }
 @media(max-width:900px){
-  #mainTabs.tabs{top:54px!important}
+  body[data-pgm-theme] #mainTabs.tabs{top:var(--pgm-header-height)!important}
   body[data-pgm-theme] #advSubtabs.adv-subtabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+  body[data-pgm-theme]{
+    --pgm-header-height:56px;
+    --pgm-main-tabs-height:48px;
+  }
+  html{scroll-padding-top:calc(var(--pgm-header-height) + var(--pgm-main-tabs-height) + 12px)}
+  body[data-pgm-theme] #mainTabs.tabs{top:var(--pgm-header-height)!important}
+  body[data-pgm-theme] #advSubtabs.adv-subtabs{top:calc(var(--pgm-header-height) + var(--pgm-main-tabs-height) + 7px)!important}
 }
 @media(max-width:620px){
   main{padding-inline:10px!important}
   #tabReorderToolbar{grid-template-columns:1fr;grid-template-areas:"title" "actions" "hint";gap:8px}
   .tab-toolbar-actions{justify-content:space-between}
   .tab-reorder-toggle,.tab-reorder-reset{flex:1}
-  #mainTabs.tabs{top:52px!important;gap:5px!important;padding:5px!important;min-height:48px}
+  body[data-pgm-theme] #mainTabs.tabs{top:var(--pgm-header-height)!important;gap:5px!important;padding:5px!important;min-height:48px}
   #mainTabs .tab{min-height:38px!important;padding:8px 10px!important;font-size:11px!important}
   #mainTabs .tab-move-controls{padding:0 3px}
   #mainTabs .tab-move-controls button{min-width:36px!important;padding-inline:4px!important}
