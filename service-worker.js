@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v41';
+const VERSION='pgm-pwa-v42';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -34,7 +34,7 @@ const SHELL_FILES=[
  'grid-command-center.js?v=20261224-cc13',
  'site-experience.css?v=20261223-experience3',
  'site-experience.js?v=20261223-experience2',
- 'site-layout-lock.css?v=20261224-layout1'
+ 'site-layout-lock.css?v=20261224-layout2'
 ];
 const SMALL_DATA=/^(data[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
