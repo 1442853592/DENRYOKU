@@ -371,3 +371,5 @@
 
 /* Hide main navigation entries disabled in site customization. */
 #mainTabs>.tab-item[hidden]{display:none!important}
+
+.adv-site-panel-hidden{display:none!important}
