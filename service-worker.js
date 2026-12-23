@@ -4,7 +4,7 @@ const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 
-// Offline datasets cached on demand: data.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
+// Offline datasets cached on demand: data.json, generation_mix.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
 
 // Cache the exact versioned assets requested by index.html.
 // Large datasets are cached on demand by the data strategies below.
