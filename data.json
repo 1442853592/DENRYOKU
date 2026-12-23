@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T21:48:12+09:00",
+  "updated": "2026-12-23T21:49:33+09:00",
   "source": "https://japanesepower.org/downloadJapanesePowerMarketData.html",
   "sourceNote": "地域別送配電事業者等の公開データを集約した外部データセット。元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。",
   "unit": "万kW",
@@ -23,8 +23,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -36,8 +36,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -49,8 +49,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -62,8 +62,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -75,8 +75,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -88,8 +88,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -101,8 +101,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -114,8 +114,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -127,8 +127,8 @@
       "records": 292,
       "status": "stale",
       "warning": "取得元の更新が遅れています（最終データから約22.3時間）",
-      "fetchedAt": "2026-12-23T21:47:59+09:00",
-      "lastAttemptAt": "2026-12-23T21:47:59+09:00",
+      "fetchedAt": "2026-12-23T21:49:24+09:00",
+      "lastAttemptAt": "2026-12-23T21:49:24+09:00",
       "fetchState": "success",
       "fetchError": null
     }
