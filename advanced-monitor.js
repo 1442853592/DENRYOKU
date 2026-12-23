@@ -859,8 +859,7 @@ function applyMainNavigationCustomization(){
  const nav=$('mainTabs');if(!nav)return;
  const items=mainTabItems(),map=new Map(items.map(item=>[item.dataset.view,item]));
  const saved=Array.isArray(settings.mainTabOrder)?settings.mainTabOrder:[];
- const stored=(()=>{try{return JSON.parse(localStorage.getItem('pgm_tab_order_v1')||'[]')}catch(e){return []}})();
- const order=Array.isArray(stored)&&stored.length?stored:saved;
+ const order=saved.length?saved:(()=>{try{return JSON.parse(localStorage.getItem('pgm_tab_order_v1')||'[]')}catch(e){return []}})();
  order.forEach(id=>{const item=map.get(id);if(item){nav.appendChild(item);map.delete(id)}});
  map.forEach(item=>nav.appendChild(item));
  const hidden=new Set(settings.hiddenMainTabs||[]);
@@ -1372,6 +1371,11 @@ function initControls(){
  $('advPanelOrder').addEventListener('click',event=>{
   const button=event.target.closest('[data-adv-panel-move]');
   if(button&&!button.disabled)moveAdvancedPanel(button.dataset.advPanelMove,Number(button.dataset.direction));
+ });
+ window.addEventListener('pgm:main-tab-order-changed',event=>{
+  if(!Array.isArray(event.detail?.order))return;
+  settings.mainTabOrder=event.detail.order.slice();
+  renderMainSiteCustomization();
  });
  $('advMainTabOrderEditor')?.addEventListener('click',event=>{
   const button=event.target.closest('[data-main-tab-move]');
