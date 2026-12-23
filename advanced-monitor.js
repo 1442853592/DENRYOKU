@@ -8,7 +8,7 @@ const HISTORY_KEY='pgm_advanced_alert_history_v1';
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
- demandSpike:15,density:'compact',layoutVersion:1,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{},
+ demandSpike:15,density:'compact',theme:'forest',fontScale:'standard',reducedMotion:false,defaultView:'overview',layoutVersion:2,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{},
  subtabOrder:[],subtabLabels:{},panelGroups:{},
  mainTabOrder:[],mainTabLabels:{},hiddenMainTabs:[],hiddenWidgets:[],hiddenSitePanels:[]
 };
@@ -23,6 +23,118 @@ let latestForecastModel=null;
 let recoveryHistory=loadStored('pgm_recovery_history_v2',[]);
 let recoveryRunning=false;
 let advancedSubtabController=null;
+
+function normalizeSettings(source){
+ const raw=source&&typeof source==='object'&&!Array.isArray(source)?source:{};
+ const result={...DEFAULTS};
+ Object.keys(DEFAULTS).forEach(key=>{if(Object.prototype.hasOwnProperty.call(raw,key))result[key]=raw[key]});
+ const ids=MAIN_TAB_DEFAULT_ORDER;
+ const subtabs=['overview','alerts','analytics','lab','settings'];
+ const groups=['overview','alerts','analytics','lab','settings'];
+ const unique=(values,allowed)=>Array.isArray(values)?[...new Set(values.filter(value=>typeof value==='string'&&(!allowed||allowed.includes(value))).slice(0,200))]:[];
+ const safeObject=(value,allowed,limit)=>Object.fromEntries(Object.entries(value&&typeof value==='object'&&!Array.isArray(value)?value:{}).filter(([key,val])=>
+  typeof key==='string'&&(!allowed||allowed.includes(key))&&typeof val==='string'
+ ).slice(0,100).map(([key,val])=>[key,String(val).replace(/[\u0000-\u001f]/g,'').slice(0,limit)]));
+ const number=(value,fallback,min,max)=>{const n=Number(value);return Number.isFinite(n)?Math.min(max,Math.max(min,n)):fallback};
+ result.reserveCritical=number(result.reserveCritical,3,0,100);
+ result.reserveWarning=number(result.reserveWarning,5,result.reserveCritical,100);
+ result.priceWarning=number(result.priceWarning,50,0,1000000);
+ result.priceCritical=number(result.priceCritical,100,result.priceWarning,1000000);
+ result.demandSpike=number(result.demandSpike,15,1,100);
+ result.density=['compact','normal','comfortable'].includes(result.density)?result.density:'compact';
+ result.theme=['forest','ocean','graphite'].includes(result.theme)?result.theme:'forest';
+ result.fontScale=['standard','large'].includes(result.fontScale)?result.fontScale:'standard';
+ result.reducedMotion=!!result.reducedMotion;
+ result.defaultView=ids.includes(result.defaultView)?result.defaultView:'overview';
+ result.hiddenKpis=Array.isArray(result.hiddenKpis)?result.hiddenKpis.filter(value=>Number.isInteger(value)&&value>=0&&value<=3):[];
+ result.hiddenPanels=unique(result.hiddenPanels);
+ result.panelOrder=unique(result.panelOrder);
+ result.favorites=unique(result.favorites,AREAS);
+ result.notify=!!result.notify;
+ result.widgetOrder=result.widgetOrder&&typeof result.widgetOrder==='object'&&!Array.isArray(result.widgetOrder)
+  ?Object.fromEntries(Object.entries(result.widgetOrder).slice(0,20).map(([key,value])=>[key,unique(value)])):{};
+ result.subtabOrder=unique(result.subtabOrder,subtabs);
+ if(!result.subtabOrder.length)result.subtabOrder=[...subtabs];
+ result.subtabLabels=safeObject(result.subtabLabels,subtabs,16);
+ result.panelGroups=Object.fromEntries(Object.entries(result.panelGroups&&typeof result.panelGroups==='object'?result.panelGroups:{}).filter(([key,value])=>
+  /^[a-z0-9_-]{1,90}$/.test(key)&&groups.includes(value)
+ ).slice(0,100));
+ result.mainTabOrder=unique(result.mainTabOrder,ids);
+ ids.forEach(id=>{if(!result.mainTabOrder.includes(id))result.mainTabOrder.push(id)});
+ result.mainTabLabels=safeObject(result.mainTabLabels,ids,18);
+ result.hiddenMainTabs=unique(result.hiddenMainTabs,ids).filter(id=>id!=='advanced-monitor');
+ result.hiddenWidgets=unique(result.hiddenWidgets);
+ result.hiddenSitePanels=unique(result.hiddenSitePanels);
+ result.layoutVersion=2;
+ return result;
+}
+function applyGlobalPreferences(){
+ document.body.dataset.pgmTheme=settings.theme||'forest';
+ document.body.dataset.pgmFont=settings.fontScale||'standard';
+ document.body.classList.toggle('pgm-reduce-motion',!!settings.reducedMotion);
+ document.body.classList.toggle('adv-density-compact',settings.density==='compact');
+ document.body.classList.toggle('adv-density-comfortable',settings.density==='comfortable');
+}
+function renderDefaultViewOptions(){
+ const select=$('advDefaultView');if(!select)return;
+ select.innerHTML=mainTabItems().map(item=>{
+  const id=item.dataset.view,tab=item.querySelector('.tab');
+  const label=settings.mainTabLabels?.[id]||MAIN_TAB_LABELS[id]||mainTabDefaultLabel(tab);
+  return '<option value="'+esc(id)+'">'+esc(label)+'</option>';
+ }).join('');
+ select.value=MAIN_TAB_DEFAULT_ORDER.includes(settings.defaultView)?settings.defaultView:'overview';
+}
+function saveGlobalPreferences(){
+ settings.theme=$('advTheme')?.value||'forest';
+ settings.fontScale=$('advFontScale')?.value||'standard';
+ settings.defaultView=$('advDefaultView')?.value||'overview';
+ settings.reducedMotion=!!$('advReduceMotion')?.checked;
+ settings.density=$('advDensity')?.value||'compact';
+ saveStored(STATE_KEY,settings);
+ applySettings();
+ const status=$('advCustomizeStatus');
+ if(status)status.textContent='サイト共通の表示設定を保存しました。この端末で次回起動時からも適用されます。';
+}
+function applyStartupView(){
+ const items=mainTabItems();
+ const target=items.find(item=>item.dataset.view===settings.defaultView&&!item.hidden)||items.find(item=>!item.hidden);
+ const button=target?.querySelector('.tab');
+ if(button&&!button.classList.contains('active'))button.click();
+}
+function exportSettingsBackup(){
+ saveCustomization();
+ const payload={format:'pgm-site-settings',version:1,createdAt:new Date().toISOString(),settings:normalizeSettings(settings)};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});
+ const url=URL.createObjectURL(blob),link=document.createElement('a');
+ link.href=url;link.download='power-grid-monitor-settings-'+jstDate()+'.json';
+ document.body.appendChild(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),1500);
+ const status=$('advSettingsBackupStatus');
+ if(status)status.textContent='バックアップを作成しました：'+jstDate();
+}
+async function importSettingsBackup(file){
+ const status=$('advSettingsBackupStatus');
+ try{
+  if(!file)throw new Error('ファイルが選択されていません。');
+  if(file.size>1024*1024)throw new Error('設定ファイルが大きすぎます。');
+  const payload=JSON.parse(await file.text());
+  if(payload?.format!=='pgm-site-settings'||payload?.version!==1||!payload.settings||typeof payload.settings!=='object'||Array.isArray(payload.settings))
+   throw new Error('このサイトの設定バックアップ形式ではありません。');
+  if(!window.confirm('現在の画面設定・しきい値をバックアップ内容で置き換えます。よろしいですか？'))return;
+  const currentNotify=settings.notify;
+  settings=normalizeSettings(payload.settings);
+  settings.notify=currentNotify;
+  saveStored(STATE_KEY,settings);
+  try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(settings.mainTabOrder))}catch(error){}
+  renderThresholdInputs();
+  renderCustomization();
+  advancedSubtabController?.apply();
+  renderRankings();
+  if(status)status.textContent='設定を復元しました。起動時の画面は次回再読み込み時に反映されます。';
+ }catch(error){
+  if(status)status.textContent='復元できませんでした：'+String(error?.message||error);
+ }
+}
 
 function loadStored(key,fallback){
  try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch(e){return fallback}
@@ -844,7 +956,7 @@ function renderSitePanelVisibility(){
  }).join('');
 }
 function applySettings(){
- document.body.classList.toggle('adv-density-compact',settings.density==='compact');
+ applyGlobalPreferences();
  const kpis=[...document.querySelectorAll('.kpis>.panel')];
  kpis.forEach((card,i)=>card.classList.toggle('adv-kpi-hidden',(settings.hiddenKpis||[]).includes(i)));
  allAdvancedPanelNodes().forEach(panel=>panel.classList.toggle('adv-panel-hidden',(settings.hiddenPanels||[]).includes(panel.dataset.advPanel)));
@@ -985,7 +1097,7 @@ function resetWholeSiteLayout(){
  settings.subtabOrder=['overview','alerts','analytics','lab','settings'];settings.subtabLabels={};settings.panelGroups={};
  settings.hiddenPanels=[];
  settings.panelOrder=['operations','area-balance','alerts-settings','alerts-live','comparison','forecast','precision-anomaly','precision-simulator','precision-replay','sources','rankings','reports'];
- settings.density='compact';
+ settings.density='compact';settings.theme='forest';settings.fontScale='standard';settings.reducedMotion=false;settings.defaultView='overview';settings.layoutVersion=2;
  try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(MAIN_TAB_DEFAULT_ORDER))}catch(e){}
  saveStored(STATE_KEY,settings);
  applySettings();renderMainSiteCustomization();renderOverviewVisibility();renderSitePanelVisibility();
@@ -1006,9 +1118,14 @@ function resetAdvancedSubtabs(){
 }
 function renderCustomization(){
  const names=['全国予備率','全国エリア需要','再エネ出力制御量','データ最終更新'];
+ if(!['normal','compact','comfortable'].includes(settings.density))settings.density='compact';
+ if(!['forest','ocean','graphite'].includes(settings.theme))settings.theme='forest';
+ if(!['standard','large'].includes(settings.fontScale))settings.fontScale='standard';
+ $('advTheme').value=settings.theme;$('advFontScale').value=settings.fontScale;$('advReduceMotion').checked=!!settings.reducedMotion;
+ renderDefaultViewOptions();$('advDefaultView').value=settings.defaultView;
  $('advKpiOptions').innerHTML=names.map((name,i)=>'<label class="adv-check"><input type="checkbox" data-adv-kpi="'+i+'" '+(!(settings.hiddenKpis||[]).includes(i)?'checked':'')+'><span>'+name+'</span></label>').join('');
  $('advFavoriteAreas').innerHTML=AREAS.map(area=>'<label class="adv-check"><input type="checkbox" data-adv-favorite="'+area+'" '+(settings.favorites.includes(area)?'checked':'')+'><span>'+area+'</span></label>').join('');
- if(!['normal','compact'].includes(settings.density))settings.density='compact';
+ if(!['normal','compact','comfortable'].includes(settings.density))settings.density='compact';
  $('advDensity').value=settings.density;
  applySettings();
  renderOverviewOrder();
@@ -1023,6 +1140,7 @@ function saveCustomization(){
  settings.hiddenPanels=[...document.querySelectorAll('[data-adv-panel-visible]:not(:checked)')].map(x=>x.dataset.advPanelVisible);
  settings.favorites=[...document.querySelectorAll('[data-adv-favorite]:checked')].map(x=>x.dataset.advFavorite);
  settings.density=$('advDensity').value;
+ settings.theme=$('advTheme').value;settings.fontScale=$('advFontScale').value;settings.defaultView=$('advDefaultView').value;settings.reducedMotion=$('advReduceMotion').checked;
  settings.panelOrder=advancedPanelNodes().map(panel=>panel.dataset.advPanel);
  settings.subtabLabels=Object.fromEntries([...document.querySelectorAll('[data-subtab-label]')].map(input=>[input.dataset.subtabLabel,(input.value.trim()||input.dataset.subtabLabel).slice(0,16)]));
  settings.subtabOrder=[...document.querySelectorAll('#advSubtabOrderEditor [data-subtab-move]')].filter((button,index,all)=>all.findIndex(x=>x.dataset.subtabMove===button.dataset.subtabMove)===index).map(button=>button.dataset.subtabMove);
@@ -1426,12 +1544,16 @@ function initControls(){
   const button=event.target.closest('[data-widget-move]');
   if(button&&!button.disabled)moveOverviewWidget(button.dataset.widgetGroup,button.dataset.widgetMove,Number(button.dataset.direction));
  });
- $('advDensity').addEventListener('change',()=>{settings.density=$('advDensity').value;applySettings()});
+ $('advDensity').addEventListener('change',saveGlobalPreferences);
+ ['advTheme','advFontScale','advDefaultView','advReduceMotion'].forEach(id=>$(id)?.addEventListener('change',saveGlobalPreferences));
+ $('advExportSettings')?.addEventListener('click',exportSettingsBackup);
+ $('advImportSettings')?.addEventListener('click',()=>$('advSettingsFile')?.click());
+ $('advSettingsFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(file)await importSettingsBackup(file);event.target.value=''});
  $('advCompare').addEventListener('click',renderComparison);
  $('advCompareDate').addEventListener('change',()=>{$('advCompareDate').dataset.userChanged='1';renderComparison()});
  ['advCompareArea','advCompareMetric'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='advCompareMetric')delete $('advCompareDate').dataset.userChanged;updateComparisonDefaults();renderComparison()}));
  $('advForecastArea').addEventListener('change',renderForecast);
- if(settings.layoutVersion!==1){settings.density='compact';settings.layoutVersion=1;saveStored(STATE_KEY,settings)}
+ if(settings.layoutVersion!==2){if(!['compact','normal','comfortable'].includes(settings.density))settings.density='compact';settings.layoutVersion=2;saveStored(STATE_KEY,settings)}
  $('advPowerExport').addEventListener('click',exportPowerMonth);
  $('advImbalanceExport').addEventListener('click',exportImbalanceMonth);
  $('advDailyReport').addEventListener('click',dailyReport);
@@ -1445,11 +1567,13 @@ function initControls(){
 }
 function init(){
  if(!$('advanced-monitor'))return;
+ settings=normalizeSettings(settings);
  initControls();
  renderThresholdInputs();
  renderCustomization();
  renderRecoveryHistory();
  initAdvancedSubtabs();
+ requestAnimationFrame(applyStartupView);
  const options=['全国計'].concat(AREAS).map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  $('advCompareArea').innerHTML=options;
  $('advForecastArea').innerHTML=AREAS.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
