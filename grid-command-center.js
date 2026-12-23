@@ -94,7 +94,7 @@ function renderMetrics(snapshot){
  $('pgmMetricReserve').textContent=minReserve?fmt(minReserve.rate,2)+'%':'—';$('pgmMetricReserveNote').textContent=minReserve?'最低：'+(minReserve.blockNo==null?'広域ブロック':'第'+minReserve.blockNo+'ブロック')+'（'+minReserve.areas.join('・')+'） / '+minReserve.targetDate+' '+minReserve.time:'OCCTO広域予備率データを同期してください';
  const critical=state.events.filter(e=>e.level==='critical').length,warning=state.events.filter(e=>e.level==='warning').length;
  $('pgmMetricEvents').textContent=String(critical+warning);$('pgmMetricEventsNote').textContent='重大候補 '+critical+' / 注意候補 '+warning+'（独自監視ルール）';
- $('pgmMetricUpdated').textContent=(snapshot.power.updated||'更新時刻不明').replace('T',' ').replace('+09:00',' JST');$('pgmMetricUpdatedNote').textContent='当日 '+rows.length+'/9エリア · 月別CSV直近 '+snapshot.latestAvailable.size+'/7エリア';
+ $('pgmMetricUpdated').textContent=(snapshot.power.updated||'更新時刻不明').replace('T',' ').replace('+09:00',' JST');$('pgmMetricUpdatedNote').textContent='当日 '+rows.length+'/9エリア · 直近実績 '+snapshot.latestAvailable.size+'/9エリア';
 }
 function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';const status=state.statusMap.get(area)?.status;if(status==='error')return 'bad';if(status==='stale'||status==='fallback'||status==='partial')return 'warn';return row?'good':'neutral'}
 function renderMap(snapshot){
@@ -135,7 +135,7 @@ function renderBriefing(snapshot){
  if(reserve.length){const min=reserve[0],max=reserve[reserve.length-1],minName=(min.blockNo==null?'広域ブロック':'第'+min.blockNo+'ブロック')+'（'+min.areas.join('・')+'）';lines.push('OCCTO広域予備率：最低 '+minName+' '+fmt(min.rate,2)+'% / '+min.targetDate+' '+min.time+'。最高 '+fmt(max.rate,2)+'%。')}
  else lines.push('OCCTO広域予備率：未取得。同一時刻の広域予備率ブロック情報を確認してください。');
  lines.push('当日需給実績：'+snapshot.latest.size+'/9エリア。最新掲載時刻 '+latestStamp+'。');
- lines.push('今月CSVの直近実績：'+snapshot.latestAvailable.size+'/7エリア。各数値は記録日時を確認し、本日分とは区別してください。');
+ lines.push('今月CSV・公式公表値の直近実績：'+snapshot.latestAvailable.size+'/9エリア。各数値は記録日時を確認し、本日分とは区別してください。');
  lines.push('データ鮮度：更新遅延・取得注意 '+stale.length+'エリア。取得時刻と対象時刻を分けて確認してください。');
  const solar=state.events.filter(e=>e.source&&e.source.includes('太陽光出力'));if(solar.length)lines.push('再エネ出力制御見通し：'+solar.length+'件の注目情報。見通しは実績値ではありません。');
  lines.push('監視候補：重大 '+critical+'件 / 注意 '+warning+'件。予備率はOCCTO広域予備率ブロック情報のみで判定しています。');
