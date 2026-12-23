@@ -10,7 +10,7 @@ const fmt=(v,d=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocale
 const text=v=>String(v==null?'':v);
 const safeArray=v=>Array.isArray(v)?v:[];
 const escapeHtml=v=>text(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={root:null,selectedArea:'東京',replay:false,replayIndex:0,timeline:[],timelineMap:new Map(),playing:false,timer:null,syncing:false,aiBusy:false,lastAiAt:0,lastSignature:'',latestMap:new Map(),latestAvailableMap:new Map(),reserveMap:new Map(),statusMap:new Map(),events:[],selectedSnapshot:null,generationMix:null,occtoDate:'',occtoTime:''};
+const state={root:null,selectedArea:'東京',replay:false,replayIndex:0,timeline:[],timelineMap:new Map(),playing:false,timer:null,syncing:false,aiBusy:false,lastAiAt:0,lastSignature:'',latestMap:new Map(),latestAvailableMap:new Map(),reserveMap:new Map(),statusMap:new Map(),events:[],selectedSnapshot:null,generationMix:null,occtoDate:'',occtoTime:'',occtoManualSlot:false};
 function shared(){try{return window.PGM_DATA||{}}catch(_){return {}}}
 function dataSignature(d){const p=d.power||{},o=d.occto||{},s=d.solar||{},i=d.imbalanceIndex||{},m=d.imbalanceMonth||{},g=d.generationMix||{},last=safeArray(p.lastAvailableRecords).map(r=>String(r.area)+'@'+String(r.ts)).sort().join(','),genLast=safeArray(g.latestByArea).map(r=>String(r.area)+'@'+String(r.ts)).sort().join(',');return [p.updated,(p.records||[]).length,last,g.updated,(g.records48h||[]).length,genLast,o.updated,o.sourceDataUpdated,o.selectedAt,s.updated,i.updated,m.month,m.updated].join('|')}
 function parseJst(stamp){const m=text(stamp).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]-9,+m[5]):NaN}
@@ -60,6 +60,21 @@ function reserveSnapshot(occto,overrideStamp){
  });
  return map;
 }
+function slotMinutes(value){const parts=String(value||'').split(':').map(Number);return parts.length===2&&parts.every(Number.isFinite)?parts[0]*60+parts[1]:NaN}
+function resolveOcctoSlot(snapshot){
+ const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
+ if(!dates.length)return {date:'',time:'',byArea:new Map(),records:[]};
+ const today=todayJstKey(),publishedDate=String(snapshot.occto.selectedAt||'').slice(0,10),preferredDate=dates.includes(today)?today:(dates.includes(publishedDate)?publishedDate:dates[dates.length-1]);
+ const date=state.occtoManualSlot&&dates.includes(state.occtoDate)?state.occtoDate:preferredDate,dayRows=records.filter(r=>String(r.targetDate)===date);
+ const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
+ let time=state.occtoManualSlot&&times.includes(state.occtoTime)?state.occtoTime:'';
+ if(!time){if(date===today){const now=stampJst(Date.now()).slice(11,16),currentSlot=Math.floor(slotMinutes(now)/30)*30,available=times.filter(t=>slotMinutes(t)<=currentSlot);time=available[available.length-1]||''}
+  if(!time){const selected=String(snapshot.occto.selectedAt||'').slice(11,16);time=times.includes(selected)?selected:(times[times.length-1]||'')}}
+ if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
+ const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===time);
+ return {date,time,byArea:new Map(selected.map(r=>[r.area,r])),records:selected};
+}
+function areaReservePercent(row){const demand=Number(row?.area_demand_mw),reserve=Number(row?.area_reserve_mw);return row&&row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)?reserve/demand*100:null}
 function uniqueWideBlocks(reserveMap){
  const groups=new Map();
  [...reserveMap.values()].forEach(row=>{
@@ -102,43 +117,46 @@ function renderMetrics(snapshot){
 function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';const status=state.statusMap.get(area)?.status;if(status==='error')return 'bad';if(status==='stale'||status==='fallback'||status==='partial')return 'warn';return row?'good':'neutral'}
 function renderMap(snapshot){
  const host=$('pgmMapPins');if(!host)return;
+ const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
  const liveMap=new Map(snapshot.latestAvailable);snapshot.latest.forEach((row,area)=>liveMap.set(area,row));
  const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():liveMap;state.selectedSnapshot=viewMap;
- const priorAreas=new Set(state.replay?[]:[...snapshot.latestAvailable.keys()].filter(area=>!snapshot.latest.has(area)));
- const replayReserve=state.replay?reserveSnapshot(snapshot.occto,state.timeline[state.replayIndex]):state.reserveMap;
  host.innerHTML=AREAS.map(area=>{
-  const row=viewMap.get(area),hasDemand=!!(row&&row.demand!=null),gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(area),hasGeneration=!!(gen&&gen.generation!=null),priorCsv=priorAreas.has(area),reserve=replayReserve.get(area),cls=statusForArea(area,hasDemand?row:null,reserve),demand=hasDemand?fmt(row.demand,0):'—',generation=hasGeneration?fmt(gen.generation,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
-  const rateText=reserve?rate+'%':'未取得';const demandText=(hasDemand?'需要 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要未取得')+'<br>'+(hasGeneration?'発電 '+generation+' <small>万kW · '+shortStamp(gen.ts)+(jstDateKey(gen.ts)!==todayJstKey()?' · 公表時刻が古い':'')+'</small>':'発電未取得');
-  return '<button type="button" class="pgm-map-pin '+cls+(priorCsv?' is-prior-reading':'')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、'+(hasDemand?'需要 '+demand+' 万kW '+row.ts:'需要データ未取得')+'、'+(hasGeneration?'発電 '+generation+' 万kW '+gen.ts:'発電データ未取得')+'">'+
-   '<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span><span class="pgm-map-block">'+block+'</span></span>'+
-   '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">'+demandText+'</span></button>';
+  const slotRow=slotMap.get(area),pct=areaReservePercent(slotRow),areaReserve=pct==null?null:{rate:pct},cls=statusForArea(area,slotRow,areaReserve),pos=POS[area]||[50,50],metrics=[];
+  if(slotRow?.area_demand_mw!=null&&Number.isFinite(Number(slotRow.area_demand_mw)))metrics.push('需要 '+fmt(Number(slotRow.area_demand_mw)/10,1));
+  if(slotRow?.area_supply_mw!=null&&Number.isFinite(Number(slotRow.area_supply_mw)))metrics.push('供給力 '+fmt(Number(slotRow.area_supply_mw)/10,1));
+  if(slotRow?.area_reserve_mw!=null&&Number.isFinite(Number(slotRow.area_reserve_mw)))metrics.push('予備力 '+fmt(Number(slotRow.area_reserve_mw)/10,1));
+  const metricText=metrics.length?'<span class="pgm-map-demand">'+metrics.join(' · ')+' <small>万kW</small></span>':'';
+  const percent=pct==null?'':'<strong>'+fmt(pct,1)+'%</strong>';
+  const aria=[area,pct==null?'':('エリア予備率 '+fmt(pct,1)+'%'),...metrics].filter(Boolean).join('、');
+  return '<button type="button" class="pgm-map-pin '+cls+(slotRow?'':' is-no-slot')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+escapeHtml(aria)+'"><span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText+'</button>';
  }).join('');
- renderAreaDetail(snapshot,viewMap,replayReserve,priorAreas);
- $('pgmMapTimestamp').textContent=state.replay?'履歴再生 · '+state.timeline[state.replayIndex]:'需給 '+(snapshot.power.updated||'更新時刻不明')+' / 広域予備率 '+(snapshot.occto.selectedAt||'未取得');
+ renderAreaDetail(snapshot,viewMap,new Map(),new Set(),slotMap,slot);
+ $('pgmMapTimestamp').textContent='OCCTOエリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
-function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set()){
- const row=viewMap.get(state.selectedArea);
+
+function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotMap=new Map(),slot={}){
+ const row=viewMap.get(state.selectedArea),slotRow=slotMap.get(state.selectedArea);
  const gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea);
- const hasDemand=!!(row&&row.demand!=null),isPriorCsv=hasDemand&&priorAreas.has(state.selectedArea);
- const reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea);
- const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null;
- const renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
- const ratio=generation>0&&renewable!=null?renewable/generation*100:null,st=areaStatusLabel(status?.status);
+ const hasDemand=!!(slotRow&&slotRow.area_demand_mw!=null),hasSupply=!!(slotRow&&slotRow.area_supply_mw!=null),hasAreaReserve=!!(slotRow&&slotRow.area_reserve_mw!=null);
+ const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
+ const ratio=generation>0&&renewable!=null?renewable/generation*100:null,areaPct=areaReservePercent(slotRow);
  $('pgmDetailArea').textContent=state.selectedArea;
- $('pgmDetailDemand').textContent=hasDemand?fmt(row.demand,1)+' 万kW':'—';
- $('pgmDetailPublishedSupply').textContent=hasDemand&&row.publishedSupply!=null?fmt(row.publishedSupply,1)+' 万kW':'—';
- $('pgmDetailGeneration').textContent=generation!=null?fmt(generation,1)+' 万kW':'—';
- $('pgmDetailSolar').textContent=solar!=null?fmt(solar,1)+' 万kW':'—';
- $('pgmDetailRenewable').textContent=ratio==null?'—':fmt(ratio,1)+'%';
- $('pgmDetailReserve').textContent=reserve?fmt(reserve.rate,2)+'%':'—';
- $('pgmDetailTimestamp').textContent='需要 '+(hasDemand?row.ts+(isPriorCsv?'（公式CSV直近）':''):'未取得')+' / 発電 '+(gen?.ts||'未取得');
- $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'公式CSV直近値':(!hasDemand?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
- $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':isPriorCsv?'warn':(!hasDemand?(status?.status==='error'?'bad':'warn'):st[1]));
- $('pgmDetailReserveNote').textContent=reserve?(reserve.blockNo==null?'広域ブロック':('第'+reserve.blockNo+'ブロック'))+' · '+(reserve.blockLabel||reserve.areas.join('・'))+' · '+reserve.targetDate+' '+reserve.time:'同一対象時刻のOCCTO広域予備率はありません';
- const demandSource=row?.sourceName||'data.json',generationSource=gen?.generationSourceName||gen?.sourceName||'generation_mix.json';
- const sourceLine=(hasDemand?'需要：'+demandSource+' · 対象 '+(row.measurementInterval||row.ts)+'。':'需要：選択時刻のデータなし。')+(gen?' 発電：'+generationSource+' · 対象 '+(gen.ts||'時刻不明')+'。':' 発電：選択時刻のデータなし。');
- $('pgmDetailSource').textContent=sourceLine+' 需要と発電は取得元・公表時刻を分けて扱います。供給力（公表値）は発電実績や予備率の計算に転用しません。予備率はOCCTOの広域予備率ブロック公表値のみを使用し、エリア予備率は使用していません。'+(state.replay?' 選択した履歴時刻に一致する値のみ表示しています。':'');
+ const setMetric=(id,value)=>{const el=$(id);if(!el)return;el.textContent=value==null?'':value;el.parentElement.style.display=value==null?'none':''};
+ setMetric('pgmDetailDemand',hasDemand?fmt(Number(slotRow.area_demand_mw)/10,1)+' 万kW':null);
+ setMetric('pgmDetailPublishedSupply',hasSupply?fmt(Number(slotRow.area_supply_mw)/10,1)+' 万kW':null);
+ setMetric('pgmDetailAreaReserve',hasAreaReserve?fmt(Number(slotRow.area_reserve_mw)/10,1)+' 万kW':null);
+ setMetric('pgmDetailGeneration',generation!=null?fmt(generation,1)+' 万kW':null);
+ setMetric('pgmDetailSolar',solar!=null?fmt(solar,1)+' 万kW':null);
+ setMetric('pgmDetailRenewable',ratio==null?null:fmt(ratio,1)+'%');
+ setMetric('pgmDetailReserve',areaPct==null?null:fmt(areaPct,2)+'%');
+ $('pgmDetailTimestamp').textContent=(slot.date&&slot.time?'OCCTO '+slot.date+' '+slot.time:'OCCTOコマ未取得')+(gen?' / 発電 '+gen.ts:'');
+ $('pgmDetailStatus').textContent=state.replay?'履歴再生':slotRow?'OCCTOコマデータ':'コマデータなし';
+ $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':slotRow?'good':'warn');
+ $('pgmDetailReserveNote').textContent=areaPct==null?'エリア予備率を算出できる需要・予備力データがありません':'エリア予備率＝エリア予備力 ÷ エリア需要 × 100';
+ const fields=[hasDemand?'需要':'',hasSupply?'供給力':'',hasAreaReserve?'予備力':''].filter(Boolean).join('・');
+ $('pgmDetailSource').textContent=(fields?'OCCTOエリア別需給：'+fields+'。':'このコマのOCCTOエリア別需給値はありません。')+(gen?' 発電実績：'+(gen.generationSourceName||gen.sourceName||'generation_mix.json')+' · 対象 '+(gen.ts||'時刻不明')+'。':'')+' 欠損項目は表示せず、推計値で補完しません。';
 }
+
 function renderBriefing(snapshot){
  const reserve=uniqueWideBlocks(state.reserveMap).sort((a,b)=>a.rate-b.rate),critical=state.events.filter(e=>e.level==='critical').length,warning=state.events.filter(e=>e.level==='warning').length,stale=safeArray(snapshot.power.areaStatus).filter(x=>['stale','fallback','partial','error'].includes(x.status)),latestStamp=[...snapshot.latest.values()].map(x=>x.ts).sort().pop()||'需給実績なし';
  let lines=[];
@@ -199,29 +217,27 @@ function renderTimeline(){
 }
 function renderOcctoSlotPanel(snapshot){
  const host=$('pgmOcctoSlotPanel');if(!host)return;
- const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time);
- const dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
+ const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
  if(!dates.length){host.innerHTML='<div class="pgm-slot-empty">OCCTOのエリア需要・供給力・予備力データを取得できていません。</div>';return}
- const defaultDate=String(snapshot.occto.selectedAt||'').slice(0,10);
- if(!dates.includes(state.occtoDate))state.occtoDate=dates.includes(defaultDate)?defaultDate:dates[dates.length-1];
- const dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
- const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>{const n=t=>{const p=t.split(':').map(Number);return p[0]*60+p[1]};return n(a)-n(b)});
- if(!times.includes(state.occtoTime)){const selected=String(snapshot.occto.selectedAt||'').slice(11,16);state.occtoTime=state.occtoDate===defaultDate&&times.includes(selected)?selected:(times[times.length-1]||'')}
+ const slot=resolveOcctoSlot(snapshot),dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
+ const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
  const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===state.occtoTime),byArea=new Map(selected.map(r=>[r.area,r]));
- const toManKwh=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)/10,value=v=>v==null?'—':fmt(v,1);
- const coverage=AREAS.filter(a=>byArea.has(a)).length;
+ const toManKwh=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)/10,value=v=>v==null?'—':fmt(v,1),coverage=AREAS.filter(a=>byArea.has(a)).length;
  host.innerHTML='<div class="pgm-slot-toolbar"><label>対象日 <select id="pgmOcctoDate">'+dates.map(d=>'<option value="'+escapeHtml(d)+'"'+(d===state.occtoDate?' selected':'')+'>'+escapeHtml(d)+'</option>').join('')+'</select></label><label>対象コマ <select id="pgmOcctoTime">'+times.map(t=>'<option value="'+escapeHtml(t)+'"'+(t===state.occtoTime?' selected':'')+'>'+escapeHtml(t)+'</option>').join('')+'</select></label><span class="pgm-slot-coverage">'+coverage+'/9 エリア · 30分コマ</span></div>'+
  '<div class="pgm-slot-table-wrap"><table class="pgm-slot-table"><thead><tr><th>エリア</th><th>エリア需要</th><th>エリア供給力</th><th>エリア予備力</th><th>広域予備率</th><th>広域ブロック</th></tr></thead><tbody>'+
  AREAS.map(area=>{const r=byArea.get(area);return '<tr'+(r?'':' class="is-missing"')+'><th>'+area+'</th><td>'+value(r?toManKwh(r.area_demand_mw):null)+'</td><td>'+value(r?toManKwh(r.area_supply_mw):null)+'</td><td>'+value(r?toManKwh(r.area_reserve_mw):null)+'</td><td>'+(r&&r.wide_reserve_rate!=null?fmt(r.wide_reserve_rate,2)+'%':'—')+'</td><td>'+(r&&r.blockNo!=null?'第'+escapeHtml(r.blockNo)+'ブロック':'—')+'</td></tr>'}).join('')+
  '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(state.occtoTime)+' · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※広域予備率は広域ブロック公表値。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損コマは推計せず「—」で表示します。</div>';
- const ds=$('pgmOcctoDate'),ts=$('pgmOcctoTime');if(ds)ds.onchange=()=>{state.occtoDate=ds.value;state.occtoTime='';renderOcctoSlotPanel(currentSnapshot())};if(ts)ts.onchange=()=>{state.occtoTime=ts.value;renderOcctoSlotPanel(currentSnapshot())};
+ const ds=$('pgmOcctoDate'),ts=$('pgmOcctoTime');
+ if(ds)ds.onchange=()=>{state.occtoManualSlot=true;state.occtoDate=ds.value;state.occtoTime='';render(currentSnapshot())};
+ if(ts)ts.onchange=()=>{state.occtoManualSlot=true;state.occtoTime=ts.value;render(currentSnapshot())};
 }
 
 function render(snapshot){
+ resolveOcctoSlot(snapshot);
  state.events=buildEvents(snapshot);renderMetrics(snapshot);renderMap(snapshot);renderOcctoSlotPanel(snapshot);renderBriefing(snapshot);renderRadar();renderTimeline();
  $('pgmCommandLastUpdated').textContent='最終照合 '+nowJst()+' JST';$('pgmCommandDeck').dataset.severity=state.events.some(x=>x.level==='critical')?'critical':state.events.some(x=>x.level==='warning')?'warning':'normal';
 }
-function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),sig=dataSignature({...snap.d,generationMix:snap.generationMix});if(sig===state.lastSignature)return;state.lastSignature=sig;buildTimeline(safeArray(snap.power.records),generationHistoryRows(snap.generationMix));render(snap)}
+function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),before=state.occtoDate+'|'+state.occtoTime;resolveOcctoSlot(snap);const slotChanged=before!==state.occtoDate+'|'+state.occtoTime,sig=dataSignature({...snap.d,generationMix:snap.generationMix});if(sig===state.lastSignature&&!slotChanged)return;state.lastSignature=sig;buildTimeline(safeArray(snap.power.records),generationHistoryRows(snap.generationMix));render(snap)}
 function stopPlayback(){state.playing=false;if(state.timer){clearInterval(state.timer);state.timer=null}const btn=$('pgmReplayPlay');if(btn)btn.textContent='▶ 再生';const label=$('pgmReplayState');if(label)label.textContent=state.replay?'履歴を選択中':'最新表示'}
 function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.replay=true;state.playing=true;$('pgmReplayPlay').textContent='Ⅱ 停止';const tick=()=>{if(state.replayIndex>=state.timeline.length-1){stopPlayback();return}state.replayIndex++;render(currentSnapshot())};const speed=Number($('pgmReplaySpeed')?.value||1);state.timer=setInterval(tick,Math.max(180,900/speed));render(currentSnapshot())}
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
