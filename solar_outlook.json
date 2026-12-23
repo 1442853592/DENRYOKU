@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-24 00:18:33 JST",
+  "updated": "2026-12-24 00:20:12 JST",
   "today": "2026-12-24",
   "tomorrow": "2026-12-25",
   "dayAfterTomorrow": "2026-12-26",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "stale",
       "fetchState": "success",
       "error": "最新のお知らせが確認できず、前回公表PDFを表示しています",
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -94,11 +94,11 @@
       "sourceUrl": "https://www.tepco.co.jp/forecast/html/images/saiene_mitoshi_jukyu.csv",
       "sourceUpdated": "2026-12-23 16:50",
       "available": true,
-      "fetchStatus": "ok",
-      "fetchState": "success",
-      "error": null,
+      "fetchStatus": "stale",
+      "fetchState": "error",
+      "error": "RuntimeError: 東京公式CSV取得失敗: https://www.tepco.co.jp/forecast/output-control.html: HTTPError: HTTP Error 403: Forbidden / https://www4.tepco.co.jp/forecast/output-control.html: HTTPError: HTTP Error 403: Forbidden",
       "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -144,8 +144,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -191,8 +191,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -234,11 +234,11 @@
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
       "sourceUpdated": "2026年12月24日 00:14",
       "available": true,
-      "fetchStatus": "ok",
-      "fetchState": "success",
-      "error": null,
+      "fetchStatus": "stale",
+      "fetchState": "error",
+      "error": "HTTPError: HTTP Error 403: Forbidden",
       "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -284,8 +284,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -330,8 +330,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "当日指示予定",
@@ -376,8 +376,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T00:18:33+09:00",
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "fetchedAt": "2026-12-24T00:20:12+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -424,7 +424,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式案内ページ（Cookie取得）: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPEr",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-24T00:18:33+09:00",
+      "lastAttemptAt": "2026-12-24T00:20:12+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
