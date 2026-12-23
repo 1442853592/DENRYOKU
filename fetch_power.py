@@ -841,7 +841,11 @@ def self_test() -> None:
             assert item["officialSource"].startswith("https://")
         else:
             assert item["latest"] is None and item["records"] == 0
-            assert "前日以前のデータは採用していません" in item["warning"]
+            if item["area"] in monthly_areas:
+                assert "月別CSVの直近実績は" in item["warning"]
+                assert "本日実績としては使用していません" in item["warning"]
+            else:
+                assert "前日以前のデータは採用していません" in item["warning"]
 
     # Official daily snapshots are admitted only for their exact JST date,
     # retain their original observation intervals, and keep public supply
