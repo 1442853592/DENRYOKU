@@ -105,8 +105,8 @@ function renderMap(snapshot){
  const replayReserve=state.replay?reserveSnapshot(snapshot.occto,state.timeline[state.replayIndex]):state.reserveMap;
  host.innerHTML=AREAS.map(area=>{
   const row=viewMap.get(area),priorCsv=priorAreas.has(area),reserve=replayReserve.get(area),cls=statusForArea(area,row,reserve),demand=row?fmt(row.demand,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
-  const rateText=reserve?rate+'%':'未取得';const demandText=row?(priorCsv?'CSV直近 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'本日需給データなし';
-  return '<button type="button" class="pgm-map-pin '+cls+(priorCsv?' is-prior-reading':'')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、'+(row?(priorCsv?'月別CSV直近実績 '+demand+' 万kW '+row.ts:'需要 '+demand+' 万kW'):'本日データ未取得')+'">'+
+  const rateText=reserve?rate+'%':'未取得';const demandText=row?(priorCsv?'公式直近 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'本日需給データなし';
+  return '<button type="button" class="pgm-map-pin '+cls+(priorCsv?' is-prior-reading':'')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、'+(row?(priorCsv?'公式CSV直近実績 '+demand+' 万kW '+row.ts:'需要 '+demand+' 万kW'):'本日データ未取得')+'">'+
    '<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span><span class="pgm-map-block">'+block+'</span></span>'+
    '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">'+demandText+'</span></button>';
  }).join('');
@@ -122,11 +122,11 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set()){
  $('pgmDetailSolar').textContent=row&&row.solar!=null?fmt(row.solar,1)+' 万kW':'—';
  $('pgmDetailRenewable').textContent=ratio==null?'—':fmt(ratio,1)+'%';
  $('pgmDetailReserve').textContent=reserve?fmt(reserve.rate,2)+'%':'—';
- $('pgmDetailTimestamp').textContent=row?(isPriorCsv?row.ts+'（月別CSV・30分実績）':row.ts):(state.replay?'この時刻の需給データなし':'本日需給データ未取得');
- $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'月別CSV直近値':(!row?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
+ $('pgmDetailTimestamp').textContent=row?(isPriorCsv?row.ts+'（公式CSV・元データ間隔）':row.ts):(state.replay?'この時刻の需給データなし':'本日需給データ未取得');
+ $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'公式CSV直近値':(!row?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':isPriorCsv?'warn':(!row?(status?.status==='error'?'bad':'warn'):st[1]));
  $('pgmDetailReserveNote').textContent=reserve?(reserve.blockNo==null?'広域ブロック':('第'+reserve.blockNo+'ブロック'))+' · '+(reserve.blockLabel||reserve.areas.join('・'))+' · '+reserve.targetDate+' '+reserve.time:'同一対象時刻のOCCTO広域予備率はありません';
- const sourceLine=isPriorCsv?'月別CSVの直近収録実績です。本日分ではありません。データ日時：'+row.ts+'。':row?.sourceName?('公式公表元：'+row.sourceName+' · 公表更新 '+(row.sourceUpdated||'時刻不明')+' · 対象 '+(row.measurementInterval||row.ts)+'。'):'当日データは取得できたエリアのみ表示します。';
+ const sourceLine=isPriorCsv?'公式CSVの直近収録実績です。本日分ではありません。データ日時：'+row.ts+'。':row?.sourceName?('公式公表元：'+row.sourceName+' · 公表更新 '+(row.sourceUpdated||'時刻不明')+' · 対象 '+(row.measurementInterval||row.ts)+'。'):'当日データは取得できたエリアのみ表示します。';
  $('pgmDetailSource').textContent=sourceLine+' 供給力（公表値）は発電実績や予備率の計算に転用しません。予備率はOCCTOの広域予備率ブロック公表値のみを使用し、エリア予備率は使用していません。'+(state.replay?' 需給実績は選択した履歴時刻を表示しています。':'');
 }
 function renderBriefing(snapshot){
