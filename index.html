@@ -2185,7 +2185,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  .data-freshness-copy{width:100%}
 }
 </style>
-<link rel="stylesheet" href="advanced-monitor.css">
+<link rel="stylesheet" href="advanced-monitor.css?v=20261223-subtabs1">
 <link rel="stylesheet" href="tepcon-widget.css?v=3d-motion-1">
 <link rel="stylesheet" href="mobile-compat.css">
 <link rel="stylesheet" href="manual-update.css">
@@ -2535,7 +2535,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="adv-stat"><span>履歴保存</span><b>—</b></div>
  </div>
  <div class="adv-command-strip"><span><i class="adv-command-light"></i> 運用インサイト</span><span id="advCommandUpdated">データ確認中</span></div>
- <section data-adv-panel="data-health" class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
+ <nav class="adv-subtabs" id="advSubtabs" role="tablist" aria-label="高度分析・監視の分類">
+  <button type="button" class="adv-subtab active" role="tab" aria-selected="true" data-adv-tab="overview"><b>運用概要</b><small>全体状況・需給</small></button>
+  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="alerts"><b>アラート・異常</b><small>警報・統計検知</small></button>
+  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="analytics"><b>比較・予測</b><small>過去比較・傾向</small></button>
+  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="lab"><b>AI・検証</b><small>シナリオ・履歴再生</small></button>
+  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="settings"><b>データ・設定</b><small>取得状況・出力</small></button>
+ </nav>
+ <p class="adv-subtab-description" id="advSubtabDescription" aria-live="polite">全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。</p>
+ <section data-adv-panel="data-health" data-adv-group="overview" class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
   <div class="quality-head">
     <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は外部集約CSVの対象時刻、「取得成功」は本ツールの取得時刻です。更新待ちと通信障害・前回値補完を区別し、各エリアの公式公表先も直接確認できます。</p></div>
     <span class="status warn" id="qualityOverall">確認中</span>
@@ -2543,7 +2551,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
   <div class="quality-areas" id="qualityAreas"></div>
  </section>
- <section data-adv-panel="recovery" class="panel recovery-panel" aria-labelledby="recoveryTitle">
+ <section data-adv-panel="recovery" data-adv-group="overview" class="panel recovery-panel" aria-labelledby="recoveryTitle">
   <div class="quality-head">
    <div><h2 id="recoveryTitle">自動エラー診断・復旧</h2><p class="small">需給・OCCTO・インバランス・太陽光・軽量配信データを個別診断。通信障害・形式異常・公表遅延を分類し、問題のある取得元だけを再試行します。</p></div>
    <span class="status warn" id="recoveryOverall">診断待ち</span>
@@ -2554,18 +2562,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div class="recovery-history" id="recoveryHistory"><span class="small">復旧履歴はまだありません。</span></div>
  </section>
  <div class="adv-grid">
-  <section data-adv-panel="operations" class="adv-panel wide">
+  <section data-adv-panel="operations" data-adv-group="overview" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>需給運用サマリー</h2><p>9エリアの最新実績、OCCTO予備率、インバランス価格、出力制御見通しを横断して確認します。</p></div><span class="adv-badge">運用インサイト</span></div>
    <div class="adv-ops-cards" id="advOpsCards"><div class="adv-empty">データを取得しています。</div></div>
    <div class="adv-ops-insights" id="advOpsInsights"><div class="adv-empty">分析結果を準備しています。</div></div>
    <p class="adv-hint">需給・発電実績の集計は各エリアの最新時刻を使用するため、エリア間で時刻が一致しない場合があります。公式の全国同時刻合計ではありません。 総合需給リスク指数は予備率・価格・出力制御見通し・需要変動・データ健全性を重み付けした独自の参考値で、OCCTO等の公式指標や需給予測ではありません。取得できない項目は評価対象から除外します。</p>
   </section>
-  <section data-adv-panel="area-balance" class="adv-panel wide">
+  <section data-adv-panel="area-balance" data-adv-group="overview" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>エリア別需給バランス・変動</h2><p>需要、発電実績、再エネ比率、直近変化、連系線潮流、出力制御実績を一覧化します。</p></div><span class="adv-badge">9エリア比較</span></div>
    <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">需要変化</th><th class="num">発電実績</th><th class="num">太陽光＋風力</th><th class="num">再エネ比率</th><th class="num">出力制御</th><th class="num">連系線</th><th>最新時刻</th></tr></thead><tbody id="advAreaBalanceRows"><tr><td colspan="9">取得中</td></tr></tbody></table></div>
    <p class="adv-hint">単位：万kW。需要変化は直前30分との差、出力制御は太陽光＋風力の制御量合計です。欠損値は「—」で表示します。</p>
   </section>
-  <section data-adv-panel="alerts-settings" class="adv-panel">
+  <section data-adv-panel="alerts-settings" data-adv-group="alerts" class="adv-panel">
    <div class="adv-panel-head"><div><h2>異常検知・アラート設定</h2><p>予備率・価格・需要変動・取得遅延・出力制御見通しを監視します。</p></div><span class="adv-badge">しきい値設定</span></div>
    <div class="adv-threshold-grid">
     <div class="adv-control"><label for="advReserveCritical">予備率・重大（％未満）</label><input type="number" id="advReserveCritical" min="0" max="100" step="0.1"></div>
@@ -2576,13 +2584,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    </div>
    <div class="adv-action-row"><button class="primary" id="advSaveThresholds" type="button">しきい値を保存</button><button class="ghost" id="advNotify" type="button">ブラウザー通知を許可</button><span id="advNotifyState">通知OFF</span></div>
   </section>
-  <section data-adv-panel="alerts-live" class="adv-panel">
+  <section data-adv-panel="alerts-live" data-adv-group="alerts" class="adv-panel">
    <div class="adv-panel-head"><div><h2>現在のアラート</h2><p>条件に該当した項目を表示します。解消後も履歴に残します。</p></div></div>
    <div class="adv-live-list" id="advLiveAlerts"><div class="adv-empty">データ取得後に監視を開始します。</div></div>
    <div class="adv-panel-head" style="margin:14px 0 7px"><div><h2 style="font-size:12px">発生履歴</h2></div><span class="adv-badge">最新10件</span></div>
    <div class="adv-history-list" id="advAlertHistory"><div class="adv-empty">履歴はまだありません。</div></div>
   </section>
-  <section data-adv-panel="comparison" class="adv-panel wide">
+  <section data-adv-panel="comparison" data-adv-group="analytics" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>過去データ比較</h2><p>同じエリア・同じ時間帯、または同じ30分コマで前日・前週・前年同日と比較します。</p></div><span class="adv-badge">差分・増減率</span></div>
    <div class="adv-controls">
     <div class="adv-control"><label for="advCompareArea">エリア</label><select id="advCompareArea"><option value="東京">東京</option></select></div>
@@ -2594,7 +2602,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>比較対象</th><th>日付</th><th class="num">比較値</th><th class="num">差分</th><th class="num">増減率</th></tr></thead><tbody id="advCompareRows"><tr><td colspan="5">比較データを読み込んでいます。</td></tr></tbody></table></div>
    <p class="adv-hint" id="advCompareHint">需給の過去データは月別アーカイブへ順次蓄積します。蓄積開始前の前年データは未収録と表示します。</p>
   </section>
-  <section data-adv-panel="forecast" class="adv-panel">
+  <section data-adv-panel="forecast" data-adv-group="analytics" class="adv-panel">
    <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>過去データで予測を再現するローリング検証を行い、直近値維持・ロバスト傾向・同時刻中央値から誤差の小さい方式を時間別に選択します。検証不足・データ遅延時は予測を停止します。</p></div><span class="adv-badge warn">短時間参考予測</span></div>
    <div class="adv-forecast-controls">
     <div class="adv-control"><label for="advForecastArea">予測するエリア</label><select id="advForecastArea"><option>東京</option></select></div>
@@ -2607,7 +2615,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div id="advForecastTable" class="adv-forecast-table-wrap"></div>
    <div class="adv-forecast-meta" id="advForecastMeta">推定に使用したデータの時刻・連続コマ数・変動幅を表示します。</div>
   </section>
-  <section data-adv-panel="precision-anomaly" class="adv-panel wide">
+  <section data-adv-panel="precision-anomaly" data-adv-group="alerts" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>統計的異常検知センター</h2><p>各エリアの最新実績を、同じ30分時刻における過去10日間の中央値・MADと比較します。急変や大幅な偏差を検出します。</p></div><span class="adv-badge">ロバスト統計</span></div>
    <div class="precision-summary" id="precisionAnomalySummary"><span>履歴データを読み込んでいます。</span></div>
    <div class="adv-action-row"><button class="primary" id="precisionAiReportButton" type="button">テプコンAIで総合レポートを生成</button></div>
@@ -2615,7 +2623,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>エリア</th><th>指標</th><th class="num">最新値</th><th class="num">過去中央値</th><th class="num">偏差</th><th>比較数</th><th>最新時刻</th></tr></thead><tbody id="precisionAnomalyRows"><tr><td colspan="7">分析待ち</td></tr></tbody></table></div>
    <p class="adv-hint">統計的な偏差は異常の候補です。天候・休日・設備運用などによる自然な変化も含み、故障・需給逼迫・出力制御を断定しません。履歴不足や鮮度不良は評価対象外にします。</p>
   </section>
-  <section data-adv-panel="precision-simulator" class="adv-panel">
+  <section data-adv-panel="precision-simulator" data-adv-group="lab" class="adv-panel">
    <div class="adv-panel-head"><div><h2>需給シナリオ・サンドボックス</h2><p>最新実績を基準に、需要・太陽光・風力の変化がネット需要に与える影響を試算します。</p></div><span class="adv-badge">仮想条件</span></div>
    <div class="adv-controls">
     <div class="adv-control"><label for="precisionSimArea">対象エリア</label><select id="precisionSimArea"><option>東京</option></select></div>
@@ -2626,7 +2634,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div id="precisionSimResult" class="precision-sim-result"><div class="adv-empty">最新実績を読み込んでいます。</div></div>
    <p class="adv-hint">ネット需要＝需要−太陽光−風力。供給力・調整力・連系線制約・発電機の起動停止・OCCTO予備率は計算していません。実際の需給予測や運用判断には使用できません。</p>
   </section>
-  <section data-adv-panel="precision-replay" class="adv-panel wide">
+  <section data-adv-panel="precision-replay" data-adv-group="lab" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>需給タイムマシン</h2><p>保存済みの30分実績を時系列で移動・再生し、当時のエリア需給を確認します。</p></div><span class="adv-badge">履歴再生</span></div>
    <div class="adv-controls">
     <div class="adv-control"><label for="precisionReplayArea">エリア</label><select id="precisionReplayArea"><option>東京</option></select></div>
@@ -2637,12 +2645,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div id="precisionReplayValues" class="precision-value-grid"><div class="adv-empty">履歴データを読み込んでいます。</div></div>
    <p class="adv-hint">再生できる期間は公開済みの月別アーカイブと最新データの蓄積範囲に限られます。欠損コマは補間せず、そのまま表示します。</p>
   </section>
-  <section data-adv-panel="sources" class="adv-panel">
+  <section data-adv-panel="sources" data-adv-group="settings" class="adv-panel">
    <div class="adv-panel-head"><div><h2>データ取得状況モニター</h2><p>データファイルの取得時刻と、各エリア・公表元の最新状態を確認します。</p></div></div>
    <div class="adv-source-list" id="advSourceCards"><div class="adv-empty">取得元を確認しています。</div></div>
    <div class="adv-table-wrap adv-health-table"><table class="adv-table"><thead><tr><th>エリア</th><th>状態</th><th>最終データ時刻</th><th>補足</th></tr></thead><tbody id="advAreaHealthRows"><tr><td colspan="4">確認中</td></tr></tbody></table></div>
   </section>
-  <section data-adv-panel="rankings" class="adv-panel wide">
+  <section data-adv-panel="rankings" data-adv-group="analytics" class="adv-panel wide">
    <div class="adv-panel-head"><div><h2>エリア別ランキング</h2><p>最新取得値を基準に表示します。エリア間で対象時刻が異なる場合は各行にデータ時刻を併記します。</p></div><span class="adv-badge">9エリア</span></div>
    <div class="adv-rank-grid">
     <div><h3>需要ランキング（大きい順）</h3><div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>順位</th><th>エリア</th><th class="num">需要（万kW）</th><th>データ時刻</th></tr></thead><tbody id="advDemandRanks"><tr><td colspan="4">取得中</td></tr></tbody></table></div></div>
@@ -2653,7 +2661,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    </div>
    <p class="adv-hint">再エネ比率＝（太陽光＋風力）÷発電実績。予備率はOCCTOのエリア需要・予備力から算出。各ランキングは取得済みデータ範囲内の値です。</p>
   </section>
-  <section data-adv-panel-settings="true" class="adv-panel">
+  <section data-adv-panel-settings="true" data-adv-group="settings" class="adv-panel">
    <div class="adv-panel-head"><div><h2>監視画面のカスタマイズ</h2><p>設定はこのブラウザーに保存されます。既存のデータ取得や画面機能は変更しません。</p></div></div>
    <div class="adv-setting-group"><div class="adv-setting-title">トップKPIカードの表示</div><div class="adv-check-grid" id="advKpiOptions"></div></div>
    <div class="adv-setting-group"><div class="adv-setting-title">お気に入りエリア（ランキングで★表示）</div><div class="adv-check-grid" id="advFavoriteAreas"></div></div>
@@ -2663,7 +2671,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div class="adv-setting-group"><div class="adv-setting-title">全国概況のパネル順</div><div id="advOverviewOrder" class="adv-widget-order"></div></div>
    <div class="adv-action-row"><button class="primary" id="advSaveCustomization" type="button">表示設定を保存</button></div><div id="advCustomizeStatus">表示する分析・監視パネル、順番、密度、お気に入りを保存できます。</div>
   </section>
-  <section data-adv-panel="reports" class="adv-panel">
+  <section data-adv-panel="reports" data-adv-group="settings" class="adv-panel">
    <div class="adv-panel-head"><div><h2>レポート・データ出力</h2><p>需給・インバランス履歴、日次サマリー、既存グラフ画像を出力できます。</p></div></div>
    <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advReportRange">レポート期間</label><select id="advReportRange"><option value="day">日次</option><option value="week">週次（7日）</option><option value="month">月次</option></select></div><div class="adv-control"><label for="advPowerExportMonth">需給アーカイブ（月）</label><input type="month" id="advPowerExportMonth"></div><button class="btn" id="advPowerExport" type="button">需給CSV</button></div>
    <div class="adv-controls" style="margin-bottom:10px"><div class="adv-control"><label for="advImbalanceExportMonth">インバランス（月）</label><input type="month" id="advImbalanceExportMonth"></div><button class="btn" id="advImbalanceExport" type="button">価格CSV</button></div>
@@ -4439,7 +4447,7 @@ window.addEventListener('resize',()=>{
 
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
-<script src="advanced-monitor.js"></script>
+<script src="advanced-monitor.js?v=20261223-subtabs1"></script>
 <script src="precision-analytics.js?v=4"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
