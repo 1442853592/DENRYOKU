@@ -308,3 +308,33 @@
 
 .precision-ai-report{min-height:52px;max-height:420px;overflow:auto;margin:8px 0 12px;padding:11px 12px;border:1px solid #35443c;border-radius:7px;background:#101715;color:#d3e0d7;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
 .precision-ai-report:empty{display:none}
+
+
+/* Clear category navigation for the advanced monitoring workspace. */
+.adv-subtabs{
+ display:flex;align-items:stretch;gap:7px;overflow-x:auto;overscroll-behavior-x:contain;
+ padding:5px;margin:0 0 8px;border:1px solid rgba(105,193,143,.2);border-radius:11px;
+ background:linear-gradient(145deg,rgba(12,27,35,.96),rgba(9,19,27,.96));scrollbar-width:thin;
+}
+.adv-subtab{
+ display:flex;flex:1 0 132px;flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+ min-height:52px;padding:8px 12px;border:1px solid transparent;border-radius:8px;
+ background:transparent;color:#c2d0c7;text-align:left;box-shadow:none;
+}
+.adv-subtab b{font-size:11px;line-height:1.35;white-space:nowrap}
+.adv-subtab small{font-size:9px;line-height:1.3;color:#82988b;white-space:nowrap}
+.adv-subtab:hover{transform:none;border-color:rgba(105,193,143,.35);background:rgba(105,193,143,.07);box-shadow:none}
+.adv-subtab.active,.adv-subtab[aria-selected="true"]{
+ border-color:rgba(132,197,145,.52);background:linear-gradient(145deg,rgba(39,91,64,.38),rgba(20,48,39,.65));
+ color:#e5f7e9;box-shadow:inset 0 0 0 1px rgba(132,197,145,.08),0 4px 14px rgba(0,0,0,.16);
+}
+.adv-subtab.active small,.adv-subtab[aria-selected="true"] small{color:#a8d7b1}
+.adv-subtab-description{margin:0 0 12px;padding:0 3px;color:#91a99a;font-size:10px;line-height:1.55}
+.adv-subtab-hidden{display:none!important}
+@media(max-width:700px){
+ .adv-subtabs{gap:5px;margin-left:-2px;margin-right:-2px;padding:4px}
+ .adv-subtab{flex:0 0 118px;min-height:49px;padding:7px 9px}
+ .adv-subtab b{font-size:10px}.adv-subtab small{font-size:8px}
+ .adv-subtab-description{font-size:9px;margin-bottom:10px}
+}
+@media print{.adv-subtab-hidden{display:block!important}.adv-subtabs,.adv-subtab-description{display:none!important}}
