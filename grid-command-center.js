@@ -194,7 +194,7 @@ function drawHistory(){
 function renderTimeline(){
  const slider=$('pgmReplaySlider'),points=state.timeline;if(!points.length){slider.disabled=true;slider.max=0;slider.value=0;$('pgmReplayTime').textContent='履歴データなし';$('pgmReplayRange').textContent='需給実績の履歴がありません';return}
  slider.disabled=points.length<2;slider.max=String(points.length-1);if(!state.replay)state.replayIndex=points.length-1;slider.value=String(state.replayIndex);
- $('pgmReplayTime').textContent=points[state.replayIndex]||'—';$('pgmReplayRange').textContent=shortStamp(points[0])+' 〜 '+shortStamp(points[points.length-1])+' / '+points.length+'時刻 / 30分単位の記録';
+ $('pgmReplayTime').textContent=points[state.replayIndex]||'—';$('pgmReplayRange').textContent=shortStamp(points[0])+' 〜 '+shortStamp(points[points.length-1])+' / '+points.length+'時刻 / 公表時刻単位の記録';
  $('pgmReplayState').textContent=state.playing?'再生中':state.replay?'履歴を選択中':'最新表示';$('pgmReplayLive').disabled=!state.replay;$('pgmReplayBack').disabled=!points.length||state.replayIndex<=0;$('pgmReplayNext').disabled=!points.length||state.replayIndex>=points.length-1;drawHistory();
 }
 function renderOcctoSlotPanel(snapshot){
