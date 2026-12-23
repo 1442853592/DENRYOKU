@@ -1,18 +1,45 @@
 'use strict';
-const VERSION='pgm-pwa-v21';
+const VERSION='pgm-pwa-v22';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
-const SHELL_FILES=['','index.html','manifest.webmanifest','icon.svg','advanced-monitor.css','advanced-monitor.js','advanced-monitor.css?v=20261223-tabtheme1','advanced-monitor.js?v=20261223-themes1','precision-analytics.js?v=4','tepcon-widget.css','tepcon-widget.js','mobile-compat.css','self-recovery.js','manual-update.css','manual-update.js','manual-update-config.js','site-theme.css?v=20261223-globaltheme1','site-intelligence.css?v=20261223-ai3','site-ui.css?v=20261223-ui3','site-ui.js?v=20261223-ui3','site-intelligence.js?v=20261223-ai3'];
-// Offline snapshot datasets: data.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
+
+// Cache the exact versioned assets requested by index.html.
+// Large datasets are cached on demand by the data strategies below.
+const SHELL_FILES=[
+ '',
+ 'index.html',
+ 'manifest.webmanifest',
+ 'icon.svg',
+ 'assets/tepcon-rabbit-3d.webp',
+ 'advanced-monitor.css?v=20261223-tabtheme1',
+ 'advanced-monitor.js?v=20261223-themes1',
+ 'precision-analytics.js?v=4',
+ 'tepcon-widget.css?v=3d-motion-1',
+ 'tepcon-widget.js?v=3d-motion-1',
+ 'mobile-compat.css',
+ 'self-recovery.js',
+ 'manual-update.css',
+ 'manual-update.js?v=20261222-connection-fix',
+ 'manual-update-config.js?v=20261222-connection-fix',
+ 'site-theme.css?v=20261223-globaltheme1',
+ 'site-intelligence.css?v=20261223-ai3',
+ 'site-intelligence.js?v=20261223-ai3',
+ 'site-ui.css?v=20261223-ui3',
+ 'site-ui.js?v=20261223-ui3'
+];
 const SMALL_DATA=/^(data[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
 self.addEventListener('install',event=>{
- event.waitUntil(caches.open(SHELL_CACHE).then(cache=>cache.addAll(SHELL_FILES.map(path=>new URL(path,BASE).href))).then(()=>self.skipWaiting()));
+ event.waitUntil(caches.open(SHELL_CACHE)
+  .then(cache=>cache.addAll(SHELL_FILES.map(path=>new URL(path,BASE).href)))
+  .then(()=>self.skipWaiting()));
 });
 self.addEventListener('activate',event=>{
- event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(key=>key.startsWith('pgm-pwa-')&&![SHELL_CACHE,DATA_CACHE].includes(key)).map(key=>caches.delete(key)))).then(()=>self.clients.claim()));
+ event.waitUntil(caches.keys()
+  .then(keys=>Promise.all(keys.filter(key=>key.startsWith('pgm-pwa-')&&![SHELL_CACHE,DATA_CACHE].includes(key)).map(key=>caches.delete(key))))
+  .then(()=>self.clients.claim()));
 });
 async function networkFirst(request,cacheName,cacheable){
  const cache=await caches.open(cacheName);
@@ -53,7 +80,9 @@ self.addEventListener('fetch',event=>{
   }).catch(()=>new Response(JSON.stringify({offline:true,error:'このデータはまだ端末に保存されていません。オンライン時に再読み込みしてください。'}),{status:503,headers:{'Content-Type':'application/json; charset=utf-8'}})));
   return;
  }
- if(/\.(css|js|svg|webmanifest)$/.test(relative)){
-  const task=staleWhileRevalidate(request,SHELL_CACHE);event.waitUntil(task.update.catch(()=>{}));event.respondWith(task.response.catch(async()=>await caches.match(request)));
+ if(/\.(css|js|svg|webmanifest|webp)$/.test(relative)){
+  const task=staleWhileRevalidate(request,SHELL_CACHE);
+  event.waitUntil(task.update.catch(()=>{}));
+  event.respondWith(task.response.catch(async()=>await caches.match(request)));
  }
 });
