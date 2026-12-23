@@ -2195,6 +2195,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-clarity.css?v=20261223-clarity1">
 <link rel="stylesheet" href="grid-command-center.css?v=20261223-cc8">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
+<link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout1">
 </head>
 <body data-pgm-theme="true">
 <header><div class="brand"><div class="mark" role="img" aria-label="EIT 電力系統エンブレム">
@@ -2240,8 +2241,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 
 <div class="tab-toolbar" id="tabReorderToolbar">
-  <button type="button" class="tab-reorder-toggle" id="tabReorderToggle" aria-pressed="false">↕ タブを並べ替え</button>
-  <span class="tab-reorder-hint" id="tabReorderHint">並び順はこのブラウザに保存されます</span>
+  <div class="tab-toolbar-title"><b>画面ナビゲーション</b><small>よく使う画面を左側へ。配置は自動保存されます。</small></div>
+  <div class="tab-toolbar-actions">
+   <button type="button" class="tab-reorder-reset" id="tabReorderReset">初期配置に戻す</button>
+   <button type="button" class="tab-reorder-toggle" id="tabReorderToggle" aria-pressed="false">配置を編集</button>
+  </div>
+  <span class="tab-reorder-hint" id="tabReorderHint" aria-live="polite">「配置を編集」からタブをつかんで移動</span>
 </div>
 <nav class="tabs" id="mainTabs">
 <button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="bg" data-default-label="BG管理">BG管理</button><button class="tab" data-view="planning" data-default-label="計画・実績">計画・実績</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
@@ -4612,7 +4617,7 @@ window.addEventListener('resize',()=>{
 
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
-<script src="advanced-monitor.js?v=20261223-themes2"></script>
+<script src="advanced-monitor.js?v=20261224-drag2"></script>
 <script src="precision-analytics.js?v=4"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
