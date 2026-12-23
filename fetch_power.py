@@ -334,6 +334,16 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             raw_value = row_value(row, columns[name])
             return None if raw_value is None else round(raw_value * factor, 3)
 
+        solar_value = value("solar")
+        wind_value = value("wind")
+        source_warnings = []
+        if solar_value is not None and solar_value < 0:
+            source_warnings.append("太陽光出力が負値のため欠損扱い")
+            solar_value = None
+        if wind_value is not None and wind_value < 0:
+            source_warnings.append("風力出力が負値のため欠損扱い")
+            wind_value = None
+
         thermal_parts = [
             row_value(row, columns[key])
             for key in ("thermal_lng", "thermal_coal", "thermal_oil", "thermal_other")
@@ -362,7 +372,7 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             "wind", "other",
         )
         if all(columns.get(key) is not None for key in generation_keys):
-            local_parts = [row_value(row, columns[key]) or 0.0 for key in generation_keys]
+            local_parts = [max(row_value(row, columns[key]) or 0.0, 0.0) for key in generation_keys]
             pumped_mw = row_value(row, columns["pumped"]) if columns.get("pumped") is not None else 0.0
             battery_mw = row_value(row, columns["battery"]) if columns.get("battery") is not None else 0.0
             generation = round((sum(local_parts) + max(pumped_mw or 0.0, 0.0) + max(battery_mw or 0.0, 0.0)) * factor, 3)
@@ -377,8 +387,9 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             "supply": None,
             "generation": generation,
             "areaSupply": value("total"),
-            "solar": value("solar"),
-            "wind": value("wind"),
+            "solar": solar_value,
+            "wind": wind_value,
+            "sourceWarnings": source_warnings,
             "hydro": value("hydro"),
             "thermal": thermal,
             "nuclear": value("nuclear"),
