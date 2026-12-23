@@ -173,3 +173,37 @@ body[data-pgm-theme] footer{margin-top:18px}
 @media(prefers-reduced-motion:reduce){
  body[data-pgm-theme] .kpis>.panel{transition:none}
 }
+
+
+/* Floating page-top control — appears after the user scrolls down. */
+body[data-pgm-theme] .site-floating-top{
+ position:fixed;right:clamp(13px,2.2vw,30px);
+ bottom:calc(18px + env(safe-area-inset-bottom,0px));
+ z-index:40;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;
+ width:54px;height:54px;padding:5px;
+ border:1px solid color-mix(in srgb,var(--cyan) 52%,var(--line));
+ border-radius:50%;
+ color:var(--cyan);
+ background:linear-gradient(145deg,color-mix(in srgb,var(--panel2) 92%,var(--cyan) 8%),var(--bg));
+ box-shadow:0 8px 24px rgba(0,0,0,.34),inset 0 1px 0 rgba(255,255,255,.09),0 0 16px color-mix(in srgb,var(--cyan) 13%,transparent);
+ opacity:0;visibility:hidden;pointer-events:none;transform:translateY(12px) scale(.94);
+ transition:opacity .2s ease,transform .2s ease,visibility .2s ease,border-color .2s ease,box-shadow .2s ease;
+}
+body[data-pgm-theme] .site-floating-top.is-visible{
+ opacity:1;visibility:visible;pointer-events:auto;transform:translateY(0) scale(1);
+}
+body[data-pgm-theme] .site-floating-top span{font-size:23px;font-weight:800;line-height:1}
+body[data-pgm-theme] .site-floating-top small{font-size:8px;font-weight:850;line-height:1.2;letter-spacing:.1em}
+body[data-pgm-theme] .site-floating-top:hover{
+ border-color:var(--cyan);
+ box-shadow:0 10px 28px rgba(0,0,0,.4),0 0 22px color-mix(in srgb,var(--cyan) 22%,transparent);
+}
+body[data-pgm-theme] .site-floating-top:focus-visible{outline:2px solid var(--cyan);outline-offset:4px}
+@media(max-width:700px){
+ body[data-pgm-theme] .site-floating-top{right:12px;bottom:calc(14px + env(safe-area-inset-bottom,0px));width:49px;height:49px}
+ body[data-pgm-theme] .site-floating-top span{font-size:21px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-pgm-theme] .site-floating-top{transition:none}
+}
