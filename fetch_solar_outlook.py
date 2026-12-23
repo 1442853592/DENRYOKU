@@ -759,54 +759,109 @@ def parse_okinawa(today: date) -> dict[str, Any]:
 
 
 def parse_tohoku(today: date) -> dict[str, Any]:
-    """Prefer the restored official Denki-Yoho service; retain the news/PDF fallback."""
-    primary_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
-    aliases = SOURCES["東北"][1]
+    """Read Tohoku's official forecast GIF first, then fall back to its dated PDF notices."""
+    page_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
     primary_errors: list[str] = []
-
-    # The service was officially restored on 2026-12-23. Try its canonical
-    # page first so the dashboard resumes reading the live forecast rather
-    # than relying on the temporary daily-PDF notices.
     try:
-        result = parse_regular_source(
-            "東北",
-            primary_url,
-            aliases,
-            today,
-            extra_headers={
-                "Referer": "https://nw.tohoku-epco.co.jp/",
-                "Cache-Control": "no-cache",
-            },
+        html = decode(get_url(page_url, extra_headers={
+            "Referer": "https://nw.tohoku-epco.co.jp/",
+            "Cache-Control": "no-cache",
+        }))
+        # The outlook is published as an image, not an HTML table. Resolve its
+        # current URL from the official page rather than hard-coding a filename.
+        image_match = re.search(
+            r"""(?:src|data-src)=["']([^"']*(?:seigyo|mitoshi)[^"']*\\.(?:gif|png|jpe?g)(?:\\?[^"']*)?)["']""",
+            html,
+            flags=re.I,
         )
-        if result.get("available") and result.get("forecast"):
-            result["sourceUrl"] = primary_url
-            result["sourcePageUrl"] = primary_url
-            result["fetchStatus"] = "ok"
-            result["error"] = None
-            summary = {
-                key.isoformat(): value.get("status")
-                for key, value in sorted(result["forecast"].items())
-            }
-            print(f"[OK] 東北: 復旧した公式でんき予報から取得 {summary}")
-            return result
-        primary_errors.append(
-            str(result.get("error") or "公式でんき予報ページに日付付き見通し表がありません")
+        image_url = urllib.parse.urljoin(page_url, image_match.group(1)) if image_match else (
+            "https://setsuden.nw.tohoku-epco.co.jp/common/demand/seigyo_mitoshi.gif"
         )
+        image_bytes = get_url(image_url, extra_headers={
+            "Referer": page_url,
+            "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+            "Cache-Control": "no-cache",
+        })
+        # OCR is used only for the explicitly labelled Tohoku main-area row.
+        # Unknown/ambiguous text is rejected instead of being guessed.
+        import subprocess
+        image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
+        image_buffer = io.BytesIO()
+        image.save(image_buffer, format="PNG")
+        ocr = subprocess.run(
+            ["tesseract", "stdin", "stdout", "-l", "jpn+eng", "--psm", "6"],
+            input=image_buffer.getvalue(),
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            check=True,
+            timeout=30,
+        ).stdout.decode("utf-8", errors="replace")
+        normalized_ocr = unicodedata.normalize("NFKC", ocr)
+        lines = [clean(line) for line in normalized_ocr.splitlines() if clean(line)]
+        row_index = next(
+            (i for i, line in enumerate(lines)
+             if ("東北" in line and ("新潟" in line or "６県" in line or "6県" in line))),
+            -1,
+        )
+        if row_index < 0:
+            # Some image layouts wrap the regional label across adjacent OCR lines.
+            row_index = next((i for i, line in enumerate(lines) if "東北" in line), -1)
+        if row_index < 0:
+            raise RuntimeError(f"公式見通し画像から東北エリア行を検出できません: {ocr[:500]!r}")
+        row_text = " ".join(lines[max(0, row_index - 1):min(len(lines), row_index + 3)])
+        dates = parse_day_matches(ocr, today, min_days=-1, max_days=5)
+        tokens = all_status_tokens(row_text)
+        if len(dates) < 3 or len(tokens) < 3:
+            # OCR sometimes separates the label from the status cells. Restrict
+            # the fallback scan to the same compact image row region.
+            compact = clean(" ".join(lines[max(0, row_index - 1):row_index + 4]))
+            tokens = all_status_tokens(compact)
+        if len(dates) < 3 or len(tokens) < 3:
+            raise RuntimeError(
+                f"公式見通し画像のOCR結果が不完全です: dates={dates}, statuses={tokens}, text={ocr[:700]!r}"
+            )
+        # The first three published forecast columns are the dashboard's
+        # today/tomorrow/day-after values. Preserve only dates in the near term.
+        mapping = {
+            target: normalize_status(status)
+            for target, status in zip(dates[:3], tokens[:3])
+        }
+        if not mapping:
+            raise RuntimeError("公式見通し画像から有効な日付付きデータを生成できません")
+        updated_match = re.search(
+            r"(20\\d{2}[年/.-]\\s*\\d{1,2}[月/.-]\\s*\\d{1,2}日?[^<]{0,30})",
+            html,
+        )
+        updated = clean(updated_match.group(1)) if updated_match else datetime.now(JST).isoformat(timespec="minutes")
+        print(
+            f"[OK] 東北: 公式GIF OCR {image_url} "
+            f"{ {key.isoformat(): value.get('status') for key, value in mapping.items()} }"
+        )
+        return {
+            "area": "東北",
+            "sourceUrl": image_url,
+            "sourcePageUrl": page_url,
+            "sourceUpdated": updated,
+            "available": True,
+            "forecast": mapping,
+            "fetchStatus": "ok",
+            "error": None,
+        }
     except Exception as exc:
         primary_errors.append(f"{type(exc).__name__}: {exc}")
+        print(f"[WARN] 東北: 公式GIF取得/OCRに失敗、PDFへフォールバック: {primary_errors[-1]}")
 
-    # Fallback: while the service is unavailable or its page format changes,
-    # continue using the utility's dated announcement/PDF publication.
+    # Fallback: use the dated official announcement/PDF if the live image
+    # cannot be downloaded or OCR does not confidently identify three columns.
     listing_url = "https://nw.tohoku-epco.co.jp/information/index.html"
     listing_parser = HtmlTables()
     listing_parser.feed(decode(get_url(listing_url)))
-
     article_candidates: list[tuple[date, str, str]] = []
     for title, href in listing_parser.links:
         full_url = urllib.parse.urljoin(listing_url, href)
         if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
             continue
-        match = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", title)
+        match = re.search(r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日", title)
         if match:
             try:
                 published = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -815,25 +870,20 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         else:
             published = date.min
         article_candidates.append((published, title, full_url))
-
     if not article_candidates:
-        sample = [(title[:80], href[:140]) for title, href in listing_parser.links[:35]]
-        print(f"[DEBUG] 東北のお知らせ一覧リンク: {sample}")
         raise RuntimeError(
-            "復旧した公式でんき予報を解析できず、お知らせ一覧からも出力制御見通しを検出できませんでした: "
+            "公式GIF取得/OCRに失敗し、お知らせ一覧からも出力制御見通しを検出できません: "
             + " / ".join(primary_errors)
         )
     article_candidates.sort(key=lambda item: (item[0], item[2]), reverse=True)
     published, title, article_url = article_candidates[0]
-
     pdf_url = article_url if ".pdf" in article_url.lower() else ""
     if not pdf_url:
         article_parser = HtmlTables()
         article_parser.feed(decode(get_url(article_url)))
         pdf_links = [
             (link_title, urllib.parse.urljoin(article_url, href))
-            for link_title, href in article_parser.links
-            if ".pdf" in href.lower()
+            for link_title, href in article_parser.links if ".pdf" in href.lower()
         ]
         if not pdf_links:
             raise RuntimeError("最新のお知らせ本文からPDFを検出できませんでした")
@@ -842,34 +892,29 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             if "出力制御見通し" in item[0] or "出力制御見通し" in item[1]
         ]
         pdf_url = (preferred or pdf_links)[0][1]
-
     pdf_bytes = get_url(pdf_url)
     try:
         from pypdf import PdfReader  # type: ignore
     except Exception as exc:
         raise RuntimeError("PDF解析ライブラリ pypdf がありません") from exc
     reader = PdfReader(io.BytesIO(pdf_bytes))
-    text = "\\n".join(page.extract_text() or "" for page in reader.pages)
-    normalized = clean(text)
-    area_aliases = ("東北６県・新潟エリア", "東北6県・新潟エリア")
-    position = max((normalized.find(alias) for alias in area_aliases), default=-1)
+    pdf_text = "\\n".join(page.extract_text() or "" for page in reader.pages)
+    normalized = clean(pdf_text)
+    aliases = ("東北６県・新潟エリア", "東北6県・新潟エリア")
+    position = max((normalized.find(alias) for alias in aliases), default=-1)
     if position < 0:
         raise RuntimeError("東北エリアの対象行をPDF内で検出できませんでした")
-    segment = normalized[position:position + 220]
-    statuses = all_status_tokens(segment)
-    all_pdf_dates = parse_day_matches(text, today, min_days=-7)
-    issue_date = published
-    if issue_date == date.min and len(all_pdf_dates) >= 2:
-        issue_date = all_pdf_dates[0]
-    forecast_dates = [d for d in all_pdf_dates if d != issue_date]
+    statuses = all_status_tokens(normalized[position:position + 220])
+    all_dates = parse_day_matches(pdf_text, today, min_days=-7)
+    issue_date = published if published != date.min else (all_dates[0] if len(all_dates) >= 2 else date.min)
+    forecast_dates = [d for d in all_dates if d != issue_date]
     if len(forecast_dates) >= 3 and len(statuses) >= 3:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates[-3:], statuses[:3])}
     elif forecast_dates and statuses:
         mapping = {d: normalize_status(s) for d, s in zip(forecast_dates, statuses)}
     else:
         raise RuntimeError(
-            f"PDFから対象日と出力制御ステータスを抽出できませんでした "
-            f"all_dates={all_pdf_dates} forecast_dates={forecast_dates} statuses={statuses}"
+            f"PDFから対象日と出力制御ステータスを抽出できません: dates={forecast_dates}, statuses={statuses}"
         )
     is_stale = issue_date != date.min and (today - issue_date).days > 1
     return {
