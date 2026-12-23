@@ -26,17 +26,18 @@ async function networkFirst(request,cacheName,cacheable){
   throw error;
  }
 }
-async function staleWhileRevalidate(request,cacheName){
- const cache=await caches.open(cacheName);
- const cached=await cache.match(request);
- const update=fetch(request).then(response=>{
+function staleWhileRevalidate(request,cacheName){
+ const cachePromise=caches.open(cacheName);
+ const cachedPromise=cachePromise.then(cache=>cache.match(request));
+ const updatePromise=cachePromise.then(cache=>fetch(request).then(response=>{
   if(response&&response.ok)return cache.put(request,response.clone()).then(()=>response);
   return response;
- }).catch(()=>null);
- if(cached){update.catch(()=>{});return cached;}
- const response=await update;
- if(response)return response;
- throw new Error('Network unavailable and no cached asset');
+ }));
+ const responsePromise=cachedPromise.then(cached=>cached||updatePromise).then(response=>{
+  if(response)return response;
+  throw new Error('Network unavailable and no cached asset');
+ });
+ return {response:responsePromise,update:updatePromise};
 }
 self.addEventListener('fetch',event=>{
  const request=event.request;if(request.method!=='GET')return;
@@ -53,6 +54,6 @@ self.addEventListener('fetch',event=>{
   return;
  }
  if(/\.(css|js|svg|webmanifest)$/.test(relative)){
-  event.respondWith(staleWhileRevalidate(request,SHELL_CACHE).catch(async()=>await caches.match(request)));
+  const task=staleWhileRevalidate(request,SHELL_CACHE);event.waitUntil(task.update.catch(()=>{}));event.respondWith(task.response.catch(async()=>await caches.match(request)));
  }
 });
