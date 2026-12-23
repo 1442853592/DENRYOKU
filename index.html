@@ -2907,7 +2907,9 @@ function load(){
   const cached=JSON.parse(localStorage.getItem(STORE)||'[]');
   const manual=JSON.parse(localStorage.getItem(MANUAL_STORE)||'[]');
   const savedBG=JSON.parse(localStorage.getItem(BSTORE)||'[]');
-  remoteRecords=Array.isArray(cached)?cached.filter(r=>r&&AREAS.includes(r.area)):[];
+  const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+  // 端末キャッシュは当日分だけ先行表示し、日付をまたいだ前日値の再表示を防ぐ。
+  remoteRecords=Array.isArray(cached)?cached.filter(r=>r&&AREAS.includes(r.area)&&String(r.ts||'').slice(0,10)===todayKey):[];
   manualRecords=Array.isArray(manual)?manual.filter(r=>r&&AREAS.includes(r.area)):[];
   bgs=Array.isArray(savedBG)?savedBG:[];
   composeRecords();
@@ -4510,7 +4512,7 @@ window.PGM_RECOVERY_HOOKS={
 };
 load();
 // 前回保存した値を先に描画し、通信完了を待たずに数値を表示する。
-if(records.length)renderAll();
+if(remoteRecords.length)renderAll();
 autoLoad();
 // 広域予備率は全国マップにも必要なため、起動直後に需給実績と並行して先読みする。
 // その他の大型データは従来どおり、対象タブを開いたときに取得する。
