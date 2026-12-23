@@ -2811,7 +2811,7 @@ function officialAreaSourceLinks(area,todayKey,meta={}){
  const source=OFFICIAL_AREA_SOURCES[area];if(!source)return '';
  const links=[];
  if(source.page)links.push('<a class="quality-source-link" href="'+escapeHtml(source.page)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.pageLabel||'公式ページ')+' ↗</a>');
- const actualCsv=meta.csvUrl&&/^https:\\/\\//.test(meta.csvUrl)?meta.csvUrl:null;
+ const actualCsv=meta.csvUrl&&/^https:\/\//.test(meta.csvUrl)?meta.csvUrl:null;
  if(actualCsv)links.push('<a class="quality-source-link" href="'+escapeHtml(actualCsv)+'" target="_blank" rel="noopener noreferrer">取得に使用したCSV ↗</a>');
 
  return links.join('');
