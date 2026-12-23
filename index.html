@@ -4509,9 +4509,13 @@ window.PGM_RECOVERY_HOOKS={
  }
 };
 load();
+// 前回保存した値を先に描画し、通信完了を待たずに数値を表示する。
+if(records.length)renderAll();
 autoLoad();
-// 大型の追加データは、必要なタブを初めて開いた時にだけ取得する。
-const secondaryRefreshAt={occto:0,imbalance:0,solar:0};
+// 広域予備率は全国マップにも必要なため、起動直後に需給実績と並行して先読みする。
+// その他の大型データは従来どおり、対象タブを開いたときに取得する。
+const secondaryRefreshAt={occto:Date.now(),imbalance:0,solar:0};
+loadOcctoReserve();
 function startSecondaryLoads(viewId,force=false){
  const now=Date.now(),interval=5*60*1000;
  if(viewId==='wide-reserve'&&(force||now-secondaryRefreshAt.occto>=interval)){
