@@ -335,55 +335,17 @@ body[data-pgm-theme] .pgm-command-deck{border-radius:18px}
  body[data-pgm-theme] .pgm-cc-footer{gap:5px;font-size:8px}
 }
 @media(max-width:600px){
- /* The geographic pin layout becomes a readable, thumb-friendly 3×3 region selector. */
- body[data-pgm-theme] .pgm-map-plot{
-  display:flex;
-  flex-direction:column;
-  min-height:0;
-  max-height:none;
-  aspect-ratio:auto;
-  padding:8px;
-  gap:8px;
-  background:
-   radial-gradient(ellipse at 50% 0%,color-mix(in srgb,var(--cyan) 9%,transparent),transparent 60%),
-   color-mix(in srgb,var(--bg) 74%,var(--panel));
- }
- body[data-pgm-theme] .pgm-japan-svg{inset:0;opacity:.16}
- body[data-pgm-theme] .pgm-map-pins{
-  position:relative;
-  inset:auto;
-  z-index:1;
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  gap:6px;
- }
- body[data-pgm-theme] .pgm-map-pin{
-  position:relative;
-  left:auto!important;
-  top:auto!important;
-  width:100%;
-  min-width:0;
-  min-height:63px;
-  padding:7px 6px 7px 9px!important;
-  transform:none;
-  border-radius:8px!important;
-  backdrop-filter:none;
-  -webkit-backdrop-filter:none;
- }
- body[data-pgm-theme] .pgm-map-area{font-size:9px}
- body[data-pgm-theme] .pgm-map-pin strong{font-size:clamp(10px,3.2vw,13px)}
- body[data-pgm-theme] .pgm-map-pin strong small{font-size:7px}
- body[data-pgm-theme] .pgm-map-meta{font-size:8px}
- body[data-pgm-theme] .pgm-map-legend{
-  position:relative;
-  inset:auto;
-  z-index:1;
-  display:flex;
-  justify-content:center;
-  gap:7px;
-  padding:7px 5px;
-  font-size:8px;
- }
+ /* Keep the geographic map on iPhone; region cards remain positioned over their map locations. */
+ body[data-pgm-theme] .pgm-map-plot{display:block;position:relative;min-height:0;max-height:none;aspect-ratio:600/760;padding:0;gap:0;background:radial-gradient(ellipse at 56% 48%,rgba(30,90,104,.24),transparent 62%),linear-gradient(145deg,#071725,#0b1d2d 55%,#091625)}
+ body[data-pgm-theme] .pgm-japan-svg{inset:0;opacity:1}
+ body[data-pgm-theme] .pgm-map-leaders{inset:0}
+ body[data-pgm-theme] .pgm-map-pins{position:absolute;inset:0;z-index:2;display:block;grid-template-columns:none;gap:0}
+ body[data-pgm-theme] .pgm-map-pin{position:absolute;left:unset;top:unset;width:82px;min-width:0;min-height:49px;padding:5px 6px!important;transform:translate(-50%,-50%);border-radius:8px!important;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+ body[data-pgm-theme] .pgm-map-pin:hover,body[data-pgm-theme] .pgm-map-pin.is-selected{transform:translate(-50%,-50%) scale(1.025)}
+ body[data-pgm-theme] .pgm-map-area{font-size:8px}
+ body[data-pgm-theme] .pgm-map-pin strong{font-size:14px}
+ body[data-pgm-theme] .pgm-map-demand{font-size:7px}
+ body[data-pgm-theme] .pgm-map-legend{position:static;display:flex;justify-content:flex-start;gap:6px 10px;padding:7px 8px;font-size:8px}
  body[data-pgm-theme] .pgm-map-foot{align-items:flex-start;gap:7px}
  body[data-pgm-theme] .pgm-map-foot>span{flex:1}
  body[data-pgm-theme] .pgm-map-foot button{min-height:40px}
@@ -397,11 +359,10 @@ body[data-pgm-theme] .pgm-command-deck{border-radius:18px}
  body[data-pgm-theme] .site-command-input-wrap input{font-size:16px}
  body[data-pgm-theme] .kpis>.panel{min-height:88px;padding:8px}
  body[data-pgm-theme] .kpi-value{font-size:19px}
- body[data-pgm-theme] .pgm-map-pins{gap:5px}
- body[data-pgm-theme] .pgm-map-pin{min-height:59px;padding:6px 4px 6px 7px!important}
- body[data-pgm-theme] .pgm-map-area{font-size:8px}
- body[data-pgm-theme] .pgm-map-pin strong{font-size:10px}
- body[data-pgm-theme] .pgm-map-meta{font-size:7px}
+ body[data-pgm-theme] .pgm-map-pin{width:74px;min-height:45px;padding:4px 5px!important}
+ body[data-pgm-theme] .pgm-map-area{font-size:7px}
+ body[data-pgm-theme] .pgm-map-pin strong{font-size:12px}
+ body[data-pgm-theme] .pgm-map-demand{font-size:6.5px}
  body[data-pgm-theme] .pgm-cc-metrics article>b{font-size:17px}
  body[data-pgm-theme] .pgm-radar-layout{grid-template-columns:1fr}
  body[data-pgm-theme] .pgm-radar{width:124px;height:124px;margin:4px auto 8px}
