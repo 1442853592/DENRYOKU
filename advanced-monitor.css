@@ -356,3 +356,15 @@
  .adv-subtab-editor-row input{max-width:none}
  .adv-panel-group-row select{flex-basis:112px}
 }
+
+
+/* Site-wide tab and dashboard customization editor. */
+.adv-widget-hidden{display:none!important}
+.adv-main-tab-row>label{display:flex;align-items:center;gap:10px;flex:1;min-width:0;color:#c3d0c8;font-size:10px}
+.adv-main-tab-row>label>span{width:112px;flex:none}
+.adv-main-tab-row input{flex:1;min-width:0;max-width:270px;min-height:34px;padding:6px 8px}
+.adv-main-tab-row button{min-height:32px;padding:4px 9px}
+@media(max-width:700px){
+ .adv-main-tab-row>label>span{width:92px}
+ .adv-main-tab-row input{max-width:none}
+}
