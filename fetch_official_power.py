@@ -141,18 +141,42 @@ def discover_csv_url(area: str) -> str | None:
         return None
     page_url = cfg["page"].split("#", 1)[0]
     html = download_page(page_url)
-    # 公式ページが実際に掲載しているリンクを優先し、日付切替直後の未公開URLを避ける。
-    hrefs = re.findall(r"""href\\s*=\\s*["']([^"']+)["']""", html, re.IGNORECASE)
-    matches = [urljoin(page_url, href) for href in hrefs if re.search(pattern, href, re.IGNORECASE)]
+    # 公式ページ上のリンク文言・画像altも評価し、「翌日予測CSV」を実績として選ばない。
+    anchors = re.findall(r"<a\b([^>]*)>(.*?)</a\s*>", html, re.IGNORECASE | re.DOTALL)
+    candidates: list[tuple[int, str, str]] = []
+    for attrs, inner in anchors:
+        href_match = re.search(r"""href\s*=\s*["']([^"']+)["']""", attrs, re.IGNORECASE)
+        if not href_match:
+            continue
+        href = href_match.group(1)
+        if not re.search(pattern, href, re.IGNORECASE):
+            continue
+        label = re.sub(r"<[^>]+>", " ", inner)
+        alts = " ".join(re.findall(r"""alt\s*=\s*["']([^"']+)["']""", inner, re.IGNORECASE))
+        label = re.sub(r"\s+", " ", label + " " + alts)
+        if any(word in label for word in ("翌日", "翌日の", "予測", "予想")):
+            continue
+        score = 10 if any(word in label for word in ("本日", "当日実績", "使用状況データ", "電力使用状況")) else 0
+        url = urljoin(page_url, href)
+        dates = re.findall(r"\d{8}", url)
+        candidates.append((score, dates[-1] if dates else "", url))
+
+    if candidates:
+        # ラベルが明確な当日実績リンクを優先し、同点の場合のみ日付の新しいリンクを選ぶ。
+        candidates.sort(key=lambda item: (item[0], item[1]))
+        return candidates[-1][2]
+
     # 一部ページはリンクをJavaScript文字列として保持する。
+    hrefs = re.findall(r"""href\s*=\s*["']([^"']+)["']""", html, re.IGNORECASE)
+    matches = [urljoin(page_url, href) for href in hrefs if re.search(pattern, href, re.IGNORECASE)]
     if not matches:
         matches = [urljoin(page_url, value) for value in re.findall(
             r"""["']([^"']*""" + pattern + r"""[^"']*)["']""", html, re.IGNORECASE
         )]
     if not matches:
         return None
-    return sorted(set(matches), key=lambda url: re.findall(r"\\d{8}", url)[-1] if re.findall(r"\\d{8}", url) else "")[-1]
-
+    dates = [(re.findall(r"\d{8}", url)[-1] if re.findall(r"\d{8}", url) else "", url) for url in matches]
+    return sorted(dates)[-1][1]
 
 def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
     cfg = OFFICIAL_SOURCES[area]
@@ -765,6 +789,15 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert all(row["ts"].startswith("2026-12-23") for row in old_payload["lastAvailableRecords"])
     assert all(status["latest"] is None for status in old_payload["areaStatus"])
     assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"北陸", "中国"}
+
+    # When a provider publishes both today's actual and tomorrow's forecast,
+    # the human-facing anchor label must win over the numerically newer date.
+    hokuriku_page = """
+    <a href="csv/juyo_05_20261223.csv"><img alt="本日の電力使用状況"></a>
+    <a href="csv/juyo_05_20261224.csv"><img alt="翌日の電力使用予測"></a>
+    """
+    with patch(__name__ + ".download_page", return_value=hokuriku_page):
+        assert discover_csv_url("北陸").endswith("juyo_05_20261223.csv")
 
     assert source_url("北海道", now) == "https://denkiyoho.hepco.co.jp/area/data/juyo_01_20261224.csv"
     assert source_url("東北", now) == "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261224.csv"
