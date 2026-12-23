@@ -23,7 +23,6 @@ from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
-from PIL import Image
 
 JST = ZoneInfo("Asia/Tokyo")
 OUT = Path("solar_outlook.json")
@@ -786,6 +785,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         # OCR is used only for the explicitly labelled Tohoku main-area row.
         # Unknown/ambiguous text is rejected instead of being guessed.
         import subprocess
+        from PIL import Image
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
         image_buffer = io.BytesIO()
         image.save(image_buffer, format="PNG")
