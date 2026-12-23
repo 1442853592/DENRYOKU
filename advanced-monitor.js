@@ -95,6 +95,21 @@ function saveGlobalPreferences(){
  const status=$('advCustomizeStatus');
  if(status)status.textContent='サイト共通の表示設定を保存しました。この端末で次回起動時からも適用されます。';
 }
+
+function applyGlobalPreferencePreset(name){
+ const presets={
+  operations:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:false,label:'運用監視向け'},
+  mobile:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:true,label:'スマホ・軽量'},
+  analysis:{theme:'graphite',fontScale:'large',density:'comfortable',defaultView:'advanced-monitor',reducedMotion:false,label:'詳細分析向け'}
+ };
+ const preset=presets[name];if(!preset)return;
+ Object.assign(settings,{theme:preset.theme,fontScale:preset.fontScale,density:preset.density,defaultView:preset.defaultView,reducedMotion:preset.reducedMotion});
+ $('advTheme').value=settings.theme;$('advFontScale').value=settings.fontScale;$('advDensity').value=settings.density;
+ $('advDefaultView').value=settings.defaultView;$('advReduceMotion').checked=settings.reducedMotion;
+ saveGlobalPreferences();
+ const status=$('advCustomizeStatus');
+ if(status)status.textContent='「'+preset.label+'」プリセットを適用しました。画面構成やアラートしきい値は変更していません。';
+}
 function applyStartupView(){
  const items=mainTabItems();
  const target=items.find(item=>item.dataset.view===settings.defaultView&&!item.hidden)||items.find(item=>!item.hidden);
@@ -1551,6 +1566,7 @@ function initControls(){
  $('advExportSettings')?.addEventListener('click',exportSettingsBackup);
  $('advImportSettings')?.addEventListener('click',()=>$('advSettingsFile')?.click());
  $('advSettingsFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(file)await importSettingsBackup(file);event.target.value=''});
+ $('advGlobalPresets')?.addEventListener('click',event=>{const button=event.target.closest('[data-global-preset]');if(button)applyGlobalPreferencePreset(button.dataset.globalPreset)});
  $('advCompare').addEventListener('click',renderComparison);
  $('advCompareDate').addEventListener('change',()=>{$('advCompareDate').dataset.userChanged='1';renderComparison()});
  ['advCompareArea','advCompareMetric'].forEach(id=>$(id).addEventListener('change',()=>{if(id==='advCompareMetric')delete $('advCompareDate').dataset.userChanged;updateComparisonDefaults();renderComparison()}));
