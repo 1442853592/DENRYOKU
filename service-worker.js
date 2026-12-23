@@ -16,7 +16,7 @@ const SHELL_FILES=[
  'assets/tepcon-rabbit-3d.webp',
  'advanced-monitor.css?v=20261223-tabtheme1',
  'advanced-monitor.js?v=20261224-drag2',
- 'precision-analytics.js?v=4',
+ 'precision-analytics.js?v=20261224-mapshared1',
  'tepcon-widget.css?v=3d-motion-1',
  'tepcon-widget.js?v=3d-motion-1',
  'mobile-compat.css',
@@ -31,7 +31,7 @@ const SHELL_FILES=[
  'site-ui.js?v=20261223-ui3',
  'site-clarity.css?v=20261223-clarity1',
  'grid-command-center.css?v=20261224-occtoslots1',
- 'grid-command-center.js?v=20261224-occtoslots1',
+ 'grid-command-center.js?v=20261224-mapshared1',
  'site-experience.css?v=20261223-experience3',
  'site-experience.js?v=20261223-experience2',
  'site-layout-lock.css?v=20261224-layout5'
