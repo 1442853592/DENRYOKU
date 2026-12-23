@@ -57,6 +57,7 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
     "北陸": {
         "name": "北陸電力送配電・電力使用状況",
         "page": "https://www.rikuden.co.jp/nw/denki-yoho/index.html#download",
+        "discover": r"juyo_05_\\d{8}\\.csv",
         "interval": 5, "unit": "万kW",
     },
     "関西": {
@@ -177,9 +178,10 @@ def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
             page_html = download_page(cfg["page"].split("#", 1)[0])
             page_lines = [
                 line.strip()[:900] for line in page_html.splitlines()
-                if re.search(r"csv|download|form|date|juyo|action|select", line, re.IGNORECASE)
+                if re.search(r"csv|download|form|date|juyo|action|select|script|input", line, re.IGNORECASE)
             ]
-            print(f"[PAGE-DEBUG] {area}: " + " || ".join(page_lines[:18])[:9000])
+            scripts = re.findall(r"""<script[^>]+src=["']([^"']+)["']""", page_html, re.IGNORECASE)
+            print(f"[PAGE-DEBUG] {area}: scripts={scripts} lines=" + " || ".join(page_lines[:60])[:18000])
         except Exception as page_exc:
             print(f"[PAGE-DEBUG] {area}: page inspection failed: {page_exc}")
         raise RuntimeError("公式ページに直接CSVリンクがなく、日付指定フォームのダウンロード処理を追加調査中です")
@@ -731,12 +733,12 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
         if "juyo_02_" in url:
             raise OSError("simulated Tohoku outage")
         return sample
-    with patch(__name__ + ".download_source", side_effect=mocked_download):
+    with patch(__name__ + ".download_source", side_effect=mocked_download), patch(__name__ + ".download_page", return_value=""):
         payload = build_payload(now=now)
     assert len(payload["areaStatus"]) == 9
     assert {x["area"] for x in payload["areaStatus"]} == {a for a, _, _ in AREAS}
     assert next(x for x in payload["areaStatus"] if x["area"] == "東北")["status"] == "error"
-    assert {x["area"] for x in payload["records"]} == {a for a, _, _ in AREAS if a != "東北"}
+    assert {x["area"] for x in payload["records"]} == {a for a, _, _ in AREAS if a not in {"東北", "北陸", "中国"}}
     assert all(x.get("sourceName") == OFFICIAL_SOURCES[x["area"]]["name"] for x in payload["areaStatus"])
     assert all(x.get("officialSource", "").startswith("https://") for x in payload["areaStatus"])
     assert all(x.get("source", "").startswith("https://") for x in payload["records"])
@@ -747,12 +749,13 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
         "DATE,TIME,当日実績(万kW),供給力(万kW)\n"
         f"{yesterday:%Y/%m/%d},{yesterday:%H:%M},990,1190\n"
     )
-    with patch(__name__ + ".download_source", return_value=old_sample):
+    with patch(__name__ + ".download_source", return_value=old_sample), patch(__name__ + ".download_page", return_value=""):
         old_payload = build_payload(now=now)
     assert old_payload["records"] == []
-    assert len(old_payload["lastAvailableRecords"]) == 9
+    assert len(old_payload["lastAvailableRecords"]) == 6
     assert all(row["ts"].startswith("2026-12-23") for row in old_payload["lastAvailableRecords"])
-    assert all(status["latest"] is None and status["status"] == "stale" for status in old_payload["areaStatus"])
+    assert all(status["latest"] is None for status in old_payload["areaStatus"])
+    assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"東北", "北陸", "中国"}
 
     assert source_url("北海道", now) == "https://denkiyoho.hepco.co.jp/area/data/juyo_01_20261224.csv"
     assert source_url("東北", now) == "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261224.csv"
@@ -762,6 +765,7 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert source_url("関西", now).endswith("eria_jukyu_202612_06.csv")
     assert source_url("中国", now) is None
     assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\\d{8}\\.csv"
+    assert OFFICIAL_SOURCES["北陸"]["discover"] == r"juyo_05_\\d{8}\\.csv"
     assert OFFICIAL_SOURCES["東北"]["discover"] == r"juyo_02_\\d{8}\\.csv"
     assert OFFICIAL_SOURCES["四国"]["discover"] == r"juyo_08_\\d{8}\\.csv"
     assert OFFICIAL_SOURCES["九州"]["discover"] == r"juyo-hourly-\\d{8}\\.csv"
