@@ -14,6 +14,7 @@ import os
 import re
 import sys
 import urllib.request
+from urllib.parse import urljoin
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
@@ -31,12 +32,14 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
         "name": "北海道電力ネットワーク・電力使用状況",
         "page": "https://denkiyoho.hepco.co.jp/area_forecast.html",
         "csv": "https://denkiyoho.hepco.co.jp/area/data/juyo_01_{date}.csv",
+        "discover": r"juyo_01_\d{8}\.csv",
         "interval": 5, "unit": "万kW",
     },
     "東北": {
         "name": "東北電力ネットワーク・電力使用状況",
         "page": "https://setsuden.nw.tohoku-epco.co.jp/graph.html",
         "csv": "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_{date}.csv",
+        "discover": r"juyo_02_\d{8}\.csv",
         "interval": 5, "unit": "万kW",
     },
     "東京": {
@@ -54,7 +57,6 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
     "北陸": {
         "name": "北陸電力送配電・電力使用状況",
         "page": "https://www.rikuden.co.jp/nw/denki-yoho/index.html#download",
-        "csv": "https://www.rikuden.co.jp/nw/denki-yoho/csv/juyo_05_{date}.csv",
         "interval": 5, "unit": "万kW",
     },
     "関西": {
@@ -66,19 +68,20 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
     "中国": {
         "name": "中国電力ネットワーク・供給区域の需給実績",
         "page": "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
-        "csv": "https://www.energia.co.jp/nw/jukyuu/csv/juyo_07_{date}.csv",
         "interval": 30, "unit": "万kW",
     },
     "四国": {
         "name": "四国電力送配電・電力使用状況",
         "page": "https://www.yonden.co.jp/nw/denkiyoho/",
         "csv": "https://www.yonden.co.jp/nw/denkiyoho/juyo_08_{date}.csv",
+        "discover": r"juyo_08_\d{8}\.csv",
         "interval": 5, "unit": "万kW",
     },
     "九州": {
         "name": "九州電力送配電・当日実績1時間値",
         "page": "https://www.kyuden.co.jp/td_power_usages/pc.html",
         "csv": "https://www.kyuden.co.jp/td_power_usages/csv/juyo-hourly-{date}.csv",
+        "discover": r"juyo-hourly-\d{8}\.csv",
         "interval": 60, "unit": "万kW",
     },
 }
@@ -109,10 +112,69 @@ TIME_NAMES = ["TIME", "Time", "時刻", "時間"]
 TIMESTAMP_NAMES = ["Date and Time", "Datetime", "Timestamp", "対象日時", "日時"]
 
 
-def source_url(area: str, now: datetime) -> str:
+def source_url(area: str, now: datetime) -> str | None:
     cfg = OFFICIAL_SOURCES[area]
-    return cfg["csv"].format(date=now.strftime("%Y%m%d"), month=now.strftime("%Y%m"))
+    template = cfg.get("csv")
+    if not template:
+        return None
+    return template.format(date=now.strftime("%Y%m%d"), month=now.strftime("%Y%m"))
 
+
+def download_page(url: str) -> str:
+    request = urllib.request.Request(
+        url,
+        headers={"User-Agent": USER_AGENT, "Accept": "text/html,*/*;q=0.8",
+                 "Accept-Language": "ja,en;q=0.8"},
+    )
+    with urllib.request.urlopen(request, timeout=35) as response:
+        return decode_csv(response.read())
+
+
+def discover_csv_url(area: str) -> str | None:
+    cfg = OFFICIAL_SOURCES[area]
+    pattern = cfg.get("discover")
+    if not pattern:
+        return None
+    page_url = cfg["page"].split("#", 1)[0]
+    html = download_page(page_url)
+    # 公式ページが実際に掲載しているリンクを優先し、日付切替直後の未公開URLを避ける。
+    hrefs = re.findall(r"""href\\s*=\\s*["']([^"']+)["']""", html, re.IGNORECASE)
+    matches = [urljoin(page_url, href) for href in hrefs if re.search(pattern, href, re.IGNORECASE)]
+    # 一部ページはリンクをJavaScript文字列として保持する。
+    if not matches:
+        matches = [urljoin(page_url, value) for value in re.findall(
+            r"""["']([^"']*""" + pattern + r"""[^"']*)["']""", html, re.IGNORECASE
+        )]
+    if not matches:
+        return None
+    return sorted(set(matches), key=lambda url: re.findall(r"\\d{8}", url)[-1] if re.findall(r"\\d{8}", url) else "")[-1]
+
+
+def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
+    cfg = OFFICIAL_SOURCES[area]
+    candidates: list[str] = []
+    if cfg.get("discover"):
+        discovered = discover_csv_url(area)
+        if discovered:
+            candidates.append(discovered)
+    today_url = source_url(area, now)
+    if today_url and today_url not in candidates:
+        candidates.append(today_url)
+    # 日付切替直後は今日のCSV未掲載の場合があるため、前日分も直近実績取得用に確認する。
+    if cfg.get("csv") and "{date}" in cfg["csv"]:
+        yesterday = now - timedelta(days=1)
+        previous_url = cfg["csv"].format(date=yesterday.strftime("%Y%m%d"), month=yesterday.strftime("%Y%m"))
+        if previous_url not in candidates:
+            candidates.append(previous_url)
+    errors = []
+    for url in candidates:
+        try:
+            return download_source(url, cfg["page"]), url
+        except Exception as exc:
+            errors.append(f"{url}: {exc}")
+    if not candidates:
+        raise RuntimeError("公式ページにCSV直リンクがなく、日付指定フォームの自動ダウンロード方式は未実装です")
+    raise RuntimeError(" / ".join(errors))
 
 def download_source(url: str, referer: str) -> str:
     request = urllib.request.Request(
@@ -189,7 +251,8 @@ def find_demand_idx(headers: list[str]) -> int | None:
             return i
     preferred = (
         "東京エリア需要", "関西エリア需要", "中国エリア需要", "四国エリア需要",
-        "エリア需要", "需要実績", "需要電力", "使用電力", "エリア需要量",
+        "エリア需要", "需要実績", "実績需要", "需要電力", "使用電力", "電力使用量", "エリア需要量",
+        "実績(万kW)", "実績(5分間隔値)(万kW)", "実績(1時間値)(万kW)",
         "Area Demand", "Demand (MW)", "Demand",
     )
     for alias in preferred:
@@ -381,11 +444,13 @@ def parse_official_csv(text: str, area: str, now: datetime | None = None) -> lis
                         prior[name] = record[name]
 
     if not parsed_headers:
-        raise RuntimeError(f"{area}: 日時と需要実績を含むCSVヘッダーを検出できませんでした")
+        preview = " | ".join(",".join(row[:10]) for row in rows[:8])
+        raise RuntimeError(f"{area}: 日時と需要実績を含むCSVヘッダーを検出できませんでした。先頭行={preview[:1400]}")
     parsed = [entry[1] for entry in candidates.values()]
     parsed.sort(key=lambda item: item[0])
     if not parsed:
-        raise RuntimeError(f"{area}: CSV内に有効な需要実績行がありません")
+        preview = " | ".join(",".join(row[:10]) for row in rows[:12])
+        raise RuntimeError(f"{area}: CSV内に有効な需要実績行がありません。先頭行={preview[:1400]}")
     return parsed
 
 
@@ -445,15 +510,14 @@ def build_payload(previous_data_path: str | None = None, now: datetime | None = 
         except (OSError, json.JSONDecodeError, TypeError) as exc:
             print(f"[WARN] 前回の公式データキャッシュを読み込めません: {exc}")
 
-    downloaded: dict[str, tuple[str | None, Exception | None]] = {}
-    def fetch_one(area: str) -> tuple[str | None, Exception | None]:
-        cfg = OFFICIAL_SOURCES[area]
-        url = source_url(area, now)
+    downloaded: dict[str, tuple[str | None, str | None, Exception | None]] = {}
+    def fetch_one(area: str) -> tuple[str | None, str | None, Exception | None]:
         try:
+            text, url = fetch_official_source(area, now)
             print(f"[GET] {area}: {url}")
-            return download_source(url, cfg["page"]), None
+            return text, url, None
         except Exception as exc:
-            return None, exc
+            return None, source_url(area, now), exc
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=5) as pool:
         futures = {pool.submit(fetch_one, area): area for area, _, _ in AREAS}
@@ -466,8 +530,8 @@ def build_payload(previous_data_path: str | None = None, now: datetime | None = 
 
     for area, _, _ in AREAS:
         cfg = OFFICIAL_SOURCES[area]
-        url = source_url(area, now)
-        source_text, source_error = downloaded.get(area, (None, RuntimeError("CSV取得結果なし")))
+        source_text, url, source_error = downloaded.get(area, (None, source_url(area, now), RuntimeError("CSV取得結果なし")))
+        url = url or cfg["page"].split("#", 1)[0]
         cached_today = [
             row for row in previous_records[area]
             if (stamp := record_stamp(row)) is not None and stamp.date() == today
@@ -483,6 +547,7 @@ def build_payload(previous_data_path: str | None = None, now: datetime | None = 
                 official_record(area, row, url, checked_at, source_updated)
                 for _stamp, row in parsed
             ]
+            print(f"[SOURCE] {area}: parsed={len(converted)} / today={sum(1 for row in converted if row['ts'].startswith(today.isoformat()))} / latest={converted[-1]['ts'] if converted else 'none'} / updated={source_updated or 'unknown'}")
             # 48時間以内の直近値は独立保持し、当日実績の配列へ前日値を混ぜない。
             recent = [
                 row for row in converted
@@ -535,7 +600,7 @@ def build_payload(previous_data_path: str | None = None, now: datetime | None = 
             area_status.append({
                 "area": area,
                 "source": url,
-                "csvUrl": url,
+                "csvUrl": url if url != cfg["page"].split("#", 1)[0] else None,
                 "sourceName": cfg["name"],
                 "officialSource": cfg["page"],
                 "measurementInterval": f"標準{cfg['interval']}分値" if cfg["interval"] != 60 else "標準1時間値",
@@ -684,9 +749,13 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert source_url("東北", now) == "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261224.csv"
     assert source_url("東京", now).endswith("eria_jukyu_202612_03.csv")
     assert source_url("中部", now).endswith("juyo_cepco003.csv")
-    assert source_url("北陸", now).endswith("juyo_05_20261224.csv")
+    assert source_url("北陸", now) is None
     assert source_url("関西", now).endswith("eria_jukyu_202612_06.csv")
-    assert source_url("中国", now).endswith("juyo_07_20261224.csv")
+    assert source_url("中国", now) is None
+    assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\\d{8}\\.csv"
+    assert OFFICIAL_SOURCES["東北"]["discover"] == r"juyo_02_\\d{8}\\.csv"
+    assert OFFICIAL_SOURCES["四国"]["discover"] == r"juyo_08_\\d{8}\\.csv"
+    assert OFFICIAL_SOURCES["九州"]["discover"] == r"juyo-hourly-\\d{8}\\.csv"
     assert source_url("四国", now).endswith("juyo_08_20261224.csv")
     assert source_url("九州", now).endswith("juyo-hourly-20261224.csv")
     print("[OK] 9エリア公式CSVパーサー・時刻粒度維持・当日/直近値分離テスト成功")
