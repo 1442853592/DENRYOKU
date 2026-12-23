@@ -1,9 +1,9 @@
 'use strict';
-const VERSION='pgm-pwa-v14';
+const VERSION='pgm-pwa-v15';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
-const SHELL_FILES=['','index.html','manifest.webmanifest','icon.svg','advanced-monitor.css','advanced-monitor.js','advanced-monitor.css?v=20261223-tabtheme1','advanced-monitor.js?v=20261223-themes1','precision-analytics.js?v=4','tepcon-widget.css','tepcon-widget.js','mobile-compat.css','self-recovery.js','manual-update.css','manual-update.js','manual-update-config.js'];
+const SHELL_FILES=['','index.html','manifest.webmanifest','icon.svg','advanced-monitor.css','advanced-monitor.js','advanced-monitor.css?v=20261223-tabtheme1','advanced-monitor.js?v=20261223-themes1','precision-analytics.js?v=4','tepcon-widget.css','tepcon-widget.js','mobile-compat.css','self-recovery.js','manual-update.css','manual-update.js','manual-update-config.js','site-theme.css?v=20261223-globaltheme1'];
 // Offline snapshot datasets: data.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
 const SMALL_DATA=/^(data[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
