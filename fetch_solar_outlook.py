@@ -806,7 +806,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         full_url = urllib.parse.urljoin(listing_url, href)
         if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
             continue
-        match = re.search(r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日", title)
+        match = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", title)
         if match:
             try:
                 published = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
