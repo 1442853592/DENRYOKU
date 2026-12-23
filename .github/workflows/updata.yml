@@ -253,9 +253,9 @@ jobs:
           if "PGM_UPDATE_GATEWAY_URL" not in config:
               raise SystemExit("更新ゲートウェイ設定がありません")
           # Protect the navigation layout contract: fail CI if drag sorting or the final layout layer disappears.
-          if "site-layout-lock.css?v=20261224-layout4" not in html:
+          if "site-layout-lock.css?v=20261224-layout5" not in html:
               raise SystemExit("保護レイアウトCSSが index.html にありません")
-          if "site-layout-lock.css?v=20261224-layout4" not in sw:
+          if "site-layout-lock.css?v=20261224-layout5" not in sw:
               raise SystemExit("保護レイアウトCSSが Service Worker にありません")
           if html.index("site-layout-lock.css") < html.index("site-experience.css"):
               raise SystemExit("保護レイアウトCSSが最終スタイルシートとして読み込まれていません")
@@ -270,7 +270,9 @@ jobs:
               if required not in advanced_js:
                   raise SystemExit(f"高度分析サブタブのドラッグ処理がありません: {required}")
           layout_css = Path("site-layout-lock.css").read_text(encoding="utf-8")
-          for required in ("#mainTabs.tabs", "body[data-pgm-theme] #advSubtabs.adv-subtabs", "prefers-reduced-motion"):
+          if "body[data-pgm-theme] body[data-pgm-theme]" in layout_css:
+              raise SystemExit("保護レイアウトCSSに二重の body テーマセレクターがあります")
+          for required in ("body[data-pgm-theme] #mainTabs.tabs", "body[data-pgm-theme] #advSubtabs.adv-subtabs", "prefers-reduced-motion"):
               if required not in layout_css:
                   raise SystemExit(f"保護レイアウトCSSに必要なルールがありません: {required}")
           # Audit the actual page shell: duplicate IDs and missing local assets are hard failures.
