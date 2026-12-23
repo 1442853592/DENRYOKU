@@ -207,7 +207,7 @@
 .adv-command-strip>span:first-child{display:flex;align-items:center;gap:7px;color:#c9d7ce;font-weight:800;letter-spacing:.04em}
 .adv-command-strip>span:last-child{font-variant-numeric:tabular-nums}
 .adv-command-light{width:6px;height:6px;border-radius:50%;background:#62d895;box-shadow:0 0 9px rgba(98,216,149,.45)}
-.adv-ops-cards{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-bottom:9px}
+.adv-ops-cards{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin-bottom:9px}
 .adv-ops-card{min-width:0;padding:9px 10px;border:1px solid #36443d;border-radius:7px;background:linear-gradient(145deg,#1e2924,#121918)}
 .adv-ops-card.warning{border-color:#79633e;background:linear-gradient(145deg,#302819,#171a17)}
 .adv-ops-card.bad{border-color:#78464a;background:linear-gradient(145deg,#321e23,#171719)}
@@ -250,7 +250,7 @@
 .adv-density-compact #advanced-monitor .adv-forecast-card b{font-size:14px}
 .adv-density-compact #advanced-monitor .adv-chart-frame #advForecastChart{height:220px}
 .adv-density-compact #advanced-monitor .adv-rank-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.adv-density-compact #advanced-monitor .adv-ops-cards{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+.adv-density-compact #advanced-monitor .adv-ops-cards{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
 .adv-density-compact #advanced-monitor .adv-ops-card{padding:7px}
 .adv-density-compact #advanced-monitor .adv-ops-card>b{font-size:16px}
 .adv-density-compact #advanced-monitor .adv-panel-head p{max-width:820px}
