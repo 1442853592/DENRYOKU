@@ -2595,7 +2595,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <p class="adv-hint" id="advCompareHint">需給の過去データは月別アーカイブへ順次蓄積します。蓄積開始前の前年データは未収録と表示します。</p>
   </section>
   <section data-adv-panel="forecast" class="adv-panel">
-   <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>連続した30分実績を最大12コマ分析し、需要・太陽光・風力を最大120分先まで推定します。気象予報や公式需給予測ではなく、更新鮮度と変動幅を併記する参考モデルです。</p></div><span class="adv-badge warn">短時間参考予測</span></div>
+   <div class="adv-panel-head"><div><h2>需要・再エネ傾向予測</h2><p>過去データで予測を再現するローリング検証を行い、直近値維持・ロバスト傾向・同時刻中央値から誤差の小さい方式を時間別に選択します。検証不足・データ遅延時は予測を停止します。</p></div><span class="adv-badge warn">短時間参考予測</span></div>
    <div class="adv-forecast-controls">
     <div class="adv-control"><label for="advForecastArea">予測するエリア</label><select id="advForecastArea"><option>東京</option></select></div>
     <span id="advForecastConfidence" class="adv-badge warn">精度評価前</span>
@@ -2606,6 +2606,34 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <div class="adv-chart-frame"><canvas id="advForecastChart" width="640" height="260"></canvas></div>
    <div id="advForecastTable" class="adv-forecast-table-wrap"></div>
    <div class="adv-forecast-meta" id="advForecastMeta">推定に使用したデータの時刻・連続コマ数・変動幅を表示します。</div>
+  </section>
+  <section data-adv-panel="precision-anomaly" class="adv-panel wide">
+   <div class="adv-panel-head"><div><h2>統計的異常検知センター</h2><p>各エリアの最新実績を、同じ30分時刻における過去10日間の中央値・MADと比較します。急変や大幅な偏差を検出します。</p></div><span class="adv-badge">ロバスト統計</span></div>
+   <div class="precision-summary" id="precisionAnomalySummary"><span>履歴データを読み込んでいます。</span></div>
+   <div class="adv-table-wrap"><table class="adv-table"><thead><tr><th>エリア</th><th>指標</th><th class="num">最新値</th><th class="num">過去中央値</th><th class="num">偏差</th><th>比較数</th><th>最新時刻</th></tr></thead><tbody id="precisionAnomalyRows"><tr><td colspan="7">分析待ち</td></tr></tbody></table></div>
+   <p class="adv-hint">統計的な偏差は異常の候補です。天候・休日・設備運用などによる自然な変化も含み、故障・需給逼迫・出力制御を断定しません。履歴不足や鮮度不良は評価対象外にします。</p>
+  </section>
+  <section data-adv-panel="precision-simulator" class="adv-panel">
+   <div class="adv-panel-head"><div><h2>需給シナリオ・サンドボックス</h2><p>最新実績を基準に、需要・太陽光・風力の変化がネット需要に与える影響を試算します。</p></div><span class="adv-badge">仮想条件</span></div>
+   <div class="adv-controls">
+    <div class="adv-control"><label for="precisionSimArea">対象エリア</label><select id="precisionSimArea"><option>東京</option></select></div>
+   </div>
+   <div class="precision-slider-group"><label for="precisionSimDemand"><span>需要の変化</span><b id="precisionSimDemandValue">0%</b></label><input id="precisionSimDemand" type="range" min="-20" max="30" step="1" value="0"></div>
+   <div class="precision-slider-group"><label for="precisionSimSolar"><span>太陽光出力の変化</span><b id="precisionSimSolarValue">0%</b></label><input id="precisionSimSolar" type="range" min="-100" max="100" step="5" value="0"></div>
+   <div class="precision-slider-group"><label for="precisionSimWind"><span>風力出力の変化</span><b id="precisionSimWindValue">0%</b></label><input id="precisionSimWind" type="range" min="-100" max="100" step="5" value="0"></div>
+   <div id="precisionSimResult" class="precision-sim-result"><div class="adv-empty">最新実績を読み込んでいます。</div></div>
+   <p class="adv-hint">ネット需要＝需要−太陽光−風力。供給力・調整力・連系線制約・発電機の起動停止・OCCTO予備率は計算していません。実際の需給予測や運用判断には使用できません。</p>
+  </section>
+  <section data-adv-panel="precision-replay" class="adv-panel wide">
+   <div class="adv-panel-head"><div><h2>需給タイムマシン</h2><p>保存済みの30分実績を時系列で移動・再生し、当時のエリア需給を確認します。</p></div><span class="adv-badge">履歴再生</span></div>
+   <div class="adv-controls">
+    <div class="adv-control"><label for="precisionReplayArea">エリア</label><select id="precisionReplayArea"><option>東京</option></select></div>
+    <button class="btn" id="precisionReplayPlay" type="button">▶ 再生</button>
+   </div>
+   <input id="precisionReplayRange" class="precision-replay-range" type="range" min="0" max="0" value="0" step="1" aria-label="過去の需給時刻">
+   <div id="precisionReplayMeta" class="adv-forecast-meta">履歴範囲を読み込み中。</div>
+   <div id="precisionReplayValues" class="precision-value-grid"><div class="adv-empty">履歴データを読み込んでいます。</div></div>
+   <p class="adv-hint">再生できる期間は公開済みの月別アーカイブと最新データの蓄積範囲に限られます。欠損コマは補間せず、そのまま表示します。</p>
   </section>
   <section data-adv-panel="sources" class="adv-panel">
    <div class="adv-panel-head"><div><h2>データ取得状況モニター</h2><p>データファイルの取得時刻と、各エリア・公表元の最新状態を確認します。</p></div></div>
@@ -4410,6 +4438,7 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
 <script src="advanced-monitor.js"></script>
+<script src="precision-analytics.js?v=1"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
 <script>window.PGM_UPDATE_GATEWAY_URL = 'https://eit-manual-update.1442853592fan.workers.dev';</script>
