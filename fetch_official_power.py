@@ -13,7 +13,9 @@ import math
 import os
 import re
 import sys
+import time
 import urllib.request
+from urllib.error import HTTPError
 from urllib.parse import urljoin
 from datetime import datetime, timedelta, timezone
 from typing import Any
@@ -21,7 +23,11 @@ from typing import Any
 from fetch_power import AREAS, JST, decode_csv, normalize, parse_number
 
 OUT = "data.json"
-USER_AGENT = "Mozilla/5.0 (compatible; POWER-GRID-MONITOR/3.0)"
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 MAX_LAST_AVAILABLE_HOURS = 48
 MAX_FUTURE_MINUTES = 8
 
@@ -215,24 +221,38 @@ def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
     raise RuntimeError(" / ".join(errors))
 
 def download_source(url: str, referer: str) -> str:
-    request = urllib.request.Request(
-        url,
-        headers={
-            "User-Agent": USER_AGENT,
-            "Accept": "text/csv,text/plain,*/*;q=0.8",
-            "Accept-Language": "ja,en;q=0.8",
-            "Referer": referer,
-        },
-    )
-    with urllib.request.urlopen(request, timeout=55) as response:
-        raw = response.read()
-    if not raw:
-        raise RuntimeError(f"空のCSVが返されました: {url}")
-    text = decode_csv(raw)
-    if text.lstrip().startswith("<!DOCTYPE html") or "<html" in text[:500].lower():
-        raise RuntimeError(f"CSVではなくHTMLが返されました: {url}")
-    return text
-
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "text/csv,application/octet-stream,text/plain,*/*;q=0.8",
+        "Accept-Language": "ja-JP,ja;q=0.9,en-US;q=0.8,en;q=0.7",
+        "Referer": referer,
+        "Cache-Control": "no-cache",
+        "Pragma": "no-cache",
+    }
+    last_error: Exception | None = None
+    for attempt in range(3):
+        request = urllib.request.Request(url, headers=headers)
+        try:
+            with urllib.request.urlopen(request, timeout=55) as response:
+                raw = response.read()
+            if not raw:
+                raise RuntimeError(f"空のCSVが返されました: {url}")
+            text = decode_csv(raw)
+            if text.lstrip().startswith("<!DOCTYPE html") or "<html" in text[:500].lower():
+                raise RuntimeError(f"CSVではなくHTMLが返されました: {url}")
+            return text
+        except HTTPError as exc:
+            last_error = exc
+            if exc.code not in (403, 429, 500, 502, 503, 504) or attempt == 2:
+                raise
+        except (TimeoutError, OSError) as exc:
+            last_error = exc
+            if attempt == 2:
+                raise
+        time.sleep(1.5 * (attempt + 1))
+    if last_error:
+        raise last_error
+    raise RuntimeError(f"CSV取得に失敗しました: {url}")
 
 def parse_date(value: str) -> datetime | None:
     value = str(value or "").strip().strip('"').replace("年", "/").replace("月", "/")
