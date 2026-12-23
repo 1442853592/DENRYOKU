@@ -293,9 +293,21 @@ function render(){
  factHost.replaceChildren(...insight.facts.map(value=>{const li=document.createElement('li');li.textContent=value;return li}));
  checkHost.replaceChildren(...insight.checks.map(value=>{const li=document.createElement('li');li.textContent=value;return li}));
  const cached=responseCache.get(responseKey(viewId));
- if(cached){responseNode.textContent=cached;responseNode.hidden=false;detailsNode.hidden=false;detailButton.setAttribute('aria-expanded','true');detailButton.textContent='詳細を閉じる'}
- else{responseNode.textContent='';responseNode.hidden=true}
- if(!cached){detailsNode.hidden=true;detailButton.setAttribute('aria-expanded','false');detailButton.textContent='根拠・AI分析を表示'}
+ if(cached){
+  responseNode.textContent=cached;
+  responseNode.hidden=false;
+  $('siteAiAnswerWrap').hidden=false;
+  detailsNode.hidden=false;
+  detailButton.setAttribute('aria-expanded','true');
+  detailButton.textContent='詳細を閉じる';
+ }else{
+  responseNode.textContent='';
+  responseNode.hidden=true;
+  $('siteAiAnswerWrap').hidden=true;
+  detailsNode.hidden=true;
+  detailButton.setAttribute('aria-expanded','false');
+  detailButton.textContent='根拠・AI分析を表示';
+ }
 }
 function mount(){
  if(shell||!document.body)return;
@@ -376,6 +388,7 @@ async function analyze(overall){
  const viewId=activeViewId(),analysisKey=responseKey(viewId),screen=readScreen(),context=buildContext(),insight=buildLocalInsight(viewId,context,screen);
  const prompt=screenPrompt(viewId,screen,insight,overall);
  busy=true;lastRunAt=now;
+ responseCache.delete(analysisKey);
  screenButton.disabled=true;overallButton.disabled=true;
  screenButton.textContent='AI分析中…';
  $('siteAiAnswerWrap').hidden=false;
@@ -401,10 +414,10 @@ async function analyze(overall){
   if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー HTTP '+response.status));
   if(responseKey(viewId)===analysisKey){
    responseNode.textContent=payload.reply;
-   if(!overall)responseCache.set(analysisKey,payload.reply);
+   responseCache.set(analysisKey,payload.reply);
    $('siteAiModel').textContent='モデル '+(payload.model||'Workers AI')+' · '+(overall?'全国横断 · ':'')+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
    $('siteAiAnswerWrap').hidden=false;
-  }else if(!overall){
+  }else{
    responseCache.set(analysisKey,payload.reply);
   }
   shell.dataset.aiState='ready';
