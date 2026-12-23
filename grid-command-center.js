@@ -10,7 +10,7 @@ const fmt=(v,d=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocale
 const text=v=>String(v==null?'':v);
 const safeArray=v=>Array.isArray(v)?v:[];
 const escapeHtml=v=>text(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const state={root:null,selectedArea:'東京',replay:false,replayIndex:0,timeline:[],timelineMap:new Map(),playing:false,timer:null,syncing:false,aiBusy:false,lastAiAt:0,lastSignature:'',latestMap:new Map(),latestAvailableMap:new Map(),reserveMap:new Map(),statusMap:new Map(),events:[],selectedSnapshot:null};
+const state={root:null,selectedArea:'東京',replay:false,replayIndex:0,timeline:[],timelineMap:new Map(),playing:false,timer:null,syncing:false,aiBusy:false,lastAiAt:0,lastSignature:'',latestMap:new Map(),latestAvailableMap:new Map(),reserveMap:new Map(),statusMap:new Map(),events:[],selectedSnapshot:null,generationMix:null};
 function shared(){try{return window.PGM_DATA||{}}catch(_){return {}}}
 function dataSignature(d){const p=d.power||{},o=d.occto||{},s=d.solar||{},i=d.imbalanceIndex||{},m=d.imbalanceMonth||{},last=safeArray(p.lastAvailableRecords).map(r=>String(r.area)+'@'+String(r.ts)).sort().join(',');return [p.updated,(p.records||[]).length,last,o.updated,o.sourceDataUpdated,o.selectedAt,s.updated,i.updated,m.month,m.updated].join('|')}
 function parseJst(stamp){const m=text(stamp).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);return m?Date.UTC(+m[1],+m[2]-1,+m[3],+m[4]-9,+m[5]):NaN}
@@ -69,7 +69,7 @@ function uniqueWideBlocks(reserveMap){
  });
  return [...groups.values()];
 }
-function currentSnapshot(){const d=shared(),power=d.power||{},occto=d.occto||{};const latest=latestByArea(power.records),latestAvailable=latestAvailableByArea(power.lastAvailableRecords);state.latestMap=latest;state.latestAvailableMap=latestAvailable;state.statusMap=new Map(safeArray(power.areaStatus).map(x=>[x.area,x]));state.reserveMap=reserveSnapshot(occto);return {d,power,occto,solar:d.solar||{},imbalance:d.imbalanceMonth||{},index:d.imbalanceIndex||{},latest,latestAvailable}}
+function currentSnapshot(){const d=shared(),power=d.power||{},occto=d.occto||{};const latest=latestByArea(power.records),latestAvailable=latestAvailableByArea(power.lastAvailableRecords),generationLatest=new Map(safeArray(state.generationMix?.latestByArea).filter(x=>x&&AREAS.includes(x.area)).map(x=>[x.area,x]));state.latestMap=latest;state.latestAvailableMap=latestAvailable;state.statusMap=new Map(safeArray(power.areaStatus).map(x=>[x.area,x]));state.reserveMap=reserveSnapshot(occto);return {d,power,occto,solar:d.solar||{},imbalance:d.imbalanceMonth||{},index:d.imbalanceIndex||{},latest,latestAvailable,generationLatest,generationMix:state.generationMix||{}}}
 function areaStatusLabel(status){if(status==='error')return ['取得エラー','bad'];if(status==='stale')return ['更新遅延','warn'];if(status==='fallback')return ['前回値','warn'];if(status==='partial')return ['一部欠損','warn'];if(status==='ok')return ['正常','good'];return ['状態不明','neutral']}
 function buildEvents(snapshot){
  const power=snapshot.power,solar=snapshot.solar,imbalance=snapshot.imbalance,latest=snapshot.latest,events=[];
@@ -104,8 +104,8 @@ function renderMap(snapshot){
  const priorAreas=new Set(state.replay?[]:[...snapshot.latestAvailable.keys()].filter(area=>!snapshot.latest.has(area)));
  const replayReserve=state.replay?reserveSnapshot(snapshot.occto,state.timeline[state.replayIndex]):state.reserveMap;
  host.innerHTML=AREAS.map(area=>{
-  const row=viewMap.get(area),priorCsv=priorAreas.has(area),reserve=replayReserve.get(area),cls=statusForArea(area,row,reserve),demand=row?fmt(row.demand,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
-  const rateText=reserve?rate+'%':'未取得';const demandText=row?(priorCsv?'公式直近 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'本日需給データなし';
+  const row=viewMap.get(area),gen=snapshot.generationLatest.get(area),priorCsv=priorAreas.has(area),reserve=replayReserve.get(area),cls=statusForArea(area,row,reserve),demand=row?fmt(row.demand,0):'—',generation=gen&&gen.generation!=null?fmt(gen.generation,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
+  const rateText=reserve?rate+'%':'未取得';const demandText=(row?(priorCsv?'需要 '+demand+' <small>万kW · '+shortStamp(row.ts)+'</small>':'需要 '+demand+' <small>万kW</small>'):'需要未取得')+'<br>発電 '+generation+' <small>万kW'+(gen?' · '+shortStamp(gen.ts):'')+'</small>';
   return '<button type="button" class="pgm-map-pin '+cls+(priorCsv?' is-prior-reading':'')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、'+(row?(priorCsv?'公式CSV直近実績 '+demand+' 万kW '+row.ts:'需要 '+demand+' 万kW'):'本日データ未取得')+'">'+
    '<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span><span class="pgm-map-block">'+block+'</span></span>'+
    '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">'+demandText+'</span></button>';
@@ -114,19 +114,19 @@ function renderMap(snapshot){
  $('pgmMapTimestamp').textContent=state.replay?'履歴再生 · '+state.timeline[state.replayIndex]:'需給 '+(snapshot.power.updated||'更新時刻不明')+' / 広域予備率 '+(snapshot.occto.selectedAt||'未取得');
 }
 function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set()){
- const row=viewMap.get(state.selectedArea),isPriorCsv=!!row&&priorAreas.has(state.selectedArea),reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea),solar=(Number(row?.solar)||0)+(Number(row?.wind)||0),ratio=Number(row?.generation)>0?solar/Number(row.generation)*100:null,st=areaStatusLabel(status?.status);
+ const row=viewMap.get(state.selectedArea),gen=snapshot.generationLatest.get(state.selectedArea),isPriorCsv=!!row&&priorAreas.has(state.selectedArea),reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea),generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null,ratio=generation>0&&renewable!=null?renewable/generation*100:null,st=areaStatusLabel(status?.status);
  $('pgmDetailArea').textContent=state.selectedArea;
  $('pgmDetailDemand').textContent=row&&row.demand!=null?fmt(row.demand,1)+' 万kW':'—';
  $('pgmDetailPublishedSupply').textContent=row&&row.publishedSupply!=null?fmt(row.publishedSupply,1)+' 万kW':'—';
- $('pgmDetailGeneration').textContent=row&&row.generation!=null?fmt(row.generation,1)+' 万kW':'—';
- $('pgmDetailSolar').textContent=row&&row.solar!=null?fmt(row.solar,1)+' 万kW':'—';
+ $('pgmDetailGeneration').textContent=generation!=null?fmt(generation,1)+' 万kW':'—';
+ $('pgmDetailSolar').textContent=solar!=null?fmt(solar,1)+' 万kW':'—';
  $('pgmDetailRenewable').textContent=ratio==null?'—':fmt(ratio,1)+'%';
  $('pgmDetailReserve').textContent=reserve?fmt(reserve.rate,2)+'%':'—';
- $('pgmDetailTimestamp').textContent=row?(isPriorCsv?row.ts+'（公式CSV・元データ間隔）':row.ts):(state.replay?'この時刻の需給データなし':'本日需給データ未取得');
+ $('pgmDetailTimestamp').textContent='需要 '+(row?row.ts+(isPriorCsv?'（公式CSV直近）':''):'未取得')+' / 発電 '+(gen?.ts||'未取得');
  $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'公式CSV直近値':(!row?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':isPriorCsv?'warn':(!row?(status?.status==='error'?'bad':'warn'):st[1]));
  $('pgmDetailReserveNote').textContent=reserve?(reserve.blockNo==null?'広域ブロック':('第'+reserve.blockNo+'ブロック'))+' · '+(reserve.blockLabel||reserve.areas.join('・'))+' · '+reserve.targetDate+' '+reserve.time:'同一対象時刻のOCCTO広域予備率はありません';
- const sourceLine=isPriorCsv?'公式CSVの直近収録実績です。本日分ではありません。データ日時：'+row.ts+'。':row?.sourceName?('公式公表元：'+row.sourceName+' · 公表更新 '+(row.sourceUpdated||'時刻不明')+' · 対象 '+(row.measurementInterval||row.ts)+'。'):'当日データは取得できたエリアのみ表示します。';
+ const sourceLine=(row?.sourceName?('需要：'+row.sourceName+' · 対象 '+(row.measurementInterval||row.ts)+'。'):'需要：当日データ未取得。')+(gen?' 発電：Japanese Electricity Market Data Hubの地域別30分電源構成CSV · 対象 '+gen.ts+'。':' 発電：地域別電源構成データ未取得。');
  $('pgmDetailSource').textContent=sourceLine+' 供給力（公表値）は発電実績や予備率の計算に転用しません。予備率はOCCTOの広域予備率ブロック公表値のみを使用し、エリア予備率は使用していません。'+(state.replay?' 需給実績は選択した履歴時刻を表示しています。':'');
 }
 function renderBriefing(snapshot){
@@ -174,6 +174,7 @@ function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
 function jumpTab(id){const button=document.querySelector('#mainTabs .tab[data-view="'+id+'"]');if(button)button.click()}
 function renderAreaSelection(){const select=$('areaSelect');if(select&&[...select.options].some(o=>o.value===state.selectedArea))select.value=state.selectedArea}
+async function loadGenerationMix(){try{const response=await fetch('./generation_mix.json?refresh='+Date.now(),{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const payload=await response.json();if(payload?.schemaVersion!==1||!Array.isArray(payload.latestByArea))throw new Error('generation_mix.json schema invalid');state.generationMix=payload;state.lastSignature='';refresh();$('pgmSyncStatus').textContent='発電実績データ同期 '+payload.latestByArea.length+'/9エリア · '+(payload.updated||'更新時刻不明');}catch(error){$('pgmSyncStatus').textContent='発電実績データ取得失敗：'+error.message+'（前回表示を維持）';}}
 async function syncData(){
  if(state.syncing)return;state.syncing=true;const button=$('pgmCommandSync'),note=$('pgmSyncStatus');button.disabled=true;button.textContent='同期中…';note.textContent='需給・OCCTO・太陽光・価格の各データ取得を確認しています。';
  try{const hooks=window.PGM_RECOVERY_HOOKS||{},jobs=[];if(typeof hooks.power==='function')jobs.push(hooks.power());if(typeof hooks.occto02==='function')jobs.push(hooks.occto02());if(typeof hooks.solar==='function')jobs.push(hooks.solar());if(typeof hooks.imbalance==='function')jobs.push(hooks.imbalance());if(!jobs.length)throw new Error('既存のデータ取得フックが見つかりません');const results=await Promise.allSettled(jobs);const failed=results.filter(x=>x.status==='rejected');state.lastSignature='';refresh();note.textContent=failed.length?'一部未取得 '+failed.length+'件。各元タブの状態も確認してください。':'データ同期要求が完了しました。公表元の更新遅延はそのまま表示します。'}
@@ -300,7 +301,7 @@ function mount(){
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopPlayback()});
  window.addEventListener('resize',()=>{if(state.root?.isConnected)drawHistory()},{passive:true});
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>drawHistory());observer.observe(root)}else window.addEventListener('resize',drawHistory,{passive:true});
- refresh();setInterval(refresh,15000);
+ refresh();loadGenerationMix();setInterval(refresh,15000);setInterval(loadGenerationMix,60000);
 }
 function safeMount(){
  try{mount()}catch(error){
