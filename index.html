@@ -2256,7 +2256,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div id="pgmCommandBoot" class="pgm-command-boot" role="status" aria-live="polite"><span class="pgm-boot-pulse"></span><span><b>全国統合管制センター</b><small>起動・データ照合中…</small></span></div>
 
 <div class="grid2">
-<div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※9エリアの公開30分値。需要・発電実績は外部集約データセット由来です。供給力データとは異なるため、この表から予備率は算出していません。</div></div>
+<div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻（需／発）</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※日本列島・9エリア需給マップと同じデータを使用。需要は data.json、発電実績・太陽光は generation_mix.json の各エリア最新公表コマです。公表時刻が異なる場合は同時刻の値として扱わず別々に表示します。供給力・予備率はここから算出していません。</div></div>
 <div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。エリア・系列・期間を切り替えられます。東京は赤色、需要は実線、発電実績は破線です。</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24" selected>直近24時間</option><option value="48">直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
 </div>
 <div class="grid3">
@@ -2840,7 +2840,22 @@ function rebuildRecordIndex(){
  recordTimestampList=[...stamps].sort();
  for(const rows of recordIndexByArea.values())rows.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
 }
-let dashboardPowerPayload=null,solarOutlookPayload=null;
+let dashboardPowerPayload=null,solarOutlookPayload=null,generationMixPayload=null,generationMixLoadPromise=null,generationMixLoadedAt=0;
+async function loadGenerationMixDataset(force=false){
+ if(!force&&generationMixPayload&&Date.now()-generationMixLoadedAt<5*60*1000)return generationMixPayload;
+ if(generationMixLoadPromise)return generationMixLoadPromise;
+ generationMixLoadPromise=(async()=>{
+  const response=await fetch('./generation_mix.json',{cache:'no-cache'});
+  if(!response.ok)throw new Error('generation_mix.json HTTP '+response.status);
+  const payload=await response.json();
+  if(payload?.schemaVersion!==1||!Array.isArray(payload.latestByArea)||!Array.isArray(payload.records48h))throw new Error('generation_mix.json schema invalid');
+  generationMixPayload=payload;generationMixLoadedAt=Date.now();
+  try{window.dispatchEvent(new Event('pgm:data-updated'))}catch(error){}
+  if(document.querySelector('.view.active')?.id==='overview'){renderOverview();drawBalance();}
+  return payload;
+ })();
+ try{return await generationMixLoadPromise}finally{generationMixLoadPromise=null}
+}
 const BALANCE_PREF_KEY='pgm_balance_chart_prefs_v1';
 const BALANCE_COLORS={'北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f','中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43','中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'};
 function loadBalancePrefs(){
@@ -3211,18 +3226,18 @@ function renderOverviewFreshness(){
  host.innerHTML='<div class="data-freshness-copy"><b>'+escapeHtml(headline)+'</b><span>最新実績時刻：'+escapeHtml(latest)+' JST ・対象時刻と取得時刻を分けて管理しています。</span></div><div class="data-freshness-areas">'+details+'</div>';
 }
 function renderOverview(){
- const lat=atLatest();
+ const lat=atLatest(),generationByArea=new Map(mapGenerationRows().filter(row=>AREAS.includes(row.area)).map(row=>[row.area,row]));
  $('ovTime').textContent=latestTs()||'LATEST';
  const rows=AREAS.map(area=>{
-  const r=lat.find(x=>x.area===area);
-  if(!r)return '<tr><td class="area">'+area+'</td><td colspan="5"><span class="status warn">未取得</span></td></tr>';
-  const stamp=String(r.ts||'').slice(5)+' JST';
+  const r=lat.find(x=>x.area===area),g=generationByArea.get(area);
+  if(!r&&!g)return '<tr><td class="area">'+area+'</td><td colspan="5"><span class="status warn">未取得</span></td></tr>';
+  const demandStamp=r?.ts?String(r.ts).slice(5)+' JST':'—',generationStamp=g?.ts?String(g.ts).slice(5)+' JST':'—';
   return '<tr><td class="area">'+area+'</td>'+
-   '<td class="num">'+fmt(r.demand,1)+'</td>'+
-   '<td class="num">'+fmt(r.generation,1)+'</td>'+
-   '<td class="num">'+fmt(r.solar,1)+'</td>'+
-   '<td class="num">'+fmt(r.solarCut,1)+'</td>'+
-   '<td>'+stamp+'</td></tr>';
+   '<td class="num">'+fmt(r?.demand,1)+'</td>'+
+   '<td class="num">'+fmt(g?.generation,1)+'</td>'+
+   '<td class="num">'+fmt(g?.solar,1)+'</td>'+
+   '<td class="num">'+fmt(g?.solarCut,1)+'</td>'+
+   '<td><small>需 '+demandStamp+'</small><br><small>発 '+generationStamp+'</small></td></tr>';
  });
  $('reserveRows').innerHTML=rows.join('');
  const known=lat.filter(r=>r.solarCut!=null||r.windCut!=null);
@@ -3233,6 +3248,15 @@ function renderOverview(){
  drawBalance();drawMix();renderOverviewFreshness();
 }
 
+function mapGenerationRows(){
+ const payload=generationMixPayload||window.PGM_DATA?.generationMix||{};
+ const map=new Map();
+ [...(Array.isArray(payload.records48h)?payload.records48h:[]),...(Array.isArray(payload.latestByArea)?payload.latestByArea:[])].forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.ts)return;
+  map.set(String(row.area)+'|'+String(row.ts),row);
+ });
+ return [...map.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+}
 function updateBalanceControlUI(){
  const range=$('balanceRangeSelect');if(range)range.value=balancePrefs.range;
  const demand=$('balanceDemandToggle'),generation=$('balanceGenerationToggle');
@@ -3287,7 +3311,8 @@ function drawBalance(){
  }).join('');
  updateBalanceControlUI();
  const slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
- const timestamps=recordTimestampList.slice(-slots);
+ const generationRows=mapGenerationRows();
+ const timestamps=[...new Set([...recordTimestampList,...generationRows.map(row=>String(row.ts))])].sort().slice(-slots);
  const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
@@ -3299,7 +3324,11 @@ function drawBalance(){
   ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(msg,width/2,height/2);return;
  }
  const byArea=new Map(AREAS.map(area=>[area,new Map()]));
- selectedAreas.forEach(area=>recordIndexByArea.get(area)?.forEach(row=>byArea.get(area).set(String(row.ts),row)));
+ selectedAreas.forEach(area=>{
+  const areaMap=byArea.get(area);
+  recordIndexByArea.get(area)?.forEach(row=>{const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};bucket.demand=row.demand;areaMap.set(stamp,bucket)});
+  generationRows.filter(row=>row.area===area).forEach(row=>{const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};bucket.generation=row.generation;areaMap.set(stamp,bucket)});
+ });
  const plotted=[];
  selectedAreas.forEach(area=>selectedFields.forEach(field=>byArea.get(area).forEach(row=>{
   const value=row[field];if(value!=null&&value!==''&&Number.isFinite(Number(value)))plotted.push(Number(value));
@@ -4166,12 +4195,14 @@ let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSele
 // 他の監視モジュールが同じデータを再ダウンロードしないための共有参照。
 window.PGM_DATA=Object.defineProperties({},{
  power:{get:()=>dashboardPowerPayload},
+ generationMix:{get:()=>generationMixPayload},
  // 高度分析は常に当日・翌日（02）を参照し、翌々日（05）を混ぜない。
  occto:{get:()=>occtoReserve},
  solar:{get:()=>solarOutlookPayload},
  imbalanceIndex:{get:()=>imbalanceIndex},
  imbalanceMonth:{get:()=>imbalanceData}
 });
+window.PGM_LOAD_GENERATION_MIX=loadGenerationMixDataset;
 const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
@@ -4423,6 +4454,7 @@ let autoLoadInFlight=false;
 async function autoLoad({silent=false}={}){
   if(autoLoadInFlight)return;
   autoLoadInFlight=true;
+  loadGenerationMixDataset().catch(error=>console.warn('[PGM] generation mix load failed',error));
   try{
     const res=await fetch('data.json',{cache:'no-cache'});
     if(!res.ok)throw new Error('HTTP '+res.status);
@@ -4565,6 +4597,7 @@ load();
 // 前回保存した値を先に描画し、通信完了を待たずに数値を表示する。
 if(remoteRecords.length)renderAll();
 autoLoad();
+loadGenerationMixDataset().catch(error=>console.warn('[PGM] generation mix initial load failed',error));
 // 広域予備率は全国マップにも必要なため、起動直後に需給実績と並行して先読みする。
 // その他の大型データは従来どおり、対象タブを開いたときに取得する。
 const secondaryRefreshAt={occto:Date.now(),imbalance:0,solar:0};
