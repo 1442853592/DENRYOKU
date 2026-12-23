@@ -3085,7 +3085,7 @@ function drawBalance(){
  updateBalanceControlUI();
  const rows=records.filter(row=>row.ts),slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
  const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-slots);
- const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=window.Math.min(devicePixelRatio||1,2);
+ const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
  const selectedAreas=AREAS.filter(area=>balancePrefs.areas.includes(area));
