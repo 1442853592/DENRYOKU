@@ -45,14 +45,15 @@ function reserveSnapshot(occto,overrideStamp){
  if(map.size)return map;
  const target=String(occto?.defaultTargetDate||''),now=new Date(),limit=now.getHours()*60+now.getMinutes()+30;
  const parseTime=t=>{const p=String(t||'').split(':').map(Number);return(p[0]||0)*60+(p[1]||0)};
- const rows=records.filter(r=>r.targetDate===target&&AREAS.includes(r.area)),latest=new Map();
+ const rows=records.filter(r=>r.targetDate===target&&AREAS.includes(r.area)),valid=[];
  rows.forEach(row=>{
   const t=parseTime(row.time);if(t>limit)return;
   const rate=Number(row.wide_reserve_rate);
   if(row.wide_reserve_rate==null||row.wide_reserve_rate===''||!Number.isFinite(rate))return;
-  const old=latest.get(row.area);if(!old||t>old.t)latest.set(row.area,{t,row});
+  valid.push({t,row});
  });
- const selected=[...latest.values()].map(x=>x.row);
+ const latestTime=valid.reduce((max,x)=>Math.max(max,x.t),-1);
+ const selected=valid.filter(x=>x.t===latestTime).map(x=>x.row);
  selected.forEach(row=>{
   const members=selected.filter(x=>String(x.blockNo)===String(row.blockNo)).map(x=>x.area);
   put(row.area,row.wide_reserve_rate,{blockNo:row.blockNo,areas:members,time:row.time,targetDate:row.targetDate});
