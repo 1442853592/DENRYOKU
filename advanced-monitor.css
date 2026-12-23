@@ -373,3 +373,31 @@
 #mainTabs>.tab-item[hidden]{display:none!important}
 
 .adv-site-panel-hidden{display:none!important}
+
+/* Site-wide appearance controls and adaptive density. */
+.adv-global-setting-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;align-items:end}
+.adv-global-setting-grid .adv-control{margin:0}
+.adv-global-setting-grid select{width:100%;min-height:38px}
+.adv-motion-setting{display:flex;align-items:center;gap:9px;min-height:38px;padding:8px 10px;border:1px solid #304239;border-radius:7px;background:rgba(255,255,255,.018);color:#c5d2c9;font-size:10px}
+.adv-motion-setting input{accent-color:var(--green);width:16px;height:16px}
+.adv-backup-actions{align-items:center}
+#advSettingsBackupStatus{font-size:10px;color:var(--muted)}
+.adv-admin-info-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.adv-admin-info-grid>div{display:grid;gap:5px;padding:10px;border:1px solid #304239;border-radius:8px;background:rgba(255,255,255,.018)}
+.adv-admin-info-grid b{font-size:10px;color:#dce9df}
+.adv-admin-info-grid span{font-size:10px;color:#9eafa5;line-height:1.6}
+.adv-admin-link{display:inline-block;margin-top:10px;color:var(--cyan);font-size:10px;text-decoration:none}
+.adv-admin-link:hover{text-decoration:underline}
+body[data-pgm-theme="ocean"]{--cyan:#7fc9ff;--green:#65cbb8;--blue:#8dbbff}
+body[data-pgm-theme="graphite"]{--cyan:#c5d1dc;--green:#a8c4b4;--blue:#b5c5e4}
+body[data-pgm-font="large"]{font-size:15.5px}
+body[data-pgm-font="large"] .small,body[data-pgm-font="large"] .adv-hint{font-size:12px}
+body[data-pgm-font="large"] table{font-size:13px}
+body.adv-density-compact .panel{padding:11px}
+body.adv-density-compact .grid2,body.adv-density-compact .grid3,body.adv-density-compact .kpis{gap:8px}
+body.adv-density-comfortable .panel{padding:clamp(18px,1.9vw,23px)}
+body.adv-density-comfortable .grid2,body.adv-density-comfortable .grid3,body.adv-density-comfortable .kpis{gap:16px}
+body.adv-density-comfortable main{max-width:1700px}
+body.pgm-reduce-motion *,body.pgm-reduce-motion *::before,body.pgm-reduce-motion *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+@media(max-width:700px){.adv-admin-info-grid{grid-template-columns:1fr}.adv-global-setting-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:440px){.adv-global-setting-grid{grid-template-columns:1fr}}
