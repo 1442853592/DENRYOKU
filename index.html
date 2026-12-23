@@ -3025,74 +3025,81 @@ function statusOf(v){
 function renderDataQuality(){
  const el=$('qualityAreas'),summary=$('qualitySummary'),overall=$('qualityOverall');
  if(!el||!summary||!overall)return;
- const rows=remoteRecords.length?remoteRecords:records,now=Date.now();
+ const now=Date.now(),rows=remoteRecords.length?remoteRecords:records;
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));
+ const part=k=>parts.find(x=>x.type===k)?.value||'00';
+ const todayKey=part('year')+'-'+part('month')+'-'+part('day');
+ const todayRows=rows.filter(x=>x&&x.ts&&String(x.ts).slice(0,10)===todayKey);
  const parseJst=ts=>{
-  const value=String(ts||'').trim();
-  if(!value)return NaN;
+  const value=String(ts||'').trim();if(!value)return NaN;
   if(/Z$|[+-]\d{2}:?\d{2}$/.test(value))return new Date(value.replace(' ','T')).getTime();
-  const normalized=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value)
-   ?value.replace(' ','T')+':00+09:00':value;
+  const normalized=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value)?value.replace(' ','T')+':00+09:00':value;
   return new Date(normalized).getTime();
  };
  const ageLabel=minutes=>{
-  if(minutes==null)return '不明';
+  if(minutes==null)return '本日分なし';
   if(minutes<60)return minutes+'分前';
   if(minutes<1440)return Math.floor(minutes/60)+'時間'+(minutes%60)+'分前';
-  return Math.floor(minutes/1440)+'日'+Math.floor((minutes%1440)/60)+'時間前';
+  return '本日データの時刻を確認';
  };
  const stampLabel=value=>value?String(value).replace('T',' ').replace(/\+09:00$/,' JST').slice(0,19):'---';
  const details=AREAS.map(area=>{
-  const areaRows=rows.filter(x=>x&&x.area===area&&x.ts);
+  const areaRows=todayRows.filter(x=>x.area===area);
   const r=areaRows.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0]||null;
   const meta=areaStatuses.find(x=>x.area===area)||{};
-  const dataTs=meta.latest||r?.ts||'';
+  const dataTs=r?.ts||'';
   const dataStamp=parseJst(dataTs);
   const dataAge=Number.isFinite(dataStamp)?Math.max(0,Math.floor((now-dataStamp)/60000)):null;
   const fetchedAt=meta.fetchedAt||'';
   const attemptedAt=meta.lastAttemptAt||datasetUpdated||'';
-  const fetchStamp=parseJst(fetchedAt);
-  const attemptStamp=parseJst(attemptedAt);
+  const fetchStamp=parseJst(fetchedAt),attemptStamp=parseJst(attemptedAt);
   const fetchAge=Number.isFinite(fetchStamp)?Math.max(0,Math.floor((now-fetchStamp)/60000)):null;
   const attemptAge=Number.isFinite(attemptStamp)?Math.max(0,Math.floor((now-attemptStamp)/60000)):null;
-  let state='good',statusText='取得成功';
-  if(!r||meta.status==='error'){
-   state='bad';statusText='未取得';
+  const fetchFailed=meta.status==='error'||(meta.fetchState==='error'&&!r);
+  let state='good',statusText='本日取得';
+  if(!r){
+   if(fetchFailed){state='bad';statusText='本日取得エラー'}
+   else if(meta.status==='stale'||meta.fetchState==='success'){state='warn';statusText='本日分未公表'}
+   else{state='warn';statusText='本日分未取得'}
   }else if(meta.fetchState==='error'||meta.status==='fallback'){
-   state='warn';statusText='前回データで補完';
+   state='warn';statusText='本日データで補完';
   }else if(dataAge==null||dataAge>180){
-   state='bad';statusText='データ更新遅延';
+   state='bad';statusText='本日データ更新遅延';
   }else if(dataAge>90||meta.status==='stale'){
-   state='warn';statusText='公表データ更新待ち';
+   state='warn';statusText='本日データ更新待ち';
   }
   const issue=meta.fetchError||meta.warning||'';
   const title=[
-   '最新データ時刻: '+(dataTs||'不明'),
+   '対象日: '+todayKey,
+   '本日最新データ時刻: '+(dataTs||'未公表・未取得'),
    '最終取得成功: '+(fetchedAt||'不明'),
    '最終取得試行: '+(attemptedAt||'不明'),
    issue
   ].filter(Boolean).join(' / ');
-  return {area,r,meta,dataTs,dataAge,fetchAge,attemptAge,state,statusText,title};
+  return {area,r,meta,dataTs,dataAge,fetchAge,attemptAge,state,statusText,title,fetchFailed};
  });
  const available=details.filter(x=>x.r).length;
  const ages=details.filter(x=>x.dataAge!=null).map(x=>x.dataAge).sort((a,b)=>a-b);
  const median=ages.length?ages[Math.floor(ages.length/2)]:null;
  const fetched=details.filter(x=>x.fetchAge!=null&&x.fetchAge<=15).length;
- const fallback=details.filter(x=>x.meta.status==='fallback'||x.meta.fetchState==='error').length;
- const failed=details.filter(x=>!x.r||x.meta.status==='error').length;
- overall.textContent=failed?'未取得あり':fallback?'前回データ補完あり':details.some(x=>x.state!=='good')?'更新遅延あり':'取得・鮮度とも正常';
- overall.className='status '+(failed?'bad':fallback||details.some(x=>x.state==='bad')?'warn':details.some(x=>x.state==='warn')?'warn':'good');
+ const failed=details.filter(x=>x.fetchFailed).length;
+ const unpublished=details.filter(x=>!x.r&&!x.fetchFailed).length;
+ if(failed){overall.textContent='本日取得エラーあり';overall.className='status bad'}
+ else if(unpublished){overall.textContent='本日分未公表あり';overall.className='status warn'}
+ else if(details.some(x=>x.state!=='good')){overall.textContent='本日データ更新待ち';overall.className='status warn'}
+ else{overall.textContent='本日データ取得済み';overall.className='status good'}
  summary.innerHTML=
-  '<div class="quality-chip"><b>'+available+' / 9</b><span>実績データを保持しているエリア</span></div>'+
-  '<div class="quality-chip"><b>'+(median==null?'---':ageLabel(median))+'</b><span>最新実績時刻の経過・中央値</span></div>'+
-  '<div class="quality-chip"><b>'+fetched+' / 9</b><span>15分以内に取得成功</span></div>'+
-  '<div class="quality-chip"><b>'+fallback+' / 9</b><span>補完・取得エラー</span></div>';
+  '<div class="quality-chip"><b>'+available+' / 9</b><span>本日の実績データ取得</span></div>'+
+  '<div class="quality-chip"><b>'+(median==null?'---':ageLabel(median))+'</b><span>本日最新実績の経過・中央値</span></div>'+
+  '<div class="quality-chip"><b>'+fetched+' / 9</b><span>15分以内に取得確認</span></div>'+
+  '<div class="quality-chip"><b>'+unpublished+' / 9</b><span>本日分未公表・未取得</span></div>';
  el.innerHTML=details.map(x=>{
   const dataAge=ageLabel(x.dataAge);
   const fetchText=x.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(x.fetchAge);
   const attemptText=x.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(x.attemptAge);
   return '<div class="quality-area '+x.state+'" title="'+escapeHtml(x.title)+'">'+
    '<div class="quality-area-head"><b>'+x.area+'</b><em>'+x.statusText+'</em></div>'+
-   '<span>最新データ '+stampLabel(x.dataTs)+'（'+dataAge+'）</span>'+
+   '<span>本日最新 '+stampLabel(x.dataTs)+'（'+dataAge+'）</span>'+
    '<span>'+fetchText+' / '+attemptText+'</span>'+
    (x.meta.officialSource?'<a class="quality-source-link" href="'+escapeHtml(x.meta.officialSource)+'" target="_blank" rel="noopener noreferrer">公式公表先を確認 ↗</a>':'')+
   '</div>';
