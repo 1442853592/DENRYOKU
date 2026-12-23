@@ -216,6 +216,7 @@ jobs:
           if [[ -f manual-update.js ]]; then node --check manual-update.js; fi
           if [[ -f manual-update-config.js ]]; then node --check manual-update-config.js; fi
           if [[ -f worker/manual-update.js ]]; then node --check --input-type=module < worker/manual-update.js; fi
+          if [[ -f grid-command-center.js ]]; then node --check grid-command-center.js; fi
 
       - name: Validate PWA shell and comparison controls
         run: |
