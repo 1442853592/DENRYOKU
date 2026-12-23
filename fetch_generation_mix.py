@@ -72,7 +72,6 @@ def main():
 
     latest = []
     statuses = []
-    today_records = []
     window_records = []
     cutoff = now - timedelta(hours=48)
     for area, _english, _filename in AREAS:
@@ -89,8 +88,6 @@ def main():
                     continue
                 if stamp >= cutoff:
                     usable.append(row)
-                if stamp.strftime("%Y-%m-%d") == today:
-                    today_records.append(row)
             if usable:
                 newest = usable[-1]
                 latest.append({**newest, "sourceUrl": url, "sourceName": "Japanese Electricity Market Data Hub（各エリア需給・電源別実績CSV）", "sourceUpdated": None, "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "recordKind": "generation-mix"})
@@ -123,29 +120,38 @@ def main():
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
-    # Immutable-by-date archive: one daily JSON file, updated as the source
-    # publishes additional periods during that day. Keep the latest 30 days.
+    # Archive every observed date in the rolling 48-hour window. At midnight
+    # the newest published half-hourly row is commonly still yesterday's 23:30;
+    # never create an empty "today" archive or relabel yesterday's record.
     HISTORY.mkdir(exist_ok=True)
-    archive_path = HISTORY / f"{today}.json"
-    old_archive = load_json(archive_path, {"schemaVersion": 1, "date": today, "records": []})
-    by_key = {(r.get("area"), r.get("ts")): r for r in old_archive.get("records", []) if isinstance(r, dict)}
-    for row in today_records:
-        by_key[(row.get("area"), row.get("ts"))] = row
-    archive = {
-        "schemaVersion": 1,
-        "date": today,
-        "updated": payload["updated"],
-        "source": payload["source"],
-        "unit": "万kW",
-        "records": sorted(by_key.values(), key=lambda x: (x.get("ts", ""), x.get("area", ""))),
-    }
-    archive_path.write_text(json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
+    records_by_date = {}
+    for row in window_records:
+        day = str(row.get("ts", ""))[:10]
+        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", day):
+            records_by_date.setdefault(day, []).append(row)
+    for day, day_rows in records_by_date.items():
+        archive_path = HISTORY / f"{day}.json"
+        old_archive = load_json(archive_path, {"schemaVersion": 1, "date": day, "records": []})
+        by_key = {(r.get("area"), r.get("ts")): r for r in old_archive.get("records", []) if isinstance(r, dict)}
+        for row in day_rows:
+            by_key[(row.get("area"), row.get("ts"))] = row
+        archive = {
+            "schemaVersion": 1,
+            "date": day,
+            "updated": payload["updated"],
+            "source": payload["source"],
+            "unit": "万kW",
+            "records": sorted(by_key.values(), key=lambda x: (x.get("ts", ""), x.get("area", ""))),
+        }
+        archive_path.write_text(json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
     keep_after = now.date() - timedelta(days=MAX_HISTORY_DAYS - 1)
     for path in HISTORY.glob("????-??-??.json"):
         match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})\.json", path.name)
         if match and datetime.strptime(match.group(1), "%Y-%m-%d").date() < keep_after:
             path.unlink()
-    print(f"[OK] generation mix: {len(latest)}/9 areas / {len(window_records)} records / archive {archive_path} ({len(archive['records'])} rows)")
+    print(f"[OK] generation mix: {len(latest)}/9 areas / {len(window_records)} records / daily archives {len(records_by_date)} dates")
+    for row in latest:
+        print(f"[LATEST] {row['area']} {row['ts']} generation={row['generation']} 万kW source={row['sourceUrl']}")
     if errors:
         print("[WARN] " + json.dumps(errors, ensure_ascii=False))
     if len(latest) != 9:
