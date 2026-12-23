@@ -173,7 +173,16 @@ def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
         except Exception as exc:
             errors.append(f"{url}: {exc}")
     if not candidates:
-        raise RuntimeError("公式ページにCSV直リンクがなく、日付指定フォームの自動ダウンロード方式は未実装です")
+        try:
+            page_html = download_page(cfg["page"].split("#", 1)[0])
+            page_lines = [
+                line.strip()[:900] for line in page_html.splitlines()
+                if re.search(r"csv|download|form|date|juyo|action|select", line, re.IGNORECASE)
+            ]
+            print(f"[PAGE-DEBUG] {area}: " + " || ".join(page_lines[:18])[:9000])
+        except Exception as page_exc:
+            print(f"[PAGE-DEBUG] {area}: page inspection failed: {page_exc}")
+        raise RuntimeError("公式ページに直接CSVリンクがなく、日付指定フォームのダウンロード処理を追加調査中です")
     raise RuntimeError(" / ".join(errors))
 
 def download_source(url: str, referer: str) -> str:
