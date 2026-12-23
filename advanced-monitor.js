@@ -837,7 +837,7 @@ function renderAdvancedSubtabCustomization(){
  const order=Array.isArray(settings.subtabOrder)?settings.subtabOrder.filter((id,i,arr)=>ids.includes(id)&&arr.indexOf(id)===i):[];
  ids.forEach(id=>{if(!order.includes(id))order.push(id)});
  settings.subtabOrder=order;
- const labels=Object.fromEntries(buttons.map(button=>[button.dataset.advTab,button.querySelector('b')?.textContent||button.dataset.advTab]));
+ const labels=Object.fromEntries(buttons.map(button=>[button.dataset.advTab,button.dataset.defaultLabel||button.querySelector('b')?.textContent||button.dataset.advTab]));
  const orderedButtons=order.map(id=>buttons.find(button=>button.dataset.advTab===id)).filter(Boolean);
  orderHost.innerHTML=orderedButtons.map((button,index)=>{
   const id=button.dataset.advTab,label=esc(settings.subtabLabels?.[id]||labels[id]);
@@ -846,7 +846,7 @@ function renderAdvancedSubtabCustomization(){
  const groups=['overview','alerts','analytics','lab','settings'];
  const groupLabels={overview:'運用概要',alerts:'アラート・異常',analytics:'比較・予測',lab:'AI・検証',settings:'データ・設定'};
  groupHost.innerHTML=allAdvancedPanelNodes().map(panel=>{
-  const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advGroup||'overview';
+  const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advDefaultGroup||panel.dataset.advGroup||'overview';
   return '<label class="adv-panel-group-row"><span>'+esc(advancedPanelLabel(panel))+'</span><select data-panel-group="'+esc(id)+'" aria-label="'+esc(advancedPanelLabel(panel))+'の表示先">'+groups.map(value=>'<option value="'+value+'" '+(group===value?'selected':'')+'>'+groupLabels[value]+'</option>').join('')+'</select></label>';
  }).join('');
 }
@@ -1253,6 +1253,10 @@ function initControls(){
   const button=event.target.closest('[data-subtab-move]');
   if(button&&!button.disabled)moveSubtabDraft(button.dataset.subtabMove,Number(button.dataset.direction));
  });
+ $('advSubtabOrderEditor')?.addEventListener('input',event=>{
+  const input=event.target.closest('[data-subtab-label]');
+  if(input){settings.subtabLabels=Object.assign({},settings.subtabLabels,{[input.dataset.subtabLabel]:input.value.slice(0,16)});}
+ });
  $('advResetSubtabs')?.addEventListener('click',resetAdvancedSubtabs);
  $('advShowAllPanels').addEventListener('click',()=>setAdvancedPanelPreset('all'));
  $('advBasicPanels').addEventListener('click',()=>setAdvancedPanelPreset('basic'));
@@ -1334,12 +1338,12 @@ function initAdvancedSubtabs(){
    if(button)nav.appendChild(button);
   });
   [...nav.querySelectorAll('[data-adv-tab]')].forEach(button=>{
-   const label=settings.subtabLabels?.[button.dataset.advTab];
-   if(label&&button.querySelector('b'))button.querySelector('b').textContent=label;
+   const label=settings.subtabLabels?.[button.dataset.advTab]||button.dataset.defaultLabel||button.dataset.advTab;
+   if(button.querySelector('b'))button.querySelector('b').textContent=label;
   });
   root.querySelectorAll('[data-adv-panel][data-adv-group]').forEach(panel=>{
-   const id=panel.dataset.advPanel,group=settings.panelGroups?.[id];
-   if(group&&descriptions[group])panel.dataset.advGroup=group;
+   const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advDefaultGroup||'overview';
+   panel.dataset.advGroup=descriptions[group]?group:'overview';
   });
   const settingsPanel=root.querySelector('[data-adv-panel-settings]');
   if(settingsPanel)settingsPanel.dataset.advGroup='settings';
