@@ -305,3 +305,6 @@
  .precision-sim-grid>div:last-child{grid-column:1/-1}
  .precision-sim-grid b,.precision-value-card b{font-size:15px}
 }
+
+.precision-ai-report{min-height:52px;max-height:420px;overflow:auto;margin:8px 0 12px;padding:11px 12px;border:1px solid #35443c;border-radius:7px;background:#101715;color:#d3e0d7;font-size:10px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}
+.precision-ai-report:empty{display:none}
