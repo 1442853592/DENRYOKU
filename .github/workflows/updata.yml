@@ -252,6 +252,27 @@ jobs:
           config = Path("manual-update-config.js").read_text(encoding="utf-8")
           if "PGM_UPDATE_GATEWAY_URL" not in config:
               raise SystemExit("更新ゲートウェイ設定がありません")
+          # Protect the navigation layout contract: fail CI if drag sorting or the final layout layer disappears.
+          if "site-layout-lock.css?v=20261224-layout2" not in html:
+              raise SystemExit("保護レイアウトCSSが index.html にありません")
+          if "site-layout-lock.css?v=20261224-layout2" not in sw:
+              raise SystemExit("保護レイアウトCSSが Service Worker にありません")
+          if html.index("site-layout-lock.css") < html.index("site-experience.css"):
+              raise SystemExit("保護レイアウトCSSが最終スタイルシートとして読み込まれていません")
+          for required in ('id="tabReorderToggle"', 'id="tabReorderReset"', 'id="mainTabs"'):
+              if required not in html:
+                  raise SystemExit(f"メインタブ操作要素がありません: {required}")
+          main_script = html
+          if "item.draggable=editing" not in main_script or "defaultOrder=tabButtons.map" not in main_script:
+              raise SystemExit("メインタブのドラッグ並べ替え処理がありません")
+          advanced_js = Path("advanced-monitor.js").read_text(encoding="utf-8")
+          for required in ("advSubtabReorderToggle", "persistSubtabOrder", "pointerdown", "pointermove"):
+              if required not in advanced_js:
+                  raise SystemExit(f"高度分析サブタブのドラッグ処理がありません: {required}")
+          layout_css = Path("site-layout-lock.css").read_text(encoding="utf-8")
+          for required in ("#mainTabs.tabs", "body[data-pgm-theme] #advSubtabs.adv-subtabs", "prefers-reduced-motion"):
+              if required not in layout_css:
+                  raise SystemExit(f"保護レイアウトCSSに必要なルールがありません: {required}")
           print("PWA・グラフ操作・鮮度表示の静的検証OK")
           PY
 
