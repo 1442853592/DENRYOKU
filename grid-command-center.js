@@ -39,14 +39,15 @@ function reserveSnapshot(occto,overrideStamp){
  }
  const selectedTime=overrideStamp?String(overrideStamp).slice(11,16):String(occto?.selectedAt||'').slice(11,16);
  let rows=records.filter(row=>row&&row.targetDate===targetDate&&AREAS.includes(row.area)&&row.wide_reserve_rate!=null&&row.wide_reserve_rate!=='');
+ let exactFound=false;
  if(selectedTime){
   const exact=rows.filter(row=>String(row.time||'').padStart(5,'0')===selectedTime);
-  if(exact.length)rows=exact;
+  if(exact.length){rows=exact;exactFound=true;}
   else if(overrideStamp)return map;
  }
- if(!overrideStamp&&(!selectedTime||!rows.length)){
-  const now=new Date(),limit=now.getHours()*60+now.getMinutes()+30;
+ if(!overrideStamp&&!exactFound){
   const parseTime=value=>{const parts=String(value||'').split(':').map(Number);return(parts[0]||0)*60+(parts[1]||0)};
+  const jstNow=stampJst(Date.now()).slice(11,16),limit=parseTime(jstNow)+30;
   const valid=rows.filter(row=>parseTime(row.time)<=limit);
   const latestTime=valid.reduce((max,row)=>Math.max(max,parseTime(row.time)),-1);
   rows=valid.filter(row=>parseTime(row.time)===latestTime);
