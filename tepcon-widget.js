@@ -329,11 +329,22 @@ function initTepconAi(){
 }
 
 initTepconAi();
-restorePosition();showMessage(0);refresh();
-setInterval(nextMessage,7800);
-setInterval(refresh,300000);
+restorePosition();showMessage(0);
+var messageTimer=0,snapshotTimer=0;
+function startMascotTimers(){
+ if(document.hidden)return;
+ if(!messageTimer)messageTimer=setInterval(nextMessage,7800);
+ if(!snapshotTimer){refresh();snapshotTimer=setInterval(refresh,300000)}
+}
+function stopMascotTimers(){
+ if(messageTimer){clearInterval(messageTimer);messageTimer=0}
+ if(snapshotTimer){clearInterval(snapshotTimer);snapshotTimer=0}
+}
+startMascotTimers();
 document.addEventListener('visibilitychange',function(){
- card.classList.toggle('is-page-hidden',document.visibilityState==='hidden');
- if(document.visibilityState==='visible')refresh();
+ var hidden=document.visibilityState==='hidden';
+ card.classList.toggle('is-page-hidden',hidden);
+ if(hidden)stopMascotTimers();
+ else{if(!drag)card.dataset.gesture=pickGesture();startMascotTimers()}
 });
 })();
