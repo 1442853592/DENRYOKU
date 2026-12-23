@@ -47,6 +47,10 @@ AREAS = [
 
 BASE_URL = "https://japanesepower.org/"
 
+# 月別CSVの直近実績を、当日実績とは分離して表示する対象エリア。
+MONTHLY_CSV_DISPLAY_AREAS = {"東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+MAX_MONTHLY_CSV_AGE_HOURS = 48
+
 # 公式公表値の照合先。自動取得元（Japanese Power Market Data Hub）とは区別して表示する。
 OFFICIAL_SOURCES = {
     "北海道": "https://www.hepco.co.jp/network/con_service/public_document/supply_demand_results/index.html",
@@ -506,6 +510,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
     stale_before = now - timedelta(hours=MAX_STALENESS_HOURS)
     records: list[dict[str, Any]] = []
     area_status: list[dict[str, Any]] = []
+    monthly_csv_latest: dict[str, dict[str, Any]] = {}
 
     # 前回保存分を使う場合も、日本時間の本日分だけを候補にする。
     # 前日以前のレコードを当日データとして補完することは禁止。
@@ -571,6 +576,27 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 raise RuntimeError(
                     f"データ時刻が未来になっています（{latest_source_stamp:%Y-%m-%d %H:%M}）"
                 )
+
+            # 月別CSVの最後の実績行は、当日分が未掲載でも「直近実績」として分離保持する。
+            # 前日以前の値を records（当日実績）へ混ぜず、対象日・鮮度を必ず画面に示す。
+            if area in MONTHLY_CSV_DISPLAY_AREAS:
+                csv_stamp, csv_record = parsed[-1]
+                csv_age = now - csv_stamp
+                if (
+                    csv_stamp.strftime("%Y%m") == now.strftime("%Y%m")
+                    and csv_age <= timedelta(hours=MAX_MONTHLY_CSV_AGE_HOURS)
+                    and csv_age >= -timedelta(hours=6)
+                ):
+                    latest_record = dict(csv_record)
+                    latest_record.update({
+                        "source": url,
+                        "sourceName": "Japanese Power Market Data Hub・月別CSV",
+                        "measurementInterval": "30分実績（CSV）",
+                        "recordKind": "monthly-csv-actual",
+                        "csvRecordUpdated": csv_stamp.strftime("%Y-%m-%d %H:%M"),
+                        "fetchedAt": checked_at,
+                    })
+                    monthly_csv_latest[area] = latest_record
 
             today_rows = [(stamp, record) for stamp, record in parsed if stamp.date() == today]
             if not today_rows:
@@ -688,6 +714,32 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
             print(f"[WARN] {area}: 本日中のキャッシュで補完 / {cached_latest:%Y-%m-%d %H:%M} JST / {exc}")
 
     records, area_status = merge_official_daily_snapshots(records, area_status, now=now)
+
+    # 当日分の公式スナップショットが月別CSVの最終行より新しければ、直近値を上書きする。
+    for record in records:
+        area = record.get("area")
+        if area not in MONTHLY_CSV_DISPLAY_AREAS:
+            continue
+        old = monthly_csv_latest.get(area)
+        if old is None or str(record.get("ts", "")) > str(old.get("ts", "")):
+            monthly_csv_latest[area] = dict(record)
+
+    last_available_records = sorted(
+        monthly_csv_latest.values(), key=lambda record: (record["ts"], record["area"])
+    )
+    last_available_by_area = {
+        record["area"]: record for record in last_available_records
+    }
+    for status in area_status:
+        last_row = last_available_by_area.get(status.get("area"))
+        status["latestAvailable"] = last_row.get("ts") if last_row else None
+        status["latestAvailableSource"] = last_row.get("sourceName") if last_row else None
+        if status.get("latest") is None and last_row:
+            status["warning"] = (
+                f"本日分は未掲載。月別CSVの直近実績は {last_row['ts']} "
+                "（前日以前の値を本日実績としては使用していません）"
+            )
+
     records.sort(key=lambda record: (record["ts"], record["area"]))
     return {
         "updated": datetime.now(JST).isoformat(timespec="seconds"),
@@ -701,6 +753,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
         "areas": [area for area, _english, _filename in AREAS],
         "areaStatus": area_status,
         "records": records,
+        "lastAvailableRecords": last_available_records,
     }
 
 def self_test() -> None:
@@ -769,6 +822,15 @@ def self_test() -> None:
         if previous_path and os.path.exists(previous_path):
             os.unlink(previous_path)
     assert len(no_today["areaStatus"]) == 9
+    monthly_areas = {"東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+    monthly_rows = no_today["lastAvailableRecords"]
+    assert {row["area"] for row in monthly_rows} == monthly_areas
+    assert all(row["recordKind"] in {"monthly-csv-actual", "actual"} for row in monthly_rows)
+    assert not ({"北海道", "東北"} & {row["area"] for row in monthly_rows})
+    assert all(row["ts"] for row in monthly_rows)
+    tokyo_status = next(item for item in no_today["areaStatus"] if item["area"] == "東京")
+    assert tokyo_status["latest"] is None
+    assert tokyo_status["latestAvailable"] == f"{yesterday:%Y-%m-%d %H:%M}"
     expected_snapshot_areas = {"北陸", "四国", "九州"}
     assert {row["area"] for row in no_today["records"]} == expected_snapshot_areas
     assert all(row["ts"].startswith(now.date().isoformat()) for row in no_today["records"])
