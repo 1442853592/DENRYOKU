@@ -2670,6 +2670,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_bg_v1';
 let records=[], remoteRecords=[], manualRecords=[], bgs=[], datasetUpdated='', dataSourceNote='', areaStatuses=[];
+let recordIndexByArea=new Map(),recordIndexByTimestamp=new Map(),recordTimestampList=[],recordIndexLatestByArea=new Map();
+function rebuildRecordIndex(){
+ recordIndexByArea=new Map(AREAS.map(area=>[area,[]]));
+ recordIndexByTimestamp=new Map();recordIndexLatestByArea=new Map();
+ const stamps=new Set();
+ for(const row of records){
+  if(!row||!AREAS.includes(row.area)||!row.ts)continue;
+  recordIndexByArea.get(row.area).push(row);
+  const stamp=String(row.ts);stamps.add(stamp);
+  if(!recordIndexByTimestamp.has(stamp))recordIndexByTimestamp.set(stamp,[]);
+  recordIndexByTimestamp.get(stamp).push(row);
+  const prev=recordIndexLatestByArea.get(row.area);
+  if(!prev||String(row.ts)>String(prev.ts))recordIndexLatestByArea.set(row.area,row);
+ }
+ recordTimestampList=[...stamps].sort();
+ for(const rows of recordIndexByArea.values())rows.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
+}
 let dashboardPowerPayload=null,solarOutlookPayload=null;
 const BALANCE_PREF_KEY='pgm_balance_chart_prefs_v1';
 const BALANCE_COLORS={'北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f','中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43','中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'};
@@ -2752,6 +2769,7 @@ function composeRecords(){
   map.set(key,Object.assign({},map.get(key)||{},r));
  });
  records=[...map.values()].filter(r=>AREAS.includes(r.area));
+ rebuildRecordIndex();
 }
 function save(){
  localStorage.setItem(STORE,JSON.stringify(records));
@@ -2847,22 +2865,24 @@ function latestTs(){
  return records.map(r=>r.ts).sort().slice(-1)[0];
 }
 function atLatest(){
- // 9エリアの更新コマは必ずしも一致しないため、各エリアの最新行を個別に採用する。
- return AREAS.map(area=>{
-  const rows=records.filter(r=>r.area===area).sort((a,b)=>a.ts.localeCompare(b.ts));
-  return rows.length?rows[rows.length-1]:null;
- }).filter(Boolean);
+ // 事前構築したエリア別インデックスを使い、全件走査と毎回のソートを避ける。
+ return AREAS.map(area=>recordIndexLatestByArea.get(area)||null).filter(Boolean);
 }
 function commonLatestTs(){
- // 全国合計や構成比は、全9エリアが揃う共通時刻だけで計算する。
- const sets=AREAS.map(area=>new Set(records.filter(r=>r.area===area).map(r=>r.ts)));
- if(sets.some(set=>set.size===0))return null;
- const common=[...sets[0]].filter(ts=>sets.every(set=>set.has(ts))).sort();
- return common.length?common[common.length-1]:null;
+ // エリア別インデックスを利用し、全件を9回走査しない。
+ if(AREAS.some(area=>!recordIndexByArea.get(area)?.length))return null;
+ const counts=new Map();
+ for(const row of recordIndexByArea.get(AREAS[0]))counts.set(String(row.ts),1);
+ for(let i=1;i<AREAS.length;i++){
+  const present=new Set(recordIndexByArea.get(AREAS[i]).map(row=>String(row.ts)));
+  for(const stamp of counts.keys())if(present.has(stamp))counts.set(stamp,counts.get(stamp)+1);else counts.delete(stamp);
+ }
+ let latest=null;for(const stamp of counts.keys())if(latest===null||stamp>latest)latest=stamp;
+ return latest;
 }
 function atCommonLatest(){
  const ts=commonLatestTs();
- return ts?records.filter(r=>r.ts===ts&&AREAS.includes(r.area)):[];
+ return ts?(recordIndexByTimestamp.get(ts)||[]):[];
 }
 function reserveOf(r){
  if(r.supply==null||r.demand==null||r.demand<=0)return null;
@@ -3083,8 +3103,8 @@ function drawBalance(){
   return '<button type="button" class="balance-area-key" data-balance-area="'+area+'" aria-pressed="'+String(active)+'"><i style="background:'+BALANCE_COLORS[area]+'"></i>'+area+'</button>';
  }).join('');
  updateBalanceControlUI();
- const rows=records.filter(row=>row.ts),slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
- const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-slots);
+ const slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
+ const timestamps=recordTimestampList.slice(-slots);
  const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
@@ -3096,7 +3116,7 @@ function drawBalance(){
   ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(msg,width/2,height/2);return;
  }
  const byArea=new Map(AREAS.map(area=>[area,new Map()]));
- rows.forEach(row=>{if(byArea.has(row.area))byArea.get(row.area).set(String(row.ts),row)});
+ selectedAreas.forEach(area=>recordIndexByArea.get(area)?.forEach(row=>byArea.get(area).set(String(row.ts),row)));
  const plotted=[];
  selectedAreas.forEach(area=>selectedFields.forEach(field=>byArea.get(area).forEach(row=>{
   const value=row[field];if(value!=null&&value!==''&&Number.isFinite(Number(value)))plotted.push(Number(value));
@@ -3477,7 +3497,7 @@ function loadSample(){
  });
  ingest(rows,'サンプルデータ');
 }
-function clearData(){if(!confirm('保存済みの需給データを全て消去しますか？'))return;records=[];remoteRecords=[];manualRecords=[];save();renderAll();toast('ok','需給データを全て消去しました。')}
+function clearData(){if(!confirm('保存済みの需給データを全て消去しますか？'))return;records=[];remoteRecords=[];manualRecords=[];rebuildRecordIndex();save();renderAll();toast('ok','需給データを全て消去しました。')}
 function exportCSV(){
  if(!records.length){toast('err','書き出せるデータがありません。');return}
  const cols=['ts','area','demand','supply','generation','solar','wind','hydro','thermal','nuclear','geothermal','biomass','other','tie','solarCut','windCut'];
