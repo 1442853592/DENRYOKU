@@ -275,11 +275,11 @@ jobs:
                   raise SystemExit(f"保護レイアウトCSSに必要なルールがありません: {required}")
           # Audit the actual page shell: duplicate IDs and missing local assets are hard failures.
           import re
-          ids = re.findall(r'\\bid=["\\']([^"\\']+)["\\']', html)
+          ids = re.findall(r'\bid="([^"]+)"', html)
           duplicates = sorted({value for value in ids if ids.count(value) > 1})
           if duplicates:
               raise SystemExit("HTML ID重複: " + ", ".join(duplicates))
-          local_refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)=["\\']([^"\\']+)["\\']', html)
+          local_refs = re.findall(r'<(?:script|link)[^>]+(?:src|href)="([^"]+)"', html)
           missing_assets = []
           for ref in local_refs:
               if ref.startswith(("https://", "http://", "data:", "#")):
@@ -292,7 +292,7 @@ jobs:
           # The page and offline shell must request the exact same advanced monitor and layout files.
           sw_text = sw
           for asset in ("advanced-monitor.js", "site-layout-lock.css"):
-              page_match = re.search(r'(?:src|href)=["\\'](' + re.escape(asset) + r'\\?v=[^"\\']+)["\\']', html)
+              page_match = re.search(r'(?:src|href)="(' + re.escape(asset) + r'\?v=[^"]+)"', html)
               if not page_match:
                   raise SystemExit(f"index.html に {asset} のバージョン付き参照がありません")
               if page_match.group(1) not in sw_text:
