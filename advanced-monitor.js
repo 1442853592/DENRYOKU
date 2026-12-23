@@ -8,7 +8,8 @@ const HISTORY_KEY='pgm_advanced_alert_history_v1';
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
- demandSpike:15,density:'compact',layoutVersion:1,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{}
+ demandSpike:15,density:'compact',layoutVersion:1,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{},
+ subtabOrder:[],subtabLabels:{},panelGroups:{}
 };
 let settings=loadStored(STATE_KEY,DEFAULTS);
 let eventHistory=loadStored(HISTORY_KEY,[]);
@@ -828,6 +829,44 @@ function applySettings(){
  overviewGroups().forEach(group=>reorderOverviewGroup(group.id));
  reorderAdvancedPanels();
 }
+function renderAdvancedSubtabCustomization(){
+ const nav=$('advSubtabs'),orderHost=$('advSubtabOrderEditor'),groupHost=$('advPanelGroupEditor');
+ if(!nav||!orderHost||!groupHost)return;
+ const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+ const ids=buttons.map(button=>button.dataset.advTab);
+ const order=Array.isArray(settings.subtabOrder)?settings.subtabOrder.filter((id,i,arr)=>ids.includes(id)&&arr.indexOf(id)===i):[];
+ ids.forEach(id=>{if(!order.includes(id))order.push(id)});
+ settings.subtabOrder=order;
+ const labels=Object.fromEntries(buttons.map(button=>[button.dataset.advTab,button.querySelector('b')?.textContent||button.dataset.advTab]));
+ const orderedButtons=order.map(id=>buttons.find(button=>button.dataset.advTab===id)).filter(Boolean);
+ orderHost.innerHTML=orderedButtons.map((button,index)=>{
+  const id=button.dataset.advTab,label=esc(settings.subtabLabels?.[id]||labels[id]);
+  return '<div class="adv-widget-row adv-subtab-editor-row"><label><span>'+esc(labels[id])+'</span><input type="text" maxlength="16" data-subtab-label="'+id+'" value="'+label+'" aria-label="'+esc(labels[id])+'の表示名"></label><span><button type="button" data-subtab-move="'+id+'" data-direction="-1" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-subtab-move="'+id+'" data-direction="1" '+(index===orderedButtons.length-1?'disabled':'')+'>↓</button></span></div>';
+ }).join('');
+ const groups=['overview','alerts','analytics','lab','settings'];
+ const groupLabels={overview:'運用概要',alerts:'アラート・異常',analytics:'比較・予測',lab:'AI・検証',settings:'データ・設定'};
+ groupHost.innerHTML=allAdvancedPanelNodes().map(panel=>{
+  const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advGroup||'overview';
+  return '<label class="adv-panel-group-row"><span>'+esc(advancedPanelLabel(panel))+'</span><select data-panel-group="'+esc(id)+'" aria-label="'+esc(advancedPanelLabel(panel))+'の表示先">'+groups.map(value=>'<option value="'+value+'" '+(group===value?'selected':'')+'>'+groupLabels[value]+'</option>').join('')+'</select></label>';
+ }).join('');
+}
+function moveSubtabDraft(id,direction){
+ const ids=[...settings.subtabOrder],from=ids.indexOf(id),to=from+direction;
+ if(from<0||to<0||to>=ids.length)return;
+ [ids[from],ids[to]]=[ids[to],ids[from]];
+ settings.subtabOrder=ids;
+ renderAdvancedSubtabCustomization();
+}
+function resetAdvancedSubtabs(){
+ settings.subtabOrder=[];
+ settings.subtabLabels={};
+ settings.panelGroups={};
+ saveStored(STATE_KEY,settings);
+ renderAdvancedSubtabCustomization();
+ advancedSubtabController?.apply();
+ const status=$('advCustomizeStatus');
+ if(status)status.textContent='サブタブの名前・順番・パネルの所属先を初期状態に戻しました。';
+}
 function renderCustomization(){
  const names=['全国予備率','全国エリア需要','再エネ出力制御量','データ最終更新'];
  $('advKpiOptions').innerHTML=names.map((name,i)=>'<label class="adv-check"><input type="checkbox" data-adv-kpi="'+i+'" '+(!(settings.hiddenKpis||[]).includes(i)?'checked':'')+'><span>'+name+'</span></label>').join('');
@@ -837,6 +876,7 @@ function renderCustomization(){
  applySettings();
  renderOverviewOrder();
  renderAdvancedPanelControls();
+ renderAdvancedSubtabCustomization();
 }
 function saveCustomization(){
  settings.hiddenKpis=[...document.querySelectorAll('[data-adv-kpi]:not(:checked)')].map(x=>Number(x.dataset.advKpi));
@@ -844,10 +884,15 @@ function saveCustomization(){
  settings.favorites=[...document.querySelectorAll('[data-adv-favorite]:checked')].map(x=>x.dataset.advFavorite);
  settings.density=$('advDensity').value;
  settings.panelOrder=advancedPanelNodes().map(panel=>panel.dataset.advPanel);
+ settings.subtabLabels=Object.fromEntries([...document.querySelectorAll('[data-subtab-label]')].map(input=>[input.dataset.subtabLabel,(input.value.trim()||input.dataset.subtabLabel).slice(0,16)]));
+ settings.subtabOrder=[...document.querySelectorAll('#advSubtabOrderEditor [data-subtab-move]')].filter((button,index,all)=>all.findIndex(x=>x.dataset.subtabMove===button.dataset.subtabMove)===index).map(button=>button.dataset.subtabMove);
+ settings.panelGroups=Object.fromEntries([...document.querySelectorAll('[data-panel-group]')].map(select=>[select.dataset.panelGroup,select.value]));
  saveStored(STATE_KEY,settings);
  applySettings();
  renderAdvancedPanelControls();
- $('advCustomizeStatus').textContent='表示設定を保存しました（このブラウザー内）。パネル '+(allAdvancedPanelNodes().length-settings.hiddenPanels.length)+'/'+allAdvancedPanelNodes().length+'件を表示中です。';
+ renderAdvancedSubtabCustomization();
+ advancedSubtabController?.apply();
+ $('advCustomizeStatus').textContent='サブタブ名・順番・パネルの所属先を含む表示設定を保存しました（このブラウザー内）。';
  renderRankings();
 }
 function setAdvancedPanelPreset(mode){
@@ -1204,6 +1249,11 @@ function initControls(){
   const button=event.target.closest('[data-adv-panel-move]');
   if(button&&!button.disabled)moveAdvancedPanel(button.dataset.advPanelMove,Number(button.dataset.direction));
  });
+ $('advSubtabOrderEditor')?.addEventListener('click',event=>{
+  const button=event.target.closest('[data-subtab-move]');
+  if(button&&!button.disabled)moveSubtabDraft(button.dataset.subtabMove,Number(button.dataset.direction));
+ });
+ $('advResetSubtabs')?.addEventListener('click',resetAdvancedSubtabs);
  $('advShowAllPanels').addEventListener('click',()=>setAdvancedPanelPreset('all'));
  $('advBasicPanels').addEventListener('click',()=>setAdvancedPanelPreset('basic'));
  $('advOverviewOrder').addEventListener('click',event=>{
@@ -1262,11 +1312,10 @@ function init(){
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+let advancedSubtabController=null;
 function initAdvancedSubtabs(){
  const root=$('advanced-monitor'),nav=$('advSubtabs');
  if(!root||!nav)return;
- const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
- const panels=[...root.querySelectorAll('[data-adv-group]')];
  const descriptions={
   overview:'全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。',
   alerts:'しきい値アラート、発生履歴、統計的な偏差を確認できます。統計検知は異常の候補であり、故障や需給逼迫を断定するものではありません。',
@@ -1274,16 +1323,41 @@ function initAdvancedSubtabs(){
   lab:'需要・太陽光・風力の仮想条件を試し、保存済みの30分実績を時系列で再生できます。',
   settings:'データ取得状態の詳細、CSV・レポート出力、画面表示のカスタマイズを行います。'
  };
- function activate(name,focusButton=false){
-  if(!descriptions[name])name='overview';
-  buttons.forEach(button=>{
-   const active=button.dataset.advTab===name;
-   button.classList.toggle('active',active);
-   button.setAttribute('aria-selected',active?'true':'false');
-   button.tabIndex=active?0:-1;
-   if(active&&focusButton)button.focus();
+ let active='overview';
+ function apply(){
+  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+  const ids=buttons.map(button=>button.dataset.advTab);
+  const order=Array.isArray(settings.subtabOrder)?settings.subtabOrder.filter((id,i,arr)=>ids.includes(id)&&arr.indexOf(id)===i):[];
+  ids.forEach(id=>{if(!order.includes(id))order.push(id)});
+  order.forEach(id=>{
+   const button=buttons.find(item=>item.dataset.advTab===id);
+   if(button)nav.appendChild(button);
   });
-  panels.forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
+  [...nav.querySelectorAll('[data-adv-tab]')].forEach(button=>{
+   const label=settings.subtabLabels?.[button.dataset.advTab];
+   if(label&&button.querySelector('b'))button.querySelector('b').textContent=label;
+  });
+  root.querySelectorAll('[data-adv-panel][data-adv-group]').forEach(panel=>{
+   const id=panel.dataset.advPanel,group=settings.panelGroups?.[id];
+   if(group&&descriptions[group])panel.dataset.advGroup=group;
+  });
+  const settingsPanel=root.querySelector('[data-adv-panel-settings]');
+  if(settingsPanel)settingsPanel.dataset.advGroup='settings';
+  activate(active);
+ }
+ function activate(name,focusButton=false){
+  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+  if(!descriptions[name])name='overview';
+  if(!buttons.some(button=>button.dataset.advTab===name))name='overview';
+  active=name;
+  buttons.forEach(button=>{
+   const selected=button.dataset.advTab===name;
+   button.classList.toggle('active',selected);
+   button.setAttribute('aria-selected',selected?'true':'false');
+   button.tabIndex=selected?0:-1;
+   if(selected&&focusButton)button.focus();
+  });
+  root.querySelectorAll('[data-adv-group]').forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
   const description=$('advSubtabDescription');
   if(description)description.textContent=descriptions[name];
  }
@@ -1293,6 +1367,7 @@ function initAdvancedSubtabs(){
  });
  nav.addEventListener('keydown',event=>{
   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
   let current=buttons.indexOf(document.activeElement);
   if(current<0)current=0;
   let next=current;
@@ -1302,7 +1377,8 @@ function initAdvancedSubtabs(){
   if(event.key==='End')next=buttons.length-1;
   event.preventDefault();activate(buttons[next].dataset.advTab,true);
  });
- activate('overview');
+ advancedSubtabController={apply,activate};
+ apply();
 }
 
 })();
