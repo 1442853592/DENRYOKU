@@ -442,6 +442,15 @@ function renderOperationalPanels(){
  const solarOk=solarAreas.filter(row=>row.fetchStatus==='ok').length;
  const solarStale=solarAreas.filter(row=>row.fetchStatus==='stale').length;
  const solarFailed=solarAreas.filter(row=>['error','unparsed'].includes(row.fetchStatus)).length;
+ const demandMoves=rows.map(row=>{
+  const latestTime=parseDateTime(row.ts);
+  if(!latestTime)return null;
+  const previousTime=new Date(latestTime.getTime()-30*60000);
+  const stamp=previousTime.getFullYear()+'-'+String(previousTime.getMonth()+1).padStart(2,'0')+'-'+String(previousTime.getDate()).padStart(2,'0')+' '+String(previousTime.getHours()).padStart(2,'0')+':'+String(previousTime.getMinutes()).padStart(2,'0');
+  const previous=(powerPayload?.records||[]).find(item=>item.area===row.area&&item.ts===stamp);
+  const before=getValue(previous,'demand'),current=getValue(row,'demand');
+  return before>0&&current!=null?{area:row.area,delta:(current-before)/before*100}:null;
+ }).filter(Boolean).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
  const wideRates=reserveSnapshot();
  const worstWide=wideRates.length?wideRates.reduce((a,b)=>a.rate<b.rate?a:b):null;
  const worstPrice=prices[0]?.price;
@@ -481,15 +490,6 @@ function renderOperationalPanels(){
  if(missingPower.length)insights.push({
   level:'warning',title:'需給実績の更新に注意',detail:missingPower.slice(0,4).map(row=>row.area+' '+row.status).join('・')+(missingPower.length>4?' ほか':'')
  });
- const demandMoves=rows.map(row=>{
-  const latestTime=parseDateTime(row.ts);
-  if(!latestTime)return null;
-  const previousTime=new Date(latestTime.getTime()-30*60000);
-  const stamp=previousTime.getFullYear()+'-'+String(previousTime.getMonth()+1).padStart(2,'0')+'-'+String(previousTime.getDate()).padStart(2,'0')+' '+String(previousTime.getHours()).padStart(2,'0')+':'+String(previousTime.getMinutes()).padStart(2,'0');
-  const previous=(powerPayload?.records||[]).find(item=>item.area===row.area&&item.ts===stamp);
-  const before=getValue(previous,'demand'),current=getValue(row,'demand');
-  return before>0&&current!=null?{area:row.area,delta:(current-before)/before*100}:null;
- }).filter(Boolean).sort((a,b)=>Math.abs(b.delta)-Math.abs(a.delta));
  if(demandMoves[0]&&Math.abs(demandMoves[0].delta)>=settings.demandSpike)insights.push({
   level:'warning',title:'30分間の需要変動',detail:demandMoves[0].area+' '+(demandMoves[0].delta>0?'+':'')+fmt(demandMoves[0].delta,1)+'%'
  });
