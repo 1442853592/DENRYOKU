@@ -706,29 +706,44 @@ def parse_kyushu(today: date) -> dict[str, Any]:
 
 
 def parse_okinawa(today: date) -> dict[str, Any]:
-    """Try Okinawa Electric Power's canonical and legacy official forecast pages."""
+    """Try the official Okinawa pages and their legacy route with a shared session."""
+    # All URLs below stay on Okinawa Electric's official domain. Some edge
+    # configurations return different responses for the canonical path,
+    # trailing-slash path, legacy page, or non-www redirect.
     candidates = [
         "https://www.okiden.co.jp/denki2/index.html",
-        "https://www.okiden.co.jp/denki/index.html",
         "https://www.okiden.co.jp/denki2/",
+        "https://okiden.co.jp/denki2/index.html",
+        "http://www.okiden.co.jp/denki2/index.html",
+        "https://www.okiden.co.jp/denki/index.html",
     ]
     errors: list[str] = []
     cookie_jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
-    landing_page = "https://www.okiden.co.jp/business-support/purchase/control/"
-    try:
-        get_url_session(
-            landing_page,
-            opener,
-            extra_headers={
-                "Referer": "https://www.okiden.co.jp/",
-                "Sec-Fetch-Dest": "document",
-                "Sec-Fetch-Mode": "navigate",
-                "Sec-Fetch-Site": "same-origin",
-            },
-        )
-    except Exception as exc:
-        errors.append(f"公式案内ページ（Cookie取得）: {type(exc).__name__}: {exc}")
+    landing_pages = [
+        "https://www.okiden.co.jp/",
+        "https://www.okiden.co.jp/business-support/purchase/control/",
+    ]
+    landing_page = landing_pages[0]
+    for seed in landing_pages:
+        try:
+            get_url_session(
+                seed,
+                opener,
+                extra_headers={
+                    "Referer": "https://www.okiden.co.jp/",
+                    "Sec-Fetch-Dest": "document",
+                    "Sec-Fetch-Mode": "navigate",
+                    "Sec-Fetch-Site": "same-origin",
+                    "Upgrade-Insecure-Requests": "1",
+                    "Cache-Control": "no-cache",
+                },
+            )
+            landing_page = seed
+            break
+        except Exception as exc:
+            errors.append(f"公式ページCookie取得 {seed}: {type(exc).__name__}: {exc}")
+
     for page_url in candidates:
         try:
             result = parse_regular_source(
@@ -744,18 +759,18 @@ def parse_okinawa(today: date) -> dict[str, Any]:
                     "Sec-Fetch-Site": "same-origin",
                     "Upgrade-Insecure-Requests": "1",
                     "Cache-Control": "no-cache",
+                    "Pragma": "no-cache",
                 },
                 opener=opener,
             )
-            if result.get("available"):
+            if result.get("available") and result.get("forecast"):
                 result["sourcePageUrl"] = page_url + "#re-energy"
-                print("[OK] 沖縄: 公式でんき予報ページから出力制御見通しを取得")
+                print(f"[OK] 沖縄: 公式でんき予報ページ {page_url} から出力制御見通しを取得")
                 return result
-            errors.append(f"{page_url}: {result.get('error') or '表を検出できません'}")
+            errors.append(f"{page_url}: {result.get('error') or '日付付き見通し表を検出できません'}")
         except Exception as exc:
             errors.append(f"{page_url}: {type(exc).__name__}: {exc}")
-    raise RuntimeError("沖縄電力の公式見通しページを取得できません: " + " / ".join(errors))
-
+    raise RuntimeError("沖縄電力の公式見通しページを取得できません: " + " / ".join(errors)[:1800])
 
 
 def parse_tohoku(today: date) -> dict[str, Any]:
