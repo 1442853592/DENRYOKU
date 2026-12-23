@@ -10,7 +10,7 @@ const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
  demandSpike:15,density:'compact',layoutVersion:1,hiddenKpis:[],hiddenPanels:[],panelOrder:[],favorites:['東京'],notify:false,widgetOrder:{},
  subtabOrder:[],subtabLabels:{},panelGroups:{},
- mainTabOrder:[],mainTabLabels:{},hiddenMainTabs:[],hiddenWidgets:[]
+ mainTabOrder:[],mainTabLabels:{},hiddenMainTabs:[],hiddenWidgets:[],hiddenSitePanels:[]
 };
 let settings=loadStored(STATE_KEY,DEFAULTS);
 let eventHistory=loadStored(HISTORY_KEY,[]);
@@ -823,6 +823,26 @@ function renderAdvancedPanelControls(){
   }).join('');
  }
 }
+function sitePanelNodes(){
+ const result=[];
+ document.querySelectorAll('.view:not(#overview):not(#advanced-monitor)').forEach(view=>{
+  [...view.querySelectorAll('.panel')].forEach((panel,index)=>{
+   if(!panel.dataset.pgmSitePanel)panel.dataset.pgmSitePanel=view.id+'-panel-'+index;
+   result.push(panel);
+  });
+ });
+ return result;
+}
+function renderSitePanelVisibility(){
+ const host=$('advSitePanelVisibility');if(!host)return;
+ const hidden=new Set(settings.hiddenSitePanels||[]);
+ host.innerHTML=sitePanelNodes().map(panel=>{
+  const view=panel.closest('.view'),id=panel.dataset.pgmSitePanel;
+  const title=panel.querySelector('h2')?.textContent?.trim()||panel.querySelector('h3')?.textContent?.trim()||'パネル';
+  const viewName=MAIN_TAB_LABELS[view?.id]||view?.id||'画面';
+  return '<label class="adv-check"><input type="checkbox" data-site-panel-visible="'+esc(id)+'" '+(!hidden.has(id)?'checked':'')+'><span>'+esc(viewName+' / '+title)+'</span></label>';
+ }).join('');
+}
 function applySettings(){
  document.body.classList.toggle('adv-density-compact',settings.density==='compact');
  const kpis=[...document.querySelectorAll('.kpis>.panel')];
@@ -834,6 +854,8 @@ function applySettings(){
   const parent=document.querySelector(group.selector);
   parent?.querySelectorAll(':scope>.panel').forEach(panel=>panel.classList.toggle('adv-widget-hidden',hiddenWidgets.has(panel.dataset.advWidget)));
  });
+ const hiddenSitePanels=new Set(settings.hiddenSitePanels||[]);
+ sitePanelNodes().forEach(panel=>panel.classList.toggle('adv-site-panel-hidden',hiddenSitePanels.has(panel.dataset.pgmSitePanel)));
  reorderAdvancedPanels();
  applyMainNavigationCustomization();
 }
@@ -955,7 +977,7 @@ function moveSubtabDraft(id,direction){
 }
 function resetWholeSiteLayout(){
  settings.mainTabOrder=[...MAIN_TAB_DEFAULT_ORDER];settings.mainTabLabels={};settings.hiddenMainTabs=[];
- settings.hiddenWidgets=[];
+ settings.hiddenWidgets=[];settings.hiddenSitePanels=[];settings.hiddenKpis=[];
  settings.widgetOrder={
   'overview-two':['overview-two-0','overview-two-1'],
   'overview-three':['overview-three-0','overview-three-1','overview-three-2']
@@ -966,7 +988,7 @@ function resetWholeSiteLayout(){
  settings.density='compact';
  try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(MAIN_TAB_DEFAULT_ORDER))}catch(e){}
  saveStored(STATE_KEY,settings);
- applySettings();renderMainSiteCustomization();renderOverviewVisibility();
+ applySettings();renderMainSiteCustomization();renderOverviewVisibility();renderSitePanelVisibility();
  renderAdvancedSubtabCustomization();renderAdvancedPanelControls();
  advancedSubtabController?.apply();
  const status=$('advCustomizeStatus');
@@ -994,6 +1016,7 @@ function renderCustomization(){
  renderAdvancedSubtabCustomization();
  renderMainSiteCustomization();
  renderOverviewVisibility();
+ renderSitePanelVisibility();
 }
 function saveCustomization(){
  settings.hiddenKpis=[...document.querySelectorAll('[data-adv-kpi]:not(:checked)')].map(x=>Number(x.dataset.advKpi));
@@ -1008,12 +1031,14 @@ function saveCustomization(){
  settings.mainTabOrder=[...document.querySelectorAll('#advMainTabOrderEditor [data-main-tab-move]')].filter((button,index,all)=>all.findIndex(x=>x.dataset.mainTabMove===button.dataset.mainTabMove)===index).map(button=>button.dataset.mainTabMove);
  settings.hiddenMainTabs=[...document.querySelectorAll('[data-main-tab-visible]:not(:checked)')].map(input=>input.dataset.mainTabVisible);
  settings.hiddenWidgets=[...document.querySelectorAll('[data-overview-visible]:not(:checked)')].map(input=>input.dataset.overviewVisible);
+ settings.hiddenSitePanels=[...document.querySelectorAll('[data-site-panel-visible]:not(:checked)')].map(input=>input.dataset.sitePanelVisible);
  saveStored(STATE_KEY,settings);
  applySettings();
  renderAdvancedPanelControls();
  renderAdvancedSubtabCustomization();
  renderMainSiteCustomization();
  renderOverviewVisibility();
+ renderSitePanelVisibility();
  advancedSubtabController?.apply();
  $('advCustomizeStatus').textContent='サイト全体のタブ名・順番・表示、全国概況カード、サブタブ設定を保存しました（このブラウザー内）。';
  renderRankings();
