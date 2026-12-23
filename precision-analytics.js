@@ -332,6 +332,7 @@ function renderReplay(){
  if(!range||!host)return;
  range.max=String(Math.max(0,max));
  range.disabled=max<0;
+ if(range.dataset.initialized!=='1'){range.value=String(Math.max(0,max));range.dataset.initialized='1';}
  let index=Number(range.value||max);if(index>max)index=max;if(index<0)index=0;
  range.value=String(index);
  const row=records[index];
