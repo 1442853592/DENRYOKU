@@ -198,7 +198,7 @@ def parse_day_matches(text: str, today: date, min_days: int = -1, max_days: int 
 def status_from_cell(cell: str) -> list[str]:
     value = clean(cell)
     compact = re.sub(r"\s+", "", value)
-    if compact in DASHES:
+    if compact and all(char in DASHES for char in compact):
         return ["－"]
     return [clean(match.group(0)) for match in STATUS_RE.finditer(value)]
 
@@ -209,7 +209,7 @@ def all_status_tokens(text: str) -> list[str]:
         r"当日指示予定(?:[（(](?:バイオマス|蓄電池)[）)])?"
         r"|指示実施(?:[（(](?:バイオマス|蓄電池)[）)])?"
         r"|可能性あり(?:[（(](?:バイオマス|蓄電池)[）)])?"
-        r"|(?<!\S)[-－―ー‐–—−](?!\S)"
+        r"|(?<!\S)[-－―ー‐–—−ｰ]+(?!\S)"
     )
     return [clean(match.group(0)) for match in token_re.finditer(value)]
 
@@ -217,7 +217,7 @@ def all_status_tokens(text: str) -> list[str]:
 def normalize_status(value: str) -> dict[str, str]:
     s = clean(value).replace("(", "（").replace(")", "）")
     s = s.replace(" ", "")
-    if s in DASHES or s in {"なし", "出力制御なし"}:
+    if (s and all(char in DASHES for char in s)) or s in {"なし", "出力制御なし"}:
         return {"status": "－", "label": "抑制見込みなし", "kind": "none"}
     if "バイオマス" in s:
         base = "可能性あり" if s.startswith("可能性あり") else "当日指示予定" if s.startswith("当日指示予定") else "指示実施"
@@ -1354,6 +1354,8 @@ def self_test() -> int:
     assert next_day_start["dayAfterTomorrowDate"] == "2026-12-24"
 
     assert normalize_status("－")["kind"] == "none"
+    assert normalize_status("ーー")["kind"] == "none"
+    assert all_status_tokens("東北６県・新潟エリア ーー ーー ーー") == ["ーー", "ーー", "ーー"]
     assert normalize_status("可能性あり（バイオマス）")["kind"] == "biomass"
     kansai = parse_kansai_csv_text(
         "20261221,2359\r\n20261222,20261223,20261224\r\n0,1,2\r\n",
