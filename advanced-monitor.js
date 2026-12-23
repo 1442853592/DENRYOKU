@@ -1131,7 +1131,7 @@ function renderMainSiteCustomization(){
  orderHost.innerHTML=ordered.map((item,index)=>{
   const id=item.dataset.view,tab=item.querySelector('.tab');
   const label=(settings.mainTabLabels||{})[id]||MAIN_TAB_LABELS[id]||mainTabDefaultLabel(tab);
-  return '<div class="adv-widget-row adv-main-tab-row"><label><span>'+esc(MAIN_TAB_LABELS[id]||id)+'</span><input type="text" maxlength="18" data-main-tab-label="'+esc(id)+'" value="'+esc(label)+'" aria-label="'+esc(MAIN_TAB_LABELS[id]||id)+'の表示名"></label><span><button type="button" data-main-tab-move="'+esc(id)+'" data-direction="-1" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-main-tab-move="'+esc(id)+'" data-direction="1" '+(index===ordered.length-1?'disabled':'')+'>↓</button></span></div>';
+  return '<div class="adv-widget-row adv-main-tab-row"><label><span>'+esc(MAIN_TAB_LABELS[id]||id)+'</span><input type="text" maxlength="18" data-main-tab-label="'+esc(id)+'" value="'+esc(label)+'" aria-label="'+esc(MAIN_TAB_LABELS[id]||id)+'の表示名"></label><span><button type="button" data-main-tab-move="'+esc(id)+'" data-direction="-1" '+(index===0?'disabled':'')+'>前へ</button><button type="button" data-main-tab-move="'+esc(id)+'" data-direction="1" '+(index===ordered.length-1?'disabled':'')+'>後へ</button></span></div>';
  }).join('');
  const hidden=new Set(settings.hiddenMainTabs||[]);
  visibility.innerHTML=items.map(item=>{
@@ -1163,7 +1163,7 @@ function renderAdvancedSubtabCustomization(){
  const orderedButtons=order.map(id=>buttons.find(button=>button.dataset.advTab===id)).filter(Boolean);
  orderHost.innerHTML=orderedButtons.map((button,index)=>{
   const id=button.dataset.advTab,label=esc(settings.subtabLabels?.[id]||labels[id]);
-  return '<div class="adv-widget-row adv-subtab-editor-row"><label><span>'+esc(labels[id])+'</span><input type="text" maxlength="16" data-subtab-label="'+id+'" value="'+label+'" aria-label="'+esc(labels[id])+'の表示名"></label><span><button type="button" data-subtab-move="'+id+'" data-direction="-1" '+(index===0?'disabled':'')+'>↑</button><button type="button" data-subtab-move="'+id+'" data-direction="1" '+(index===orderedButtons.length-1?'disabled':'')+'>↓</button></span></div>';
+  return '<div class="adv-widget-row adv-subtab-editor-row"><label><span>'+esc(labels[id])+'</span><input type="text" maxlength="16" data-subtab-label="'+id+'" value="'+label+'" aria-label="'+esc(labels[id])+'の表示名"></label><span><button type="button" data-subtab-move="'+id+'" data-direction="-1" '+(index===0?'disabled':'')+'>前へ</button><button type="button" data-subtab-move="'+id+'" data-direction="1" '+(index===orderedButtons.length-1?'disabled':'')+'>後へ</button></span></div>';
  }).join('');
  const groups=['overview','alerts','analytics','lab','settings'];
  const groupLabels={overview:'運用概要',alerts:'アラート・異常',analytics:'比較・予測',lab:'AI・検証',settings:'データ・設定'};
@@ -1705,71 +1705,196 @@ function init(){
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 function initAdvancedSubtabs(){
- const root=$('advanced-monitor'),nav=$('advSubtabs');
- if(!root||!nav)return;
- const descriptions={
-  overview:'全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。',
-  alerts:'しきい値アラート、発生履歴、統計的な偏差を確認できます。統計検知は異常の候補であり、故障や需給逼迫を断定するものではありません。',
-  analytics:'過去データとの比較、短時間の参考予測、エリア別ランキングを確認できます。',
-  lab:'需要・太陽光・風力の仮想条件を試し、保存済みの30分実績を時系列で再生できます。',
-  settings:'データ取得状態の詳細、CSV・レポート出力、画面表示のカスタマイズを行います。'
- };
- let active='overview';
- function apply(){
-  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
-  const ids=buttons.map(button=>button.dataset.advTab);
-  const order=Array.isArray(settings.subtabOrder)?settings.subtabOrder.filter((id,i,arr)=>ids.includes(id)&&arr.indexOf(id)===i):[];
-  ids.forEach(id=>{if(!order.includes(id))order.push(id)});
-  order.forEach(id=>{
-   const button=buttons.find(item=>item.dataset.advTab===id);
-   if(button)nav.appendChild(button);
+  const root=$('advanced-monitor'),nav=$('advSubtabs');
+  if(!root||!nav)return;
+  const descriptions={
+   overview:'全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。',
+   alerts:'しきい値アラート、発生履歴、統計的な偏差を確認できます。統計検知は異常の候補であり、故障や需給逼迫を断定するものではありません。',
+   analytics:'過去データとの比較、短時間の参考予測、エリア別ランキングを確認できます。',
+   lab:'需要・太陽光・風力の仮想条件を試し、保存済みの30分実績を時系列で再生できます。',
+   settings:'データ取得状態の詳細、CSV・レポート出力、画面表示のカスタマイズを行います。'
+  };
+  const defaultOrder=['overview','alerts','analytics','lab','settings'];
+  let active='overview',pointerDrag=null;
+  let toolbar=$('advSubtabReorderToolbar');
+  if(!toolbar){
+   toolbar=document.createElement('div');
+   toolbar.id='advSubtabReorderToolbar';
+   toolbar.className='adv-subtab-toolbar';
+   toolbar.innerHTML=
+    '<div class="adv-subtab-toolbar-actions">'+
+     '<button type="button" id="advSubtabReorderToggle" aria-pressed="false">分類を編集</button>'+
+     '<button type="button" data-reset id="advSubtabReorderReset">初期配置に戻す</button>'+
+    '</div>'+
+    '<small id="advSubtabReorderHint" aria-live="polite">編集を開始し、⠿ をつかんでドラッグすると順番を変更できます。</small>';
+   nav.before(toolbar);
+  }
+  const reorderToggle=$('advSubtabReorderToggle');
+  const reorderReset=$('advSubtabReorderReset');
+  const reorderHint=$('advSubtabReorderHint');
+  const orderedIds=()=>[...nav.querySelectorAll('[data-adv-tab]')].map(button=>button.dataset.advTab);
+  function updateSubtabControls(){
+   const editing=nav.classList.contains('reorder-mode');
+   nav.querySelectorAll('[data-adv-tab]').forEach(button=>{
+    button.draggable=editing;
+    button.setAttribute('aria-grabbed',button.classList.contains('is-dragging')?'true':'false');
+    button.setAttribute('aria-label',(button.dataset.defaultLabel||button.dataset.advTab)+(editing?'。ドラッグで順番変更':'タブを開く'));
+   });
+  }
+  function persistSubtabOrder(){
+   settings.subtabOrder=orderedIds();
+   saveStored(STATE_KEY,settings);
+   apply();
+   renderAdvancedSubtabCustomization();
+   if(reorderHint)reorderHint.textContent='配置を保存しました。順番はこのブラウザに記憶されます。';
+  }
+  function setReorderMode(editing){
+   nav.classList.toggle('reorder-mode',editing);
+   if(reorderToggle){
+    reorderToggle.setAttribute('aria-pressed',String(editing));
+    reorderToggle.textContent=editing?'✓ 配置を保存':'分類を編集';
+   }
+   if(reorderHint)reorderHint.textContent=editing
+    ?'「⠿」をつかんでドラッグ。完了すると自動保存されます。'
+    :'編集を開始し、⠿ をつかんでドラッグすると順番を変更できます。';
+   updateSubtabControls();
+  }
+  function apply(){
+   const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+   const ids=buttons.map(button=>button.dataset.advTab);
+   const order=Array.isArray(settings.subtabOrder)?settings.subtabOrder.filter((id,i,arr)=>ids.includes(id)&&arr.indexOf(id)===i):[];
+   ids.forEach(id=>{if(!order.includes(id))order.push(id)});
+   order.forEach(id=>{
+    const button=buttons.find(item=>item.dataset.advTab===id);
+    if(button)nav.appendChild(button);
+   });
+   [...nav.querySelectorAll('[data-adv-tab]')].forEach(button=>{
+    let grip=button.querySelector('.adv-subtab-grip');
+    if(!grip){
+     grip=document.createElement('span');
+     grip.className='adv-subtab-grip';
+     grip.textContent='⠿';
+     grip.setAttribute('aria-hidden','true');
+     grip.title='つかんでドラッグ';
+     button.insertBefore(grip,button.firstChild);
+    }
+    const label=settings.subtabLabels?.[button.dataset.advTab]||button.dataset.defaultLabel||button.dataset.advTab;
+    if(button.querySelector('b'))button.querySelector('b').textContent=label;
+   });
+   root.querySelectorAll('[data-adv-panel][data-adv-group]').forEach(panel=>{
+    const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advDefaultGroup||'overview';
+    panel.dataset.advGroup=descriptions[group]?group:'overview';
+   });
+   const settingsPanel=root.querySelector('[data-adv-panel-settings]');
+   if(settingsPanel)settingsPanel.dataset.advGroup='settings';
+   activate(active);
+   updateSubtabControls();
+  }
+  function activate(name,focusButton=false){
+   const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+   if(!descriptions[name])name='overview';
+   if(!buttons.some(button=>button.dataset.advTab===name))name='overview';
+   active=name;
+   buttons.forEach(button=>{
+    const selected=button.dataset.advTab===name;
+    button.classList.toggle('active',selected);
+    button.setAttribute('aria-selected',selected?'true':'false');
+    button.tabIndex=selected?0:-1;
+    if(selected&&focusButton)button.focus();
+   });
+   root.querySelectorAll('[data-adv-group]').forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
+   const description=$('advSubtabDescription');
+   if(description)description.textContent=descriptions[name];
+  }
+  function insertByPointer(pointX,pointY,target,dragged){
+   if(!target||!dragged||target===dragged)return false;
+   const rect=target.getBoundingClientRect();
+   const midY=rect.top+rect.height/2,midX=rect.left+rect.width/2;
+   const after=pointY>midY||(Math.abs(pointY-midY)<rect.height*.48&&pointX>midX);
+   nav.insertBefore(dragged,after?target.nextSibling:target);
+   nav.querySelectorAll('[data-adv-tab]').forEach(button=>button.classList.toggle('is-drop-target',button===target));
+   return true;
+  }
+  nav.addEventListener('dragstart',event=>{
+   const button=event.target.closest('[data-adv-tab]');
+   if(!nav.classList.contains('reorder-mode')||!button){event.preventDefault();return}
+   button.classList.add('is-dragging');
+   if(event.dataTransfer){event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',button.dataset.advTab)}
   });
-  [...nav.querySelectorAll('[data-adv-tab]')].forEach(button=>{
-   const label=settings.subtabLabels?.[button.dataset.advTab]||button.dataset.defaultLabel||button.dataset.advTab;
-   if(button.querySelector('b'))button.querySelector('b').textContent=label;
+  nav.addEventListener('dragover',event=>{
+   if(!nav.classList.contains('reorder-mode'))return;
+   const dragged=nav.querySelector('[data-adv-tab].is-dragging');
+   const target=event.target.closest('[data-adv-tab]');
+   if(!dragged||!target||!nav.contains(target)||dragged===target)return;
+   event.preventDefault();
+   if(event.dataTransfer)event.dataTransfer.dropEffect='move';
+   insertByPointer(event.clientX,event.clientY,target,dragged);
   });
-  root.querySelectorAll('[data-adv-panel][data-adv-group]').forEach(panel=>{
-   const id=panel.dataset.advPanel,group=settings.panelGroups?.[id]||panel.dataset.advDefaultGroup||'overview';
-   panel.dataset.advGroup=descriptions[group]?group:'overview';
+  nav.addEventListener('drop',event=>{if(nav.classList.contains('reorder-mode'))event.preventDefault()});
+  nav.addEventListener('dragend',()=>{
+   const moved=!!nav.querySelector('.is-dragging');
+   nav.querySelectorAll('[data-adv-tab]').forEach(button=>button.classList.remove('is-dragging','is-drop-target'));
+   if(moved)persistSubtabOrder();
   });
-  const settingsPanel=root.querySelector('[data-adv-panel-settings]');
-  if(settingsPanel)settingsPanel.dataset.advGroup='settings';
-  activate(active);
+  nav.addEventListener('pointerdown',event=>{
+   if(!nav.classList.contains('reorder-mode')||event.pointerType==='mouse')return;
+   if(!event.target.closest('.adv-subtab-grip'))return;
+   const button=event.target.closest('[data-adv-tab]');
+   if(!button)return;
+   pointerDrag={button,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,active:false};
+   try{nav.setPointerCapture(event.pointerId)}catch(error){}
+   event.preventDefault();
+  });
+  nav.addEventListener('pointermove',event=>{
+   if(!pointerDrag||pointerDrag.pointerId!==event.pointerId)return;
+   if(!pointerDrag.active){
+    if(Math.hypot(event.clientX-pointerDrag.startX,event.clientY-pointerDrag.startY)<7)return;
+    pointerDrag.active=true;
+    pointerDrag.button.classList.add('is-dragging');
+   }
+   const target=document.elementFromPoint(event.clientX,event.clientY)?.closest('[data-adv-tab]');
+   if(target&&nav.contains(target)&&target!==pointerDrag.button)insertByPointer(event.clientX,event.clientY,target,pointerDrag.button);
+   event.preventDefault();
+  });
+  const finishPointerDrag=event=>{
+   if(!pointerDrag||pointerDrag.pointerId!==event.pointerId)return;
+   const moved=pointerDrag.active;
+   nav.querySelectorAll('[data-adv-tab]').forEach(button=>button.classList.remove('is-dragging','is-drop-target'));
+   pointerDrag=null;
+   if(moved)persistSubtabOrder();
+   try{nav.releasePointerCapture(event.pointerId)}catch(error){}
+  };
+  nav.addEventListener('pointerup',finishPointerDrag);
+  nav.addEventListener('pointercancel',finishPointerDrag);
+  reorderToggle?.addEventListener('click',()=>setReorderMode(!nav.classList.contains('reorder-mode')));
+  reorderReset?.addEventListener('click',()=>{
+   settings.subtabOrder=[...defaultOrder];
+   saveStored(STATE_KEY,settings);
+   apply();
+   renderAdvancedSubtabCustomization();
+   setReorderMode(false);
+   if(reorderHint)reorderHint.textContent='5つの分類を初期配置に戻しました。';
+  });
+  nav.addEventListener('click',event=>{
+   if(nav.classList.contains('reorder-mode')){event.preventDefault();return}
+   const button=event.target.closest('[data-adv-tab]');
+   if(button)activate(button.dataset.advTab);
+  });
+  nav.addEventListener('keydown',event=>{
+   if(nav.classList.contains('reorder-mode'))return;
+   if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+   const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+   let current=buttons.indexOf(document.activeElement);
+   if(current<0)current=0;
+   let next=current;
+   if(event.key==='ArrowRight')next=(current+1)%buttons.length;
+   if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;
+   if(event.key==='Home')next=0;
+   if(event.key==='End')next=buttons.length-1;
+   event.preventDefault();activate(buttons[next].dataset.advTab,true);
+  });
+  advancedSubtabController={apply,activate};
+  apply();
  }
- function activate(name,focusButton=false){
-  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
-  if(!descriptions[name])name='overview';
-  if(!buttons.some(button=>button.dataset.advTab===name))name='overview';
-  active=name;
-  buttons.forEach(button=>{
-   const selected=button.dataset.advTab===name;
-   button.classList.toggle('active',selected);
-   button.setAttribute('aria-selected',selected?'true':'false');
-   button.tabIndex=selected?0:-1;
-   if(selected&&focusButton)button.focus();
-  });
-  root.querySelectorAll('[data-adv-group]').forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
-  const description=$('advSubtabDescription');
-  if(description)description.textContent=descriptions[name];
- }
- nav.addEventListener('click',event=>{
-  const button=event.target.closest('[data-adv-tab]');
-  if(button)activate(button.dataset.advTab);
- });
- nav.addEventListener('keydown',event=>{
-  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
-  const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
-  let current=buttons.indexOf(document.activeElement);
-  if(current<0)current=0;
-  let next=current;
-  if(event.key==='ArrowRight')next=(current+1)%buttons.length;
-  if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;
-  if(event.key==='Home')next=0;
-  if(event.key==='End')next=buttons.length-1;
-  event.preventDefault();activate(buttons[next].dataset.advTab,true);
- });
- advancedSubtabController={apply,activate};
- apply();
-}
 
 })();
