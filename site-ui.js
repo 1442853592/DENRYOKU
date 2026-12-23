@@ -72,7 +72,7 @@ function mount(){
   if(event.target.closest('.tab'))setTimeout(syncActive,0);
  });
  const observer=new MutationObserver(()=>{syncActive();if(search?.value)applySearch()});
- observer.observe(mainTabs,{subtree:true,childList:true,attributes:true,attributeFilter:['class','hidden']});
+ observer.observe(mainTabs,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
  document.addEventListener('keydown',event=>{
   if(event.defaultPrevented||event.metaKey||event.ctrlKey||event.altKey)return;
   const target=event.target;
