@@ -130,7 +130,7 @@ async function runAiBriefing(){
  if(now-state.lastAiAt<27000){$('pgmBriefingMeta').textContent='AI連続実行を防ぐため27秒以上間隔を空けてください。';return}
  const snap=currentSnapshot();
  state.events=buildEvents(snap);
- const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind,hydro:r.hydro,thermal:r.thermal,nuclear:r.nuclear,tie:r.tie}));
+ const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind}));
  const priceRows=safeArray(snap.imbalance.records);
  const latestPriceDate=priceRows.reduce((latest,row)=>String(row.date||'')>latest?String(row.date||''):latest,'');
  const latestPrices=new Map();
@@ -143,7 +143,7 @@ async function runAiBriefing(){
   power:{
    updated:snap.power.updated,
    records:powerRows,
-   areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,warning:x.warning,fetchState:x.fetchState}))
+   areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,warning:String(x.warning||'').slice(0,80),fetchState:x.fetchState}))
   },
   occto:{
    updated:snap.occto.updated,
@@ -151,7 +151,7 @@ async function runAiBriefing(){
    selectedAt:snap.occto.selectedAt,
    defaultTargetDate:snap.occto.defaultTargetDate,
    areas:safeArray(snap.occto.areas).map(x=>({area:x.area,targetDate:x.targetDate,time:x.time,demandMW:x.demandMW,supplyMW:x.supplyMW,reserveMW:x.reserveMW,reserveRate:x.reserveRate,blockReserveRate:x.blockReserveRate})),
-   blocks:safeArray(snap.occto.blocks).slice(0,6).map(x=>({label:x.label,ts:x.ts,reserveRate:x.reserveRate,usageRate:x.usageRate,blockDemandMW:x.blockDemandMW,blockSupplyMW:x.blockSupplyMW,blockReserveMW:x.blockReserveMW}))
+   blocks:safeArray(snap.occto.blocks).slice(0,3).map(x=>({label:x.label,ts:x.ts,reserveRate:x.reserveRate,usageRate:x.usageRate}))
   },
   imbalanceIndex:{updated:snap.index.updated},
   month:{
@@ -161,7 +161,7 @@ async function runAiBriefing(){
   },
   solar:{
    updated:snap.solar.updated,
-   areas:safeArray(snap.solar.areas).map(x=>({area:x.area,sourceUpdated:x.sourceUpdated,fetchStatus:x.fetchStatus,today:x.today,tomorrow:x.tomorrow,dayAfterTomorrow:x.dayAfterTomorrow}))
+   areas:safeArray(snap.solar.areas).map(x=>({area:x.area,sourceUpdated:x.sourceUpdated,fetchStatus:x.fetchStatus,today:{label:x.today?.label||''},tomorrow:{label:x.tomorrow?.label||''},dayAfterTomorrow:{label:x.dayAfterTomorrow?.label||''}}))
   }
  };
  const prompt=[
