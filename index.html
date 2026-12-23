@@ -3312,9 +3312,12 @@ function drawBalance(){
   return '<button type="button" class="balance-area-key" data-balance-area="'+area+'" aria-pressed="'+String(active)+'"><i style="background:'+BALANCE_COLORS[area]+'"></i>'+area+'</button>';
  }).join('');
  updateBalanceControlUI();
- const slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
+ const rangeHours=Math.max(12,Math.min(168,Number(balancePrefs.range||48)));
  const generationRows=mapGenerationRows();
- const timestamps=[...new Set([...recordTimestampList,...generationRows.map(row=>String(row.ts))])].sort().slice(-slots);
+ const allTimestamps=[...new Set([...recordTimestampList,...generationRows.map(row=>String(row.ts))])].sort();
+ const latestStamp=allTimestamps[allTimestamps.length-1]||'';
+ const latestMs=Date.parse(latestStamp.replace(' ','T')+':00+09:00');
+ const timestamps=Number.isFinite(latestMs)?allTimestamps.filter(stamp=>{const ms=Date.parse(String(stamp).replace(' ','T')+':00+09:00');return Number.isFinite(ms)&&ms>=latestMs-rangeHours*3600000}):allTimestamps.slice(-rangeHours*2);
  const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
