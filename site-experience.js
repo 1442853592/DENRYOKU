@@ -2,6 +2,8 @@
 (() => {
 'use strict';
 const root=document.documentElement;
+// Activate the experience stylesheet explicitly; it is scoped to this attribute.
+document.body?.setAttribute('data-pgm-theme','true');
 const header=document.querySelector('body[data-pgm-theme] header,header');
 const tabs=document.getElementById('mainTabs');
 const subtabs=document.getElementById('advSubtabs');
@@ -46,4 +48,13 @@ if(tabs){
  });
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+const commandBoot=document.getElementById('pgmCommandBoot');
+if(commandBoot){
+ setTimeout(()=>{
+  if(!document.getElementById('pgmCommandDeck')){
+   commandBoot.dataset.state='error';
+   commandBoot.innerHTML='<b>全国統合管制センターの起動を確認できません</b><small>関連ファイルの読み込みに失敗した可能性があります。ページを再読み込みしてください。</small>';
+  }
+ },7000);
+}
 })();
