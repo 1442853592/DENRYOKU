@@ -476,3 +476,21 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 /* Previous monthly-CSV reading: keep the age visible and visually distinct from today's values. */
 .pgm-map-pin.is-prior-reading{border-style:dashed!important}
 .pgm-map-pin.is-prior-reading .pgm-map-demand{color:#e4c58c}
+
+/* OCCTO area values aligned to exact 30-minute publication slots. */
+.pgm-occto-slot-panel{margin-top:14px}
+.pgm-slot-toolbar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:10px 0;padding:10px;border:1px solid rgba(104,164,190,.24);border-radius:9px;background:rgba(5,20,34,.58)}
+.pgm-slot-toolbar label{display:flex;align-items:center;gap:8px;color:var(--muted,#9aacbd);font-size:11px;font-weight:700}
+.pgm-slot-toolbar select{min-width:132px;padding:7px 9px;border:1px solid rgba(110,175,198,.35);border-radius:7px;background:#0b2031;color:#e6f4f8;font:inherit}
+.pgm-slot-coverage{margin-left:auto;color:#8fe0d0;font:700 11px ui-monospace,monospace}
+.pgm-slot-table-wrap{width:100%;overflow-x:auto;border:1px solid rgba(100,158,187,.2);border-radius:9px}
+.pgm-slot-table{width:100%;min-width:620px;border-collapse:separate;border-spacing:0;font-variant-numeric:tabular-nums}
+.pgm-slot-table th,.pgm-slot-table td{padding:9px 11px;text-align:right;border-bottom:1px solid rgba(120,160,185,.13);font-size:11px;white-space:nowrap}
+.pgm-slot-table thead th{position:sticky;top:0;background:#10283c;color:#9fc4d4;font-size:10px;letter-spacing:.04em}
+.pgm-slot-table th:first-child,.pgm-slot-table td:first-child{text-align:left}
+.pgm-slot-table tbody th{color:#e4f3f7;font-weight:800}.pgm-slot-table tbody td{color:#d4e6ec}
+.pgm-slot-table tbody tr:last-child th,.pgm-slot-table tbody tr:last-child td{border-bottom:0}
+.pgm-slot-table tbody tr:nth-child(even){background:rgba(35,68,88,.18)}.pgm-slot-table tbody tr.is-missing{opacity:.55}
+.pgm-slot-foot{margin-top:9px;color:#8ea9b8;font-size:10px;line-height:1.7}
+.pgm-slot-empty{padding:14px;border:1px dashed rgba(130,170,190,.3);border-radius:8px;color:#9bb3c0;font-size:11px}
+@media(max-width:600px){.pgm-slot-toolbar{align-items:stretch}.pgm-slot-toolbar label{justify-content:space-between;width:100%}.pgm-slot-toolbar select{flex:1}.pgm-slot-coverage{margin-left:0}}
