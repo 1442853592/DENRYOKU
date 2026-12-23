@@ -24,7 +24,7 @@ function reserveSnapshot(occto,overrideStamp){
   records.filter(r=>r.targetDate===date&&String(r.time||'').padStart(5,'0')===time&&AREAS.includes(r.area)).forEach(r=>{const demand=Number(r.area_demand_mw),reserve=Number(r.area_reserve_mw);if(demand>0&&Number.isFinite(reserve))map.set(r.area,{area:r.area,rate:reserve/demand*100,time:r.time,targetDate:r.targetDate,blockRate:Number(r.wide_reserve_rate),source:'OCCTO'})});
   return map;
  }
- safeArray(occto?.areas).forEach(r=>{const rate=Number(r.reserveRate);if(AREAS.includes(r.area)&&Number.isFinite(rate))map.set(r.area,{area:r.area,rate,time:r.time||r.ts||'',targetDate:r.targetDate||'',blockRate:Number(r.blockReserveRate),source:'OCCTO'})});
+ safeArray(occto?.areas).forEach(r=>{const rawRate=r.reserveRate,rate=Number(rawRate);if(AREAS.includes(r.area)&&rawRate!=null&&rawRate!==''&&Number.isFinite(rate))map.set(r.area,{area:r.area,rate,time:r.time||r.ts||'',targetDate:r.targetDate||'',blockRate:Number(r.blockReserveRate),source:'OCCTO'})});
  if(map.size)return map;
  const target=String(occto?.defaultTargetDate||''),now=new Date(),limit=now.getHours()*60+now.getMinutes()+30;
  const rows=records.filter(r=>r.targetDate===target&&AREAS.includes(r.area));
@@ -113,7 +113,7 @@ function render(snapshot){
  $('pgmCommandLastUpdated').textContent='最終照合 '+nowJst()+' JST';$('pgmCommandDeck').dataset.severity=state.events.some(x=>x.level==='critical')?'critical':state.events.some(x=>x.level==='warning')?'warning':'normal';
 }
 function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),sig=dataSignature(snap.d);if(sig===state.lastSignature)return;state.lastSignature=sig;buildTimeline(safeArray(snap.power.records));render(snap)}
-function stopPlayback(){state.playing=false;if(state.timer){clearInterval(state.timer);state.timer=null}const btn=$('pgmReplayPlay');if(btn)btn.textContent='▶ 再生'}
+function stopPlayback(){state.playing=false;if(state.timer){clearInterval(state.timer);state.timer=null}const btn=$('pgmReplayPlay');if(btn)btn.textContent='▶ 再生';const label=$('pgmReplayState');if(label)label.textContent=state.replay?'履歴を選択中':'最新表示'}
 function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.replay=true;state.playing=true;$('pgmReplayPlay').textContent='Ⅱ 停止';const tick=()=>{if(state.replayIndex>=state.timeline.length-1){stopPlayback();return}state.replayIndex++;render(currentSnapshot())};const speed=Number($('pgmReplaySpeed')?.value||1);state.timer=setInterval(tick,Math.max(180,900/speed));render(currentSnapshot())}
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
 function jumpTab(id){const button=document.querySelector('#mainTabs .tab[data-view="'+id+'"]');if(button)button.click()}
