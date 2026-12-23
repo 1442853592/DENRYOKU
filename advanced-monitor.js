@@ -880,6 +880,7 @@ function applyMainNavigationCustomization(){
   if(fallback)fallback.click();
  }
 }
+const MAIN_TAB_DEFAULT_ORDER=['overview','wide-reserve','imbalance','area','renewable','solar-sources','bg','planning','alerts','advanced-monitor'];
 const MAIN_TAB_LABELS={
  overview:'全国概況','wide-reserve':'広域予備率',imbalance:'インバランス価格',area:'エリア需給',
  renewable:'再エネ・出力制御','solar-sources':'太陽光抑制',bg:'BG管理',planning:'計画・実績',
@@ -951,11 +952,17 @@ function moveSubtabDraft(id,direction){
  renderAdvancedSubtabCustomization();
 }
 function resetWholeSiteLayout(){
- settings.mainTabOrder=[];settings.mainTabLabels={};settings.hiddenMainTabs=[];
- settings.hiddenWidgets=[];settings.widgetOrder={};
- settings.subtabOrder=[];settings.subtabLabels={};settings.panelGroups={};
- settings.hiddenPanels=[];settings.panelOrder=[];settings.density='compact';
- try{localStorage.removeItem('pgm_tab_order_v1')}catch(e){}
+ settings.mainTabOrder=[...MAIN_TAB_DEFAULT_ORDER];settings.mainTabLabels={};settings.hiddenMainTabs=[];
+ settings.hiddenWidgets=[];
+ settings.widgetOrder={
+  'overview-two':['overview-two-0','overview-two-1'],
+  'overview-three':['overview-three-0','overview-three-1','overview-three-2']
+ };
+ settings.subtabOrder=['overview','alerts','analytics','lab','settings'];settings.subtabLabels={};settings.panelGroups={};
+ settings.hiddenPanels=[];
+ settings.panelOrder=['operations','area-balance','alerts-settings','alerts-live','comparison','forecast','precision-anomaly','precision-simulator','precision-replay','sources','rankings','reports'];
+ settings.density='compact';
+ try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(MAIN_TAB_DEFAULT_ORDER))}catch(e){}
  saveStored(STATE_KEY,settings);
  applySettings();renderMainSiteCustomization();renderOverviewVisibility();
  renderAdvancedSubtabCustomization();renderAdvancedPanelControls();
@@ -964,7 +971,7 @@ function resetWholeSiteLayout(){
  if(status)status.textContent='サイト全体の表示設定を初期状態に戻しました。アラートしきい値・履歴データは保持しています。';
 }
 function resetAdvancedSubtabs(){
- settings.subtabOrder=[];
+ settings.subtabOrder=['overview','alerts','analytics','lab','settings'];
  settings.subtabLabels={};
  settings.panelGroups={};
  saveStored(STATE_KEY,settings);
