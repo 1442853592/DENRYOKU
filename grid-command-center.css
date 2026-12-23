@@ -449,6 +449,8 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-map-source{font-size:9px;letter-spacing:.1em}
 .pgm-map-toolbar-note{font:750 8px ui-monospace,monospace;color:#8eacbc;letter-spacing:.09em}
 .pgm-map-legend{
+ position:static;
+ margin-top:8px;
  border-color:rgba(95,151,179,.32);
  background:rgba(4,17,29,.9);
  font-size:9px;
