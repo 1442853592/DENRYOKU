@@ -475,13 +475,20 @@ jobs:
                   value = row.get(key)
                   if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):
                       raise SystemExit(f"{row.get('area')}: {key} が不正です")
-          archive = Path("generation_history") / (payload["updated"][:10] + ".json")
-          if not archive.is_file():
-              raise SystemExit("日別発電実績アーカイブがありません")
-          archived = json.loads(archive.read_text(encoding="utf-8"))
-          if archived.get("date") != payload["updated"][:10] or not archived.get("records"):
-              raise SystemExit("日別発電実績アーカイブの内容が不正です")
-          print(f"発電実績検証OK: {len(latest)}/9エリア / 48時間窓 {len(payload.get('records48h', []))}件 / 日別保存 {len(archived['records'])}件")
+          checked_archives = set()
+          for row in latest:
+              day = row["ts"][:10]
+              archive = Path("generation_history") / (day + ".json")
+              if not archive.is_file():
+                  raise SystemExit(f"{day}: 日別発電実績アーカイブがありません")
+              archived = json.loads(archive.read_text(encoding="utf-8"))
+              if archived.get("date") != day or not any(
+                  item.get("area") == row["area"] and item.get("ts") == row["ts"]
+                  for item in archived.get("records", [])
+              ):
+                  raise SystemExit(f"{day}/{row['area']}: 最新発電実績がアーカイブにありません")
+              checked_archives.add(day)
+          print(f"発電実績検証OK: {len(latest)}/9エリア / 48時間窓 {len(payload.get('records48h', []))}件 / 最新コマの日別アーカイブ {len(checked_archives)}日分")
           PY
 
       - name: Archive recent power demand data
