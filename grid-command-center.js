@@ -183,7 +183,8 @@ function renderOcctoSlotPanel(snapshot){
  '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(state.occtoTime)+' · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※広域予備率は広域ブロック公表値。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損コマは推計せず「—」で表示します。</div>';
  const ds=$('pgmOcctoDate'),ts=$('pgmOcctoTime');if(ds)ds.onchange=()=>{state.occtoDate=ds.value;state.occtoTime='';renderOcctoSlotPanel(currentSnapshot())};if(ts)ts.onchange=()=>{state.occtoTime=ts.value;renderOcctoSlotPanel(currentSnapshot())};
 }
-\nfunction render(snapshot){
+
+function render(snapshot){
  state.events=buildEvents(snapshot);renderMetrics(snapshot);renderMap(snapshot);renderOcctoSlotPanel(snapshot);renderBriefing(snapshot);renderRadar();renderTimeline();
  $('pgmCommandLastUpdated').textContent='最終照合 '+nowJst()+' JST';$('pgmCommandDeck').dataset.severity=state.events.some(x=>x.level==='critical')?'critical':state.events.some(x=>x.level==='warning')?'warning':'normal';
 }
