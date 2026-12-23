@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-23T23:18:15+09:00",
+  "updated": "2026-12-23T23:19:17+09:00",
   "source": "https://japanesepower.org/downloadJapanesePowerMarketData.html",
   "sourceNote": "日本時間の本日分のみ表示します。本日データ未公表・取得失敗時は前日以前の値で補完しません。元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。日付・対象時間帯を明記した公式公表元の確認済みスナップショットを追加する場合があります。",
   "unit": "万kW",
@@ -23,8 +23,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -36,8 +36,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -49,8 +49,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -62,8 +62,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -75,8 +75,8 @@
       "records": 1,
       "status": "stale",
       "warning": "公式公表元の当日実績スナップショットです。対象時間帯：17:00〜18:00（1時間実績）。公表更新：2026-12-23 18:15。全エリア同時刻の30分値ではありません。",
-      "fetchedAt": "2026-12-23T23:18:15+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:15+09:00",
+      "fetchedAt": "2026-12-23T23:19:17+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:17+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -88,8 +88,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -101,8 +101,8 @@
       "records": 0,
       "status": "stale",
       "warning": "本日（2026-12-23）の需給実績は取得元で未公表です。前日以前のデータは採用していません",
-      "fetchedAt": "2026-12-23T23:18:04+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:04+09:00",
+      "fetchedAt": "2026-12-23T23:19:07+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:07+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -114,8 +114,8 @@
       "records": 1,
       "status": "stale",
       "warning": "公式公表元の当日実績スナップショットです。対象時間帯：16:00〜17:00（1時間実績）。公表更新：2026-12-23 17:15。全エリア同時刻の30分値ではありません。",
-      "fetchedAt": "2026-12-23T23:18:15+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:15+09:00",
+      "fetchedAt": "2026-12-23T23:19:17+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:17+09:00",
       "fetchState": "success",
       "fetchError": null
     },
@@ -127,8 +127,8 @@
       "records": 1,
       "status": "stale",
       "warning": "公式公表元の当日実績スナップショットです。対象時間帯：11:20時点（公表スナップショット）。公表更新：2026-12-23 11:20。全エリア同時刻の30分値ではありません。",
-      "fetchedAt": "2026-12-23T23:18:15+09:00",
-      "lastAttemptAt": "2026-12-23T23:18:15+09:00",
+      "fetchedAt": "2026-12-23T23:19:17+09:00",
+      "lastAttemptAt": "2026-12-23T23:19:17+09:00",
       "fetchState": "success",
       "fetchError": null
     }
