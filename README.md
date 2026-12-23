@@ -166,7 +166,15 @@ Webサイト上の「全データ更新」は、ブラウザー内にパスワ�
 7. Workerの公開URLを `manual-update-config.js` の `PGM_UPDATE_GATEWAY_URL` に設定してGitHubへ反映します。例：`https://<worker-name>.<account>.workers.dev`
 8. WorkerはIPアドレスごとに5分間で5回までの要求に制限します。CloudflareのRate Limitingルールも併用すると、さらに強固になります。KV bindingがない場合、Workerは更新要求を受け付けません。
 
-### テプコンAI（Cloudflare Workers AI）
+#### 管理者システム管理センター
+
+サイト内の「高度分析・監視 → データ・設定 → 管理者専用システム管理センター」は、Cloudflare Workerの `/admin-status` エンドポイントを使用します。管理用パスワードで認証した後、Workerの認証・KV・Workers AI BindingとGitHub Actionsの最新5件の状態を確認します。パスワード・GitHub Token・PBKDF2派生キーなどのSecret値はブラウザーへ返しません。
+
+この機能を使うには、リポジトリの最新版 `worker/manual-update.js` をCloudflare Dashboardの対象Worker（`eit-manual-update`）へ再デプロイしてください。GitHub Pagesへの反映だけでは、Cloudflare上で稼働しているWorkerコードは自動更新されません。既存の `UPDATE_PASSWORD_PBKDF2`、`GITHUB_TOKEN`、`UPDATE_RATE_LIMIT_KV`、`GITHUB_OWNER`、`GITHUB_REPO`、`GITHUB_WORKFLOW`、`ALLOWED_ORIGIN` の設定値は変更不要です。
+
+管理センターは状態確認専用です。取得元URL・GitHub Actionsの定期実行間隔・Worker Secrets・権限をブラウザーから変更する機能ではありません。これらは誤設定による全エリアの取得停止やSecret漏えいを避けるため、Cloudflare／GitHubの管理画面で変更します。
+
+## テプコンAI（Cloudflare Workers AI）
 
 テプコンのチャットパネルから、電力監視データについてだけでなく、日常生活・勉強・科学・歴史・語学・旅行・仕事・趣味・IT・プログラミング・文章作成・雑談など一般的な質問もできます。質問に関係するときだけ `tepcon_snapshot.json` の需給・OCCTO予備率・太陽光見通し・更新状態を参考にし、関係のない質問では電力データを無理に使いません。現在のWorkers AIモデルにはリアルタイムWeb検索機能がないため、最新ニュース・相場・価格・制度などは未確認であることを明示します。
 
