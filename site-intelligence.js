@@ -317,7 +317,7 @@ function mount(){
  const navObserver=new MutationObserver(()=>{queueRender()});
  navObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
  document.addEventListener('click',event=>{
-  if(event.target.closest('#mainTabs .tab'))setTimeout(()=>{responseCache.delete(activeViewId());render()},0);
+  if(event.target.closest('#mainTabs .tab'))setTimeout(render,0);
  },true);
  document.addEventListener('change',event=>{
   if(event.target.closest('.view select,.view input')){responseCache.delete(activeViewId());queueRender()}
@@ -333,16 +333,18 @@ function queueRender(){
 function screenPrompt(viewId,screen,insight,overall){
  const tab=TAB_META[viewId]?.title||activeTabLabel();
  const scope=overall?'全国9エリアを横断した総合分析':'現在開いている「'+tab+'」タブの画面分析';
- const focus=overall?'全国の需給、OCCTO予備率、価格、再エネ、データ健全性を横断し、対象時刻が異なる値を混ぜずに評価':'この画面の目的に合わせて、重要な数値・注意点・次の確認事項を分析';
+ const focus=overall?'全国の需給、OCCTO予備率、価格、再エネ、データ健全性を横断':'この画面の目的に沿って重要数値・注意点・次の確認事項を分析';
+ const facts=insight.facts.slice(0,4).join(' / ').slice(0,210);
+ const visible=screen.text.slice(0,260);
  return [
-  scope+'を行ってください。',
-  '分析の重点：'+(TAB_META[viewId]?.focus||'画面のデータを根拠に分析')+'。',
-  focus+'。',
-  '自動照合で確認した事実：'+insight.facts.join(' / ')+'。',
-  '追加確認の観点：'+insight.checks.join(' / ')+'。',
-  '画面内の見出し・数値・表・選択条件：'+screen.text,
-  '回答は「確認できた事実」「読み取れる意味」「注意点・次に確認すること」の順に、具体的で知的な運用レポートとして日本語でまとめてください。',
-  '必ずエリア名・対象日・対象時刻・単位を示せる範囲で示してください。値の欠損や更新遅延は明記。対象時刻の異なるデータを同時点として扱わず、需要・発電実績を供給力とみなさず、発電実績と需要の差から予備率を推定せず、公式基準でない独自評価は参考評価と明記してください。データにない数値・原因・将来予測は作らないでください。'
+  scope+'。'+focus+'。',
+  '必須：確認できた事実・読み取れる意味・注意点を分け、日本語で簡潔かつ具体的に回答。',
+  'エリア・対象日・対象時刻・単位を示せる範囲で示す。欠損・更新遅延は明記。',
+  '異なる対象時刻を混ぜない。需要・発電実績を供給力とみなさない。発電実績と需要の差から予備率を推定しない。',
+  'データにない数値・原因・将来予測を作らない。独自評価は公式指標ではない参考評価と明記。',
+  '分析重点：'+(TAB_META[viewId]?.focus||'画面データを根拠に分析')+'。',
+  '自動照合：'+facts+'。',
+  '画面データ：'+visible
  ].join('\n').slice(0,980);
 }
 async function analyze(overall){
@@ -378,10 +380,14 @@ async function analyze(overall){
   }finally{clearTimeout(timeout)}
   let payload={};try{payload=await response.json()}catch(_){}
   if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー HTTP '+response.status));
-  responseNode.textContent=payload.reply;
-  responseCache.set(viewId,payload.reply);
-  $('siteAiModel').textContent='モデル '+(payload.model||'Workers AI')+' · '+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-  $('siteAiAnswerWrap').hidden=false;
+  if(activeViewId()===viewId){
+   responseNode.textContent=payload.reply;
+   if(!overall)responseCache.set(viewId,payload.reply);
+   $('siteAiModel').textContent='モデル '+(payload.model||'Workers AI')+' · '+(overall?'全国横断 · ':'')+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+   $('siteAiAnswerWrap').hidden=false;
+  }else if(!overall){
+   responseCache.set(viewId,payload.reply);
+  }
   shell.dataset.aiState='ready';
  }catch(error){
   const message=error?.name==='AbortError'?'AI応答がタイムアウトしました。通信状態を確認して再試行してください。':String(error?.message||error);
