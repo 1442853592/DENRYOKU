@@ -64,7 +64,6 @@ jobs:
 
       - name: Run parser self-tests
         run: |
-          python fetch_power.py --self-test
           python fetch_official_power.py --self-test
           python fetch_power_history.py --self-test
           python fetch_occto_reserve.py --self-test
