@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id);
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const HORIZONS=[1,2,3,4];
 const MODEL_LABELS={persistence:'直近値維持',trend:'ロバスト傾向',seasonal:'同時刻中央値'};
-let powerRows=[],rowsByArea=new Map(),loadedAt=0,loading=false,replayTimer=null;
+let powerRows=[],rowsByArea=new Map(),generationRowsByArea=new Map(),loadedAt=0,loading=false,replayTimer=null;
 let latestByArea=new Map(),powerDataPayload=null,anomalyCache=[],forecastCache=null;
 
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -59,6 +59,16 @@ async function loadData(force=false){
   if(!payload||!Array.isArray(payload.records))payload=await fetchJson('data.json');
   powerDataPayload=payload;
   const current=Array.isArray(payload.records)?payload.records:[];
+  let generationPayload=window.PGM_DATA?.generationMix||null;
+  if(!generationPayload&&typeof window.PGM_LOAD_GENERATION_MIX==='function'){
+   try{generationPayload=await window.PGM_LOAD_GENERATION_MIX()}catch(error){console.warn('[precision-analytics] shared generation data unavailable',error)}
+  }
+  if(!generationPayload){try{generationPayload=await fetchJson('generation_mix.json')}catch(error){console.warn('[precision-analytics] generation_mix.json unavailable',error)}}
+  const generationMap=new Map();
+  [...(Array.isArray(generationPayload?.records48h)?generationPayload.records48h:[]),...(Array.isArray(generationPayload?.latestByArea)?generationPayload.latestByArea:[])].forEach(row=>{
+   if(row&&AREAS.includes(row.area)&&row.ts)generationMap.set(row.area+'|'+row.ts,row);
+  });
+  generationRowsByArea=new Map(AREAS.map(area=>[area,[...generationMap.values()].filter(row=>row.area===area).sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))]));
   const latestStamp=current.reduce((m,r)=>String(r.ts||'')>m?String(r.ts):m,'');
   const latestDay=dateOf(latestStamp)||new Date().toISOString().slice(0,10);
   const monthKeys=[addMonth(latestDay,0)];
@@ -271,32 +281,39 @@ function drawForecast(model){
  ['+30分','+60分','+90分','+120分'].forEach((label,i)=>{ctx.fillStyle='#b7c5bc';ctx.textAlign='center';ctx.fillText(label,x(i),h-9);});
 }
 function renderAnomalies(){
- const entries=[];let evaluated=0,insufficient=0;
- const specs=[['demand','需要',15,0.02],['solar','太陽光',8,0.12],['wind','風力',5,0.15]];
+ const entries=[];let evaluated=0,insufficient=0,staleGeneration=0;
+ const specs=[
+  {key:'demand',label:'需要',floor:15,ratio:0.02,source:'power'},
+  {key:'solar',label:'太陽光',floor:8,ratio:0.12,source:'generation'},
+  {key:'wind',label:'風力',floor:5,ratio:0.15,source:'generation'}
+ ];
  AREAS.forEach(area=>{
-  const latest=latestByArea.get(area);
-  if(!latest||ageMinutes(latest.ts)>120){insufficient+=3;return;}
-  specs.forEach(([key,label,floor,ratio])=>{
-   const current=metricValue(latest,key);
+  specs.forEach(spec=>{
+   const rows=spec.source==='generation'?(generationRowsByArea.get(area)||[]):(rowsByArea.get(area)||[]);
+   const latest=rows[rows.length-1];
+   if(!latest){insufficient++;return;}
+   const age=ageMinutes(latest.ts);
+   if(age==null||age>120||age< -30){insufficient++;if(spec.source==='generation'&&age!=null&&age>120)staleGeneration++;return;}
+   const current=num(latest[spec.key]);
    if(current==null){insufficient++;return;}
-   const history=(rowsByArea.get(area)||[]).filter(r=>r.ts<latest.ts&&clockOf(r.ts)===clockOf(latest.ts)&&parseJst(r.ts)>=parseJst(latest.ts)-10*86400000)
-    .map(r=>metricValue(r,key)).filter(v=>v!=null);
+   const history=rows.filter(r=>r.ts<latest.ts&&clockOf(r.ts)===clockOf(latest.ts)&&parseJst(r.ts)>=parseJst(latest.ts)-10*86400000)
+    .map(r=>num(r[spec.key])).filter(v=>v!=null);
    if(history.length<4){insufficient++;return;}
    evaluated++;
    const base=median(history),mad=median(history.map(v=>Math.abs(v-base)))||0;
-   const scale=Math.max(1.4826*mad,Math.abs(base)*0.005,floor);
-   const threshold=Math.max(4*scale,Math.abs(base)*ratio,floor*2);
+   const scale=Math.max(1.4826*mad,Math.abs(base)*0.005,spec.floor);
+   const threshold=Math.max(4*scale,Math.abs(base)*spec.ratio,spec.floor*2);
    const deviation=current-base;
    if(Math.abs(deviation)>threshold){
-    entries.push({area,label,current,base,deviation,pct:base!==0?deviation/Math.abs(base)*100:null,n:history.length,stamp:latest.ts});
+    entries.push({area,label:spec.label,current,base,deviation,pct:base!==0?deviation/Math.abs(base)*100:null,n:history.length,stamp:latest.ts});
    }
   });
  });
  entries.sort((a,b)=>Math.abs(b.deviation)-Math.abs(a.deviation));
  anomalyCache=entries.slice(0,10);
  const summary=$('precisionAnomalySummary'),body=$('precisionAnomalyRows');
- if(summary)summary.innerHTML='<b>検査 '+evaluated+'項目 / 基準不足 '+insufficient+'項目 / 統計的偏差 '+entries.length+'件</b><span>'+(evaluated===0?'最新実績が2時間以内のエリアがないため、鮮度回復まで統計判定を停止しています。 ':'')+'同じ30分時刻の過去10日間中央値とMADで比較。自然な天候変化も検出対象になるため、故障・需給異常を断定しません。</span>';
- if(body)body.innerHTML=entries.length?entries.slice(0,20).map(x=>'<tr><td>'+esc(x.area)+'</td><td>'+esc(x.label)+'</td><td class="num">'+fmt(x.current,1)+'</td><td class="num">'+fmt(x.base,1)+'</td><td class="num '+(x.deviation>0?'adv-up':'adv-down')+'">'+(x.deviation>0?'+':'')+fmt(x.deviation,1)+' ('+(x.pct==null?'—':fmt(x.pct,1)+'%')+')</td><td>'+x.n+'日分目安</td><td>'+esc(x.stamp)+'</td></tr>').join(''):'<tr><td colspan="7">'+(evaluated?'統計的な大幅偏差は検出されませんでした。':'比較できる履歴が不足しています。')+'</td></tr>';
+ if(summary)summary.innerHTML='<b>検査 '+evaluated+'項目 / 基準不足 '+insufficient+'項目 / 統計的偏差 '+entries.length+'件</b><span>'+(evaluated===0?'鮮度条件または比較履歴を満たすデータがないため、統計判定を保留しています。 ':'')+'需要は data.json、太陽光・風力は日本列島・9エリア需給マップと同じ generation_mix.json を使用。指標ごとの公表時刻を基準に、同じ30分時刻の過去10日間中央値・MADと比較します。'+(staleGeneration?' 発電データは2時間超のため '+Math.ceil(staleGeneration/2)+'エリア分の指標を評価対象外にしました。':'')+' 自然な天候変化も検出対象となるため、故障・需給異常を断定しません。</span>';
+ if(body)body.innerHTML=entries.length?entries.slice(0,20).map(x=>'<tr><td>'+esc(x.area)+'</td><td>'+esc(x.label)+'</td><td class="num">'+fmt(x.current,1)+'</td><td class="num">'+fmt(x.base,1)+'</td><td class="num '+(x.deviation>0?'adv-up':'adv-down')+'">'+(x.deviation>0?'+':'')+fmt(x.deviation,1)+' ('+(x.pct==null?'—':fmt(x.pct,1)+'%')+')</td><td>'+x.n+'日分目安</td><td>'+esc(x.stamp)+'</td></tr>').join(''):'<tr><td colspan="7">'+(evaluated?'統計的な大幅偏差は検出されませんでした。':'比較できる鮮度・履歴データが不足しています。')+'</td></tr>';
 }
 function simValues(){
  const area=$('precisionSimArea')?.value||'東京';
