@@ -253,9 +253,9 @@ jobs:
           if "PGM_UPDATE_GATEWAY_URL" not in config:
               raise SystemExit("更新ゲートウェイ設定がありません")
           # Protect the navigation layout contract: fail CI if drag sorting or the final layout layer disappears.
-          if "site-layout-lock.css?v=20261224-layout3" not in html:
+          if "site-layout-lock.css?v=20261224-layout4" not in html:
               raise SystemExit("保護レイアウトCSSが index.html にありません")
-          if "site-layout-lock.css?v=20261224-layout3" not in sw:
+          if "site-layout-lock.css?v=20261224-layout4" not in sw:
               raise SystemExit("保護レイアウトCSSが Service Worker にありません")
           if html.index("site-layout-lock.css") < html.index("site-experience.css"):
               raise SystemExit("保護レイアウトCSSが最終スタイルシートとして読み込まれていません")
