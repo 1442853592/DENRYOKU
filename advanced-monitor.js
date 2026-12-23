@@ -878,8 +878,8 @@ function renderSourceHealth(){
  $('advAreaHealthRows').innerHTML=areaRows||'<tr><td colspan="4">エリア別状態なし</td></tr>';
 }
 function latestPowerByArea(){
- const map=new Map();
- (powerPayload?.records||[]).forEach(r=>{
+ const map=new Map(),today=jstDate();
+ (powerPayload?.records||[]).filter(r=>String(r.ts||'').slice(0,10)===today).forEach(r=>{
   const old=map.get(r.area);
   if(!old||String(r.ts)>String(old.ts))map.set(r.area,r);
  });
