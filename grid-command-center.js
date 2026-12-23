@@ -125,23 +125,66 @@ async function syncData(){
  finally{state.syncing=false;button.disabled=false;button.textContent='↻ データ同期'}
 }
 async function runAiBriefing(){
- if(state.aiBusy)return;const now=Date.now();if(now-state.lastAiAt<27000){$('pgmBriefingMeta').textContent='AI連続実行を防ぐため27秒以上間隔を空けてください。';return}
- const snap=currentSnapshot();state.events=buildEvents(snap);
- const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,generation:r.generation,solar:r.solar,wind:r.wind}));
- const reserve=[...state.reserveMap.values()].map(r=>({area:r.area,rate:r.rate,time:r.time,targetDate:r.targetDate,blockRate:r.blockRate}));
- const solarRows=safeArray(snap.solar.areas).map(r=>({area:r.area,sourceUpdated:r.sourceUpdated,fetchStatus:r.fetchStatus,today:r.today}));
- const priceRows=safeArray(snap.imbalance.records).slice(-90).map(r=>({area:r.area,date:r.date,period:r.period,shortage:r.shortage,surplus:r.surplus}));
- const context={generatedAt:new Date().toISOString(),power:{updated:snap.power.updated,unit:snap.power.unit,records:powerRows,areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,warning:x.warning}))},occto:{updated:snap.occto.updated,sourceDataUpdated:snap.occto.sourceDataUpdated,selectedAt:snap.occto.selectedAt,areas:reserve},solar:{updated:snap.solar.updated,areas:solarRows},imbalance:{month:snap.imbalance.month,updated:snap.imbalance.updated,records:priceRows},events:state.events.slice(0,12)};
- const prompt=['全国電力需給監視センターの運用ブリーフィングを作成してください。','確認事実、監視上の注意、追加確認事項を分けて、日本語で簡潔にまとめてください。','必ずエリア名・対象日時・単位・データ更新時刻を明記できる範囲で示してください。','発電実績を供給力とみなさない。需要と発電実績の差から供給力・予備率を推定しない。OCCTO予備率は提供されたOCCTO値のみを使う。','太陽光出力制御見通しは実績ではなく見通しと明記。取得遅延・欠損・未取得と需給リスクは混同しない。','根拠のない因果関係・数値・運用判断を作らず、独自の異常候補は公式アラートではないと明記。','データ：'+JSON.stringify(context)].join('\n').slice(0,12000);
- state.aiBusy=true;state.lastAiAt=now;const button=$('pgmBriefingAI');button.disabled=true;button.textContent='AI分析中…';$('pgmBriefingMeta').textContent='Workers AIへ照会中。既存のTEPCO AIゲートウェイを利用しています。';
+ if(state.aiBusy)return;
+ const now=Date.now();
+ if(now-state.lastAiAt<27000){$('pgmBriefingMeta').textContent='AI連続実行を防ぐため27秒以上間隔を空けてください。';return}
+ const snap=currentSnapshot();
+ state.events=buildEvents(snap);
+ const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind,hydro:r.hydro,thermal:r.thermal,nuclear:r.nuclear,tie:r.tie}));
+ const context={
+  sourceStamp:new Date().toISOString(),
+  power:{
+   updated:snap.power.updated,
+   records:powerRows,
+   areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,warning:x.warning,fetchState:x.fetchState}))
+  },
+  occto:{
+   updated:snap.occto.updated,
+   sourceDataUpdated:snap.occto.sourceDataUpdated,
+   selectedAt:snap.occto.selectedAt,
+   defaultTargetDate:snap.occto.defaultTargetDate,
+   areas:safeArray(snap.occto.areas),
+   blocks:safeArray(snap.occto.blocks)
+  },
+  imbalanceIndex:{updated:snap.index.updated},
+  month:{
+   month:snap.imbalance.month,
+   updated:snap.imbalance.updated,
+   records:safeArray(snap.imbalance.records)
+  },
+  solar:{
+   updated:snap.solar.updated,
+   areas:safeArray(snap.solar.areas)
+  }
+ };
+ const prompt=[
+  '全国電力需給の運用ブリーフィングを作成してください。',
+  '確認事実・監視上の注意・追加確認事項を分け、日本語で具体的にまとめてください。',
+  '対象エリア・対象日時・単位・データ更新時刻を明記できる範囲で示してください。',
+  '発電実績を供給力とみなさず、需要との差から予備率を推定しない。予備率はOCCTO公表値のみ使用。',
+  '太陽光出力制御は見通しであり実績ではない。更新遅延や欠損は需給リスクと区別する。',
+  '独自の異常候補は公式警報ではない。根拠のない原因・数値・運用判断を作らない。'
+ ].join('\n');
+ state.aiBusy=true;state.lastAiAt=now;
+ const button=$('pgmBriefingAI');button.disabled=true;button.textContent='AI分析中…';
+ $('pgmBriefingMeta').textContent='Workers AIへ照会中。既存のTEPCON AIゲートウェイを利用しています。';
  try{
   const gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim().replace(/\/$/,'');
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);let response;
-  try{response=await fetch(gateway+'/tepcon-chat',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,history:[],data:context})})}finally{clearTimeout(timeout)}
-  const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.reply)throw new Error(payload.message||('HTTP '+response.status));
-  $('pgmBriefingLocal').textContent=payload.reply;$('pgmBriefingMeta').textContent='Workers AI · '+(payload.model||'TEPCON AI')+' · '+nowJst()+' JST';
- }catch(error){$('pgmBriefingMeta').textContent=(error.name==='AbortError'?'AI応答がタイムアウトしました。':'AI接続を確認できません：'+error.message)+' / ローカル自動照合は引き続き利用できます。'}
- finally{state.aiBusy=false;button.disabled=false;button.textContent='✦ AIブリーフィングを生成'}
+  const body=JSON.stringify({message:prompt,history:[],data:context});
+  if(new TextEncoder().encode(body).length>13500)throw new Error('AIへ渡すデータが大きすぎます。対象月・データを確認してください。');
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);
+  let response;
+  try{response=await fetch(gateway+'/tepcon-chat',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json'},body})}
+  finally{clearTimeout(timeout)}
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok||!payload.reply)throw new Error(payload.message||('HTTP '+response.status));
+  $('pgmBriefingLocal').textContent=payload.reply;
+  $('pgmBriefingMeta').textContent='Workers AI · '+(payload.model||'TEPCON AI')+' · '+nowJst()+' JST';
+ }catch(error){
+  $('pgmBriefingMeta').textContent=(error.name==='AbortError'?'AI応答がタイムアウトしました。':'AI接続を確認できません：'+error.message)+' / ローカル自動照合は引き続き利用できます。';
+ }finally{
+  state.aiBusy=false;button.disabled=false;button.textContent='✦ AIブリーフィングを生成';
+ }
 }
 function enterScreenMode(){const deck=$('pgmCommandDeck');if(deck.requestFullscreen)deck.requestFullscreen().catch(()=>{document.body.classList.add('pgm-command-fallback');updateScreenButton()});else{document.body.classList.add('pgm-command-fallback');updateScreenButton()}}
 function exitScreenMode(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});document.body.classList.remove('pgm-command-fallback')}
