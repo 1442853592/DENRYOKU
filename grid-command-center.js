@@ -83,7 +83,7 @@ function renderBriefing(snapshot){
  lines.push('需給実績：'+snapshot.latest.size+'/9エリア。最新掲載時刻 '+latestStamp+'。');lines.push('データ鮮度：更新遅延・取得注意 '+stale.length+'エリア。取得時刻と対象時刻を分けて確認してください。');
  const solar=state.events.filter(e=>e.source&&e.source.includes('太陽光出力'));if(solar.length)lines.push('再エネ出力制御見通し：'+solar.length+'件の注目情報。見通しは実績値ではありません。');
  lines.push('監視候補：重大 '+critical+'件 / 注意 '+warning+'件。しきい値・30分比較に基づく独自の参考検知です。');
- $('pgmBriefingLocal').textContent=lines.join('\\n');$('pgmBriefingMeta').textContent='ローカル自動照合 · '+nowJst()+' JST · AIモデル未実行';
+ $('pgmBriefingLocal').textContent=lines.join('\n');$('pgmBriefingMeta').textContent='ローカル自動照合 · '+nowJst()+' JST · AIモデル未実行';
 }
 function renderRadar(){
  const events=state.events,critical=events.filter(x=>x.level==='critical').length,warning=events.filter(x=>x.level==='warning').length,info=events.filter(x=>x.level==='info').length;
@@ -132,10 +132,10 @@ async function runAiBriefing(){
  const solarRows=safeArray(snap.solar.areas).map(r=>({area:r.area,sourceUpdated:r.sourceUpdated,fetchStatus:r.fetchStatus,today:r.today}));
  const priceRows=safeArray(snap.imbalance.records).slice(-90).map(r=>({area:r.area,date:r.date,period:r.period,shortage:r.shortage,surplus:r.surplus}));
  const context={generatedAt:new Date().toISOString(),power:{updated:snap.power.updated,unit:snap.power.unit,records:powerRows,areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,warning:x.warning}))},occto:{updated:snap.occto.updated,sourceDataUpdated:snap.occto.sourceDataUpdated,selectedAt:snap.occto.selectedAt,areas:reserve},solar:{updated:snap.solar.updated,areas:solarRows},imbalance:{month:snap.imbalance.month,updated:snap.imbalance.updated,records:priceRows},events:state.events.slice(0,12)};
- const prompt=['全国電力需給監視センターの運用ブリーフィングを作成してください。','確認事実、監視上の注意、追加確認事項を分けて、日本語で簡潔にまとめてください。','必ずエリア名・対象日時・単位・データ更新時刻を明記できる範囲で示してください。','発電実績を供給力とみなさない。需要と発電実績の差から供給力・予備率を推定しない。OCCTO予備率は提供されたOCCTO値のみを使う。','太陽光出力制御見通しは実績ではなく見通しと明記。取得遅延・欠損・未取得と需給リスクは混同しない。','根拠のない因果関係・数値・運用判断を作らず、独自の異常候補は公式アラートではないと明記。','データ：'+JSON.stringify(context)].join('\\n').slice(0,12000);
+ const prompt=['全国電力需給監視センターの運用ブリーフィングを作成してください。','確認事実、監視上の注意、追加確認事項を分けて、日本語で簡潔にまとめてください。','必ずエリア名・対象日時・単位・データ更新時刻を明記できる範囲で示してください。','発電実績を供給力とみなさない。需要と発電実績の差から供給力・予備率を推定しない。OCCTO予備率は提供されたOCCTO値のみを使う。','太陽光出力制御見通しは実績ではなく見通しと明記。取得遅延・欠損・未取得と需給リスクは混同しない。','根拠のない因果関係・数値・運用判断を作らず、独自の異常候補は公式アラートではないと明記。','データ：'+JSON.stringify(context)].join('\n').slice(0,12000);
  state.aiBusy=true;state.lastAiAt=now;const button=$('pgmBriefingAI');button.disabled=true;button.textContent='AI分析中…';$('pgmBriefingMeta').textContent='Workers AIへ照会中。既存のTEPCO AIゲートウェイを利用しています。';
  try{
-  const gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim().replace(/\\/$/,'');
+  const gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim().replace(/\/$/,'');
   const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),35000);let response;
   try{response=await fetch(gateway+'/tepcon-chat',{method:'POST',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal,headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,history:[],data:context})})}finally{clearTimeout(timeout)}
   const payload=await response.json().catch(()=>({}));if(!response.ok||!payload.reply)throw new Error(payload.message||('HTTP '+response.status));
