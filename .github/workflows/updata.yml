@@ -585,6 +585,7 @@ jobs:
           PY
           fi
 
+      # Tohoku's outlook is an image; install Japanese OCR before fetching it.
       - name: Install PDF and image OCR dependencies for Tohoku outlook
         run: |
           sudo apt-get update -qq
