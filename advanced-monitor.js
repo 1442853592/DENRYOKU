@@ -859,7 +859,8 @@ function applyMainNavigationCustomization(){
  const nav=$('mainTabs');if(!nav)return;
  const items=mainTabItems(),map=new Map(items.map(item=>[item.dataset.view,item]));
  const saved=Array.isArray(settings.mainTabOrder)?settings.mainTabOrder:[];
- const order=saved.length?saved:(()=>{try{return JSON.parse(localStorage.getItem('pgm_tab_order_v1')||'[]')}catch(e){return []}})();
+ const stored=(()=>{try{return JSON.parse(localStorage.getItem('pgm_tab_order_v1')||'[]')}catch(e){return []}})();
+ const order=Array.isArray(stored)&&stored.length?stored:saved;
  order.forEach(id=>{const item=map.get(id);if(item){nav.appendChild(item);map.delete(id)}});
  map.forEach(item=>nav.appendChild(item));
  const hidden=new Set(settings.hiddenMainTabs||[]);
@@ -873,7 +874,9 @@ function applyMainNavigationCustomization(){
   else tab.appendChild(document.createTextNode(' '+label));
   tab.setAttribute('aria-label',label);
  });
- try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(mainTabItems().map(item=>item.dataset.view)))}catch(e){}
+ const appliedOrder=mainTabItems().map(item=>item.dataset.view);
+ settings.mainTabOrder=appliedOrder;
+ try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(appliedOrder))}catch(e){}
  const active=nav.querySelector('.tab.active')?.closest('.tab-item');
  if(active?.hidden){
   const fallback=items.find(item=>!item.hidden)?.querySelector('.tab');
