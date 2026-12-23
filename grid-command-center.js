@@ -131,6 +131,13 @@ async function runAiBriefing(){
  const snap=currentSnapshot();
  state.events=buildEvents(snap);
  const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind,hydro:r.hydro,thermal:r.thermal,nuclear:r.nuclear,tie:r.tie}));
+ const priceRows=safeArray(snap.imbalance.records);
+ const latestPriceDate=priceRows.reduce((latest,row)=>String(row.date||'')>latest?String(row.date||''):latest,'');
+ const latestPrices=new Map();
+ priceRows.filter(row=>row.date===latestPriceDate).forEach(row=>{
+  const old=latestPrices.get(row.area);
+  if(!old||Number(row.period)>Number(old.period))latestPrices.set(row.area,row);
+ });
  const context={
   sourceStamp:new Date().toISOString(),
   power:{
@@ -143,18 +150,18 @@ async function runAiBriefing(){
    sourceDataUpdated:snap.occto.sourceDataUpdated,
    selectedAt:snap.occto.selectedAt,
    defaultTargetDate:snap.occto.defaultTargetDate,
-   areas:safeArray(snap.occto.areas),
-   blocks:safeArray(snap.occto.blocks)
+   areas:safeArray(snap.occto.areas).map(x=>({area:x.area,targetDate:x.targetDate,time:x.time,demandMW:x.demandMW,supplyMW:x.supplyMW,reserveMW:x.reserveMW,reserveRate:x.reserveRate,blockReserveRate:x.blockReserveRate})),
+   blocks:safeArray(snap.occto.blocks).slice(0,6).map(x=>({label:x.label,ts:x.ts,reserveRate:x.reserveRate,usageRate:x.usageRate,blockDemandMW:x.blockDemandMW,blockSupplyMW:x.blockSupplyMW,blockReserveMW:x.blockReserveMW}))
   },
   imbalanceIndex:{updated:snap.index.updated},
   month:{
    month:snap.imbalance.month,
    updated:snap.imbalance.updated,
-   records:safeArray(snap.imbalance.records)
+   records:[...latestPrices.values()].slice(0,10).map(x=>({area:x.area,date:x.date,period:x.period,shortage:x.shortage,surplus:x.surplus}))
   },
   solar:{
    updated:snap.solar.updated,
-   areas:safeArray(snap.solar.areas)
+   areas:safeArray(snap.solar.areas).map(x=>({area:x.area,sourceUpdated:x.sourceUpdated,fetchStatus:x.fetchStatus,today:x.today,tomorrow:x.tomorrow,dayAfterTomorrow:x.dayAfterTomorrow}))
   }
  };
  const prompt=[
