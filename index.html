@@ -2193,7 +2193,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-intelligence.css?v=20261223-ai3">
 <link rel="stylesheet" href="site-ui.css?v=20261223-ui3">
 <link rel="stylesheet" href="site-clarity.css?v=20261223-clarity1">
-<link rel="stylesheet" href="grid-command-center.css?v=20261223-cc3">
+<link rel="stylesheet" href="grid-command-center.css?v=20261223-cc4">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
 </head>
 <body data-pgm-theme="true">
@@ -2552,7 +2552,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  <p class="adv-subtab-description" id="advSubtabDescription" aria-live="polite">全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。</p>
  <section data-adv-panel="data-health" data-adv-group="overview" data-adv-default-group="overview" class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
   <div class="quality-head">
-    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">「最新データ」は外部集約CSVの対象時刻、「取得成功」は本ツールの取得時刻です。更新待ちと通信障害・前回値補完を区別し、各エリアの公式公表先も直接確認できます。</p></div>
+    <div><h2 id="dataQualityTitle">データ健全性・エリア別更新状況</h2><p class="small">表示対象は本日（日本時間）の実績データのみです。本日分が未公表・未取得の場合は「本日分なし」と表示し、前日以前のデータを代わりに表示しません。取得成功時刻は本ツールの取得時刻です。</p></div>
     <span class="status warn" id="qualityOverall">確認中</span>
   </div>
   <div class="quality-summary" id="qualitySummary"><span>データを確認しています…</span></div>
@@ -3025,83 +3025,94 @@ function statusOf(v){
 function renderDataQuality(){
  const el=$('qualityAreas'),summary=$('qualitySummary'),overall=$('qualityOverall');
  if(!el||!summary||!overall)return;
- const now=Date.now(),rows=remoteRecords.length?remoteRecords:records;
- const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date(now));
- const part=k=>parts.find(x=>x.type===k)?.value||'00';
- const todayKey=part('year')+'-'+part('month')+'-'+part('day');
- const todayRows=rows.filter(x=>x&&x.ts&&String(x.ts).slice(0,10)===todayKey);
+ const now=Date.now();
+ const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+ const rows=remoteRecords.length?remoteRecords:records;
  const parseJst=ts=>{
-  const value=String(ts||'').trim();if(!value)return NaN;
+  const value=String(ts||'').trim();
+  if(!value)return NaN;
   if(/Z$|[+-]\d{2}:?\d{2}$/.test(value))return new Date(value.replace(' ','T')).getTime();
-  const normalized=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value)?value.replace(' ','T')+':00+09:00':value;
+  const normalized=/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}$/.test(value)
+   ?value.replace(' ','T')+':00+09:00':value;
   return new Date(normalized).getTime();
  };
+ const dateKey=ts=>{
+  const value=String(ts||'').trim();
+  if(!value)return '';
+  if(/Z$|[+-]\d{2}:?\d{2}$/.test(value)){
+   const stamp=parseJst(value);
+   return Number.isFinite(stamp)?new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(stamp)):'';
+  }
+  const match=value.match(/^(\d{4}-\d{2}-\d{2})/);
+  return match?match[1]:'';
+ };
  const ageLabel=minutes=>{
-  if(minutes==null)return '本日分なし';
+  if(minutes==null)return '不明';
   if(minutes<60)return minutes+'分前';
   if(minutes<1440)return Math.floor(minutes/60)+'時間'+(minutes%60)+'分前';
-  return '本日データの時刻を確認';
+  return Math.floor(minutes/1440)+'日'+Math.floor((minutes%1440)/60)+'時間前';
  };
  const stampLabel=value=>value?String(value).replace('T',' ').replace(/\+09:00$/,' JST').slice(0,19):'---';
+ const todayRecords=rows.filter(row=>row&&row.ts&&dateKey(row.ts)===todayKey);
  const details=AREAS.map(area=>{
-  const areaRows=todayRows.filter(x=>x.area===area);
+  const areaRows=todayRecords.filter(row=>row.area===area);
   const r=areaRows.sort((a,b)=>String(b.ts).localeCompare(String(a.ts)))[0]||null;
-  const meta=areaStatuses.find(x=>x.area===area)||{};
+  const meta=areaStatuses.find(item=>item.area===area)||{};
   const dataTs=r?.ts||'';
   const dataStamp=parseJst(dataTs);
   const dataAge=Number.isFinite(dataStamp)?Math.max(0,Math.floor((now-dataStamp)/60000)):null;
   const fetchedAt=meta.fetchedAt||'';
   const attemptedAt=meta.lastAttemptAt||datasetUpdated||'';
-  const fetchStamp=parseJst(fetchedAt),attemptStamp=parseJst(attemptedAt);
+  const fetchStamp=parseJst(fetchedAt);
+  const attemptStamp=parseJst(attemptedAt);
   const fetchAge=Number.isFinite(fetchStamp)?Math.max(0,Math.floor((now-fetchStamp)/60000)):null;
   const attemptAge=Number.isFinite(attemptStamp)?Math.max(0,Math.floor((now-attemptStamp)/60000)):null;
-  const fetchFailed=meta.status==='error'||(meta.fetchState==='error'&&!r);
-  let state='good',statusText='本日取得';
+  const hasError=meta.status==='error'||(meta.fetchState==='error'&&meta.status!=='fallback');
+  let state='good',statusText='本日分取得';
   if(!r){
-   if(fetchFailed){state='bad';statusText='本日取得エラー'}
-   else if(meta.status==='stale'||meta.fetchState==='success'){state='warn';statusText='本日分未公表'}
-   else{state='warn';statusText='本日分未取得'}
-  }else if(meta.fetchState==='error'||meta.status==='fallback'){
-   state='warn';statusText='本日データで補完';
+   state=hasError?'bad':'warn';
+   statusText=hasError?'本日取得エラー':'本日分なし';
+  }else if(hasError||meta.status==='fallback'){
+   state='warn';statusText='本日分あり・取得元注意';
   }else if(dataAge==null||dataAge>180){
    state='bad';statusText='本日データ更新遅延';
   }else if(dataAge>90||meta.status==='stale'){
-   state='warn';statusText='本日データ更新待ち';
+   state='warn';statusText='公表データ更新待ち';
   }
   const issue=meta.fetchError||meta.warning||'';
   const title=[
-   '対象日: '+todayKey,
-   '本日最新データ時刻: '+(dataTs||'未公表・未取得'),
+   '表示対象日: '+todayKey+' JST',
+   '本日データ時刻: '+(dataTs||'なし'),
    '最終取得成功: '+(fetchedAt||'不明'),
    '最終取得試行: '+(attemptedAt||'不明'),
    issue
   ].filter(Boolean).join(' / ');
-  return {area,r,meta,dataTs,dataAge,fetchAge,attemptAge,state,statusText,title,fetchFailed};
+  return {area,r,meta,dataTs,dataAge,fetchAge,attemptAge,state,statusText,title,hasError};
  });
- const available=details.filter(x=>x.r).length;
- const ages=details.filter(x=>x.dataAge!=null).map(x=>x.dataAge).sort((a,b)=>a-b);
+ const available=details.filter(item=>item.r).length;
+ const ages=details.filter(item=>item.dataAge!=null).map(item=>item.dataAge).sort((a,b)=>a-b);
  const median=ages.length?ages[Math.floor(ages.length/2)]:null;
- const fetched=details.filter(x=>x.fetchAge!=null&&x.fetchAge<=15).length;
- const failed=details.filter(x=>x.fetchFailed).length;
- const unpublished=details.filter(x=>!x.r&&!x.fetchFailed).length;
- if(failed){overall.textContent='本日取得エラーあり';overall.className='status bad'}
- else if(unpublished){overall.textContent='本日分未公表あり';overall.className='status warn'}
- else if(details.some(x=>x.state!=='good')){overall.textContent='本日データ更新待ち';overall.className='status warn'}
- else{overall.textContent='本日データ取得済み';overall.className='status good'}
+ const fetched=details.filter(item=>item.r&&item.fetchAge!=null&&item.fetchAge<=15).length;
+ const fallback=details.filter(item=>item.r&&(item.meta.status==='fallback'||item.meta.fetchState==='error')).length;
+ const failed=details.filter(item=>item.hasError).length;
+ const missing=details.filter(item=>!item.r).length;
+ overall.textContent=failed?'本日取得エラーあり':missing?'本日分未取得あり':fallback?'取得元注意あり':details.some(item=>item.state!=='good')?'更新遅延あり':'本日分・鮮度とも正常';
+ overall.className='status '+(failed?'bad':missing||fallback||details.some(item=>item.state!=='good')?'warn':'good');
  summary.innerHTML=
-  '<div class="quality-chip"><b>'+available+' / 9</b><span>本日の実績データ取得</span></div>'+
-  '<div class="quality-chip"><b>'+(median==null?'---':ageLabel(median))+'</b><span>本日最新実績の経過・中央値</span></div>'+
-  '<div class="quality-chip"><b>'+fetched+' / 9</b><span>15分以内に取得確認</span></div>'+
-  '<div class="quality-chip"><b>'+unpublished+' / 9</b><span>本日分未公表・未取得</span></div>';
- el.innerHTML=details.map(x=>{
-  const dataAge=ageLabel(x.dataAge);
-  const fetchText=x.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(x.fetchAge);
-  const attemptText=x.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(x.attemptAge);
-  return '<div class="quality-area '+x.state+'" title="'+escapeHtml(x.title)+'">'+
-   '<div class="quality-area-head"><b>'+x.area+'</b><em>'+x.statusText+'</em></div>'+
-   '<span>本日最新 '+stampLabel(x.dataTs)+'（'+dataAge+'）</span>'+
+  '<div class="quality-chip"><b>'+todayKey+'</b><span>表示対象日（日本時間）</span></div>'+
+  '<div class="quality-chip"><b>'+available+' / 9</b><span>本日分を取得済みのエリア</span></div>'+
+  '<div class="quality-chip"><b>'+(median==null?'---':ageLabel(median))+'</b><span>本日データ時刻の経過・中央値</span></div>'+
+  '<div class="quality-chip"><b>'+fetched+' / 9</b><span>15分以内に取得成功・本日分あり</span></div>'+
+  '<div class="quality-chip"><b>'+missing+' / 9</b><span>本日分なし</span></div>';
+ el.innerHTML=details.map(item=>{
+  const dataText=item.r?'本日データ '+stampLabel(item.dataTs)+'（'+ageLabel(item.dataAge)+'）':'本日データ なし';
+  const fetchText=item.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(item.fetchAge);
+  const attemptText=item.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(item.attemptAge);
+  return '<div class="quality-area '+item.state+'" title="'+escapeHtml(item.title)+'">'+
+   '<div class="quality-area-head"><b>'+item.area+'</b><em>'+item.statusText+'</em></div>'+
+   '<span>'+dataText+'</span>'+
    '<span>'+fetchText+' / '+attemptText+'</span>'+
-   (x.meta.officialSource?'<a class="quality-source-link" href="'+escapeHtml(x.meta.officialSource)+'" target="_blank" rel="noopener noreferrer">公式公表先を確認 ↗</a>':'')+
+   (item.meta.officialSource?'<a class="quality-source-link" href="'+escapeHtml(item.meta.officialSource)+'" target="_blank" rel="noopener noreferrer">公式公表先を確認 ↗</a>':'')+
   '</div>';
  }).join('');
 }
@@ -4557,7 +4568,7 @@ window.addEventListener('resize',()=>{
 <script src="manual-update.js?v=20261222-connection-fix"></script>
 <script src="site-intelligence.js?v=20261223-ai3"></script>
 <script src="site-ui.js?v=20261223-ui3"></script>
-<script src="grid-command-center.js?v=20261223-cc7"></script>
+<script src="grid-command-center.js?v=20261223-cc8"></script>
 <script src="site-experience.js?v=20261223-experience2"></script>
 
 </body></html>
