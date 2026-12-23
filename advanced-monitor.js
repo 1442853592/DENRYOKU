@@ -5,6 +5,7 @@ const $=id=>document.getElementById(id);
 const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
 const STATE_KEY='pgm_advanced_settings_v1';
 const HISTORY_KEY='pgm_advanced_alert_history_v1';
+const THEME_PRESETS={"forest":{"label":"フォレストグリーン","note":"深い森を思わせる標準レーシンググリーン","bg":"#07120F","panel":"#10221A","panel2":"#172D22","line":"#31513F","muted":"#91A99A","text":"#E7F2EA","cyan":"#9BCBAD","blue":"#8CAFC8","glow":"#163526"},"racing":{"label":"ブリティッシュレーシング","note":"英国スポーツカーの濃密なレーシンググリーン","bg":"#07110D","panel":"#102016","panel2":"#182C1D","line":"#35543A","muted":"#9AAE98","text":"#EAF2E8","cyan":"#86C98D","blue":"#9EB9A8","glow":"#1C3C25"},"emerald":{"label":"エメラルド","note":"鮮やかさを抑えた深みのあるエメラルド","bg":"#071512","panel":"#0E2420","panel2":"#15312B","line":"#28554A","muted":"#91AEA4","text":"#E5F4EF","cyan":"#65D8B6","blue":"#83C9CB","glow":"#12463B"},"midnight":{"label":"ミッドナイトブルー","note":"夜のコックピットをイメージした濃紺","bg":"#080F1B","panel":"#111D30","panel2":"#192A42","line":"#304968","muted":"#91A9C4","text":"#E7F0FC","cyan":"#91B8F4","blue":"#6E9EFF","glow":"#172C50"},"sapphire":{"label":"サファイア","note":"透明感のあるサファイアブルー","bg":"#07121D","panel":"#102338","panel2":"#16314B","line":"#2D5673","muted":"#8EADC3","text":"#E5F3FC","cyan":"#72C8F0","blue":"#71A9F7","glow":"#154365"},"titanium":{"label":"チタニウム","note":"冷たい金属光沢と精密機器のシルバー","bg":"#10151B","panel":"#1A232D","panel2":"#25313D","line":"#465564","muted":"#A8B5C1","text":"#EDF2F6","cyan":"#C4D2DF","blue":"#91B7D8","glow":"#344352"},"gunmetal":{"label":"ガンメタル","note":"硬質で落ち着いたダークメタリック","bg":"#0B1015","panel":"#171E25","panel2":"#222C35","line":"#414E59","muted":"#9AA8B4","text":"#E8EDF1","cyan":"#AEBCC8","blue":"#819CB3","glow":"#283744"},"amethyst":{"label":"アメジスト","note":"深い紫に淡いパープルの光を添えた配色","bg":"#100D1A","panel":"#1D172B","panel2":"#2A203D","line":"#4B3A63","muted":"#AA9BBE","text":"#F0EAF8","cyan":"#C4A7EF","blue":"#9EA9F7","glow":"#34234E"},"burgundy":{"label":"バーガンディ","note":"上質なワインレッドと控えめなローズ","bg":"#170D13","panel":"#26151E","panel2":"#35202B","line":"#5A3747","muted":"#B99BA8","text":"#F5EAF0","cyan":"#E2A1B7","blue":"#B5A5D7","glow":"#4A1F34"},"copper":{"label":"コッパー","note":"銅の質感と温かみのあるブロンズ","bg":"#17110D","panel":"#261B14","panel2":"#35271D","line":"#5C4330","muted":"#B8A28D","text":"#F4EDE5","cyan":"#DDAA7D","blue":"#B7A5D2","glow":"#4A2E1B"},"champagne":{"label":"シャンパンゴールド","note":"控えめな金色でまとめたラグジュアリー仕様","bg":"#15130D","panel":"#242116","panel2":"#332F20","line":"#5B5237","muted":"#B8B09A","text":"#F4F0E4","cyan":"#E2CB8B","blue":"#B5B4D0","glow":"#463D1E"},"arctic":{"label":"アークティック","note":"氷のような淡いシアンとスチールブルー","bg":"#09151A","panel":"#12242B","panel2":"#1B333C","line":"#365965","muted":"#98B3BB","text":"#E8F5F7","cyan":"#9BE1E8","blue":"#86C8E8","glow":"#16414A"},"volcanic":{"label":"ボルケーノ","note":"暗い溶岩色に鮮烈なアンバーを少しだけ","bg":"#170F0D","panel":"#271A17","panel2":"#38241F","line":"#604036","muted":"#B8A097","text":"#F4ECE8","cyan":"#E6A083","blue":"#B5A0C8","glow":"#4A261B"}};
 const ACTIVE_KEY='pgm_advanced_active_alerts_v1';
 const DEFAULTS={
  reserveCritical:3,reserveWarning:5,priceWarning:50,priceCritical:100,
@@ -42,7 +43,7 @@ function normalizeSettings(source){
  result.priceCritical=number(result.priceCritical,100,result.priceWarning,1000000);
  result.demandSpike=number(result.demandSpike,15,1,100);
  result.density=['compact','normal','comfortable'].includes(result.density)?result.density:'compact';
- result.theme=['forest','ocean','graphite'].includes(result.theme)?result.theme:'forest';
+ result.theme=Object.prototype.hasOwnProperty.call(THEME_PRESETS,result.theme)?result.theme:'forest';
  result.fontScale=['standard','large'].includes(result.fontScale)?result.fontScale:'standard';
  result.reducedMotion=!!result.reducedMotion;
  result.defaultView=ids.includes(result.defaultView)?result.defaultView:'overview';
@@ -120,12 +121,32 @@ async function verifyAdminCenter(){
   if(button){button.disabled=false;button.textContent='認証してシステム状態を確認'}
  }
 }
+
+function renderThemeChoices(){
+ const select=$('advTheme'),host=$('advThemePalette');
+ if(!select)return;
+ if(!Object.prototype.hasOwnProperty.call(THEME_PRESETS,settings.theme))settings.theme='forest';
+ select.innerHTML=Object.entries(THEME_PRESETS).map(([key,theme])=>'<option value="'+esc(key)+'">'+esc(theme.label)+'</option>').join('');
+ select.value=settings.theme;
+ if(host)host.innerHTML=Object.entries(THEME_PRESETS).map(([key,theme])=>
+  '<button type="button" class="adv-theme-choice '+(key===settings.theme?'is-selected':'')+'" data-theme-pick="'+esc(key)+'" aria-pressed="'+(key===settings.theme?'true':'false')+'" title="'+esc(theme.note)+'" style="--theme-swatch-a:'+theme.cyan+';--theme-swatch-b:'+theme.blue+';--theme-swatch-bg:'+theme.panel+'"><span class="adv-theme-swatch"></span><span class="adv-theme-choice-copy"><b>'+esc(theme.label)+'</b><small>'+esc(theme.note)+'</small></span><span class="adv-theme-check" aria-hidden="true">✓</span></button>'
+ ).join('');
+ const note=$('advThemeNote');
+ if(note)note.textContent=THEME_PRESETS[settings.theme].note;
+}
 function applyGlobalPreferences(){
+ const theme=THEME_PRESETS[settings.theme]||THEME_PRESETS.forest;
  document.body.dataset.pgmTheme=settings.theme||'forest';
  document.body.dataset.pgmFont=settings.fontScale||'standard';
+ Object.entries({
+  '--bg':theme.bg,'--panel':theme.panel,'--panel2':theme.panel2,'--line':theme.line,
+  '--muted':theme.muted,'--text':theme.text,'--cyan':theme.cyan,'--blue':theme.blue,
+  '--bg-glow':theme.glow
+ }).forEach(([name,value])=>document.body.style.setProperty(name,value));
  document.body.classList.toggle('pgm-reduce-motion',!!settings.reducedMotion);
  document.body.classList.toggle('adv-density-compact',settings.density==='compact');
  document.body.classList.toggle('adv-density-comfortable',settings.density==='comfortable');
+ renderThemeChoices();
 }
 function renderDefaultViewOptions(){
  const select=$('advDefaultView');if(!select)return;
@@ -1617,7 +1638,9 @@ function initControls(){
   if(button&&!button.disabled)moveOverviewWidget(button.dataset.widgetGroup,button.dataset.widgetMove,Number(button.dataset.direction));
  });
  $('advDensity').addEventListener('change',saveGlobalPreferences);
- ['advTheme','advFontScale','advDefaultView','advReduceMotion'].forEach(id=>$(id)?.addEventListener('change',saveGlobalPreferences));
+ $('advTheme')?.addEventListener('change',()=>{settings.theme=$('advTheme').value;saveGlobalPreferences()});
+ $('advThemePalette')?.addEventListener('click',event=>{const choice=event.target.closest('[data-theme-pick]');if(!choice)return;settings.theme=choice.dataset.themePick;$('advTheme').value=settings.theme;saveGlobalPreferences()});
+ ['advFontScale','advDefaultView','advReduceMotion'].forEach(id=>$(id)?.addEventListener('change',saveGlobalPreferences));
  $('advExportSettings')?.addEventListener('click',exportSettingsBackup);
  $('advAdminVerify')?.addEventListener('click',verifyAdminCenter);
  $('advAdminPassword')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();verifyAdminCenter()}});
