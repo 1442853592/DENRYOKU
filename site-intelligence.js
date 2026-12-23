@@ -30,6 +30,12 @@ function activeTabLabel(){
  const tab=document.querySelector('#mainTabs .tab.active')||document.querySelector('#mainTabs .tab[data-view="'+id+'"]');
  return cleanText(tab?.textContent||TAB_META[id]?.title||id);
 }
+function activeSubtabId(){
+ return document.querySelector('#advSubtabs [aria-selected="true"]')?.dataset.advTab||'overview';
+}
+function responseKey(viewId=activeViewId()){
+ return viewId==='advanced-monitor'?viewId+'::'+activeSubtabId():viewId;
+}
 function latestPowerRows(power){
  const map=new Map();
  safeArray(power?.records).forEach(row=>{
@@ -111,14 +117,20 @@ function buildContext(){
 function readScreen(){
  const view=activeView();
  if(!view)return {headings:[],rows:[],controls:[],text:'表示中の画面を特定できません。'};
+ const visible=node=>!!(node&&node.getClientRects().length&&getComputedStyle(node).visibility!=='hidden');
  const headings=[];
+ if(view.id==='advanced-monitor'){
+  const sub=document.querySelector('#advSubtabs [aria-selected="true"]');
+  if(sub)headings.push('高度分析サブタブ：'+cleanText(sub.textContent));
+ }
  view.querySelectorAll('h1,h2,h3').forEach(node=>{
+  if(!visible(node))return;
   const text=cleanText(node.textContent);
   if(text&&!headings.includes(text)&&headings.length<16)headings.push(text);
  });
  const rows=[];
  view.querySelectorAll('table').forEach((table,tableIndex)=>{
-  if(tableIndex>=4)return;
+  if(tableIndex>=4||!visible(table))return;
   const headers=[...table.querySelectorAll('thead th')].map(cell=>cleanText(cell.textContent)).filter(Boolean).slice(0,10);
   const bodyRows=[...table.querySelectorAll('tbody tr')].slice(0,5).map(row=>
    [...row.querySelectorAll('th,td')].map(cell=>cleanText(cell.textContent)).filter(Boolean).join(' | ')
@@ -127,7 +139,7 @@ function readScreen(){
  });
  const controls=[];
  view.querySelectorAll('select,input:not([type="password"]):not([type="hidden"]),textarea').forEach(node=>{
-  if(controls.length>=10)return;
+  if(controls.length>=10||!visible(node))return;
   const id=node.id||node.name||node.getAttribute('aria-label')||node.tagName;
   let value='';
   if(node.tagName==='SELECT')value=cleanText(node.selectedOptions?.[0]?.textContent||node.value);
@@ -137,6 +149,7 @@ function readScreen(){
  });
  const stats=[];
  view.querySelectorAll('.kpi-label,.kpi-value,.status,.notice,.adv-badge,#advSubtabDescription').forEach(node=>{
+  if(!visible(node))return;
   const value=cleanText(node.textContent);
   if(value&&stats.length<22&&!stats.includes(value))stats.push(value);
  });
@@ -267,7 +280,7 @@ function render(){
  if(!shell)return;
  const viewId=activeViewId(),context=buildContext(),screen=readScreen();
  const insight=buildLocalInsight(viewId,context,screen);
- const signature=[viewId,context.power.updated,context.occto.sourceDataUpdated,context.solar.updated,context.month.updated,screen.controls.join('|')].join('::');
+ const signature=[responseKey(viewId),context.power.updated,context.occto.sourceDataUpdated,context.solar.updated,context.month.updated,screen.controls.join('|')].join('::');
  if(signature===lastSignature)return;
  lastSignature=signature;
  lastView=viewId;
@@ -279,7 +292,7 @@ function render(){
  const factHost=$('siteAiFacts'),checkHost=$('siteAiChecks');
  factHost.replaceChildren(...insight.facts.map(value=>{const li=document.createElement('li');li.textContent=value;return li}));
  checkHost.replaceChildren(...insight.checks.map(value=>{const li=document.createElement('li');li.textContent=value;return li}));
- const cached=responseCache.get(viewId);
+ const cached=responseCache.get(responseKey(viewId));
  if(cached){responseNode.textContent=cached;responseNode.hidden=false;detailsNode.hidden=false;detailButton.setAttribute('aria-expanded','true');detailButton.textContent='詳細を閉じる'}
  else{responseNode.textContent='';responseNode.hidden=true}
  if(!cached){detailsNode.hidden=true;detailButton.setAttribute('aria-expanded','false');detailButton.textContent='根拠・AI分析を表示'}
@@ -316,11 +329,17 @@ function mount(){
  render();
  const navObserver=new MutationObserver(()=>{queueRender()});
  navObserver.observe(nav,{subtree:true,attributes:true,attributeFilter:['class','hidden']});
+ const advancedNav=$('advSubtabs');
+ if(advancedNav){
+  const subObserver=new MutationObserver(()=>{queueRender()});
+  subObserver.observe(advancedNav,{subtree:true,attributes:true,attributeFilter:['class','aria-selected','tabindex']});
+  advancedNav.addEventListener('click',()=>setTimeout(queueRender,0));
+ }
  document.addEventListener('click',event=>{
   if(event.target.closest('#mainTabs .tab'))setTimeout(render,0);
  },true);
  document.addEventListener('change',event=>{
-  if(event.target.closest('.view select,.view input')){responseCache.delete(activeViewId());queueRender()}
+  if(event.target.closest('.view select,.view input')){responseCache.delete(responseKey());queueRender()}
  });
  window.addEventListener('pgm:data-updated',()=>queueRender());
  setInterval(()=>{if(document.visibilityState==='visible')render()},45000);
@@ -354,7 +373,7 @@ async function analyze(overall){
   showStatus('AI分析は連続実行を避けるため、少し間隔を空けてください。','warning');
   return;
  }
- const viewId=activeViewId(),screen=readScreen(),context=buildContext(),insight=buildLocalInsight(viewId,context,screen);
+ const viewId=activeViewId(),analysisKey=responseKey(viewId),screen=readScreen(),context=buildContext(),insight=buildLocalInsight(viewId,context,screen);
  const prompt=screenPrompt(viewId,screen,insight,overall);
  busy=true;lastRunAt=now;
  screenButton.disabled=true;overallButton.disabled=true;
@@ -380,13 +399,13 @@ async function analyze(overall){
   }finally{clearTimeout(timeout)}
   let payload={};try{payload=await response.json()}catch(_){}
   if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー HTTP '+response.status));
-  if(activeViewId()===viewId){
+  if(responseKey(viewId)===analysisKey){
    responseNode.textContent=payload.reply;
-   if(!overall)responseCache.set(viewId,payload.reply);
+   if(!overall)responseCache.set(analysisKey,payload.reply);
    $('siteAiModel').textContent='モデル '+(payload.model||'Workers AI')+' · '+(overall?'全国横断 · ':'')+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
    $('siteAiAnswerWrap').hidden=false;
   }else if(!overall){
-   responseCache.set(viewId,payload.reply);
+   responseCache.set(analysisKey,payload.reply);
   }
   shell.dataset.aiState='ready';
  }catch(error){
