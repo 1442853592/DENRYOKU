@@ -472,3 +472,7 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  .pgm-map-demand{font-size:6px}
  .pgm-map-legend{left:4px;right:4px;bottom:5px;gap:6px;font-size:7px}
 }
+
+/* Previous monthly-CSV reading: keep the age visible and visually distinct from today's values. */
+.pgm-map-pin.is-prior-reading{border-style:dashed!important}
+.pgm-map-pin.is-prior-reading .pgm-map-demand{color:#e4c58c}
