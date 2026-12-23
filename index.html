@@ -2357,7 +2357,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <section class="view" id="alerts">
 <div class="grid2"><div class="panel"><h2>監視アラート <span>しきい値: 予備率3%未満=逼迫 / 8%未満=注意</span></h2><div id="alertList"><div class="alertrow"><i class="alerticon" style="background:var(--green)"></i><div>異常なし<small class="small" style="display:block">データ未取得</small></div></div></div></div>
 <div class="panel"><h2>データ取込</h2><div class="drop" id="drop">ここにCSVをドロップ、またはクリックして選択<br><span class="small">対応列: 日時, エリア, 需要, 供給力, 太陽光, 風力, 水力, 火力, その他, 連系線, 太陽光制御, 風力制御</span></div><div class="fieldrow" style="margin-top:12px"><button class="primary" onclick="loadSample()">サンプルデータを投入</button><button class="ghost danger" onclick="clearData()">データを消去</button></div><p class="small">文字コードはUTF-8 / Shift_JISを自動判定します。ヘッダー名から列を自動マッピングします。</p></div></div>
-<div class="panel"><h2>データ取得元・参考リンク</h2><div class="source-list"><div class="source"><div>OCCTO 広域予備率（実取得元）<small>広域ブロック予備率・エリア別需要／供給力／予備力</small></div><a target="_blank" rel="noopener" href="https://web-kohyo.occto.or.jp/kks-web-public/">公式公表画面 ↗</a></div><div class="source"><div>資源エネルギー庁 なるほど！グリッド<small>出力制御・需要/送配電情報</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式サイト ↗</a></div><div class="source"><div>需給・発電実績データの実取得元<small>Japanese Electricity Market Data Hub（地域別CSVを集約した外部データセット。各送配電会社の公式サイトから直接取得しているわけではありません）</small></div><a target="_blank" rel="noopener" href="https://japanesepower.org/downloadJapanesePowerMarketData.html">データページ ↗</a></div><div class="source"><div>資源エネルギー庁 出力制御実績の公開先一覧<small>各エリアの至近・過去の制御実績</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公式サイト ↗</a></div></div></div>
+<div class="panel"><h2>データ取得元・参考リンク</h2><div class="source-list"><div class="source"><div>OCCTO 広域予備率（実取得元）<small>広域ブロック予備率・エリア別需要／供給力／予備力</small></div><a target="_blank" rel="noopener" href="https://web-kohyo.occto.or.jp/kks-web-public/">公式公表画面 ↗</a></div><div class="source"><div>資源エネルギー庁 なるほど！グリッド<small>出力制御・需要/送配電情報</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/">公式サイト ↗</a></div><div class="source"><div>需給実績データの実取得元<small>9エリアの一般送配電事業者が公開する公式CSV。地域ごとの実績間隔・列構成を保ったまま直接取得します。</small></div><a target="_blank" rel="noopener" href="https://www4.tepco.co.jp/forecast/html/area_jukyu-j.html">公式取得先一覧（東京） ↗</a></div><div class="source"><div>資源エネルギー庁 出力制御実績の公開先一覧<small>各エリアの至近・過去の制御実績</small></div><a target="_blank" href="https://www.enecho.meti.go.jp/category/saving_and_new/saiene/grid/04_01.html">公式サイト ↗</a></div></div></div>
 </section>
 
 
@@ -2799,11 +2799,11 @@ const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','
 const OFFICIAL_AREA_SOURCES={
  '北海道':{page:'https://denkiyoho.hepco.co.jp/area_forecast.html',pageLabel:'公式ページ',csv:'https://denkiyoho.hepco.co.jp/area/data/juyo_01_{date}.csv',csvLabel:'本日のCSV'},
  '東北':{page:'https://setsuden.nw.tohoku-epco.co.jp/graph.html',pageLabel:'公式ページ',csv:'https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_{date}.csv',csvLabel:'本日のCSV'},
- '東京':{page:'https://www4.tepco.co.jp/forecast/html/area_jukyu-j.html',pageLabel:'月別CSV掲載ページ'},
+ '東京':{page:'https://www4.tepco.co.jp/forecast/html/area_jukyu-j.html',pageLabel:'公式ページ',csv:'https://www4.tepco.co.jp/forecast/html/images/eria_jukyu_{month}_03.csv',csvLabel:'当月の需給実績CSV'},
  '中部':{page:'https://powergrid.chuden.co.jp/denkiyoho/',pageLabel:'公式ページ',csv:'https://powergrid.chuden.co.jp/denki_yoho_content_data/juyo_cepco003.csv',csvLabel:'使用状況CSV'},
- '北陸':{page:'https://www.rikuden.co.jp/nw/denki-yoho/index.html#download',pageLabel:'本日のCSVダウンロード欄'},
+ '北陸':{page:'https://www.rikuden.co.jp/nw/denki-yoho/index.html#download',pageLabel:'公式ページ',csv:'https://www.rikuden.co.jp/nw/denki-yoho/csv/juyo_05_{date}.csv',csvLabel:'本日の使用状況CSV'},
  '関西':{page:'https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html',pageLabel:'公式ページ',csv:'https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{month}_06.csv',csvLabel:'当月の需給実績CSV'},
- '中国':{page:'https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html',pageLabel:'日付指定・CSVダウンロード'},
+ '中国':{page:'https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html',pageLabel:'公式ページ',csv:'https://www.energia.co.jp/nw/jukyuu/csv/juyo_07_{date}.csv',csvLabel:'指定日の需給実績CSV'},
  '四国':{page:'https://www.yonden.co.jp/nw/denkiyoho/',pageLabel:'公式ページ',csv:'https://www.yonden.co.jp/nw/denkiyoho/juyo_08_{date}.csv',csvLabel:'本日の使用状況CSV'},
  '九州':{page:'https://www.kyuden.co.jp/td_power_usages/pc.html',pageLabel:'公式ページ',csv:'https://www.kyuden.co.jp/td_power_usages/csv/juyo-hourly-{date}.csv',csvLabel:'当日実績1時間値CSV'}
 };
@@ -3132,10 +3132,16 @@ function renderDataQuality(){
   const dataText=item.r?'本日データ '+stampLabel(item.dataTs)+'（'+ageLabel(item.dataAge)+'）':'本日データ なし';
   const fetchText=item.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(item.fetchAge);
   const attemptText=item.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(item.attemptAge);
+  const sourceText=item.meta.sourceName
+   ?'取得元 '+item.meta.sourceName+' · 実績間隔 '+(item.meta.latestMeasurementInterval||item.meta.measurementInterval||'未確認')
+   :'公式CSVの取得元情報は未取得';
+  const sourceUpdatedText=item.meta.sourceDataUpdated?'CSV公表更新 '+item.meta.sourceDataUpdated:'';
   return '<div class="quality-area '+item.state+'" title="'+escapeHtml(item.title)+'">'+
    '<div class="quality-area-head"><b>'+item.area+'</b><em>'+item.statusText+'</em></div>'+
    '<span>'+dataText+'</span>'+
    '<span>'+fetchText+' / '+attemptText+'</span>'+
+   '<span>'+escapeHtml(sourceText)+'</span>'+
+   (sourceUpdatedText?'<span>'+escapeHtml(sourceUpdatedText)+'</span>':'')+
    officialAreaSourceLinks(item.area,todayKey)+
   '</div>';
  }).join('');
