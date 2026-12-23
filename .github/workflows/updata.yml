@@ -239,7 +239,7 @@ jobs:
           if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
               raise SystemExit("PWA アイコンが manifest にありません")
           sw = Path("service-worker.js").read_text(encoding="utf-8")
-          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "generation_mix.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
@@ -299,7 +299,7 @@ jobs:
               raise SystemExit("HTMLから参照するローカルファイルがありません: " + ", ".join(sorted(set(missing_assets))))
           # The page and offline shell must request the exact same advanced monitor and layout files.
           sw_text = sw
-          for asset in ("advanced-monitor.js", "site-layout-lock.css"):
+          for asset in ("advanced-monitor.js", "site-layout-lock.css", "grid-command-center.js"):
               page_match = re.search(r'(?:src|href)="(' + re.escape(asset) + r'\?v=[^"]+)"', html)
               if not page_match:
                   raise SystemExit(f"index.html に {asset} のバージョン付き参照がありません")
