@@ -233,7 +233,7 @@ async function handleAdminStatus(request, env, cors) {
   let latestRuns = [];
   let githubApi = false;
   try {
-    const response = await fetch('https://api.github.com/repos/' + owner + '/' + targetRepo + '/actions/runs?per_page=5', {
+    const response = await fetch('https://api.github.com/repos/' + owner + '/' + targetRepo + '/actions/workflows/' + workflow + '/runs?per_page=5', {
       method: 'GET',
       headers: {
         'Authorization': 'Bearer ' + env.GITHUB_TOKEN,
