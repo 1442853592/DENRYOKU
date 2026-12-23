@@ -782,40 +782,50 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
             "Cache-Control": "no-cache",
         })
-        # OCR is used only for the explicitly labelled Tohoku main-area row.
-        # Unknown/ambiguous text is rejected instead of being guessed.
+        # The region caption is HTML text below this dedicated forecast image.
+        # Validate the official page and image identity, then OCR the whole image.
         import subprocess
-        from PIL import Image
+        from PIL import Image, ImageEnhance, ImageOps
         image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-        image_buffer = io.BytesIO()
-        image.save(image_buffer, format="PNG")
-        ocr = subprocess.run(
-            ["tesseract", "stdin", "stdout", "-l", "jpn+eng", "--psm", "6"],
-            input=image_buffer.getvalue(),
-            stdout=subprocess.PIPE,
-            stderr=subprocess.PIPE,
-            check=True,
-            timeout=30,
-        ).stdout.decode("utf-8", errors="replace")
-        normalized_ocr = unicodedata.normalize("NFKC", ocr)
-        lines = [clean(line) for line in normalized_ocr.splitlines() if clean(line)]
+        if not (
+            "再生可能エネルギー出力制御見通し" in html
+            and ("東北６県・新潟エリア" in html or "東北6県・新潟エリア" in html)
+            and "seigyo_mitoshi" in image_url.lower()
+        ):
+            raise RuntimeError("公式ページ上で東北エリア見通し画像を確認できません")
+        scale = max(2, min(4, 1800 // max(1, image.width)))
+        enlarged = image.resize((image.width * scale, image.height * scale))
+        gray = ImageOps.autocontrast(ImageOps.grayscale(enlarged))
+        variants = [gray, ImageEnhance.Contrast(gray).enhance(1.8),
+                    gray.point(lambda px: 255 if px > 170 else 0)]
+        ocr_candidates: list[str] = []
+        for variant in variants:
+            image_buffer = io.BytesIO()
+            variant.save(image_buffer, format="PNG")
+            for psm in ("6", "11", "12"):
+                result = subprocess.run(
+                    ["tesseract", "stdin", "stdout", "-l", "jpn+eng", "--psm", psm],
+                    input=image_buffer.getvalue(), stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, check=True, timeout=30,
+                ).stdout.decode("utf-8", errors="replace")
+                ocr_candidates.append(result)
+        def score_ocr(candidate: str) -> tuple[int, int]:
+            found_dates = len(parse_day_matches(candidate, today, min_days=-1, max_days=5))
+            found_statuses = len(all_status_tokens(candidate))
+            return (min(found_dates, 3) + min(found_statuses, 3), found_dates)
+        ocr = max(ocr_candidates, key=score_ocr)
+        lines = [clean(line) for line in unicodedata.normalize("NFKC", ocr).splitlines() if clean(line)]
         row_index = next(
             (i for i, line in enumerate(lines)
-             if ("東北" in line and ("新潟" in line or "６県" in line or "6県" in line))),
+             if "東北" in line and ("新潟" in line or "６県" in line or "6県" in line)),
             -1,
         )
         if row_index < 0:
-            # Some image layouts wrap the regional label across adjacent OCR lines.
             row_index = next((i for i, line in enumerate(lines) if "東北" in line), -1)
-        if row_index < 0:
-            raise RuntimeError(f"公式見通し画像から東北エリア行を検出できません: {ocr[:500]!r}")
-        row_text = (
-            " ".join(lines[max(0, row_index - 1):min(len(lines), row_index + 3)])
-            if row_index >= 0 else clean(" ".join(lines))
-        )
-        # The area caption is rendered as HTML immediately below the GIF on
-        # some versions of this page, so the image itself may contain only the
-        # three dated cells and no OCR-readable area name.
+        # A missing OCR label is expected: the official HTML caption identifies
+        # this image as the Tohoku outlook, so use all text in the image.
+        row_text = (" ".join(lines[max(0, row_index - 1):row_index + 3])
+                    if row_index >= 0 else clean(" ".join(lines)))
         date_text = ocr
         slash_dates = re.findall(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", ocr)
         if slash_dates:
@@ -823,10 +833,13 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
         tokens = all_status_tokens(row_text)
         if len(dates) < 3 or len(tokens) < 3:
-            # OCR sometimes separates the label from the status cells; only
-            # use whole-image tokens when the official page's dedicated
-            # outlook image has a complete three-date forecast row.
-            tokens = all_status_tokens(clean(" ".join(lines)))
+            best_text = max(ocr_candidates, key=score_ocr)
+            date_text = best_text
+            slash_dates = re.findall(r"(?<!\\d)(\\d{1,2})\\s*/\\s*(\\d{1,2})(?!\\d)", best_text)
+            if slash_dates:
+                date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
+            dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
+            tokens = all_status_tokens(best_text)
         if len(dates) < 3 or len(tokens) < 3:
             raise RuntimeError(
                 f"公式見通し画像のOCR結果が不完全です: dates={dates}, statuses={tokens}, text={ocr[:700]!r}"
