@@ -1233,6 +1233,7 @@ function init(){
  renderThresholdInputs();
  renderCustomization();
  renderRecoveryHistory();
+ initAdvancedSubtabs();
  const options=['全国計'].concat(AREAS).map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  $('advCompareArea').innerHTML=options;
  $('advForecastArea').innerHTML=AREAS.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
@@ -1261,4 +1262,48 @@ function init(){
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
+}
+function initAdvancedSubtabs(){
+ const root=$('advanced-monitor'),nav=$('advSubtabs');
+ if(!root||!nav)return;
+ const buttons=[...nav.querySelectorAll('[data-adv-tab]')];
+ const panels=[...root.querySelectorAll('[data-adv-group]')];
+ const descriptions={
+  overview:'全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。',
+  alerts:'しきい値アラート、発生履歴、統計的な偏差を確認できます。統計検知は異常の候補であり、故障や需給逼迫を断定するものではありません。',
+  analytics:'過去データとの比較、短時間の参考予測、エリア別ランキングを確認できます。',
+  lab:'需要・太陽光・風力の仮想条件を試し、保存済みの30分実績を時系列で再生できます。',
+  settings:'データ取得状態の詳細、CSV・レポート出力、画面表示のカスタマイズを行います。'
+ };
+ function activate(name,focusButton=false){
+  if(!descriptions[name])name='overview';
+  buttons.forEach(button=>{
+   const active=button.dataset.advTab===name;
+   button.classList.toggle('active',active);
+   button.setAttribute('aria-selected',active?'true':'false');
+   button.tabIndex=active?0:-1;
+   if(active&&focusButton)button.focus();
+  });
+  panels.forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
+  const description=$('advSubtabDescription');
+  if(description)description.textContent=descriptions[name];
+ }
+ nav.addEventListener('click',event=>{
+  const button=event.target.closest('[data-adv-tab]');
+  if(button)activate(button.dataset.advTab);
+ });
+ nav.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;
+  let current=buttons.indexOf(document.activeElement);
+  if(current<0)current=0;
+  let next=current;
+  if(event.key==='ArrowRight')next=(current+1)%buttons.length;
+  if(event.key==='ArrowLeft')next=(current-1+buttons.length)%buttons.length;
+  if(event.key==='Home')next=0;
+  if(event.key==='End')next=buttons.length-1;
+  event.preventDefault();activate(buttons[next].dataset.advTab,true);
+ });
+ activate('overview');
+}
+
 })();
