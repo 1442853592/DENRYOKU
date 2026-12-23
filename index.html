@@ -2797,25 +2797,23 @@ const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','
 // 9エリアの公式公開ページと、利用者が指定したCSV配布先。
 // {date}=JST当日(YYYYMMDD)、{month}=JST当月(YYYYMM)に置換する。
 const OFFICIAL_AREA_SOURCES={
- '北海道':{page:'https://denkiyoho.hepco.co.jp/area_forecast.html',pageLabel:'公式ページ',csv:'https://denkiyoho.hepco.co.jp/area/data/juyo_01_{date}.csv',csvLabel:'本日のCSV'},
- '東北':{page:'https://setsuden.nw.tohoku-epco.co.jp/graph.html',pageLabel:'公式ページ',csv:'https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_{date}.csv',csvLabel:'本日のCSV'},
+ '北海道':{page:'https://denkiyoho.hepco.co.jp/area_forecast.html',pageLabel:'公式ページ'},
+ '東北':{page:'https://setsuden.nw.tohoku-epco.co.jp/graph.html',pageLabel:'公式ページ'},
  '東京':{page:'https://www4.tepco.co.jp/forecast/html/area_jukyu-j.html',pageLabel:'公式ページ',csv:'https://www4.tepco.co.jp/forecast/html/images/eria_jukyu_{month}_03.csv',csvLabel:'当月の需給実績CSV'},
  '中部':{page:'https://powergrid.chuden.co.jp/denkiyoho/',pageLabel:'公式ページ',csv:'https://powergrid.chuden.co.jp/denki_yoho_content_data/juyo_cepco003.csv',csvLabel:'使用状況CSV'},
  '北陸':{page:'https://www.rikuden.co.jp/nw/denki-yoho/index.html#download',pageLabel:'公式ページ'},
  '関西':{page:'https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html',pageLabel:'公式ページ',csv:'https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{month}_06.csv',csvLabel:'当月の需給実績CSV'},
  '中国':{page:'https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html',pageLabel:'公式ページ（年月日を指定してCSV取得）'},
- '四国':{page:'https://www.yonden.co.jp/nw/denkiyoho/',pageLabel:'公式ページ',csv:'https://www.yonden.co.jp/nw/denkiyoho/juyo_08_{date}.csv',csvLabel:'本日の使用状況CSV'},
- '九州':{page:'https://www.kyuden.co.jp/td_power_usages/pc.html',pageLabel:'公式ページ',csv:'https://www.kyuden.co.jp/td_power_usages/csv/juyo-hourly-{date}.csv',csvLabel:'当日実績1時間値CSV'}
+ '四国':{page:'https://www.yonden.co.jp/nw/denkiyoho/',pageLabel:'公式ページ'},
+ '九州':{page:'https://www.kyuden.co.jp/td_power_usages/pc.html',pageLabel:'公式ページ'}
 };
 function officialAreaSourceLinks(area,todayKey,meta={}){
  const source=OFFICIAL_AREA_SOURCES[area];if(!source)return '';
- const date=String(todayKey||'').replace(/-/g,'');
- const month=String(todayKey||'').slice(0,7).replace(/-/g,'');
  const links=[];
  if(source.page)links.push('<a class="quality-source-link" href="'+escapeHtml(source.page)+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.pageLabel||'公式ページ')+' ↗</a>');
  const actualCsv=meta.csvUrl&&/^https:\\/\\//.test(meta.csvUrl)?meta.csvUrl:null;
  if(actualCsv)links.push('<a class="quality-source-link" href="'+escapeHtml(actualCsv)+'" target="_blank" rel="noopener noreferrer">取得に使用したCSV ↗</a>');
- else if(source.csv)links.push('<a class="quality-source-link" href="'+escapeHtml(source.csv.replace('{date}',date).replace('{month}',month))+'" target="_blank" rel="noopener noreferrer">'+escapeHtml(source.csvLabel||'CSVダウンロード')+' ↗</a>');
+
  return links.join('');
 }
 const STORE='pgm_records_v1', MANUAL_STORE='pgm_manual_records_v1', BSTORE='pgm_bg_v1';
