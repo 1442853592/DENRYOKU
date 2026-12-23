@@ -2540,7 +2540,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="alerts" data-default-label="アラート・異常"><b>アラート・異常</b><small>警報・統計検知</small></button>
   <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="analytics" data-default-label="比較・予測"><b>比較・予測</b><small>過去比較・傾向</small></button>
   <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="lab" data-default-label="AI・検証"><b>AI・検証</b><small>シナリオ・履歴再生</small></button>
-  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="settings" data-default-label="データ・設定"><b>データ・設定</b><small>取得状況・出力</small></button>
+  <button type="button" class="adv-subtab" role="tab" aria-selected="false" data-adv-tab="settings" data-default-label="データ・設定"><b>データ・設定</b><small>取得状況・出力・全体設定</small></button>
  </nav>
  <p class="adv-subtab-description" id="advSubtabDescription" aria-live="polite">全国の運用状況、データの鮮度、エリア別需給をまとめて確認できます。</p>
  <section data-adv-panel="data-health" data-adv-group="overview" data-adv-default-group="overview" class="panel data-quality-panel" aria-labelledby="dataQualityTitle">
@@ -2662,7 +2662,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <p class="adv-hint">再エネ比率＝（太陽光＋風力）÷発電実績。予備率はOCCTOのエリア需要・予備力から算出。各ランキングは取得済みデータ範囲内の値です。</p>
   </section>
   <section data-adv-panel-settings="true" data-adv-group="settings" data-adv-default-group="settings" class="adv-panel">
-   <div class="adv-panel-head"><div><h2>監視画面のカスタマイズ</h2><p>設定はこのブラウザーに保存されます。既存のデータ取得や画面機能は変更しません。</p></div></div>
+   <div class="adv-panel-head"><div><h2>サイト全体の設定・カスタマイズ</h2><p>画面構成・外観などの設定はこのブラウザーに保存されます。データ取得の仕組みは変更しません。</p></div></div>
    <div class="adv-setting-group adv-global-settings">
     <div class="adv-setting-title">サイト共通の表示設定</div>
     <p class="adv-hint">この端末での配色・文字サイズ・表示密度・起動時の画面を設定します。変更はすぐ反映され、ブラウザー内に保存されます。</p>
@@ -2671,6 +2671,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
      <div class="adv-control"><label for="advFontScale">文字サイズ</label><select id="advFontScale"><option value="standard">標準</option><option value="large">大きめ</option></select></div>
      <div class="adv-control"><label for="advDefaultView">起動時に最初に開く画面</label><select id="advDefaultView"></select></div>
      <label class="adv-motion-setting"><input type="checkbox" id="advReduceMotion"><span>アニメーションを抑える（動作を軽くする）</span></label>
+    </div>
+    <div class="adv-global-presets" id="advGlobalPresets">
+     <span>おすすめプリセット</span>
+     <button type="button" class="ghost" data-global-preset="operations">運用監視向け</button>
+     <button type="button" class="ghost" data-global-preset="mobile">スマホ・軽量</button>
+     <button type="button" class="ghost" data-global-preset="analysis">詳細分析向け</button>
     </div>
     <div class="adv-setting-title" style="margin-top:15px">設定のバックアップ・復元</div>
     <p class="adv-hint">タブ順・表示項目・テーマ・しきい値などをJSONで保存できます。別のPCやiPhoneで復元すると、設定を引き継げます。</p>
