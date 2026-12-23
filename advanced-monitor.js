@@ -451,7 +451,7 @@ function renderOperationalPanels(){
  if(Number.isFinite(worstPrice))scoreParts.push({weight:20,score:worstPrice>=settings.priceCritical?100:worstPrice>=settings.priceWarning?65:0});
  if(solarAreas.length)scoreParts.push({weight:20,score:instructions.length?100:possibles.length?60:solarFailed||solarStale?25:0});
  if(demandMoves.length)scoreParts.push({weight:15,score:Math.min(100,Math.abs(demandMoves[0].delta)/Math.max(1,settings.demandSpike)*65)});
- if(powerPayload?.areaStatus?.length)scoreParts.push({weight:10,score:Math.min(100,missingPower.length/9*100));
+ if(powerPayload?.areaStatus?.length)scoreParts.push({weight:10,score:Math.min(100,missingPower.length/9*100)});
  const scoreWeight=scoreParts.reduce((n,x)=>n+x.weight,0);
  const riskScore=scoreWeight>=35?Math.round(scoreParts.reduce((n,x)=>n+x.score*x.weight,0)/scoreWeight):null;
  const riskLevel=riskScore==null?'未評価':riskScore>=65?'高':riskScore>=40?'上昇':riskScore>=20?'注意':'低';
