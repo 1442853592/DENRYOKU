@@ -244,3 +244,6 @@ body.pgm-command-fallback{overflow:hidden}
  .pgm-command-deck *, .pgm-command-deck *:before,.pgm-command-deck *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
 body.pgm-command-fullscreen .tepcon-card{display:none!important}
+
+/* Visible startup state while the command-center module initializes. */
+.pgm-command-boot{display:flex;align-items:center;gap:12px;margin:0 0 16px;padding:14px 16px;border:1px solid color-mix(in srgb,#7fd9c2 45%,#263b52);border-radius:12px;background:linear-gradient(120deg,#11283a,#0b1728);color:#e8f4ff;font-size:13px;line-height:1.5}.pgm-command-boot span:last-child{display:grid;gap:3px}.pgm-command-boot small{color:#9bb0c4;font-size:11px}.pgm-boot-pulse{width:10px;height:10px;flex:none;border-radius:50%;background:#83deb0;box-shadow:0 0 13px #83deb0;animation:pgm-live-pulse 1.3s infinite}.pgm-command-boot[data-state=error]{border-color:#f5cd78;background:#2b2117}.pgm-command-boot[data-state=error] .pgm-boot-pulse{display:none}
