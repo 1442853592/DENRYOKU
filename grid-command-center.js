@@ -186,8 +186,8 @@ async function runAiBriefing(){
  if(now-state.lastAiAt<27000){$('pgmBriefingMeta').textContent='AI連続実行を防ぐため27秒以上間隔を空けてください。';return}
  const snap=currentSnapshot();
  state.events=buildEvents(snap);
- const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind}));
- const latestCsvRows=[...snap.latestAvailable.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,generation:r.generation,solar:r.solar,wind:r.wind,sourceName:r.sourceName,recordKind:r.recordKind}));
+ const powerRows=[...snap.latest.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,supply:r.supply,generation:r.generation,solar:r.solar,wind:r.wind,sourceName:r.sourceName,measurementInterval:r.measurementInterval,sourceUpdated:r.sourceUpdated}));
+ const latestCsvRows=[...snap.latestAvailable.values()].map(r=>({area:r.area,ts:r.ts,demand:r.demand,generation:r.generation,solar:r.solar,wind:r.wind,sourceName:r.sourceName,measurementInterval:r.measurementInterval,sourceUpdated:r.sourceUpdated,recordKind:r.recordKind}));
  const priceRows=safeArray(snap.imbalance.records);
  const latestPriceDate=priceRows.reduce((latest,row)=>String(row.date||'')>latest?String(row.date||''):latest,'');
  const latestPrices=new Map();
@@ -201,7 +201,7 @@ async function runAiBriefing(){
    updated:snap.power.updated,
    records:powerRows,
    latestAvailableRecords:latestCsvRows,
-   areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,latestAvailable:x.latestAvailable,warning:String(x.warning||'').slice(0,120),fetchState:x.fetchState}))
+   areaStatus:safeArray(snap.power.areaStatus).map(x=>({area:x.area,status:x.status,latest:x.latest,latestAvailable:x.latestAvailable,sourceName:x.sourceName,csvUrl:x.csvUrl,measurementInterval:x.latestMeasurementInterval||x.measurementInterval,sourceDataUpdated:x.sourceDataUpdated,warning:String(x.warning||'').slice(0,180),fetchState:x.fetchState}))
   },
   occto:{
    updated:snap.occto.updated,
