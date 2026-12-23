@@ -21,6 +21,7 @@ let lastFetchResults=[];
 let latestForecastModel=null;
 let recoveryHistory=loadStored('pgm_recovery_history_v2',[]);
 let recoveryRunning=false;
+let advancedSubtabController=null;
 
 function loadStored(key,fallback){
  try{const value=JSON.parse(localStorage.getItem(key));return value==null?fallback:value}catch(e){return fallback}
@@ -1316,7 +1317,6 @@ function init(){
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-let advancedSubtabController=null;
 function initAdvancedSubtabs(){
  const root=$('advanced-monitor'),nav=$('advSubtabs');
  if(!root||!nav)return;
