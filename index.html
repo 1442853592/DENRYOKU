@@ -2193,7 +2193,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-intelligence.css?v=20261223-ai3">
 <link rel="stylesheet" href="site-ui.css?v=20261223-ui3">
 <link rel="stylesheet" href="site-clarity.css?v=20261223-clarity1">
-<link rel="stylesheet" href="grid-command-center.css?v=20261223-cc4">
+<link rel="stylesheet" href="grid-command-center.css?v=20261223-cc5">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
 </head>
 <body data-pgm-theme="true">
@@ -4376,7 +4376,7 @@ async function autoLoad({silent=false}={}){
     const j=await res.json();
     dashboardPowerPayload=j;
     const rows=Array.isArray(j)?j:(j.records||[]);
-    if(!rows.length)throw new Error('空データ');
+    if(!Array.isArray(rows))throw new Error('records の形式が不正です');
     const stamp=String(j.updated||'')+'|'+rows.length;
     datasetUpdated=j.updated||'';dataSourceNote=j.sourceNote||'';
     areaStatuses=Array.isArray(j.areaStatus)?j.areaStatus.filter(x=>x&&typeof x==='object'):[];
@@ -4389,7 +4389,7 @@ async function autoLoad({silent=false}={}){
     }
     const toastKey=String(j.updated||'data.json');
     if(!silent&&toastKey!==lastAutoLoadToastKey){
-      toast('ok','自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）');
+      toast('ok',rows.length?'自動取得データを読み込みました（'+(j.updated?('更新 '+j.updated):'data.json')+'）':'本日分の需給実績は未公表・未取得です。前日データは使用していません。');
       lastAutoLoadToastKey=toastKey;
     }
   }catch(e){
@@ -4568,7 +4568,7 @@ window.addEventListener('resize',()=>{
 <script src="manual-update.js?v=20261222-connection-fix"></script>
 <script src="site-intelligence.js?v=20261223-ai3"></script>
 <script src="site-ui.js?v=20261223-ui3"></script>
-<script src="grid-command-center.js?v=20261223-cc8"></script>
+<script src="grid-command-center.js?v=20261223-cc9"></script>
 <script src="site-experience.js?v=20261223-experience2"></script>
 
 </body></html>
