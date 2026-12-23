@@ -773,7 +773,48 @@ def self_test() -> None:
     assert all(item["latest"] is None and item["records"] == 0 for item in no_today["areaStatus"])
     assert all(item["status"] == "stale" and item["fetchState"] == "success" for item in no_today["areaStatus"])
     assert all("前日以前のデータは採用していません" in item["warning"] for item in no_today["areaStatus"])
-    print("[OK] 英語・日本語CSV / 個別障害分離 / 本日限定・前日キャッシュ除外のテストに成功しました")
+
+    # Official daily snapshots are admitted only for their exact JST date,
+    # retain their original observation intervals, and keep public supply
+    # separate from the source feed's supply/generation calculation fields.
+    snapshot = {
+        "schemaVersion": 1,
+        "date": now.date().isoformat(),
+        "records": [{
+            "ts": f"{now:%Y-%m-%d} 10:00",
+            "area": "北海道",
+            "demand": 321.0,
+            "supply": None,
+            "publishedSupply": 333.0,
+            "generation": None,
+            "recordKind": "actual",
+            "measurementInterval": "10:00〜11:00（1時間実績）",
+            "sourceUpdated": f"{now:%Y-%m-%d} 11:05",
+            "sourceName": "自己テスト公式公表元",
+            "source": "https://example.com/official",
+        }]
+    }
+    snapshot_path = None
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json", delete=False) as file:
+        json.dump(snapshot, file, ensure_ascii=False)
+        snapshot_path = file.name
+    try:
+        base_status = [{"area": area, "status": "stale", "records": 0, "latest": None}
+                       for area, _english, _filename in AREAS]
+        merged, merged_status = merge_official_daily_snapshots(
+            [], base_status, now=now, snapshot_path=snapshot_path
+        )
+    finally:
+        if snapshot_path and os.path.exists(snapshot_path):
+            os.unlink(snapshot_path)
+    assert len(merged) == 1
+    assert merged[0]["publishedSupply"] == 333.0
+    assert merged[0]["supply"] is None and merged[0]["generation"] is None
+    hokkaido_status = next(item for item in merged_status if item["area"] == "北海道")
+    assert hokkaido_status["officialSource"] == "https://example.com/official"
+    assert hokkaido_status["latest"] == f"{now:%Y-%m-%d} 10:00"
+
+    print("[OK] 英語・日本語CSV / 個別障害分離 / 本日限定 / 公式実績スナップショットのテストに成功しました")
 
 
 def main() -> int:
