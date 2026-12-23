@@ -68,6 +68,58 @@ function normalizeSettings(source){
  result.layoutVersion=2;
  return result;
 }
+
+async function verifyAdminCenter(){
+ const password=$('advAdminPassword'),button=$('advAdminVerify'),message=$('advAdminMessage');
+ const readiness=$('advAdminReadiness'),runs=$('advAdminRuns');
+ const secret=String(password?.value||'');
+ if(!secret){if(message)message.textContent='管理用パスワードを入力してください。';password?.focus();return}
+ const gateway=String(window.PGM_UPDATE_GATEWAY_URL||'').trim().replace(/\/$/,'');
+ if(!/^https:\/\//i.test(gateway)){if(message)message.textContent='管理WorkerのHTTPS URLが設定されていません。';return}
+ if(button?.disabled)return;
+ button.disabled=true;button.textContent='認証・確認中…';
+ if(message)message.textContent='Workerで認証し、GitHub Actionsの状態を確認しています…';
+ if(readiness)readiness.innerHTML='<div class="admin-readiness-empty">状態を取得中…</div>';
+ if(runs)runs.innerHTML='<span class="small">最新の実行履歴を取得中…</span>';
+ try{
+  const response=await fetch(gateway+'/admin-status',{
+   method:'POST',mode:'cors',credentials:'omit',cache:'no-store',redirect:'error',
+   headers:{'Content-Type':'application/json'},body:JSON.stringify({password:secret})
+  });
+  let payload={};try{payload=await response.json()}catch(_){}
+  if(response.status===401)throw new Error('パスワードが一致しません。');
+  if(response.status===429)throw new Error('認証試行回数の上限です。時間をおいて再試行してください。');
+  if(!response.ok||payload.authenticated!==true)throw new Error(payload.message||'管理状態を取得できません。Workerの更新と設定を確認してください。');
+  const components=payload.components||{};
+  const rows=[
+   ['パスワード認証','passwordAuth','Worker上で照合'],
+   ['GitHub接続','githubApi','Actions API'],
+   ['GitHub Token','githubToken','Secret設定済み'],
+   ['認証制限KV','rateLimitKV','試行回数制限'],
+   ['Workers AI','workersAI','テプコンAI Binding']
+  ];
+  if(readiness)readiness.innerHTML=rows.map(([label,key,detail])=>{
+   const ok=!!components[key];
+   return '<div class="admin-readiness-item '+(ok?'is-ready':'is-warning')+'"><span class="admin-led"></span><div><b>'+esc(label)+'</b><small>'+esc(ok?'正常：'+detail:'未設定または未接続')+'</small></div><strong>'+(ok?'OK':'要確認')+'</strong></div>';
+  }).join('');
+  const list=Array.isArray(payload.latestRuns)?payload.latestRuns:[];
+  if(runs)runs.innerHTML=list.length?list.map(run=>{
+   const status=String(run.conclusion||run.status||'unknown');
+   const tone=status==='success'?'is-ready':status==='failure'?'is-warning':'is-pending';
+   const stamp=run.createdAt?new Date(run.createdAt).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'}):'時刻不明';
+   const href=/^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[0-9]+$/.test(run.url||'')?run.url:'#';
+   return '<a class="admin-run-row" href="'+href+'" target="_blank" rel="noopener noreferrer"><span class="admin-run-light '+tone+'"></span><span><b>'+esc(run.name||'ワークフロー')+'</b><small>'+esc(stamp)+' ・ '+esc(run.event||'')+'</small></span><strong>'+esc(status)+'</strong></a>';
+  }).join(''):'<div class="admin-readiness-empty">実行履歴がありません。</div>';
+  if(message)message.textContent='認証成功：'+esc(payload.repository||'POWER-GRID-MONITOR')+' の状態を確認しました。確認時刻 '+new Date(payload.checkedAt||Date.now()).toLocaleString('ja-JP',{timeZone:'Asia/Tokyo'});
+ }catch(error){
+  if(message)message.textContent='確認できませんでした：'+String(error?.message||error);
+  if(readiness)readiness.innerHTML='<div class="admin-readiness-empty">Workerの /admin-status が未反映の場合、Cloudflare Workerへ最新版の worker/manual-update.js を再デプロイしてください。</div>';
+  if(runs)runs.innerHTML='<span class="small">GitHub Actionsの状態は未取得です。</span>';
+ }finally{
+  if(password)password.value='';
+  if(button){button.disabled=false;button.textContent='認証してシステム状態を確認'}
+ }
+}
 function applyGlobalPreferences(){
  document.body.dataset.pgmTheme=settings.theme||'forest';
  document.body.dataset.pgmFont=settings.fontScale||'standard';
@@ -1567,6 +1619,8 @@ function initControls(){
  $('advDensity').addEventListener('change',saveGlobalPreferences);
  ['advTheme','advFontScale','advDefaultView','advReduceMotion'].forEach(id=>$(id)?.addEventListener('change',saveGlobalPreferences));
  $('advExportSettings')?.addEventListener('click',exportSettingsBackup);
+ $('advAdminVerify')?.addEventListener('click',verifyAdminCenter);
+ $('advAdminPassword')?.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();verifyAdminCenter()}});
  $('advImportSettings')?.addEventListener('click',()=>$('advSettingsFile')?.click());
  $('advSettingsFile')?.addEventListener('change',async event=>{const file=event.target.files?.[0];if(file)await importSettingsBackup(file);event.target.value=''});
  $('advGlobalPresets')?.addEventListener('click',event=>{const button=event.target.closest('[data-global-preset]');if(button)applyGlobalPreferencePreset(button.dataset.globalPreset)});
