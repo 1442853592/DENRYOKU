@@ -48,7 +48,7 @@ AREAS = [
 BASE_URL = "https://japanesepower.org/"
 
 # 月別CSVの直近実績を、当日実績とは分離して表示する対象エリア。
-MONTHLY_CSV_DISPLAY_AREAS = {"東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+MONTHLY_CSV_DISPLAY_AREAS = {area for area, _english, _filename in AREAS}
 MAX_MONTHLY_CSV_AGE_HOURS = 48
 
 # 公式公表値の照合先。自動取得元（Japanese Power Market Data Hub）とは区別して表示する。
@@ -822,11 +822,11 @@ def self_test() -> None:
         if previous_path and os.path.exists(previous_path):
             os.unlink(previous_path)
     assert len(no_today["areaStatus"]) == 9
-    monthly_areas = {"東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+    monthly_areas = {area for area, _english, _filename in AREAS}
     monthly_rows = no_today["lastAvailableRecords"]
     assert {row["area"] for row in monthly_rows} == monthly_areas
     assert all(row["recordKind"] in {"monthly-csv-actual", "actual"} for row in monthly_rows)
-    assert not ({"北海道", "東北"} & {row["area"] for row in monthly_rows})
+    assert {row["area"] for row in monthly_rows} == monthly_areas
     assert all(row["ts"] for row in monthly_rows)
     tokyo_status = next(item for item in no_today["areaStatus"] if item["area"] == "東京")
     assert tokyo_status["latest"] is None
@@ -841,11 +841,9 @@ def self_test() -> None:
             assert item["officialSource"].startswith("https://")
         else:
             assert item["latest"] is None and item["records"] == 0
-            if item["area"] in monthly_areas:
-                assert "月別CSVの直近実績は" in item["warning"]
-                assert "本日実績としては使用していません" in item["warning"]
-            else:
-                assert "前日以前のデータは採用していません" in item["warning"]
+            assert item["area"] in monthly_areas
+            assert "月別CSVの直近実績は" in item["warning"]
+            assert "本日実績としては使用していません" in item["warning"]
 
     # Official daily snapshots are admitted only for their exact JST date,
     # retain their original observation intervals, and keep public supply
