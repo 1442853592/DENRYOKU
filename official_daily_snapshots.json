@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-23",
+  "description": "公式送配電事業者の公表ページで確認できた当日実績スナップショット。数値は公表時刻・対象時間帯のまま保存し、30分値に加工しない。",
+  "records": [
+    {
+      "ts": "2026-12-23 17:00",
+      "area": "北陸",
+      "demand": 371,
+      "supply": null,
+      "publishedSupply": 394,
+      "generation": null,
+      "solar": null,
+      "wind": null,
+      "recordKind": "actual",
+      "measurementInterval": "17:00〜18:00（1時間実績）",
+      "sourceUpdated": "2026-12-23 18:15",
+      "sourceName": "北陸電力送配電・電力使用状況",
+      "source": "https://www.rikuden.co.jp/nw/denki-yoho/index.html",
+      "sourceNote": "北陸エリアの使用電力371万kW、供給力394万kW。供給力は発電実績generationや予備率計算用supplyに転用しない。"
+    },
+    {
+      "ts": "2026-12-23 16:00",
+      "area": "四国",
+      "demand": 355,
+      "supply": null,
+      "publishedSupply": 412,
+      "generation": null,
+      "solar": null,
+      "wind": null,
+      "recordKind": "actual",
+      "measurementInterval": "16:00〜17:00（1時間実績）",
+      "sourceUpdated": "2026-12-23 17:15",
+      "sourceName": "四国電力送配電・四国エリア需給実績",
+      "source": "https://www.yonden.co.jp/nw/denkiyoho/",
+      "sourceNote": "16時〜17時の実績需要355万kW、供給力412万kW。供給力は発電実績generationや予備率計算用supplyに転用しない。"
+    },
+    {
+      "ts": "2026-12-23 11:20",
+      "area": "九州",
+      "demand": 1063,
+      "supply": null,
+      "publishedSupply": null,
+      "generation": null,
+      "solar": 639,
+      "wind": null,
+      "recordKind": "actual",
+      "measurementInterval": "11:20時点（公表スナップショット）",
+      "sourceUpdated": "2026-12-23 11:20",
+      "sourceName": "九州電力送配電・でんき予報",
+      "source": "https://www.kyuden.co.jp/td/power-usages.html",
+      "sourceNote": "11時20分更新の現在使用電力1,063万kW、参考太陽光発電量639万kW。"
+    }
+  ]
+}
