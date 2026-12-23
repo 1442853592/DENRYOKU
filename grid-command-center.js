@@ -118,20 +118,21 @@ function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad'
 function renderMap(snapshot){
  const host=$('pgmMapPins');if(!host)return;
  const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
+ const wideMap=slot.date&&slot.time?reserveSnapshot(snapshot.occto,slot.date+' '+slot.time):new Map();
  const liveMap=new Map(snapshot.latestAvailable);snapshot.latest.forEach((row,area)=>liveMap.set(area,row));
  const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():liveMap;state.selectedSnapshot=viewMap;
  host.innerHTML=AREAS.map(area=>{
-  const slotRow=slotMap.get(area),pct=areaReservePercent(slotRow),areaReserve=pct==null?null:{rate:pct},cls=statusForArea(area,slotRow,areaReserve),pos=POS[area]||[50,50],metrics=[];
+  const slotRow=slotMap.get(area),wide=wideMap.get(area),pct=wide?.rate??null,areaReserve=pct==null?null:{rate:pct},cls=statusForArea(area,slotRow,areaReserve),pos=POS[area]||[50,50],metrics=[];
   if(slotRow?.area_demand_mw!=null&&Number.isFinite(Number(slotRow.area_demand_mw)))metrics.push('需要 '+fmt(Number(slotRow.area_demand_mw)/10,1));
   if(slotRow?.area_supply_mw!=null&&Number.isFinite(Number(slotRow.area_supply_mw)))metrics.push('供給力 '+fmt(Number(slotRow.area_supply_mw)/10,1));
   if(slotRow?.area_reserve_mw!=null&&Number.isFinite(Number(slotRow.area_reserve_mw)))metrics.push('予備力 '+fmt(Number(slotRow.area_reserve_mw)/10,1));
   const metricText=metrics.length?'<span class="pgm-map-demand">'+metrics.join(' · ')+' <small>万kW</small></span>':'';
   const percent=pct==null?'':'<strong>'+fmt(pct,1)+'%</strong>';
-  const aria=[area,pct==null?'':('エリア予備率 '+fmt(pct,1)+'%'),...metrics].filter(Boolean).join('、');
+  const aria=[area,pct==null?'':('広域予備率 '+fmt(pct,2)+'%'),...metrics].filter(Boolean).join('、');
   return '<button type="button" class="pgm-map-pin '+cls+(slotRow?'':' is-no-slot')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+escapeHtml(aria)+'"><span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText+'</button>';
  }).join('');
- renderAreaDetail(snapshot,viewMap,new Map(),new Set(),slotMap,slot);
- $('pgmMapTimestamp').textContent='OCCTOエリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
+ renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
+ $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
 
 function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotMap=new Map(),slot={}){
@@ -139,7 +140,7 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  const gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea);
  const hasDemand=!!(slotRow&&slotRow.area_demand_mw!=null),hasSupply=!!(slotRow&&slotRow.area_supply_mw!=null),hasAreaReserve=!!(slotRow&&slotRow.area_reserve_mw!=null);
  const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
- const ratio=generation>0&&renewable!=null?renewable/generation*100:null,areaPct=areaReservePercent(slotRow);
+ const ratio=generation>0&&renewable!=null?renewable/generation*100:null,wideReserve=reserveMap.get(state.selectedArea),widePct=wideReserve?.rate??null;
  $('pgmDetailArea').textContent=state.selectedArea;
  const setMetric=(id,value)=>{const el=$(id);if(!el)return;el.textContent=value==null?'':value;el.parentElement.style.display=value==null?'none':''};
  setMetric('pgmDetailDemand',hasDemand?fmt(Number(slotRow.area_demand_mw)/10,1)+' 万kW':null);
@@ -148,11 +149,11 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  setMetric('pgmDetailGeneration',generation!=null?fmt(generation,1)+' 万kW':null);
  setMetric('pgmDetailSolar',solar!=null?fmt(solar,1)+' 万kW':null);
  setMetric('pgmDetailRenewable',ratio==null?null:fmt(ratio,1)+'%');
- setMetric('pgmDetailReserve',areaPct==null?null:fmt(areaPct,2)+'%');
+ setMetric('pgmDetailReserve',widePct==null?null:fmt(widePct,2)+'%');
  $('pgmDetailTimestamp').textContent=(slot.date&&slot.time?'OCCTO '+slot.date+' '+slot.time:'OCCTOコマ未取得')+(gen?' / 発電 '+gen.ts:'');
  $('pgmDetailStatus').textContent=state.replay?'履歴再生':slotRow?'OCCTOコマデータ':'コマデータなし';
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':slotRow?'good':'warn');
- $('pgmDetailReserveNote').textContent=areaPct==null?'エリア予備率を算出できる需要・予備力データがありません':'エリア予備率＝エリア予備力 ÷ エリア需要 × 100';
+ $('pgmDetailReserveNote').textContent=widePct==null?'この対象コマのOCCTO広域予備率が未公表です':'OCCTO広域予備率 · '+(wideReserve.blockNo==null?'広域ブロック':('第'+wideReserve.blockNo+'ブロック'))+'（'+wideReserve.areas.join('・')+'）';
  const fields=[hasDemand?'需要':'',hasSupply?'供給力':'',hasAreaReserve?'予備力':''].filter(Boolean).join('・');
  $('pgmDetailSource').textContent=(fields?'OCCTOエリア別需給：'+fields+'。':'このコマのOCCTOエリア別需給値はありません。')+(gen?' 発電実績：'+(gen.generationSourceName||gen.sourceName||'generation_mix.json')+' · 対象 '+(gen.ts||'時刻不明')+'。':'')+' 欠損項目は表示せず、推計値で補完しません。';
 }
@@ -224,9 +225,9 @@ function renderOcctoSlotPanel(snapshot){
  const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===state.occtoTime),byArea=new Map(selected.map(r=>[r.area,r]));
  const toManKwh=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)/10,value=v=>v==null?'—':fmt(v,1),coverage=AREAS.filter(a=>byArea.has(a)).length;
  host.innerHTML='<div class="pgm-slot-toolbar"><label>対象日 <select id="pgmOcctoDate">'+dates.map(d=>'<option value="'+escapeHtml(d)+'"'+(d===state.occtoDate?' selected':'')+'>'+escapeHtml(d)+'</option>').join('')+'</select></label><label>対象コマ <select id="pgmOcctoTime">'+times.map(t=>'<option value="'+escapeHtml(t)+'"'+(t===state.occtoTime?' selected':'')+'>'+escapeHtml(t)+'</option>').join('')+'</select></label><span class="pgm-slot-coverage">'+coverage+'/9 エリア · 30分コマ</span></div>'+
- '<div class="pgm-slot-table-wrap"><table class="pgm-slot-table"><thead><tr><th>エリア</th><th>エリア需要</th><th>エリア供給力</th><th>エリア予備力</th><th>広域予備率</th><th>広域ブロック</th></tr></thead><tbody>'+
+ '<div class="pgm-slot-table-wrap"><table class="pgm-slot-table"><thead><tr><th>エリア</th><th>エリア需要</th><th>エリア供給力</th><th>エリア予備力</th><th>広域予備率（ブロック）</th><th>広域ブロック</th></tr></thead><tbody>'+
  AREAS.map(area=>{const r=byArea.get(area);return '<tr'+(r?'':' class="is-missing"')+'><th>'+area+'</th><td>'+value(r?toManKwh(r.area_demand_mw):null)+'</td><td>'+value(r?toManKwh(r.area_supply_mw):null)+'</td><td>'+value(r?toManKwh(r.area_reserve_mw):null)+'</td><td>'+(r&&r.wide_reserve_rate!=null?fmt(r.wide_reserve_rate,2)+'%':'—')+'</td><td>'+(r&&r.blockNo!=null?'第'+escapeHtml(r.blockNo)+'ブロック':'—')+'</td></tr>'}).join('')+
- '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(state.occtoTime)+' · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※広域予備率は広域ブロック公表値。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損コマは推計せず「—」で表示します。</div>';
+ '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(state.occtoTime)+' · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※予備率欄はエリア予備率ではなく、OCCTO公表の広域予備率（ブロック単位）です。同一ブロック内のエリアには同じ値が表示されます。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損値は推計せず「—」で表示します。</div>';
  const ds=$('pgmOcctoDate'),ts=$('pgmOcctoTime');
  if(ds)ds.onchange=()=>{state.occtoManualSlot=true;state.occtoDate=ds.value;state.occtoTime='';render(currentSnapshot())};
  if(ts)ts.onchange=()=>{state.occtoManualSlot=true;state.occtoTime=ts.value;render(currentSnapshot())};
@@ -335,13 +336,13 @@ function mount(){
  root.innerHTML=[
  '<div class="pgm-cc-head"><div class="pgm-cc-brand"><span class="pgm-cc-mark">PG</span><div><span class="pgm-cc-kicker">NATIONAL POWER GRID · COMMAND CENTER</span><h2>全国統合管制センター</h2><p>9エリアの需給・予備率・データ健全性を横断監視</p></div></div><div class="pgm-cc-actions"><span class="pgm-cc-live"><i></i> LIVE DATA LINK</span><button type="button" id="pgmCommandSync">↻ データ同期</button><button type="button" id="pgmBriefingAI" class="primary">✦ AIブリーフィングを生成</button><button type="button" id="pgmScreenMode">⛶ 大型スクリーン</button></div></div>',
  '<div class="pgm-cc-metrics"><article><span>全国需要（9エリア同時刻）</span><b id="pgmMetricDemand">—</b><small id="pgmMetricDemandNote">共通時刻を確認中</small></article><article><span>OCCTO 広域予備率・最低値</span><b id="pgmMetricReserve">—</b><small id="pgmMetricReserveNote">OCCTOデータ未同期</small></article><article><span>異常・注意候補</span><b id="pgmMetricEvents">—</b><small id="pgmMetricEventsNote">独自監視ルール</small></article><article><span>需給データセット更新</span><b id="pgmMetricUpdated">—</b><small id="pgmMetricUpdatedNote">対象時刻とは異なります</small></article></div>',
- '<div class="pgm-cc-main-grid"><section class="pgm-cc-panel pgm-map-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">REGIONAL SYSTEM MAP</span><h3>日本列島・9エリア需給マップ</h3><p>OCCTOのエリア別需要・供給力・予備力を同一30分コマで地図に表示。エリア予備率はエリア予備力÷エリア需要で算出します。</p></div><span class="pgm-cc-tag" id="pgmMapTimestamp">データ照合中</span></div>',
- '<div class="pgm-map-toolbar"><span class="pgm-map-source"><i></i> OCCTO · AREA BALANCE / RESERVE RATE</span><span class="pgm-map-toolbar-note">JAPAN / 9 AREAS · LATEST AVAILABLE SLOT</span></div>',
+ '<div class="pgm-cc-main-grid"><section class="pgm-cc-panel pgm-map-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">REGIONAL SYSTEM MAP</span><h3>日本列島・9エリア需給マップ</h3><p>エリア別の需要・供給力・予備力に加え、OCCTO公表の広域予備率（ブロック単位）を表示します。</p></div><span class="pgm-cc-tag" id="pgmMapTimestamp">データ照合中</span></div>',
+ '<div class="pgm-map-toolbar"><span class="pgm-map-source"><i></i> OCCTO · WIDE-AREA RESERVE RATE / AREA BALANCE</span><span class="pgm-map-toolbar-note">JAPAN / 9 AREAS · LATEST AVAILABLE SLOT</span></div>',
  '<div class="pgm-map-plot"><div class="pgm-map-stage">'+mapSvgMarkup+mapLeaderMarkup+'<div class="pgm-map-pins" id="pgmMapPins"></div></div></div>',
- '<div class="pgm-map-legend"><span><i class="good"></i>エリア予備率 5%以上</span><span><i class="warn"></i>3〜5%未満</span><span><i class="bad"></i>3%未満・取得データ</span></div>',
- '<div class="pgm-map-foot"><span>日本列島の地理形状を縦横比を保って表示。各ノードはエリア代表点の概略位置です。表示値はOCCTOの同一対象コマのエリア別CSV値です。現在時刻以前の直近コマを自動選択し、欠損項目は表示しません。エリア予備率＝エリア予備力÷エリア需要×100。</span><button type="button" id="pgmOpenReserve">広域予備率を開く ↗</button></div></section>',
+ '<div class="pgm-map-legend"><span><i class="good"></i>広域予備率 5%以上</span><span><i class="warn"></i>3〜5%未満</span><span><i class="bad"></i>3%未満・取得データ</span></div>',
+ '<div class="pgm-map-foot"><span>日本列島の地理形状を縦横比を保って表示。各ノードはエリア代表点の概略位置です。表示値はOCCTOの同一対象コマのエリア別CSV値です。現在時刻以前の直近コマを自動選択し、欠損項目は表示しません。広域予備率はOCCTO公表のブロック値です。同じブロックに属するエリアには同じ値を表示します。</span><button type="button" id="pgmOpenReserve">広域予備率を開く ↗</button></div></section>',
  '<div class="pgm-cc-side"><section class="pgm-cc-panel pgm-area-detail"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AREA INSPECTOR</span><h3 id="pgmDetailArea">東京</h3></div><span class="pgm-cc-status neutral" id="pgmDetailStatus">未取得</span></div>',
- '<div class="pgm-detail-grid"><div><span>エリア需要</span><b id="pgmDetailDemand">—</b></div><div><span>エリア供給力</span><b id="pgmDetailPublishedSupply">—</b></div><div><span>エリア予備力</span><b id="pgmDetailAreaReserve">—</b></div><div><span>エリア予備率</span><b id="pgmDetailReserve">—</b></div><div><span>発電実績</span><b id="pgmDetailGeneration">—</b></div><div><span>太陽光実績</span><b id="pgmDetailSolar">—</b></div><div><span>太陽光＋風力比率</span><b id="pgmDetailRenewable">—</b></div></div><div class="pgm-detail-source"><b>対象時刻</b><span id="pgmDetailTimestamp">—</span></div><div class="pgm-detail-source"><b>予備率の基準</b><span id="pgmDetailReserveNote">—</span></div><p id="pgmDetailSource" class="pgm-detail-note">発電実績と供給力を混同しません。</p><div class="pgm-cc-actions compact"><button type="button" id="pgmOpenArea">エリア需給を開く ↗</button><button type="button" id="pgmOpenSolar">再エネ・抑制を開く ↗</button></div></section>',
+ '<div class="pgm-detail-grid"><div><span>エリア需要</span><b id="pgmDetailDemand">—</b></div><div><span>エリア供給力</span><b id="pgmDetailPublishedSupply">—</b></div><div><span>エリア予備力</span><b id="pgmDetailAreaReserve">—</b></div><div><span>広域予備率（ブロック）</span><b id="pgmDetailReserve">—</b></div><div><span>発電実績</span><b id="pgmDetailGeneration">—</b></div><div><span>太陽光実績</span><b id="pgmDetailSolar">—</b></div><div><span>太陽光＋風力比率</span><b id="pgmDetailRenewable">—</b></div></div><div class="pgm-detail-source"><b>対象時刻</b><span id="pgmDetailTimestamp">—</span></div><div class="pgm-detail-source"><b>予備率の基準</b><span id="pgmDetailReserveNote">—</span></div><p id="pgmDetailSource" class="pgm-detail-note">発電実績と供給力を混同しません。</p><div class="pgm-cc-actions compact"><button type="button" id="pgmOpenArea">エリア需給を開く ↗</button><button type="button" id="pgmOpenSolar">再エネ・抑制を開く ↗</button></div></section>',
  '<section class="pgm-cc-panel pgm-briefing-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AI OPERATIONS BRIEFING</span><h3>AI運用ブリーフィング</h3></div><span class="pgm-cc-tag">根拠連動</span></div><div class="pgm-briefing-copy" id="pgmBriefingLocal">データ照合後に、全国の重要ポイントを整理します。</div><div class="pgm-briefing-meta" id="pgmBriefingMeta">ローカル自動照合待機中</div></section></div></div>',
  '<section class="pgm-cc-panel pgm-occto-slot-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">OCCTO · AREA BALANCE BY 30-MIN SLOT</span><h3>エリア別需要・供給力・予備力（コマ別）</h3><p>OCCTO公式CSVの各エリア値を、対象日・対象30分コマで完全一致させて表示</p></div><span class="pgm-cc-tag">9 AREAS / 30 MIN</span></div><div id="pgmOcctoSlotPanel"><div class="pgm-slot-empty">OCCTOデータを照合しています。</div></div></section>',
   '<div class="pgm-cc-lower-grid"><section class="pgm-cc-panel pgm-radar-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">ANOMALY & EVENT RADAR</span><h3>異常検知レーダー</h3><p>需給データの変化・予備率・価格・取得状態を監視</p></div><span class="pgm-cc-tag" id="pgmRadarCount">0 EVENTS</span></div>',
