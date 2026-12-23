@@ -2185,7 +2185,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  .data-freshness-copy{width:100%}
 }
 </style>
-<link rel="stylesheet" href="advanced-monitor.css?v=20261223-admincenter1">
+<link rel="stylesheet" href="advanced-monitor.css?v=20261223-themes1">
 <link rel="stylesheet" href="tepcon-widget.css?v=3d-motion-1">
 <link rel="stylesheet" href="mobile-compat.css">
 <link rel="stylesheet" href="manual-update.css">
@@ -2685,11 +2685,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div class="adv-setting-title">サイト共通の表示設定</div>
     <p class="adv-hint">この端末での配色・文字サイズ・表示密度・起動時の画面を設定します。変更はすぐ反映され、ブラウザー内に保存されます。</p>
     <div class="adv-global-setting-grid">
-     <div class="adv-control"><label for="advTheme">アクセントテーマ</label><select id="advTheme"><option value="forest">フォレストグリーン（標準）</option><option value="ocean">オーシャンブルー</option><option value="graphite">メタリックグレー</option></select></div>
+     <div class="adv-control adv-theme-select"><label for="advTheme">アクセントテーマ（13種類）</label><select id="advTheme"><option value="forest">フォレストグリーン</option><option value="racing">ブリティッシュレーシング</option><option value="emerald">エメラルド</option><option value="midnight">ミッドナイトブルー</option><option value="sapphire">サファイア</option><option value="titanium">チタニウム</option><option value="gunmetal">ガンメタル</option><option value="amethyst">アメジスト</option><option value="burgundy">バーガンディ</option><option value="copper">コッパー</option><option value="champagne">シャンパンゴールド</option><option value="arctic">アークティック</option><option value="volcanic">ボルケーノ</option></select></div>
      <div class="adv-control"><label for="advFontScale">文字サイズ</label><select id="advFontScale"><option value="standard">標準</option><option value="large">大きめ</option></select></div>
      <div class="adv-control"><label for="advDefaultView">起動時に最初に開く画面</label><select id="advDefaultView"></select></div>
      <label class="adv-motion-setting"><input type="checkbox" id="advReduceMotion"><span>アニメーションを抑える（動作を軽くする）</span></label>
     </div>
+    <div class="adv-theme-palette-wrap"><div class="adv-theme-palette-head"><b>テーマを選択</b><span>各テーマを押すとすぐに切り替わります</span></div><div id="advThemePalette" class="adv-theme-palette" role="group" aria-label="アクセントテーマを選択"></div><p id="advThemeNote" class="adv-theme-note" aria-live="polite"></p></div>
     <div class="adv-global-presets" id="advGlobalPresets">
      <span>おすすめプリセット</span>
      <button type="button" class="ghost" data-global-preset="operations">運用監視向け</button>
@@ -4534,7 +4535,7 @@ window.addEventListener('resize',()=>{
 
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
-<script src="advanced-monitor.js?v=20261223-admincenter1"></script>
+<script src="advanced-monitor.js?v=20261223-themes1"></script>
 <script src="precision-analytics.js?v=4"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
