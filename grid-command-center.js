@@ -17,7 +17,9 @@ function parseJst(stamp){const m=text(stamp).match(/^(\d{4})-(\d{2})-(\d{2})[ T]
 function stampJst(ms){const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date(ms));const get=k=>parts.find(p=>p.type===k)?.value||'00';return get('year')+'-'+get('month')+'-'+get('day')+' '+get('hour')+':'+get('minute')}
 function shortStamp(stamp){return text(stamp).replace(/^(\d{4})-(\d{2})-(\d{2})\s+/,'$2/$3 ')}
 function nowJst(){return new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())}
-function latestByArea(rows){const map=new Map();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
+function todayJstKey(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date())}
+function jstDateKey(value){const match=text(value).match(/^(\\d{4}-\\d{2}-\\d{2})/);return match?match[1]:''}
+function latestByArea(rows){const map=new Map(),today=todayJstKey();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts||jstDateKey(row.ts)!==today)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
 function buildTimeline(rows){const map=new Map();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;let group=map.get(String(row.ts));if(!group){group=new Map();map.set(String(row.ts),group)}group.set(row.area,row)});const points=[...map.keys()].sort();state.timeline=points;state.timelineMap=map;state.replayIndex=Math.max(0,Math.min(state.replayIndex,points.length-1));return points}
 function reserveSnapshot(occto,overrideStamp){
  const map=new Map(),records=safeArray(occto?.records);
@@ -27,35 +29,30 @@ function reserveSnapshot(occto,overrideStamp){
   const members=safeArray(meta.areas).filter(x=>AREAS.includes(x));
   map.set(area,{area,rate,blockRate:rate,blockNo:meta.blockNo==null?null:Number(meta.blockNo),blockLabel:meta.blockLabel||members.join('・'),areas:members.length?members:[area],time:meta.time||'',targetDate:meta.targetDate||'',source:'OCCTO・広域予備率'});
  };
- if(overrideStamp){
-  const date=overrideStamp.slice(0,10),time=overrideStamp.slice(11,16);
-  const rows=records.filter(r=>r.targetDate===date&&String(r.time||'').padStart(5,'0')===time&&AREAS.includes(r.area));
-  rows.forEach(r=>{
-   const members=rows.filter(x=>String(x.blockNo)===String(r.blockNo)).map(x=>x.area);
-   put(r.area,r.wide_reserve_rate,{blockNo:r.blockNo,areas:members,time:r.time,targetDate:r.targetDate});
+ const targetDate=overrideStamp?String(overrideStamp).slice(0,10):todayJstKey();
+ if(!overrideStamp){
+  safeArray(occto?.blocks).filter(block=>String(block.targetDate||String(block.ts||'').slice(0,10))===targetDate).forEach(block=>{
+   const members=safeArray(block.areas).filter(area=>AREAS.includes(area));
+   members.forEach(area=>put(area,block.reserveRate,{blockNo:block.blockNo,blockLabel:block.label,areas:members,time:block.time||(block.ts||'').slice(11,16),targetDate:block.targetDate||(block.ts||'').slice(0,10)}));
   });
-  return map;
+  if(map.size)return map;
  }
- safeArray(occto?.blocks).forEach(block=>{
-  const members=safeArray(block.areas).filter(area=>AREAS.includes(area));
-  members.forEach(area=>put(area,block.reserveRate,{blockNo:block.blockNo,blockLabel:block.label,areas:members,time:block.time||(block.ts||'').slice(11,16),targetDate:block.targetDate||(block.ts||'').slice(0,10)}));
- });
- if(map.size)return map;
- safeArray(occto?.areas).forEach(row=>put(row.area,row.blockReserveRate,{blockNo:row.blockNo,blockLabel:row.blockLabel,areas:row.areas,time:row.time||'',targetDate:row.targetDate||''}));
- if(map.size)return map;
- const target=String(occto?.defaultTargetDate||''),now=new Date(),limit=now.getHours()*60+now.getMinutes()+30;
- const parseTime=t=>{const p=String(t||'').split(':').map(Number);return(p[0]||0)*60+(p[1]||0)};
- const rows=records.filter(r=>r.targetDate===target&&AREAS.includes(r.area)),valid=[];
+ const selectedTime=overrideStamp?String(overrideStamp).slice(11,16):String(occto?.selectedAt||'').slice(11,16);
+ let rows=records.filter(row=>row&&row.targetDate===targetDate&&AREAS.includes(row.area)&&row.wide_reserve_rate!=null&&row.wide_reserve_rate!=='');
+ if(selectedTime){
+  const exact=rows.filter(row=>String(row.time||'').padStart(5,'0')===selectedTime);
+  if(exact.length)rows=exact;
+  else if(overrideStamp)return map;
+ }
+ if(!overrideStamp&&(!selectedTime||!rows.length)){
+  const now=new Date(),limit=now.getHours()*60+now.getMinutes()+30;
+  const parseTime=value=>{const parts=String(value||'').split(':').map(Number);return(parts[0]||0)*60+(parts[1]||0)};
+  const valid=rows.filter(row=>parseTime(row.time)<=limit);
+  const latestTime=valid.reduce((max,row)=>Math.max(max,parseTime(row.time)),-1);
+  rows=valid.filter(row=>parseTime(row.time)===latestTime);
+ }
  rows.forEach(row=>{
-  const t=parseTime(row.time);if(t>limit)return;
-  const rate=Number(row.wide_reserve_rate);
-  if(row.wide_reserve_rate==null||row.wide_reserve_rate===''||!Number.isFinite(rate))return;
-  valid.push({t,row});
- });
- const latestTime=valid.reduce((max,x)=>Math.max(max,x.t),-1);
- const selected=valid.filter(x=>x.t===latestTime).map(x=>x.row);
- selected.forEach(row=>{
-  const members=selected.filter(x=>String(x.blockNo)===String(row.blockNo)).map(x=>x.area);
+  const members=rows.filter(item=>String(item.blockNo)===String(row.blockNo)).map(item=>item.area);
   put(row.area,row.wide_reserve_rate,{blockNo:row.blockNo,areas:members,time:row.time,targetDate:row.targetDate});
  });
  return map;
