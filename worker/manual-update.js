@@ -195,6 +195,84 @@ function cleanTepconContext(input) {
   };
 }
 
+
+async function handleAdminStatus(request, env, cors) {
+  const declaredLength = Number(request.headers.get('Content-Length') || 0);
+  if (declaredLength > MAX_BODY_BYTES) return json({ message: 'Request too large.' }, 413, cors);
+  if (!env.UPDATE_PASSWORD_PBKDF2 || !env.GITHUB_TOKEN || !env.UPDATE_RATE_LIMIT_KV) {
+    return json({ message: '認証情報・GitHub権限・試行回数制限の設定が未完了です。' }, 503, cors);
+  }
+  if (await isRateLimited(request, env)) return json({ message: '試行回数の上限に達しました。' }, 429, cors);
+  let body;
+  try {
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).length > MAX_BODY_BYTES) return json({ message: 'Request too large.' }, 413, cors);
+    body = JSON.parse(rawBody);
+  } catch (_) {
+    return json({ message: 'Invalid JSON.' }, 400, cors);
+  }
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!password || password.length > 256) return json({ message: 'Invalid password.' }, 401, cors);
+  let valid = false;
+  try {
+    valid = await verifyPassword(password, env.UPDATE_PASSWORD_PBKDF2);
+  } catch (error) {
+    if (error && error.message === 'INVALID_PASSWORD_CREDENTIAL_FORMAT') {
+      return json({ message: '管理者認証のSecret形式が不正です。CloudflareのUPDATE_PASSWORD_PBKDF2を確認してください。' }, 503, cors);
+    }
+    return json({ message: '管理者認証処理でエラーが発生しました。Workerの設定を確認してください。' }, 503, cors);
+  }
+  if (!valid) return json({ message: 'パスワードが一致しません。' }, 401, cors);
+
+  const owner = String(env.GITHUB_OWNER || '1442853592');
+  const targetRepo = String(env.GITHUB_REPO || 'POWER-GRID-MONITOR');
+  const workflow = String(env.GITHUB_WORKFLOW || 'updata.yml');
+  if (!/^[A-Za-z0-9_.-]+$/.test(owner) || !/^[A-Za-z0-9_.-]+$/.test(targetRepo) || !/^[A-Za-z0-9_.-]+$/.test(workflow)) {
+    return json({ message: '管理者側のリポジトリ設定が不正です。' }, 503, cors);
+  }
+  let latestRuns = [];
+  let githubApi = false;
+  try {
+    const response = await fetch('https://api.github.com/repos/' + owner + '/' + targetRepo + '/actions/runs?per_page=5', {
+      method: 'GET',
+      headers: {
+        'Authorization': 'Bearer ' + env.GITHUB_TOKEN,
+        'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28',
+        'User-Agent': 'EIT-Power-Grid-Monitor-Admin-Status'
+      },
+      cf: { cacheTtl: 0, cacheEverything: false }
+    });
+    if (response.ok) {
+      const payload = await response.json();
+      latestRuns = (Array.isArray(payload.workflow_runs) ? payload.workflow_runs : []).slice(0, 5).map(run => ({
+        name: String(run.name || run.display_title || 'Workflow').slice(0, 100),
+        status: String(run.status || '').slice(0, 24),
+        conclusion: String(run.conclusion || '').slice(0, 24),
+        event: String(run.event || '').slice(0, 24),
+        createdAt: String(run.created_at || '').slice(0, 40),
+        url: /^https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+\/actions\/runs\/[0-9]+$/.test(String(run.html_url || '')) ? run.html_url : ''
+      }));
+      githubApi = true;
+    }
+  } catch (_) {
+    githubApi = false;
+  }
+  return json({
+    authenticated: true,
+    checkedAt: new Date().toISOString(),
+    repository: owner + '/' + targetRepo,
+    workflow: workflow,
+    components: {
+      passwordAuth: true,
+      githubToken: Boolean(env.GITHUB_TOKEN),
+      rateLimitKV: Boolean(env.UPDATE_RATE_LIMIT_KV),
+      workersAI: Boolean(env.AI && typeof env.AI.run === 'function'),
+      githubApi: githubApi
+    },
+    latestRuns: latestRuns
+  }, 200, cors);
+}
 async function isTepconChatRateLimited(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || 'unknown';
   const key = 'tepcon-ai:' + ip;
@@ -304,7 +382,7 @@ export default {
     const requestUrl = new URL(request.url);
     const pathname = requestUrl.pathname;
     if (origin !== allowedOrigin) return json({ message: 'Origin not allowed.' }, 403);
-    if (pathname !== '/' && pathname !== '/manual-update' && pathname !== '/tepcon-chat') {
+    if (pathname !== '/' && pathname !== '/manual-update' && pathname !== '/tepcon-chat' && pathname !== '/admin-status') {
       return json({ message: 'Not found.' }, 404, cors);
     }
     if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
@@ -312,6 +390,7 @@ export default {
     const contentType = (request.headers.get('Content-Type') || '').split(';')[0].trim().toLowerCase();
     if (contentType !== 'application/json') return json({ message: 'JSON required.' }, 415, cors);
     if (pathname === '/tepcon-chat') return handleTepconChat(request, env, cors);
+    if (pathname === '/admin-status') return handleAdminStatus(request, env, cors);
     const declaredLength = Number(request.headers.get('Content-Length') || 0);
     if (declaredLength > MAX_BODY_BYTES) return json({ message: 'Request too large.' }, 413, cors);
     if (!env.UPDATE_PASSWORD_PBKDF2 || !env.GITHUB_TOKEN || !env.UPDATE_RATE_LIMIT_KV) {
