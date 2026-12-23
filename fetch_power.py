@@ -31,6 +31,7 @@ SOURCE_PAGE = "https://japanesepower.org/downloadJapanesePowerMarketData.html"
 MAX_STALENESS_HOURS = 3
 HISTORY_DAYS = 7
 USER_AGENT = "Mozilla/5.0 (compatible; DenryokuMonitor/2.0)"
+OFFICIAL_DAILY_SNAPSHOT_PATH = "official_daily_snapshots.json"
 
 AREAS = [
     ("北海道", "Hokkaido", "HokkaidoHalfHourlyData.csv"),
@@ -393,6 +394,111 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
     return sorted(unique.values(), key=lambda item: item[0])
 
 
+def merge_official_daily_snapshots(
+    records: list[dict[str, Any]],
+    area_status: list[dict[str, Any]],
+    *,
+    now: datetime | None = None,
+    snapshot_path: str = OFFICIAL_DAILY_SNAPSHOT_PATH,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Merge manually verified, dated official-source snapshots without fabricating 30-minute rows."""
+    now = now or datetime.now(JST).replace(tzinfo=None)
+    today = now.date()
+    if not os.path.isfile(snapshot_path):
+        return records, area_status
+
+    with open(snapshot_path, encoding="utf-8") as file:
+        payload = json.load(file)
+    if not isinstance(payload, dict) or payload.get("schemaVersion") != 1:
+        raise ValueError(f"{snapshot_path}: スナップショットJSONの形式が不正です")
+    if payload.get("date") != today.isoformat():
+        # Dated snapshots must never leak into another day.
+        return records, area_status
+
+    status_by_area = {
+        item.get("area"): item for item in area_status
+        if isinstance(item, dict) and item.get("area")
+    }
+    latest_by_area: dict[str, datetime] = {}
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        stamp = parse_datetime(row.get("ts", ""))
+        area = row.get("area")
+        if area in {name for name, _english, _filename in AREAS} and stamp and stamp.date() == today:
+            previous = latest_by_area.get(area)
+            if previous is None or stamp > previous:
+                latest_by_area[area] = stamp
+
+    existing_keys = {
+        (str(row.get("ts", "")), str(row.get("area", "")))
+        for row in records if isinstance(row, dict)
+    }
+    checked_at = datetime.now(JST).isoformat(timespec="seconds")
+    expected_areas = {name for name, _english, _filename in AREAS}
+    added_by_area: dict[str, list[dict[str, Any]]] = {}
+
+    for raw in payload.get("records", []):
+        if not isinstance(raw, dict):
+            continue
+        area = raw.get("area")
+        stamp = parse_datetime(raw.get("ts", ""))
+        if area not in expected_areas or stamp is None or stamp.date() != today:
+            continue
+        demand = raw.get("demand")
+        if isinstance(demand, bool) or not isinstance(demand, (int, float)) or not math.isfinite(demand) or demand < 0:
+            raise ValueError(f"{snapshot_path}: {area} の需要実績が不正です")
+        source = raw.get("source")
+        if not isinstance(source, str) or not source.startswith("https://"):
+            raise ValueError(f"{snapshot_path}: {area} の公式公表URLがありません")
+        if not raw.get("recordKind") == "actual" or not raw.get("measurementInterval"):
+            raise ValueError(f"{snapshot_path}: {area} の実績種別または対象時間帯がありません")
+
+        row = dict(raw)
+        key = (str(row["ts"]), area)
+        if key not in existing_keys:
+            records.append(row)
+            existing_keys.add(key)
+        added_by_area.setdefault(area, []).append(row)
+
+    for area, rows in added_by_area.items():
+        newest_row = max(rows, key=lambda row: str(row.get("ts", "")))
+        newest_stamp = parse_datetime(newest_row["ts"])
+        current_stamp = latest_by_area.get(area)
+        if current_stamp is not None and current_stamp > newest_stamp:
+            continue
+
+        age_hours = (now - newest_stamp).total_seconds() / 3600
+        status = "stale" if age_hours > MAX_STALENESS_HOURS else "ok"
+        warning = (
+            "公式公表元の当日実績スナップショットです。"
+            f"対象時間帯：{newest_row.get('measurementInterval')}。"
+            f"公表更新：{newest_row.get('sourceUpdated') or '不明'}。"
+            "全エリア同時刻の30分値ではありません。"
+        )
+        status_by_area[area] = {
+            "area": area,
+            "source": newest_row["source"],
+            "officialSource": newest_row["source"],
+            "latest": newest_stamp.strftime("%Y-%m-%d %H:%M"),
+            "records": len(added_by_area[area]),
+            "status": status,
+            "warning": warning,
+            "fetchedAt": checked_at,
+            "lastAttemptAt": checked_at,
+            "fetchState": "success",
+            "fetchError": None,
+        }
+
+    ordered_status = [status_by_area.get(name, {"area": name, "status": "error"}) for name, _e, _f in AREAS]
+    print(
+        f"[INFO] 公式公表元の当日実績スナップショットを追加: "
+        f"{sum(len(rows) for rows in added_by_area.values())}件 / "
+        f"{'・'.join(added_by_area) if added_by_area else '該当なし'}"
+    )
+    return records, ordered_status
+
+
 def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
     checked_at = datetime.now(JST).isoformat(timespec="seconds")
     now = datetime.now(JST).replace(tzinfo=None)
@@ -581,6 +687,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
             })
             print(f"[WARN] {area}: 本日中のキャッシュで補完 / {cached_latest:%Y-%m-%d %H:%M} JST / {exc}")
 
+    records, area_status = merge_official_daily_snapshots(records, area_status, now=now)
     records.sort(key=lambda record: (record["ts"], record["area"]))
     return {
         "updated": datetime.now(JST).isoformat(timespec="seconds"),
@@ -588,6 +695,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
         "sourceNote": (
             "日本時間の本日分のみ表示します。本日データ未公表・取得失敗時は前日以前の値で補完しません。"
             "元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。"
+            "日付・対象時間帯を明記した公式公表元の確認済みスナップショットを追加する場合があります。"
         ),
         "unit": "万kW",
         "areas": [area for area, _english, _filename in AREAS],
