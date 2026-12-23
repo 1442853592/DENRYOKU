@@ -817,7 +817,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         # some versions of this page, so the image itself may contain only the
         # three dated cells and no OCR-readable area name.
         date_text = ocr
-        slash_dates = re.findall(r"(?<!\\d)(\\d{1,2})\\s*/\\s*(\\d{1,2})(?!\\d)", ocr)
+        slash_dates = re.findall(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", ocr)
         if slash_dates:
             date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
         dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
