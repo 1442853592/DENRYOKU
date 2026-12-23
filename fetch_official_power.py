@@ -752,7 +752,7 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     with patch(__name__ + ".download_source", return_value=old_sample), patch(__name__ + ".download_page", return_value=""):
         old_payload = build_payload(now=now)
     assert old_payload["records"] == []
-    assert len(old_payload["lastAvailableRecords"]) == 6
+    assert len(old_payload["lastAvailableRecords"]) == 7
     assert all(row["ts"].startswith("2026-12-23") for row in old_payload["lastAvailableRecords"])
     assert all(status["latest"] is None for status in old_payload["areaStatus"])
     assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"東北", "北陸", "中国"}
