@@ -139,17 +139,29 @@ function backtestMetric(series){
    ['persistence','trend','seasonal'].forEach(model=>{
     const prediction=predictCandidate(series,origin,h,model,target.ms);
     if(prediction==null||!Number.isFinite(prediction))return;
-    errors[h-1][model].push(Math.abs(target.v-prediction));
+    errors[h-1][model].push({originMs:series[origin].ms,error:Math.abs(target.v-prediction)});
     any=true;
    });
    if(any)tests++;
   }
  }
+ // Select using the earlier training window and reserve the newest 48 hours
+ // as a holdout, so displayed MAE and error bands are not the selection score.
+ const validationStart=series[series.length-1].ms-48*60*60000;
  const selected=errors.map(group=>{
-  const candidates=Object.keys(group).filter(name=>group[name].length>=8).map(name=>{
-   const e=group[name];
-   return {name,mae:e.reduce((a,b)=>a+b,0)/e.length,count:e.length,q90:quantile(e,0.9),q50:quantile(e,0.5)};
-  }).sort((a,b)=>a.mae-b.mae);
+  const candidates=Object.keys(group).map(name=>{
+   const train=group[name].filter(x=>x.originMs<validationStart).map(x=>x.error);
+   const validation=group[name].filter(x=>x.originMs>=validationStart).map(x=>x.error);
+   if(train.length<8||validation.length<6)return null;
+   return {
+    name:name,
+    trainMae:train.reduce((a,b)=>a+b,0)/train.length,
+    mae:validation.reduce((a,b)=>a+b,0)/validation.length,
+    count:validation.length,
+    q90:quantile(validation,0.9),
+    q50:quantile(validation,0.5)
+   };
+  }).filter(Boolean).sort((a,b)=>a.trainMae-b.trainMae);
   return candidates[0]||null;
  });
  const forecasts=selected.map((choice,h)=>{
@@ -159,7 +171,7 @@ function backtestMetric(series){
   const value=predictCandidate(series,origin,h+1,choice.name,targetMs);
   if(value==null||!Number.isFinite(value))return null;
   const margin=Math.max(choice.q90||0,choice.q50||0,0.2);
-  return {value,low:Math.max(0,value-margin),high:value+margin,margin,mae:choice.mae,count:choice.count,model:choice.name};
+  return {value,low:Math.max(0,value-margin),high:value+margin,margin,mae:choice.mae,trainMae:choice.trainMae,count:choice.count,model:choice.name};
  });
  return {forecasts,errors,selected,tests};
 }
