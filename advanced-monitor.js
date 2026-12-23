@@ -43,6 +43,8 @@ function normalizeSettings(source){
  result.priceCritical=number(result.priceCritical,100,result.priceWarning,1000000);
  result.demandSpike=number(result.demandSpike,15,1,100);
  result.density=['compact','normal','comfortable'].includes(result.density)?result.density:'compact';
+ if(result.theme==='ocean')result.theme='sapphire';
+ if(result.theme==='graphite')result.theme='gunmetal';
  result.theme=Object.prototype.hasOwnProperty.call(THEME_PRESETS,result.theme)?result.theme:'forest';
  result.fontScale=['standard','large'].includes(result.fontScale)?result.fontScale:'standard';
  result.reducedMotion=!!result.reducedMotion;
@@ -175,7 +177,7 @@ function applyGlobalPreferencePreset(name){
  const presets={
   operations:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:false,label:'運用監視向け'},
   mobile:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:true,label:'スマホ・軽量'},
-  analysis:{theme:'graphite',fontScale:'large',density:'comfortable',defaultView:'advanced-monitor',reducedMotion:false,label:'詳細分析向け'}
+  analysis:{theme:'titanium',fontScale:'large',density:'comfortable',defaultView:'advanced-monitor',reducedMotion:false,label:'詳細分析向け'}
  };
  const preset=presets[name];if(!preset)return;
  Object.assign(settings,{theme:preset.theme,fontScale:preset.fontScale,density:preset.density,defaultView:preset.defaultView,reducedMotion:preset.reducedMotion});
@@ -1211,7 +1213,9 @@ function resetAdvancedSubtabs(){
 function renderCustomization(){
  const names=['全国予備率','全国エリア需要','再エネ出力制御量','データ最終更新'];
  if(!['normal','compact','comfortable'].includes(settings.density))settings.density='compact';
- if(!['forest','ocean','graphite'].includes(settings.theme))settings.theme='forest';
+ if(settings.theme==='ocean')settings.theme='sapphire';
+ if(settings.theme==='graphite')settings.theme='gunmetal';
+ if(!Object.prototype.hasOwnProperty.call(THEME_PRESETS,settings.theme))settings.theme='forest';
  if(!['standard','large'].includes(settings.fontScale))settings.fontScale='standard';
  $('advTheme').value=settings.theme;$('advFontScale').value=settings.fontScale;$('advReduceMotion').checked=!!settings.reducedMotion;
  renderDefaultViewOptions();$('advDefaultView').value=settings.defaultView;
