@@ -57,7 +57,7 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
     "北陸": {
         "name": "北陸電力送配電・電力使用状況",
         "page": "https://www.rikuden.co.jp/nw/denki-yoho/index.html#download",
-        "discover": r"juyo_05_\\d{8}\\.csv",
+        "discover": r"juyo_05_\d{8}\.csv",
         "interval": 5, "unit": "万kW",
     },
     "関西": {
@@ -764,11 +764,11 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert source_url("北陸", now) is None
     assert source_url("関西", now).endswith("eria_jukyu_202612_06.csv")
     assert source_url("中国", now) is None
-    assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\\d{8}\\.csv"
-    assert OFFICIAL_SOURCES["北陸"]["discover"] == r"juyo_05_\\d{8}\\.csv"
-    assert OFFICIAL_SOURCES["東北"]["discover"] == r"juyo_02_\\d{8}\\.csv"
-    assert OFFICIAL_SOURCES["四国"]["discover"] == r"juyo_08_\\d{8}\\.csv"
-    assert OFFICIAL_SOURCES["九州"]["discover"] == r"juyo-hourly-\\d{8}\\.csv"
+    assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\d{8}\.csv"
+    assert OFFICIAL_SOURCES["北陸"]["discover"] == r"juyo_05_\d{8}\.csv"
+    assert OFFICIAL_SOURCES["東北"]["discover"] == r"juyo_02_\d{8}\.csv"
+    assert OFFICIAL_SOURCES["四国"]["discover"] == r"juyo_08_\d{8}\.csv"
+    assert OFFICIAL_SOURCES["九州"]["discover"] == r"juyo-hourly-\d{8}\.csv"
     assert source_url("四国", now).endswith("juyo_08_20261224.csv")
     assert source_url("九州", now).endswith("juyo-hourly-20261224.csv")
     print("[OK] 9エリア公式CSVパーサー・時刻粒度維持・当日/直近値分離テスト成功")
