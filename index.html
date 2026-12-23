@@ -2851,7 +2851,9 @@ async function loadGenerationMixDataset(force=false){
   if(payload?.schemaVersion!==1||!Array.isArray(payload.latestByArea)||!Array.isArray(payload.records48h))throw new Error('generation_mix.json schema invalid');
   generationMixPayload=payload;generationMixLoadedAt=Date.now();
   try{window.dispatchEvent(new Event('pgm:data-updated'))}catch(error){}
-  if(document.querySelector('.view.active')?.id==='overview'){renderOverview();drawBalance();}
+  const activeView=document.querySelector('.view.active')?.id;
+  if(activeView==='overview'){renderOverview();drawBalance();}
+  else if(activeView==='area')renderArea();
   return payload;
  })();
  try{return await generationMixLoadPromise}finally{generationMixLoadPromise=null}
