@@ -7,7 +7,7 @@ const AREAS=['北海道','東北','東京','中部','北陸','関西','中国','
 const HORIZONS=[1,2,3,4];
 const MODEL_LABELS={persistence:'直近値維持',trend:'ロバスト傾向',seasonal:'同時刻中央値'};
 let powerRows=[],rowsByArea=new Map(),loadedAt=0,loading=false,replayTimer=null;
-let latestByArea=new Map();
+let latestByArea=new Map(),powerDataPayload=null,anomalyCache=[],forecastCache=null;
 
 function esc(v){return String(v==null?'':v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function num(v){if(v==null||v===''||!Number.isFinite(Number(v)))return null;return Number(v);}
@@ -57,6 +57,7 @@ async function loadData(force=false){
  try{
   let payload=window.PGM_DATA?.power;
   if(!payload||!Array.isArray(payload.records))payload=await fetchJson('data.json');
+  powerDataPayload=payload;
   const current=Array.isArray(payload.records)?payload.records:[];
   const latestStamp=current.reduce((m,r)=>String(r.ts||'')>m?String(r.ts):m,'');
   const latestDay=dateOf(latestStamp)||new Date().toISOString().slice(0,10);
@@ -174,6 +175,7 @@ function renderForecast(){
  const keys=[['demand','需要'],['solar','太陽光'],['wind','風力']];
  const results={};
  keys.forEach(([key])=>results[key]=backtestMetric(makeSeries(area,key)));
+ forecastCache={area:area,stamp:stamp,age:age,results:results};
  const fresh=age!=null&&age>=-30&&age<=90;
  const hasDemand=results.demand.forecasts.some(Boolean);
  const tested=keys.filter(([key])=>results[key].selected.filter(Boolean).length>=2).length;
@@ -275,6 +277,7 @@ function renderAnomalies(){
   });
  });
  entries.sort((a,b)=>Math.abs(b.deviation)-Math.abs(a.deviation));
+ anomalyCache=entries.slice(0,10);
  const summary=$('precisionAnomalySummary'),body=$('precisionAnomalyRows');
  if(summary)summary.innerHTML='<b>検査 '+evaluated+'項目 / 基準不足 '+insufficient+'項目 / 統計的偏差 '+entries.length+'件</b><span>同じ30分時刻の過去10日間中央値とMADで比較。自然な天候変化も検出対象になるため、故障・需給異常を断定しません。</span>';
  if(body)body.innerHTML=entries.length?entries.slice(0,20).map(x=>'<tr><td>'+esc(x.area)+'</td><td>'+esc(x.label)+'</td><td class="num">'+fmt(x.current,1)+'</td><td class="num">'+fmt(x.base,1)+'</td><td class="num '+(x.deviation>0?'adv-up':'adv-down')+'">'+(x.deviation>0?'+':'')+fmt(x.deviation,1)+' ('+(x.pct==null?'—':fmt(x.pct,1)+'%')+')</td><td>'+x.n+'日分目安</td><td>'+esc(x.stamp)+'</td></tr>').join(''):'<tr><td colspan="7">'+(evaluated?'統計的な大幅偏差は検出されませんでした。':'比較できる履歴が不足しています。')+'</td></tr>';
@@ -334,6 +337,71 @@ function toggleReplay(){
   range.value=String(value+1);renderReplay();
  },650);
 }
+async function generateAiReport(){
+ const button=$('precisionAiReportButton'),host=$('precisionAiReport');
+ if(!button||!host)return;
+ button.disabled=true;button.textContent='AIレポート生成中…';
+ host.textContent='テプコンAIが最新データを確認しています。';
+ try{
+  const latestRecords=[...latestByArea.values()];
+  const shared=window.PGM_DATA||{};
+  const rawOccto=shared.occto||{};
+  const occtoRecords=Array.isArray(rawOccto.records)?rawOccto.records:[];
+  const occtoAreas=Array.isArray(rawOccto.areas)?rawOccto.areas:occtoRecords.map(r=>{
+   const demand=num(r.area_demand_mw),reserve=num(r.area_reserve_mw);
+   return {area:r.area,targetDate:r.targetDate,time:r.time,demandMW:demand,supplyMW:num(r.area_supply_mw),reserveMW:reserve,reserveRate:demand>0&&reserve!=null?reserve/demand*100:null,blockReserveRate:num(r.wide_reserve_rate)};
+  });
+  const power={
+   updated:powerDataPayload?.updated||'',
+   records:latestRecords,
+   areaStatus:Array.isArray(powerDataPayload?.areaStatus)?powerDataPayload.areaStatus:[]
+  };
+  const occto={
+   updated:rawOccto.updated||'',
+   sourceDataUpdated:rawOccto.sourceDataUpdated||'',
+   selectedAt:rawOccto.selectedAt||'',
+   defaultTargetDate:rawOccto.defaultTargetDate||'',
+   areas:occtoAreas,
+   blocks:Array.isArray(rawOccto.blocks)?rawOccto.blocks:[]
+  };
+  const context={
+   sourceStamp:'precision-'+Date.now(),
+   power:power,occto:occto,
+   imbalanceIndex:shared.imbalanceIndex||{},
+   solar:shared.solar||{},
+   month:shared.imbalanceMonth||{}
+  };
+  const anomalyText=anomalyCache.length
+   ?anomalyCache.slice(0,5).map(x=>x.area+' '+x.label+' '+fmt(x.current,1)+'（基準 '+fmt(x.base,1)+'、偏差 '+(x.deviation>0?'+':'')+fmt(x.deviation,1)+'）').join(' / ')
+   :'統計的な大幅偏差は検出されていない、または比較基準不足';
+  let forecastText='短時間予測は未評価';
+  if(forecastCache){
+   forecastText=Object.keys(forecastCache.results).map(key=>{
+    const valid=forecastCache.results[key].selected.filter(Boolean);
+    return key+': '+(valid.length?valid.map(x=>MODEL_LABELS[x.name]+' MAE '+fmt(x.mae,2)+' n='+x.count).join(', '):'検証不足');
+   }).join(' / ');
+  }
+  const message='最新の電力監視データについて総合レポートを作成してください。確認できる事実、注意候補、データ鮮度・欠損、追加確認事項に分け、エリア・対象時刻・単位を示してください。異なる時刻の値を同時点として混ぜず、需要・発電実績を供給力と扱わず、数値や将来予測を創作しないでください。サイト内統計検知：'+anomalyText+'。短時間予測の過去検証：'+forecastText+'。';
+  const gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim().replace(/\/$/,'');
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),35000);
+  let response;
+  try{
+   response=await fetch(gateway+'/tepcon-chat',{
+    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal,
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({message:message,history:[],data:context})
+   });
+  }finally{clearTimeout(timeout);}
+  let payload={};try{payload=await response.json();}catch(_){}
+  if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー（HTTP '+response.status+'）'));
+  host.textContent=payload.reply;
+ }catch(error){
+  host.textContent='AIレポートを生成できませんでした：'+String(error?.message||error)+'。テプコンAIのWorker・AI Binding・レート制限KVの設定と通信状態を確認してください。';
+ }finally{
+  button.disabled=false;button.textContent='テプコンAIで総合レポートを生成';
+ }
+}
 function renderAll(){
  if(!powerRows.length){
   const host=$('precisionAnomalyRows');if(host)host.innerHTML='<tr><td colspan="7">需給履歴を読み込めませんでした。</td></tr>';
@@ -357,6 +425,7 @@ function init(){
  $('precisionReplayArea')?.addEventListener('change',()=>{stopReplay();renderReplay();});
  $('precisionReplayRange')?.addEventListener('input',()=>{stopReplay();renderReplay();});
  $('precisionReplayPlay')?.addEventListener('click',toggleReplay);
+ $('precisionAiReportButton')?.addEventListener('click',generateAiReport);
  $('advForecastArea')?.addEventListener('change',renderForecast);
  $('advRefresh')?.addEventListener('click',()=>setTimeout(()=>refresh(true),1200));
  $('mainTabs')?.addEventListener('click',event=>{
