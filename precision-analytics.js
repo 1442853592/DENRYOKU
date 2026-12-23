@@ -224,12 +224,16 @@ function renderForecast(){
    :area+'：最新実績から'+(age==null?'時刻が確認できません':Math.max(0,age).toFixed(0)+'分経過')+'しているため、未来値の表示を停止しています。';
  }
  if(table){
-  const lines=HORIZONS.map((h,i)=>{
-   const d=results.demand.forecasts[i],s=results.solar.forecasts[i],w=results.wind.forecasts[i];
-   const net=d&&s&&w?d.value-s.value-w.value:null;
-   return '<tr><td>+'+(h*30)+'分</td><td class="num">'+(d?fmt(d.value,1)+' ±'+fmt(d.margin,1):'—')+'</td><td>'+(d?MODEL_LABELS[d.model]+' / MAE '+fmt(d.mae,1)+' / n='+d.count:'検証不足')+'</td><td class="num">'+(s?fmt(s.value,1)+' ±'+fmt(s.margin,1):'—')+'</td><td class="num">'+(w?fmt(w.value,1)+' ±'+fmt(w.margin,1):'—')+'</td><td class="num">'+(net==null?'—':fmt(net,1))+'</td></tr>';
-  }).join('');
-  table.innerHTML='<table class="adv-forecast-table"><thead><tr><th>予測時点</th><th class="num">需要（万kW）±過去誤差90%点</th><th>需要モデル・検証誤差</th><th class="num">太陽光</th><th class="num">風力</th><th class="num">推定ネット需要*</th></tr></thead><tbody>'+lines+'</tbody></table><p class="adv-hint">*ネット需要＝需要−太陽光−風力。供給力・連系線制約・予備率の予測ではありません。</p>';
+  if(!fresh){
+   table.innerHTML='<div class="adv-empty">最新実績が90分を超えて古いため、予測値を表示していません。データ提供元の更新後に再評価します。</div>';
+  }else{
+   const lines=HORIZONS.map((h,i)=>{
+    const d=results.demand.forecasts[i],s=results.solar.forecasts[i],w=results.wind.forecasts[i];
+    const net=d&&s&&w?d.value-s.value-w.value:null;
+    return '<tr><td>+'+(h*30)+'分</td><td class="num">'+(d?fmt(d.value,1)+' ±'+fmt(d.margin,1):'—')+'</td><td>'+(d?MODEL_LABELS[d.model]+' / MAE '+fmt(d.mae,1)+' / n='+d.count:'検証不足')+'</td><td class="num">'+(s?fmt(s.value,1)+' ±'+fmt(s.margin,1):'—')+'</td><td class="num">'+(w?fmt(w.value,1)+' ±'+fmt(w.margin,1):'—')+'</td><td class="num">'+(net==null?'—':fmt(net,1))+'</td></tr>';
+   }).join('');
+   table.innerHTML='<table class="adv-forecast-table"><thead><tr><th>予測時点</th><th class="num">需要（万kW）±過去誤差90%点</th><th>需要モデル・検証誤差</th><th class="num">太陽光</th><th class="num">風力</th><th class="num">推定ネット需要*</th></tr></thead><tbody>'+lines+'</tbody></table><p class="adv-hint">*ネット需要＝需要−太陽光−風力。供給力・連系線制約・予備率の予測ではありません。</p>';
+  }
  }
  if(meta){
   const modelText=keys.map(([key,label])=>{
@@ -291,7 +295,7 @@ function renderAnomalies(){
  entries.sort((a,b)=>Math.abs(b.deviation)-Math.abs(a.deviation));
  anomalyCache=entries.slice(0,10);
  const summary=$('precisionAnomalySummary'),body=$('precisionAnomalyRows');
- if(summary)summary.innerHTML='<b>検査 '+evaluated+'項目 / 基準不足 '+insufficient+'項目 / 統計的偏差 '+entries.length+'件</b><span>同じ30分時刻の過去10日間中央値とMADで比較。自然な天候変化も検出対象になるため、故障・需給異常を断定しません。</span>';
+ if(summary)summary.innerHTML='<b>検査 '+evaluated+'項目 / 基準不足 '+insufficient+'項目 / 統計的偏差 '+entries.length+'件</b><span>'+(evaluated===0?'最新実績が2時間以内のエリアがないため、鮮度回復まで統計判定を停止しています。 ':'')+'同じ30分時刻の過去10日間中央値とMADで比較。自然な天候変化も検出対象になるため、故障・需給異常を断定しません。</span>';
  if(body)body.innerHTML=entries.length?entries.slice(0,20).map(x=>'<tr><td>'+esc(x.area)+'</td><td>'+esc(x.label)+'</td><td class="num">'+fmt(x.current,1)+'</td><td class="num">'+fmt(x.base,1)+'</td><td class="num '+(x.deviation>0?'adv-up':'adv-down')+'">'+(x.deviation>0?'+':'')+fmt(x.deviation,1)+' ('+(x.pct==null?'—':fmt(x.pct,1)+'%')+')</td><td>'+x.n+'日分目安</td><td>'+esc(x.stamp)+'</td></tr>').join(''):'<tr><td colspan="7">'+(evaluated?'統計的な大幅偏差は検出されませんでした。':'比較できる履歴が不足しています。')+'</td></tr>';
 }
 function simValues(){
@@ -312,7 +316,9 @@ function simValues(){
  ];
  labels.forEach(([id,v])=>{const el=$(id);if(el)el.textContent=v;});
  const out=$('precisionSimResult');
+ const sourceAge=base?ageMinutes(base.ts):null;
  if(out){
+  if(!base||sourceAge==null||sourceAge>120||sourceAge< -30){out.innerHTML='<div class="adv-empty">基準となる最新実績が2時間を超えて古いため、シナリオ計算を停止しています。データ更新後に再実行してください。</div>';return;}
   out.innerHTML=base&&complete
    ?'<div class="precision-sim-grid"><div><span>基準ネット需要</span><b>'+fmt(baseNet,1)+' 万kW</b></div><div><span>仮想ネット需要</span><b>'+fmt(nextNet,1)+' 万kW</b></div><div><span>差分</span><b class="'+(nextNet>baseNet?'adv-up':'adv-down')+'">'+(nextNet>baseNet?'+':'')+fmt(nextNet-baseNet,1)+' 万kW</b></div></div><p class="adv-hint">基準時刻：'+esc(base.ts)+' / 需要 '+fmt(demand,1)+'・太陽光 '+fmt(solar,1)+'・風力 '+fmt(wind,1)+' 万kW</p>'
    :'<div class="adv-empty">対象エリアの需要・太陽光・風力が揃っていないため計算できません。</div>';
