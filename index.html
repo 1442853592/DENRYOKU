@@ -189,7 +189,7 @@ body{
   linear-gradient(var(--grid) 1px,transparent 1px),
   linear-gradient(90deg,var(--grid) 1px,transparent 1px);
  background-size:auto,auto,38px 38px,38px 38px;
- background-attachment:fixed;
+ background-attachment:scroll;
  color:var(--text);
 }
 header{
@@ -3085,7 +3085,7 @@ function drawBalance(){
  updateBalanceControlUI();
  const rows=records.filter(row=>row.ts),slots=Math.max(24,Math.min(336,Number(balancePrefs.range||24)*2));
  const timestamps=[...new Set(rows.map(row=>String(row.ts)))].sort().slice(-slots);
- const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=window.devicePixelRatio||1;
+ const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=window.Math.min(devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
  const selectedAreas=AREAS.filter(area=>balancePrefs.areas.includes(area));
@@ -3256,7 +3256,7 @@ function toast(kind,msg){const n=$('notice');n.className='notice '+(kind==='ok'?
 function clearChart(id){const c=$(id);if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,c.width,c.height)}
 function lineChart(id,series){
  const c=$(id);if(!c)return;
- const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;
+ const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);
  if(w<2||h<2)return;
  c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
  const values=series.flatMap(item=>item.vals.filter(value=>value!=null&&Number.isFinite(Number(value))).map(Number));
@@ -3277,7 +3277,7 @@ function lineChart(id,series){
  ctx.fillStyle='#8da3ba';ctx.font='10px sans-serif';ctx.fillText(Math.round(mx).toLocaleString(),4,14);ctx.fillText('0',4,h-18);
 }
 function pieChart(id,vals,cols){
- const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=devicePixelRatio||1;c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
+ const c=$(id);if(!c)return;const ctx=c.getContext('2d'),w=c.clientWidth,h=c.clientHeight,d=Math.min(devicePixelRatio||1,2);c.width=w*d;c.height=h*d;ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);
  const tot=vals.reduce((a,b)=>a+b,0);if(tot<=0){ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.fillText('データなし',w/2-30,h/2);return}
  let a=-Math.PI/2;const R=Math.min(w,h)*.36;
  vals.forEach((v,i)=>{if(v<=0)return;const sl=v/tot*Math.PI*2;ctx.beginPath();ctx.moveTo(w/2,h/2);ctx.arc(w/2,h/2,R,a,a+sl);ctx.closePath();ctx.fillStyle=cols[i];ctx.fill();a+=sl});
@@ -3447,7 +3447,7 @@ async function installPwa(){
  if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert('Safariの共有ボタンを押し、「ホーム画面に追加」を選択してください。追加後はホーム画面からアプリのように起動できます。');return}
  alert('ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。');
 }
-function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,1000);
+function clock(){$('clock').textContent=new Date().toLocaleTimeString('ja-JP')}clock();setInterval(clock,10000);
 setInterval(renderOverviewFreshness,60000);
 if('serviceWorker'in navigator&&location.protocol==='https:'){
  window.addEventListener('load',()=>navigator.serviceWorker.register('./service-worker.js',{scope:'./',updateViaCache:'none'}).catch(error=>console.warn('PWA service worker registration failed',error)));
@@ -4064,7 +4064,7 @@ function renderImbalance(){
 }
 function drawImbalance(){
  const c=$('imbChart');if(!c)return;
- const rect=c.getBoundingClientRect(),w=Math.max(260,rect.width),h=430,dpr=window.devicePixelRatio||1;
+ const rect=c.getBoundingClientRect(),w=Math.max(260,rect.width),h=430,dpr=window.Math.min(devicePixelRatio||1,2);
  c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);
  const ctx=c.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
  const all=imbRecords(imbSelectedDate),selected=$('imbArea').value,only=$('imbOnly').checked;
