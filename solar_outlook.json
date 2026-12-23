@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-23 14:40:44 JST",
+  "updated": "2026-12-23 14:51:02 JST",
   "today": "2026-12-23",
   "tomorrow": "2026-12-24",
   "dayAfterTomorrow": "2026-12-25",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "stale",
       "fetchState": "success",
       "error": "最新のお知らせが確認できず、前回公表PDFを表示しています",
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -74,6 +74,7 @@
         }
       },
       "sourcePageUrl": "https://nw.tohoku-epco.co.jp/information/1249435_2390.html",
+      "primarySourceError": "公式ページ内で日付付きの出力制御ステータス表を検出できませんでした",
       "today": {
         "status": "－",
         "label": "抑制見込みなし",
@@ -101,8 +102,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -148,8 +149,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -195,8 +196,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -236,13 +237,13 @@
     {
       "area": "関西",
       "sourceUrl": "https://www.kansai-td.co.jp/yamasou/saiene_mitoshi.csv",
-      "sourceUpdated": "2026年12月23日 14:34",
+      "sourceUpdated": "2026年12月23日 14:49",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -288,8 +289,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -334,8 +335,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -380,8 +381,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-23T14:40:44+09:00",
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "fetchedAt": "2026-12-23T14:51:02+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {
         "2026-12-23": {
           "status": "－",
@@ -428,7 +429,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式案内ページ（Cookie取得）: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki/index.html: HTTPError: HTTP Error 403: Forbidden / https://www.okiden.co.jp/denki2/: HTTPEr",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-23T14:40:44+09:00",
+      "lastAttemptAt": "2026-12-23T14:51:02+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
