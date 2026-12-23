@@ -3469,7 +3469,14 @@ function setupTabReordering(){
  }
  function saveTabOrder(){
   const order=[...nav.querySelectorAll('.tab-item')].map(item=>item.dataset.view);
-  try{localStorage.setItem(TAB_ORDER_STORE,JSON.stringify(order))}catch(e){}
+  try{
+   localStorage.setItem(TAB_ORDER_STORE,JSON.stringify(order));
+   const key='pgm_advanced_settings_v1';
+   const saved=JSON.parse(localStorage.getItem(key)||'{}');
+   saved.mainTabOrder=order;
+   localStorage.setItem(key,JSON.stringify(saved));
+  }catch(e){}
+  window.dispatchEvent(new CustomEvent('pgm:main-tab-order-changed',{detail:{order:order}}));
   updateMoveButtons();
  }
  function updateMoveButtons(){
