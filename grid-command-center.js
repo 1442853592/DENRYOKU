@@ -215,7 +215,7 @@ function mount(){
  '<div class="pgm-replay-controls"><button type="button" id="pgmReplayBack">◀ 1コマ</button><button type="button" id="pgmReplayPlay" class="primary">▶ 再生</button><button type="button" id="pgmReplayNext">1コマ ▶</button><label>再生速度 <select id="pgmReplaySpeed"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label><button type="button" id="pgmReplayLive">● 最新に戻る</button></div><div class="pgm-replay-note">再生中は、選択時刻の9エリア需給を地図にも反映します。OCCTO予備率は日付・時刻が完全一致するデータがある場合だけ表示します。</div></section></div>',
  '<div class="pgm-cc-footer"><span>POWER GRID MONITOR · NATIONAL OPERATIONS</span><span id="pgmCommandLastUpdated">最終照合待機中</span><span id="pgmSyncStatus">追加データは「データ同期」から取得できます。</span></div><button type="button" class="pgm-screen-exit" id="pgmScreenExit">⤢ 通常画面へ戻る</button>'
  ].join('');
- overview.insertAdjacentElement('afterbegin',root);state.root=root;
+ overview.insertAdjacentElement('afterbegin',root);state.root=root;$('pgmCommandBoot')?.remove();
  root.addEventListener('click',event=>{
   const pin=event.target.closest('[data-area]');if(pin){state.selectedArea=pin.dataset.area;render(currentSnapshot());return}
   if(event.target.closest('#pgmCommandSync'))syncData();
@@ -239,6 +239,16 @@ function mount(){
  if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>drawHistory());observer.observe(root)}else window.addEventListener('resize',drawHistory,{passive:true});
  refresh();setInterval(refresh,15000);
 }
-if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
-else mount();
+function safeMount(){
+ try{mount()}catch(error){
+  console.error('[PGM] Command Center initialization failed:',error);
+  const boot=$('pgmCommandBoot'),overview=$('overview');
+  if(boot){boot.dataset.state='error';boot.innerHTML='<b>全国統合管制センターを起動できませんでした</b><small>ページを再読み込みしてください。詳細は開発者コンソールに記録しました。</small>';}
+  else if(overview&&!$('pgmCommandDeck')){
+   const note=document.createElement('div');note.className='pgm-command-boot';note.dataset.state='error';note.textContent='全国統合管制センターを起動できませんでした。ページを再読み込みしてください。';overview.insertAdjacentElement('afterbegin',note);
+  }
+ }
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',safeMount,{once:true});
+else safeMount();
 })();
