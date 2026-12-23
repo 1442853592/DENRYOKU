@@ -3130,6 +3130,9 @@ function renderDataQuality(){
   '<div class="quality-chip"><b>'+missing+' / 9</b><span>本日分なし</span></div>';
  el.innerHTML=details.map(item=>{
   const dataText=item.r?'本日データ '+stampLabel(item.dataTs)+'（'+ageLabel(item.dataAge)+'）':'本日データ なし';
+  const latestAvailable=item.meta.latestAvailable||'';
+  const latestAvailableText=!item.r&&latestAvailable
+   ?'直近の公式実績 '+stampLabel(latestAvailable)+'（本日分ではありません）':'';
   const fetchText=item.fetchAge==null?'取得成功時刻 不明':'取得成功 '+ageLabel(item.fetchAge);
   const attemptText=item.attemptAge==null?'確認時刻 不明':'確認 '+ageLabel(item.attemptAge);
   const sourceText=item.meta.sourceName
@@ -3139,6 +3142,7 @@ function renderDataQuality(){
   return '<div class="quality-area '+item.state+'" title="'+escapeHtml(item.title)+'">'+
    '<div class="quality-area-head"><b>'+item.area+'</b><em>'+item.statusText+'</em></div>'+
    '<span>'+dataText+'</span>'+
+   (latestAvailableText?'<span>'+escapeHtml(latestAvailableText)+'</span>':'')+
    '<span>'+fetchText+' / '+attemptText+'</span>'+
    '<span>'+escapeHtml(sourceText)+'</span>'+
    (sourceUpdatedText?'<span>'+escapeHtml(sourceUpdatedText)+'</span>':'')+
