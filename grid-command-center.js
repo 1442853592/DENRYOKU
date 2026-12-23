@@ -143,9 +143,9 @@ async function runAiBriefing(){
  }catch(error){$('pgmBriefingMeta').textContent=(error.name==='AbortError'?'AI応答がタイムアウトしました。':'AI接続を確認できません：'+error.message)+' / ローカル自動照合は引き続き利用できます。'}
  finally{state.aiBusy=false;button.disabled=false;button.textContent='✦ AIブリーフィングを生成'}
 }
-function enterScreenMode(){const deck=$('pgmCommandDeck');if(deck.requestFullscreen)deck.requestFullscreen().catch(()=>document.body.classList.add('pgm-command-fallback'));else document.body.classList.add('pgm-command-fallback')}
+function enterScreenMode(){const deck=$('pgmCommandDeck');if(deck.requestFullscreen)deck.requestFullscreen().catch(()=>{document.body.classList.add('pgm-command-fallback');updateScreenButton()});else{document.body.classList.add('pgm-command-fallback');updateScreenButton()}}
 function exitScreenMode(){if(document.fullscreenElement&&document.exitFullscreen)document.exitFullscreen().catch(()=>{});document.body.classList.remove('pgm-command-fallback')}
-function updateScreenButton(){const full=!!document.fullscreenElement||document.body.classList.contains('pgm-command-fallback');if($('pgmScreenMode'))$('pgmScreenMode').textContent=full?'⤢ 通常画面へ':'⛶ 大型スクリーン'}
+function updateScreenButton(){const full=!!document.fullscreenElement||document.body.classList.contains('pgm-command-fallback');document.body.classList.toggle('pgm-command-fullscreen',!!document.fullscreenElement&&document.fullscreenElement.id==='pgmCommandDeck');if($('pgmScreenMode'))$('pgmScreenMode').textContent=full?'⤢ 通常画面へ':'⛶ 大型スクリーン'}
 function mount(){
  const overview=$('overview');if(!overview||$('pgmCommandDeck'))return;
  const root=document.createElement('section');root.id='pgmCommandDeck';root.className='pgm-command-deck';root.setAttribute('aria-label','全国統合電力需給管制センター');
@@ -186,7 +186,7 @@ function mount(){
  document.addEventListener('keydown',event=>{if(event.key==='Escape')document.body.classList.remove('pgm-command-fallback')});
  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')stopPlayback()});
  window.addEventListener('resize',()=>{if(state.root?.isConnected)drawHistory()},{passive:true});
- const observer=new ResizeObserver(()=>drawHistory());observer.observe(root);
+ if(typeof ResizeObserver!=='undefined'){const observer=new ResizeObserver(()=>drawHistory());observer.observe(root)}else window.addEventListener('resize',drawHistory,{passive:true});
  refresh();setInterval(refresh,15000);
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',mount,{once:true});
