@@ -368,3 +368,6 @@
  .adv-main-tab-row>label>span{width:92px}
  .adv-main-tab-row input{max-width:none}
 }
+
+/* Hide main navigation entries disabled in site customization. */
+#mainTabs>.tab-item[hidden]{display:none!important}
