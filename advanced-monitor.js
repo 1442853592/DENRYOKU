@@ -77,12 +77,14 @@ function applyGlobalPreferences(){
 }
 function renderDefaultViewOptions(){
  const select=$('advDefaultView');if(!select)return;
- select.innerHTML=mainTabItems().map(item=>{
+ const visible=mainTabItems().filter(item=>!item.hidden);
+ select.innerHTML=visible.map(item=>{
   const id=item.dataset.view,tab=item.querySelector('.tab');
   const label=settings.mainTabLabels?.[id]||MAIN_TAB_LABELS[id]||mainTabDefaultLabel(tab);
   return '<option value="'+esc(id)+'">'+esc(label)+'</option>';
  }).join('');
- select.value=MAIN_TAB_DEFAULT_ORDER.includes(settings.defaultView)?settings.defaultView:'overview';
+ if(!visible.some(item=>item.dataset.view===settings.defaultView))settings.defaultView=visible[0]?.dataset.view||'overview';
+ select.value=settings.defaultView;
 }
 function saveGlobalPreferences(){
  settings.theme=$('advTheme')?.value||'forest';
@@ -1174,6 +1176,7 @@ function saveCustomization(){
  renderMainSiteCustomization();
  renderOverviewVisibility();
  renderSitePanelVisibility();
+ renderDefaultViewOptions();$('advDefaultView').value=settings.defaultView;
  advancedSubtabController?.apply();
  $('advCustomizeStatus').textContent='サイト全体のタブ名・順番・表示、全国概況カード、サブタブ設定を保存しました（このブラウザー内）。';
  renderRankings();
