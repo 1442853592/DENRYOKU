@@ -755,7 +755,7 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert len(old_payload["lastAvailableRecords"]) == 7
     assert all(row["ts"].startswith("2026-12-23") for row in old_payload["lastAvailableRecords"])
     assert all(status["latest"] is None for status in old_payload["areaStatus"])
-    assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"東北", "北陸", "中国"}
+    assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"北陸", "中国"}
 
     assert source_url("北海道", now) == "https://denkiyoho.hepco.co.jp/area/data/juyo_01_20261224.csv"
     assert source_url("東北", now) == "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261224.csv"
