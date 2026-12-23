@@ -1256,7 +1256,7 @@ function init(){
   if(resizeFrame)return;
   resizeFrame=requestAnimationFrame(()=>{
    resizeFrame=0;
-   if(isActive()){renderForecast();renderOperationalPanels()}
+   if(isActive())renderForecast();
   });
  });
 }
