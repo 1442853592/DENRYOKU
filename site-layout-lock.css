@@ -187,7 +187,7 @@ body[data-pgm-theme] #mainTabs.tabs{
 }
 .adv-subtab-toolbar button[data-reset]{border-color:var(--line,rgba(120,160,190,.2));background:transparent;color:var(--muted,#a9bac9)}
 .adv-subtab-toolbar small{font-size:10px;color:var(--muted,#91a4b8)}
-body[data-pgm-theme] body[data-pgm-theme] #advSubtabs.adv-subtabs{
+body[data-pgm-theme] #advSubtabs.adv-subtabs{
   position:sticky!important;
   top:calc(var(--pgm-header-height) + var(--pgm-main-tabs-height) + 8px)!important;
   z-index:18!important;
