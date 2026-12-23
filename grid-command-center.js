@@ -117,7 +117,13 @@ function renderMap(snapshot){
  $('pgmMapTimestamp').textContent=state.replay?'履歴再生 · '+state.timeline[state.replayIndex]:'需給 '+(snapshot.power.updated||'更新時刻不明')+' / 広域予備率 '+(snapshot.occto.selectedAt||'未取得');
 }
 function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set()){
- const row=viewMap.get(state.selectedArea),gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea),hasDemand=!!(row&&row.demand!=null),isPriorCsv=hasDemand&&priorAreas.has(state.selectedArea),reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea),generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null,ratio=generation>0&&renewable!=null?renewable/generation*100:null,st=areaStatusLabel(status?.status);
+ const row=viewMap.get(state.selectedArea);
+ const gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea);
+ const hasDemand=!!(row&&row.demand!=null),isPriorCsv=hasDemand&&priorAreas.has(state.selectedArea);
+ const reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea);
+ const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null;
+ const renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
+ const ratio=generation>0&&renewable!=null?renewable/generation*100:null,st=areaStatusLabel(status?.status);
  $('pgmDetailArea').textContent=state.selectedArea;
  $('pgmDetailDemand').textContent=hasDemand?fmt(row.demand,1)+' 万kW':'—';
  $('pgmDetailPublishedSupply').textContent=hasDemand&&row.publishedSupply!=null?fmt(row.publishedSupply,1)+' 万kW':'—';
@@ -126,11 +132,12 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set()){
  $('pgmDetailRenewable').textContent=ratio==null?'—':fmt(ratio,1)+'%';
  $('pgmDetailReserve').textContent=reserve?fmt(reserve.rate,2)+'%':'—';
  $('pgmDetailTimestamp').textContent='需要 '+(hasDemand?row.ts+(isPriorCsv?'（公式CSV直近）':''):'未取得')+' / 発電 '+(gen?.ts||'未取得');
- $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'公式CSV直近値':(!row?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
- $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':isPriorCsv?'warn':(!row?(status?.status==='error'?'bad':'warn'):st[1]));
+ $('pgmDetailStatus').textContent=state.replay?'履歴表示':isPriorCsv?'公式CSV直近値':(!hasDemand?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);
+ $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':isPriorCsv?'warn':(!hasDemand?(status?.status==='error'?'bad':'warn'):st[1]));
  $('pgmDetailReserveNote').textContent=reserve?(reserve.blockNo==null?'広域ブロック':('第'+reserve.blockNo+'ブロック'))+' · '+(reserve.blockLabel||reserve.areas.join('・'))+' · '+reserve.targetDate+' '+reserve.time:'同一対象時刻のOCCTO広域予備率はありません';
- const sourceLine=(row?.sourceName?('需要：'+row.sourceName+' · 対象 '+(row.measurementInterval||row.ts)+'。'):'需要：当日データ未取得。')+(gen?' 発電：Japanese Electricity Market Data Hubの地域別30分電源構成CSV · 対象 '+gen.ts+'。':' 発電：地域別電源構成データ未取得。');
- $('pgmDetailSource').textContent=sourceLine+' 供給力（公表値）は発電実績や予備率の計算に転用しません。予備率はOCCTOの広域予備率ブロック公表値のみを使用し、エリア予備率は使用していません。'+(state.replay?' 需給実績は選択した履歴時刻を表示しています。':'');
+ const demandSource=row?.sourceName||'data.json',generationSource=gen?.generationSourceName||gen?.sourceName||'generation_mix.json';
+ const sourceLine=(hasDemand?'需要：'+demandSource+' · 対象 '+(row.measurementInterval||row.ts)+'。':'需要：選択時刻のデータなし。')+(gen?' 発電：'+generationSource+' · 対象 '+(gen.ts||'時刻不明')+'。':' 発電：選択時刻のデータなし。');
+ $('pgmDetailSource').textContent=sourceLine+' 需要と発電は取得元・公表時刻を分けて扱います。供給力（公表値）は発電実績や予備率の計算に転用しません。予備率はOCCTOの広域予備率ブロック公表値のみを使用し、エリア予備率は使用していません。'+(state.replay?' 選択した履歴時刻に一致する値のみ表示しています。':'');
 }
 function renderBriefing(snapshot){
  const reserve=uniqueWideBlocks(state.reserveMap).sort((a,b)=>a.rate-b.rate),critical=state.events.filter(e=>e.level==='critical').length,warning=state.events.filter(e=>e.level==='warning').length,stale=safeArray(snapshot.power.areaStatus).filter(x=>['stale','fallback','partial','error'].includes(x.status)),latestStamp=[...snapshot.latest.values()].map(x=>x.ts).sort().pop()||'需給実績なし';
@@ -151,15 +158,38 @@ function renderRadar(){
  $('pgmRadarList').innerHTML=events.length?events.slice(0,8).map(e=>'<li class="'+e.level+'"><span class="pgm-event-level">'+(e.level==='critical'?'重大候補':e.level==='warning'?'注意':'情報')+'</span><div><b>'+escapeHtml(e.title)+'</b><small>'+escapeHtml(e.area)+' · '+escapeHtml(e.detail)+'</small><em>'+escapeHtml(e.source)+'</em></div></li>').join(''):'<li class="pgm-event-empty">現在、設定した監視ルールに該当する候補はありません。データ未取得の項目は別途確認してください。</li>';
 }
 function drawHistory(){
- const canvas=$('pgmHistoryCanvas');if(!canvas)return;const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=Math.max(120,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const values=state.timeline.map(stamp=>{const map=state.timelineMap.get(stamp)||new Map();if(map.size!==9)return null;return [...map.values()].reduce((sum,row)=>sum+(Number(row.demand)||0),0)}),valid=values.filter(Number.isFinite);
- if(valid.length<2){ctx.fillStyle=getComputedStyle(state.root).getPropertyValue('--muted')||'#9aacbd';ctx.fillText('共通時刻の全国需要データが不足しています',12,30);return}
- const min=Math.min(...valid),max=Math.max(...valid),range=Math.max(1,max-min),pad={l:12,r:12,t:12,b:20},x=i=>pad.l+(w-pad.l-pad.r)*i/(values.length-1),y=v=>pad.t+(h-pad.t-pad.b)*(1-(v-min)/range);
- ctx.strokeStyle='rgba(150,170,190,.18)';ctx.lineWidth=1;for(let n=0;n<4;n++){const yy=pad.t+(h-pad.t-pad.b)*n/3;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke()}
- const accent=getComputedStyle(state.root).getPropertyValue('--cyan').trim()||'#8ed8b4';ctx.beginPath();let started=false;values.forEach((v,i)=>{if(v==null||!Number.isFinite(v)){started=false;return}if(!started){ctx.moveTo(x(i),y(v));started=true}else ctx.lineTo(x(i),y(v))});ctx.strokeStyle=accent;ctx.lineWidth=2.2;ctx.stroke();
- const idx=state.replay?state.replayIndex:values.length-1;if(values[idx]!=null){ctx.beginPath();ctx.arc(x(idx),y(values[idx]),4.5,0,Math.PI*2);ctx.fillStyle=accent;ctx.fill();ctx.strokeStyle='#07110d';ctx.lineWidth=2;ctx.stroke()}
+ const canvas=$('pgmHistoryCanvas');if(!canvas)return;
+ const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=Math.max(120,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+ const aggregate=(stamp,key)=>{
+  const map=state.timelineMap.get(stamp)||new Map(),values=AREAS.map(area=>map.get(area)?.[key]);
+  return values.every(value=>value!=null&&Number.isFinite(Number(value)))?values.reduce((sum,value)=>sum+Number(value),0):null;
+ };
+ const demandValues=state.timeline.map(stamp=>aggregate(stamp,'demand'));
+ const generationValues=state.timeline.map(stamp=>aggregate(stamp,'generation'));
+ const valid=[...demandValues,...generationValues].filter(value=>value!=null&&Number.isFinite(value));
+ const idx=state.replay?state.replayIndex:state.timeline.length-1;
+ $('pgmHistoryValue').textContent=(demandValues[idx]==null?'需要 —':'需要 '+fmt(demandValues[idx],1)+' 万kW')+' / '+(generationValues[idx]==null?'発電 —':'発電 '+fmt(generationValues[idx],1)+' 万kW');
+ if(valid.length<2){
+  ctx.fillStyle=getComputedStyle(state.root).getPropertyValue('--muted')||'#9aacbd';
+  ctx.fillText('9エリア同一時刻の需要・発電履歴が不足しています',12,30);return;
+ }
+ const min=Math.min(0,...valid),max=Math.max(1,...valid),pad={l:12,r:12,t:12,b:20};
+ const x=i=>pad.l+(w-pad.l-pad.r)*i/Math.max(1,state.timeline.length-1),y=v=>pad.t+(h-pad.t-pad.b)*(1-(v-min)/(max-min));
+ ctx.strokeStyle='rgba(150,170,190,.18)';ctx.lineWidth=1;
+ for(let n=0;n<4;n++){const yy=pad.t+(h-pad.t-pad.b)*n/3;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke()}
+ const demandColor=getComputedStyle(state.root).getPropertyValue('--cyan').trim()||'#8ed8b4',generationColor='#f4c45e';
+ const draw=(values,color,dash)=>{
+  ctx.beginPath();let started=false;
+  values.forEach((value,index)=>{if(value==null||!Number.isFinite(value)){started=false;return}if(!started){ctx.moveTo(x(index),y(value));started=true}else ctx.lineTo(x(index),y(value))});
+  ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+ };
+ draw(demandValues,demandColor,[]);draw(generationValues,generationColor,[5,3]);
+ [[demandValues[idx],demandColor],[generationValues[idx],generationColor]].forEach(([value,color])=>{
+  if(value==null)return;ctx.beginPath();ctx.arc(x(idx),y(value),4.2,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#07110d';ctx.lineWidth=2;ctx.stroke();
+ });
  ctx.fillStyle=getComputedStyle(state.root).getPropertyValue('--muted')||'#9aacbd';ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText(shortStamp(state.timeline[0]||''),pad.l,h-4);ctx.textAlign='right';ctx.fillText(shortStamp(state.timeline[state.timeline.length-1]||''),w-pad.r,h-4);
- $('pgmHistoryValue').textContent=values[idx]==null?'全国同一時刻値なし':fmt(values[idx],1)+' 万kW';
 }
 function renderTimeline(){
  const slider=$('pgmReplaySlider'),points=state.timeline;if(!points.length){slider.disabled=true;slider.max=0;slider.value=0;$('pgmReplayTime').textContent='履歴データなし';$('pgmReplayRange').textContent='需給実績の履歴がありません';return}
