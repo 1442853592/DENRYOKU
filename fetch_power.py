@@ -354,15 +354,9 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
         else:
             thermal = value("thermal_total")
 
-        other_parts = [
-            row_value(row, columns[key])
-            for key in ("nuclear", "geothermal", "biomass", "other")
-        ]
-        other = (
-            round(sum(part for part in other_parts if part is not None) * factor, 3)
-            if any(part is not None for part in other_parts)
-            else None
-        )
+        # Keep "other" as the dedicated source category only. Do not fold
+        # nuclear/geothermal/biomass into it, or later breakdowns double-count.
+        other = value("other")
 
         # "Total" is area supply and may include interconnector imports.
         # Actual generation must sum local generation sources only, excluding tie lines.
@@ -784,6 +778,7 @@ def self_test() -> None:
     assert record["thermal"] == 415.0
     assert record["supply"] is None
     assert record["generation"] == 701.0
+    assert record["other"] == 3.0
     assert record["areaSupply"] == 703.0
 
     japanese = """年月日,時刻コード,エリア需要,原子力,火力(LNG),火力(石炭),火力(石油),火力(その他),水力,地熱,バイオマス,太陽光発電実績,太陽光出力制御量,風力発電実績,風力出力制御量,揚水,蓄電池,連系線,その他,合計(MW)
