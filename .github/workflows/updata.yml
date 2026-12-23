@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "fetch_power.py"
+      - "official_daily_snapshots.json"
       - "fetch_power_history.py"
       - "fetch_occto_reserve.py"
       - "fetch_imbalance.py"
