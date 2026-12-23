@@ -222,10 +222,10 @@ function initTepconAi(){
  panel.setAttribute('role','dialog');
  panel.setAttribute('aria-label','テプコンAIチャット');
  panel.innerHTML=
-  '<div class="tepcon-ai-header"><div><b>テプコンAI</b><small>電力のことも、日常のことも何でも聞いてね</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
+  '<div class="tepcon-ai-header"><div><b>テプコンAI 分析センター</b><small>全国比較・需給リスク・データ品質・価格・再エネを分析</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
   '<div class="tepcon-ai-notice">電力以外の一般的な質問や雑談にも答えるよ。質問文と公開監視データの要約をCloudflare Workers AIへ送信します。最新のニュースや価格などはリアルタイム確認できない場合があるよ。パスワードなどの秘密情報は入力しないでね。</div>'+
   '<div class="tepcon-ai-messages" aria-live="polite" aria-relevant="additions text"></div>'+
-  '<div class="tepcon-ai-quick"><button type="button" data-question="東京エリアの最新の需給状況を教えて">東京の需給</button><button type="button" data-question="エリア予備率と広域予備率の違いを教えて">予備率の違い</button><button type="button" data-question="データの更新状況と古いデータがあるエリアを教えて">データ鮮度</button></div>'+
+  '<div class="tepcon-ai-quick"><button type="button" data-question="全国9エリアの予備率を低い順に比較して、注意が必要なエリアと対象時刻を教えて">全国リスク比較</button><button type="button" data-question="東京エリアの最新需給を、予備率・需要・供給力・予備力に分けて解説して">東京の需給</button><button type="button" data-question="全国のデータ更新状況を確認して、古いデータ・未取得・取得失敗をエリア別に整理して">データ鮮度</button><button type="button" data-question="インバランス価格の最新掲載コマについて、不足側と余剰側の価格差と注意点を教えて">価格分析</button><button type="button" data-question="全国の太陽光出力制御見通しを当日・翌日・翌々日で比較して">太陽光見通し</button><button type="button" data-question="今の監視データから確認できる事実、注意点、データ不足で判断できないことを分けて総合分析して">総合レポート</button></div>'+
   '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに何でも質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
   '<div class="tepcon-ai-foot">AIの回答は参考情報です。重要な判断は各社・OCCTOの公表情報を確認してね。</div>';
  document.body.appendChild(panel);
