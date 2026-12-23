@@ -354,18 +354,20 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             else None
         )
 
-        generation = value("total")
-        if generation is None:
-            mix_parts = [
-                row_value(row, columns[key])
-                for key in (
-                    "nuclear", "thermal_lng", "thermal_coal", "thermal_oil",
-                    "thermal_other", "hydro", "geothermal", "biomass",
-                    "solar", "wind", "pumped", "battery", "tie", "other",
-                )
-            ]
-            valid_parts = [part for part in mix_parts if part is not None]
-            generation = round(sum(valid_parts) * factor, 3) if valid_parts else None
+        # "Total" is area supply and may include interconnector imports.
+        # Actual generation must sum local generation sources only, excluding tie lines.
+        generation_keys = (
+            "nuclear", "thermal_lng", "thermal_coal", "thermal_oil",
+            "thermal_other", "hydro", "geothermal", "biomass", "solar",
+            "wind", "other",
+        )
+        if all(columns.get(key) is not None for key in generation_keys):
+            local_parts = [row_value(row, columns[key]) or 0.0 for key in generation_keys]
+            pumped_mw = row_value(row, columns["pumped"]) if columns.get("pumped") is not None else 0.0
+            battery_mw = row_value(row, columns["battery"]) if columns.get("battery") is not None else 0.0
+            generation = round((sum(local_parts) + max(pumped_mw or 0.0, 0.0) + max(battery_mw or 0.0, 0.0)) * factor, 3)
+        else:
+            generation = None
 
         record = {
             "ts": stamp.strftime("%Y-%m-%d %H:%M"),
@@ -374,6 +376,7 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             # This source contains generation output, not available supply capacity.
             "supply": None,
             "generation": generation,
+            "areaSupply": value("total"),
             "solar": value("solar"),
             "wind": value("wind"),
             "hydro": value("hydro"),
@@ -769,7 +772,8 @@ def self_test() -> None:
     assert record["solarCut"] == 10.0
     assert record["thermal"] == 415.0
     assert record["supply"] is None
-    assert record["generation"] == 703.0
+    assert record["generation"] == 701.0
+    assert record["areaSupply"] == 703.0
 
     japanese = """年月日,時刻コード,エリア需要,原子力,火力(LNG),火力(石炭),火力(石油),火力(その他),水力,地熱,バイオマス,太陽光発電実績,太陽光出力制御量,風力発電実績,風力出力制御量,揚水,蓄電池,連系線,その他,合計(MW)
 2026/12/20,25,10000,0,3000,1000,100,50,500,10,20,2000,100,300,10,-20,0,40,30,7030
