@@ -17,7 +17,9 @@ import csv
 import io
 import json
 import math
+import os
 import re
+import tempfile
 import sys
 import urllib.request
 from datetime import datetime, timedelta, timezone
@@ -394,12 +396,13 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
 def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
     checked_at = datetime.now(JST).isoformat(timespec="seconds")
     now = datetime.now(JST).replace(tzinfo=None)
-    cutoff = now - timedelta(days=HISTORY_DAYS)
+    today = now.date()
     stale_before = now - timedelta(hours=MAX_STALENESS_HOURS)
     records: list[dict[str, Any]] = []
     area_status: list[dict[str, Any]] = []
 
-    # 前回正常に公開したデータを、取得元が停止したエリアの補完に使う。
+    # 前回保存分を使う場合も、日本時間の本日分だけを候補にする。
+    # 前日以前のレコードを当日データとして補完することは禁止。
     cached_by_area: dict[str, list[tuple[datetime, dict[str, Any]]]] = {
         area: [] for area, _english, _filename in AREAS
     }
@@ -418,7 +421,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                     continue
                 area = record.get("area")
                 stamp = parse_datetime(record.get("ts", ""))
-                if area in cached_by_area and stamp is not None and stamp >= cutoff:
+                if area in cached_by_area and stamp is not None and stamp.date() == today:
                     cached_by_area[area].append((stamp, record))
         except (OSError, json.JSONDecodeError, TypeError) as exc:
             print(f"[WARN] 前回データを読み込めません。取得元データのみで処理します: {exc}")
@@ -446,42 +449,79 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
         url = BASE_URL + filename
         cached = cached_by_area[area]
         try:
-            source_text, source_error = downloaded.get(area, (None, RuntimeError("CSV取得結果がありません")))
+            source_text, source_error = downloaded.get(
+                area, (None, RuntimeError("CSV取得結果がありません"))
+            )
             if source_error is not None:
                 raise source_error
             if source_text is None:
                 raise RuntimeError("CSVが空です")
-            parsed = parse_feed(source_text, area)
-            latest_stamp = parsed[-1][0]
 
-            if latest_stamp > now + timedelta(hours=6):
+            parsed = parse_feed(source_text, area)
+            if not parsed:
+                raise RuntimeError("CSVに有効な需給実績レコードがありません")
+            latest_source_stamp = parsed[-1][0]
+            if latest_source_stamp > now + timedelta(hours=6):
                 raise RuntimeError(
-                    f"データ時刻が未来になっています（{latest_stamp:%Y-%m-%d %H:%M}）"
+                    f"データ時刻が未来になっています（{latest_source_stamp:%Y-%m-%d %H:%M}）"
                 )
 
-            selected = [
-                record for stamp, record in parsed
-                if stamp >= cutoff
-            ]
-            if not selected:
-                raise RuntimeError(f"直近{HISTORY_DAYS}日間のデータがありません")
+            today_rows = [(stamp, record) for stamp, record in parsed if stamp.date() == today]
+            if not today_rows:
+                # 取得元への通信は成功していても、本日のレコードがなければ昨日分は採用しない。
+                cached_latest = max((stamp for stamp, _ in cached), default=None)
+                if cached_latest is not None:
+                    selected = [record for _stamp, record in cached]
+                    warning = "取得元に本日分がないため、本日中に取得済みのデータで補完しています"
+                    records.extend(selected)
+                    area_status.append({
+                        "area": area,
+                        "source": url,
+                        "officialSource": OFFICIAL_SOURCES.get(area),
+                        "latest": cached_latest.strftime("%Y-%m-%d %H:%M"),
+                        "records": len(selected),
+                        "status": "fallback",
+                        "warning": warning,
+                        "fetchedAt": checked_at,
+                        "lastAttemptAt": checked_at,
+                        "fetchState": "success",
+                        "fetchError": None,
+                    })
+                    print(f"[WARN] {area}: 本日分を前回の本日データで補完 / {cached_latest:%Y-%m-%d %H:%M} JST")
+                else:
+                    warning = f"本日（{today:%Y-%m-%d}）の需給実績は取得元で未公表です。前日以前のデータは採用していません"
+                    area_status.append({
+                        "area": area,
+                        "source": url,
+                        "officialSource": OFFICIAL_SOURCES.get(area),
+                        "latest": None,
+                        "records": 0,
+                        "status": "stale",
+                        "warning": warning,
+                        "fetchedAt": checked_at,
+                        "lastAttemptAt": checked_at,
+                        "fetchState": "success",
+                        "fetchError": None,
+                    })
+                    print(f"[WAIT] {area}: {warning}")
+                continue
 
+            latest_stamp = max(stamp for stamp, _record in today_rows)
+            selected = [record for _stamp, record in today_rows]
             status = "ok"
             warning = None
             if latest_stamp < stale_before:
                 age_hours = (now - latest_stamp).total_seconds() / 3600
                 status = "stale"
-                warning = (
-                    f"取得元の更新が遅れています（最終データから約{age_hours:.1f}時間）"
-                )
+                warning = f"本日分の更新待ち（最終実績から約{age_hours:.1f}時間）"
 
-                # 前回保存分の方が新しければ、古い取得元データで上書きしない。
+                # 本日分のキャッシュが取得元より新しい場合に限り補完する。
                 cached_latest = max((stamp for stamp, _ in cached), default=None)
                 if cached_latest is not None and cached_latest > latest_stamp:
                     selected = [record for _stamp, record in cached]
                     latest_stamp = cached_latest
                     status = "fallback"
-                    warning += "。前回保存したデータで補完しています"
+                    warning += "。本日中に取得済みのデータで補完しています"
 
             records.extend(selected)
             area_status.append({
@@ -498,18 +538,14 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 "fetchError": None,
             })
             if status == "ok":
-                print(
-                    f"[OK] {area}: {len(selected)}件 / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST"
-                )
+                print(f"[OK] {area}: {len(selected)}件 / 本日最新 {latest_stamp:%Y-%m-%d %H:%M} JST")
             else:
-                print(
-                    f"[WARN] {area}: {status} / 最新 {latest_stamp:%Y-%m-%d %H:%M} JST / {warning}"
-                )
+                print(f"[WARN] {area}: {status} / 本日最新 {latest_stamp:%Y-%m-%d %H:%M} JST / {warning}")
 
         except Exception as exc:
             previous_status = previous_status_by_area.get(area, {})
             if not cached:
-                warning = f"取得失敗・補完データなし: {exc}"
+                warning = f"本日データの取得失敗・補完データなし: {exc}"
                 area_status.append({
                     "area": area,
                     "source": url,
@@ -529,7 +565,7 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
             cached_latest = max(stamp for stamp, _record in cached)
             cached_records = [record for _stamp, record in cached]
             records.extend(cached_records)
-            warning = f"取得元データを利用できないため、前回保存データで補完しています: {exc}"
+            warning = f"取得元に接続できないため、本日中に取得済みのデータで補完しています: {exc}"
             area_status.append({
                 "area": area,
                 "source": url,
@@ -543,16 +579,14 @@ def build_payload(previous_data_path: str | None = None) -> dict[str, Any]:
                 "fetchState": "error",
                 "fetchError": str(exc)[:500],
             })
-            print(
-                f"[WARN] {area}: 前回データで補完 / 最新 {cached_latest:%Y-%m-%d %H:%M} JST / {exc}"
-            )
+            print(f"[WARN] {area}: 本日中のキャッシュで補完 / {cached_latest:%Y-%m-%d %H:%M} JST / {exc}")
 
     records.sort(key=lambda record: (record["ts"], record["area"]))
     return {
         "updated": datetime.now(JST).isoformat(timespec="seconds"),
         "source": SOURCE_PAGE,
         "sourceNote": (
-            "地域別送配電事業者等の公開データを集約した外部データセット。"
+            "日本時間の本日分のみ表示します。本日データ未公表・取得失敗時は前日以前の値で補完しません。"
             "元データの更新時刻・精度・提供可用性は各地域で異なる場合があります。"
         ),
         "unit": "万kW",
@@ -605,7 +639,33 @@ def self_test() -> None:
     assert all(item.get("officialSource", "").startswith("https://") for item in isolated["areaStatus"])
     assert set(OFFICIAL_SOURCES) == {area for area, _english, _filename in AREAS}
     assert all(item.get("fetchedAt") for item in isolated["areaStatus"] if item["status"] == "ok")
-    print("[OK] 英語・日本語CSV / エリア個別障害分離 / 取得時刻メタデータのテストに成功しました")
+    # 前日だけのCSV・前日キャッシュは、本日データとして絶対に採用しない。
+    yesterday = now - timedelta(days=1)
+    old_csv = (
+        "Date and Time,Area Demand (MW),Solar PV Output,Total\n"
+        f"{yesterday:%Y-%m-%d %H:%M},10000,2500,10000\n"
+    )
+    previous_records = [
+        {"area": area, "ts": f"{yesterday:%Y-%m-%d %H:%M}", "demand": 1000.0}
+        for area, _english, _filename in AREAS
+    ]
+    previous_payload = {"records": previous_records, "areaStatus": []}
+    previous_path = None
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", suffix=".json", delete=False) as file:
+        json.dump(previous_payload, file, ensure_ascii=False)
+        previous_path = file.name
+    try:
+        with patch.object(sys.modules[__name__], "download", return_value=old_csv):
+            no_today = build_payload(previous_path)
+    finally:
+        if previous_path and os.path.exists(previous_path):
+            os.unlink(previous_path)
+    assert no_today["records"] == []
+    assert len(no_today["areaStatus"]) == 9
+    assert all(item["latest"] is None and item["records"] == 0 for item in no_today["areaStatus"])
+    assert all(item["status"] == "stale" and item["fetchState"] == "success" for item in no_today["areaStatus"])
+    assert all("前日以前のデータは採用していません" in item["warning"] for item in no_today["areaStatus"])
+    print("[OK] 英語・日本語CSV / 個別障害分離 / 本日限定・前日キャッシュ除外のテストに成功しました")
 
 
 def main() -> int:
@@ -625,8 +685,8 @@ def main() -> int:
         print(f"[ERROR] 全国9エリアのデータ取得に失敗しました: {exc}", file=sys.stderr)
         return 1
 
-    if len(payload["records"]) == 0:
-        print("[ERROR] 出力レコードが0件です", file=sys.stderr)
+    if len(payload["areaStatus"]) != len(AREAS):
+        print("[ERROR] 9エリア分の取得ステータスが揃っていません", file=sys.stderr)
         return 1
 
     temp_path = OUT + ".tmp"
