@@ -2257,7 +2257,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><table><thead><tr><th>エリア</th><th class="num">需要</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻（需／発）</th></tr></thead><tbody id="reserveRows"><tr><td colspan="6" class="small">データ未取得</td></tr></tbody></table><div class="small" style="margin-top:9px">※日本列島・9エリア需給マップと同じデータを使用。需要は data.json、発電実績・太陽光は generation_mix.json の各エリア最新公表コマです。公表時刻が異なる場合は同時刻の値として扱わず別々に表示します。供給力・予備率はここから算出していません。</div></div>
-<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。エリア・系列・期間を切り替えられます。東京は赤色、需要は実線、発電実績は破線です。</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24" selected>直近24時間</option><option value="48">直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアを1つのグラフに重ねて表示。需要は data.json、発電実績は日本列島・9エリア需給マップと共通の generation_mix.json を使用。エリア・系列・期間を切り替えられます。東京は赤色、需要は実線、発電実績は破線です。取得時刻が異なる値は別時刻のまま表示し、同時点として補完しません。</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24" selected>直近24時間</option><option value="48">直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -3364,34 +3364,47 @@ function drawMix(){
 }
 function renderArea(){
  const sel=$('areaSelect'),tsel=$('areaTime');
- const areas=AREAS.filter(a=>records.some(r=>r.area===a));
+ const merged=new Map();
+ records.forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.ts)return;
+  merged.set(String(row.area)+'|'+String(row.ts),Object.assign({},row,{generation:null,solar:null,wind:null,solarCut:null,windCut:null,thermal:null,hydro:null,nuclear:null,geothermal:null,biomass:null,other:null,tie:null}));
+ });
+ mapGenerationRows().forEach(row=>{
+  const key=String(row.area)+'|'+String(row.ts),base=merged.get(key)||{area:row.area,ts:row.ts};
+  ['generation','solar','wind','solarCut','windCut','thermal','hydro','nuclear','geothermal','biomass','other','tie'].forEach(field=>{base[field]=row[field]??null});
+  base.generationSourceName=row.sourceName||'generation_mix.json';
+  merged.set(key,base);
+ });
+ const areaRows=[...merged.values()].filter(row=>AREAS.includes(row.area));
+ const areas=AREAS.filter(area=>areaRows.some(row=>row.area===area));
  if(!areas.length){sel.innerHTML='';tsel.innerHTML='';$('areaDetail').innerHTML='<tr><td colspan="4" class="small">データ未取得</td></tr>';return}
  const previousArea=sel.value;
- sel.innerHTML=areas.map(a=>'<option value="'+a+'">'+a+'</option>').join('');
+ sel.innerHTML=areas.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  sel.value=areas.includes(previousArea)?previousArea:areas[0];
- const tsList=[...new Set(records.filter(r=>r.area===sel.value).map(r=>r.ts))].sort().reverse();
+ const tsList=[...new Set(areaRows.filter(row=>row.area===sel.value).map(row=>row.ts))].sort().reverse();
  const previousTime=tsel.value;
- tsel.innerHTML=tsList.map(t=>'<option value="'+t+'">'+t+'</option>').join('');
+ tsel.innerHTML=tsList.map(stamp=>'<option value="'+stamp+'">'+stamp+'</option>').join('');
  tsel.value=tsList.includes(previousTime)?previousTime:tsList[0];
- const r=records.find(x=>x.area===sel.value&&x.ts===tsel.value);
+ const r=areaRows.find(row=>row.area===sel.value&&row.ts===tsel.value);
  if(!r){$('areaDetail').innerHTML='<tr><td colspan="4" class="small">該当データなし</td></tr>';return}
- const line=(label,value,unit)=>'<tr><td>'+label+'</td><td class="num">'+(value==null?'---':fmt(value))+'</td><td>'+unit+'</td><td>'+(value==null?'未提供':'取得済')+'</td></tr>';
+ const line=(label,value,unit,source)=>'<tr><td>'+label+'</td><td class="num">'+(value==null?'---':fmt(value))+'</td><td>'+unit+'</td><td>'+(value==null?'未提供':(source||'取得済'))+'</td></tr>';
  $('areaDetail').innerHTML=
-  line('エリア需要',r.demand,'万kW')+
-  line('発電実績合計',r.generation,'万kW')+
-  line('供給力',r.supply,'万kW')+
-  line('太陽光発電',r.solar,'万kW')+
-  line('太陽光出力制御量',r.solarCut,'万kW')+
-  line('風力発電',r.wind,'万kW')+
-  line('風力出力制御量',r.windCut,'万kW')+
-  line('火力発電',r.thermal,'万kW')+
-  line('水力発電',r.hydro,'万kW')+
-  line('原子力発電',r.nuclear,'万kW')+
-  line('地熱発電',r.geothermal,'万kW')+
-  line('バイオマス発電',r.biomass,'万kW')+
-  line('その他',r.other,'万kW')+
-  line('連系線',r.tie,'万kW')+
-  line('データ時刻',r.ts,'JST');
+  line('エリア需要',r.demand,'万kW','data.json')+
+  line('発電実績合計',r.generation,'万kW',r.generationSourceName||'generation_mix.json')+
+  line('供給力',r.supply,'万kW','data.json')+
+  line('太陽光発電',r.solar,'万kW','generation_mix.json')+
+  line('太陽光出力制御量',r.solarCut,'万kW','generation_mix.json')+
+  line('風力発電',r.wind,'万kW','generation_mix.json')+
+  line('風力出力制御量',r.windCut,'万kW','generation_mix.json')+
+  line('火力発電',r.thermal,'万kW','generation_mix.json')+
+  line('水力発電',r.hydro,'万kW','generation_mix.json')+
+  line('原子力発電',r.nuclear,'万kW','generation_mix.json')+
+  line('地熱発電',r.geothermal,'万kW','generation_mix.json')+
+  line('バイオマス発電',r.biomass,'万kW','generation_mix.json')+
+  line('その他',r.other,'万kW','generation_mix.json')+
+  line('連系線',r.tie,'万kW','generation_mix.json')+
+  line('需要データ時刻',r.demand==null?null:r.ts,'JST','data.json')+
+  line('発電データ時刻',r.generation==null?null:r.ts,'JST','generation_mix.json');
 }
 function renderRenewable(){
  const lat=atCommonLatest();
@@ -4651,14 +4664,14 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-widget.js?v=3d-motion-1"></script>
 <script src="advanced-monitor.js?v=20261224-drag2"></script>
-<script src="precision-analytics.js?v=4"></script>
+<script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
 <script>window.PGM_UPDATE_GATEWAY_URL = 'https://eit-manual-update.1442853592fan.workers.dev';</script>
 <script src="manual-update.js?v=20261222-connection-fix"></script>
 <script src="site-intelligence.js?v=20261223-ai3"></script>
 <script src="site-ui.js?v=20261223-ui3"></script>
-<script src="grid-command-center.js?v=20261224-occtoslots1"></script>
+<script src="grid-command-center.js?v=20261224-mapshared1"></script>
 <script src="site-experience.js?v=20261223-experience2"></script>
 
 </body></html>
