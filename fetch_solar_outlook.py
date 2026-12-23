@@ -31,7 +31,7 @@ TIMEOUT = 25
 
 SOURCES = {
     "北海道": ("https://denkiyoho.hepco.co.jp/renewable_energy_output_control_forecast.html", ["北海道本土", "北海道エリア"]),
-    "東北": ("https://nw.tohoku-epco.co.jp/information/index.html", ["東北６県・新潟エリア", "東北6県・新潟エリア", "東北"]),
+    "東北": ("https://setsuden.nw.tohoku-epco.co.jp/graph.html", ["東北６県・新潟エリア", "東北6県・新潟エリア", "東北"]),
     "東京": ("https://www.tepco.co.jp/forecast/output-control.html", ["東京エリア", "東京"]),
     "中部": ("https://powergrid.chuden.co.jp/denkiyoho/", ["中部エリア", "中部"]),
     "北陸": ("https://www.rikuden.co.jp/nw/denki-yoho/", ["北陸エリア", "北陸"]),
@@ -759,7 +759,44 @@ def parse_okinawa(today: date) -> dict[str, Any]:
 
 
 def parse_tohoku(today: date) -> dict[str, Any]:
-    """The Tohoku forecast page is temporarily replaced by dated news/PDF notices."""
+    """Prefer the restored official Denki-Yoho service; retain the news/PDF fallback."""
+    primary_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
+    aliases = SOURCES["東北"][1]
+    primary_errors: list[str] = []
+
+    # The service was officially restored on 2026-12-23. Try its canonical
+    # page first so the dashboard resumes reading the live forecast rather
+    # than relying on the temporary daily-PDF notices.
+    try:
+        result = parse_regular_source(
+            "東北",
+            primary_url,
+            aliases,
+            today,
+            extra_headers={
+                "Referer": "https://nw.tohoku-epco.co.jp/",
+                "Cache-Control": "no-cache",
+            },
+        )
+        if result.get("available") and result.get("forecast"):
+            result["sourceUrl"] = primary_url
+            result["sourcePageUrl"] = primary_url
+            result["fetchStatus"] = "ok"
+            result["error"] = None
+            summary = {
+                key.isoformat(): value.get("status")
+                for key, value in sorted(result["forecast"].items())
+            }
+            print(f"[OK] 東北: 復旧した公式でんき予報から取得 {summary}")
+            return result
+        primary_errors.append(
+            str(result.get("error") or "公式でんき予報ページに日付付き見通し表がありません")
+        )
+    except Exception as exc:
+        primary_errors.append(f"{type(exc).__name__}: {exc}")
+
+    # Fallback: while the service is unavailable or its page format changes,
+    # continue using the utility's dated announcement/PDF publication.
     listing_url = "https://nw.tohoku-epco.co.jp/information/index.html"
     listing_parser = HtmlTables()
     listing_parser.feed(decode(get_url(listing_url)))
@@ -769,8 +806,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         full_url = urllib.parse.urljoin(listing_url, href)
         if "出力制御見通し" not in title and "出力制御見通し" not in full_url:
             continue
-        # News-list titles include the publication date; sort using that date.
-        match = re.search(r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日", title)
+        match = re.search(r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日", title)
         if match:
             try:
                 published = date(int(match.group(1)), int(match.group(2)), int(match.group(3)))
@@ -783,7 +819,10 @@ def parse_tohoku(today: date) -> dict[str, Any]:
     if not article_candidates:
         sample = [(title[:80], href[:140]) for title, href in listing_parser.links[:35]]
         print(f"[DEBUG] 東北のお知らせ一覧リンク: {sample}")
-        raise RuntimeError("公式お知らせ一覧から出力制御見通しのお知らせを検出できませんでした")
+        raise RuntimeError(
+            "復旧した公式でんき予報を解析できず、お知らせ一覧からも出力制御見通しを検出できませんでした: "
+            + " / ".join(primary_errors)
+        )
     article_candidates.sort(key=lambda item: (item[0], item[2]), reverse=True)
     published, title, article_url = article_candidates[0]
 
@@ -798,7 +837,6 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         ]
         if not pdf_links:
             raise RuntimeError("最新のお知らせ本文からPDFを検出できませんでした")
-        # Prefer the PDF explicitly labelled as the forecast document.
         preferred = [
             item for item in pdf_links
             if "出力制御見通し" in item[0] or "出力制御見通し" in item[1]
@@ -810,9 +848,8 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         from pypdf import PdfReader  # type: ignore
     except Exception as exc:
         raise RuntimeError("PDF解析ライブラリ pypdf がありません") from exc
-    import io
     reader = PdfReader(io.BytesIO(pdf_bytes))
-    text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    text = "\\n".join(page.extract_text() or "" for page in reader.pages)
     normalized = clean(text)
     area_aliases = ("東北６県・新潟エリア", "東北6県・新潟エリア")
     position = max((normalized.find(alias) for alias in area_aliases), default=-1)
@@ -820,12 +857,9 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         raise RuntimeError("東北エリアの対象行をPDF内で検出できませんでした")
     segment = normalized[position:position + 220]
     statuses = all_status_tokens(segment)
-    # The issue date may appear before the dated forecast-table columns.
     all_pdf_dates = parse_day_matches(text, today, min_days=-7)
     issue_date = published
     if issue_date == date.min and len(all_pdf_dates) >= 2:
-        # Some notices expose only a generic PDF link title. The PDF's first
-        # date is the publication date, followed by dated forecast columns.
         issue_date = all_pdf_dates[0]
     forecast_dates = [d for d in all_pdf_dates if d != issue_date]
     if len(forecast_dates) >= 3 and len(statuses) >= 3:
@@ -847,6 +881,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         "forecast": mapping,
         "fetchStatus": "stale" if is_stale else "ok",
         "error": "最新のお知らせが確認できず、前回公表PDFを表示しています" if is_stale else None,
+        "primarySourceError": " / ".join(primary_errors) if primary_errors else None,
     }
 
 def empty_slot(label: str) -> dict[str, str]:
