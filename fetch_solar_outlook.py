@@ -809,14 +809,24 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             row_index = next((i for i, line in enumerate(lines) if "東北" in line), -1)
         if row_index < 0:
             raise RuntimeError(f"公式見通し画像から東北エリア行を検出できません: {ocr[:500]!r}")
-        row_text = " ".join(lines[max(0, row_index - 1):min(len(lines), row_index + 3)])
-        dates = parse_day_matches(ocr, today, min_days=-1, max_days=5)
+        row_text = (
+            " ".join(lines[max(0, row_index - 1):min(len(lines), row_index + 3)])
+            if row_index >= 0 else clean(" ".join(lines))
+        )
+        # The area caption is rendered as HTML immediately below the GIF on
+        # some versions of this page, so the image itself may contain only the
+        # three dated cells and no OCR-readable area name.
+        date_text = ocr
+        slash_dates = re.findall(r"(?<!\\d)(\\d{1,2})\\s*/\\s*(\\d{1,2})(?!\\d)", ocr)
+        if slash_dates:
+            date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
+        dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
         tokens = all_status_tokens(row_text)
         if len(dates) < 3 or len(tokens) < 3:
-            # OCR sometimes separates the label from the status cells. Restrict
-            # the fallback scan to the same compact image row region.
-            compact = clean(" ".join(lines[max(0, row_index - 1):row_index + 4]))
-            tokens = all_status_tokens(compact)
+            # OCR sometimes separates the label from the status cells; only
+            # use whole-image tokens when the official page's dedicated
+            # outlook image has a complete three-date forecast row.
+            tokens = all_status_tokens(clean(" ".join(lines)))
         if len(dates) < 3 or len(tokens) < 3:
             raise RuntimeError(
                 f"公式見通し画像のOCR結果が不完全です: dates={dates}, statuses={tokens}, text={ocr[:700]!r}"
