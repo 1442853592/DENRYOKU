@@ -1101,6 +1101,8 @@ function resetWholeSiteLayout(){
  try{localStorage.setItem('pgm_tab_order_v1',JSON.stringify(MAIN_TAB_DEFAULT_ORDER))}catch(e){}
  saveStored(STATE_KEY,settings);
  applySettings();renderMainSiteCustomization();renderOverviewVisibility();renderSitePanelVisibility();
+ $('advDensity').value=settings.density;$('advTheme').value=settings.theme;$('advFontScale').value=settings.fontScale;$('advReduceMotion').checked=!!settings.reducedMotion;
+ renderDefaultViewOptions();$('advDefaultView').value=settings.defaultView;
  renderAdvancedSubtabCustomization();renderAdvancedPanelControls();
  advancedSubtabController?.apply();
  const status=$('advCustomizeStatus');
