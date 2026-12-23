@@ -101,10 +101,10 @@ function renderMap(snapshot){
  const replayReserve=state.replay?reserveSnapshot(snapshot.occto,state.timeline[state.replayIndex]):state.reserveMap;
  host.innerHTML=AREAS.map(area=>{
   const row=viewMap.get(area),reserve=replayReserve.get(area),cls=statusForArea(area,row,reserve),demand=row?fmt(row.demand,0):'—',rate=reserve?fmt(reserve.rate,1):'—',block=reserve?.blockNo==null?'WIDE':'BLK '+reserve.blockNo,pos=POS[area]||[50,50];
-  const rateText=reserve?rate+'%':'未取得';
-  return '<button type="button" class="pgm-map-pin '+cls+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、需要 '+demand+' 万kW">'+
+  const rateText=reserve?rate+'%':'未取得';const demandText=row?'需要 '+demand+' <small>万kW</small>':'本日需給データなし';
+  return '<button type="button" class="pgm-map-pin '+cls+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+area+'、OCCTO広域予備率 '+rateText+'、需要 '+(row?demand:'本日データ未取得')+'">'+
    '<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span><span class="pgm-map-block">'+block+'</span></span>'+
-   '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">需要 '+demand+' <small>万kW</small></span></button>';
+   '<strong>'+(reserve?rate+'%':'—')+'</strong><span class="pgm-map-demand">'+demandText+'</span></button>';
  }).join('');
  renderAreaDetail(snapshot,viewMap,replayReserve);
  $('pgmMapTimestamp').textContent=state.replay?'履歴再生 · '+state.timeline[state.replayIndex]:'需給 '+(snapshot.power.updated||'更新時刻不明')+' / 広域予備率 '+(snapshot.occto.selectedAt||'未取得');
@@ -112,7 +112,7 @@ function renderMap(snapshot){
 function renderAreaDetail(snapshot,viewMap,reserveMap){
  const row=viewMap.get(state.selectedArea),reserve=reserveMap.get(state.selectedArea),status=state.statusMap.get(state.selectedArea),solar=(Number(row?.solar)||0)+(Number(row?.wind)||0),ratio=Number(row?.generation)>0?solar/Number(row.generation)*100:null,st=areaStatusLabel(status?.status);
  $('pgmDetailArea').textContent=state.selectedArea;$('pgmDetailDemand').textContent=row?fmt(row.demand,1)+' 万kW':'—';$('pgmDetailGeneration').textContent=row?fmt(row.generation,1)+' 万kW':'—';$('pgmDetailRenewable').textContent=ratio==null?'—':fmt(ratio,1)+'%';$('pgmDetailReserve').textContent=reserve?fmt(reserve.rate,2)+'%':'—';
- $('pgmDetailTimestamp').textContent=row?row.ts:(state.replay?'この時刻の需給データなし':'未取得');$('pgmDetailStatus').textContent=state.replay?'履歴表示':st[0];$('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':st[1]);
+ $('pgmDetailTimestamp').textContent=row?row.ts:(state.replay?'この時刻の需給データなし':'本日需給データ未取得');$('pgmDetailStatus').textContent=state.replay?'履歴表示':(!row?(status?.status==='error'?'取得エラー':'本日未公表'):st[0]);$('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':(!row?(status?.status==='error'?'bad':'warn'):st[1]));
  $('pgmDetailReserveNote').textContent=reserve?(reserve.blockNo==null?'広域ブロック':('第'+reserve.blockNo+'ブロック'))+' · '+(reserve.blockLabel||reserve.areas.join('・'))+' · '+reserve.targetDate+' '+reserve.time:'同一対象時刻のOCCTO広域予備率はありません';
  $('pgmDetailSource').textContent='表示値はOCCTOの広域予備率ブロック公表値です。同じブロックに属するエリアは同一の予備率を表示します。エリア予備率は使用していません。'+(state.replay?' 需給実績は選択した履歴時刻を表示しています。':'');
 }
