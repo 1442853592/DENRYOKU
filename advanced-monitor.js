@@ -1262,7 +1262,6 @@ function init(){
  });
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
-}
 function initAdvancedSubtabs(){
  const root=$('advanced-monitor'),nav=$('advSubtabs');
  if(!root||!nav)return;
