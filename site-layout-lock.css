@@ -178,7 +178,7 @@ main{
 }
 .adv-subtab-toolbar button[data-reset]{border-color:var(--line,rgba(120,160,190,.2));background:transparent;color:var(--muted,#a9bac9)}
 .adv-subtab-toolbar small{font-size:10px;color:var(--muted,#91a4b8)}
-#advSubtabs.adv-subtabs{
+body[data-pgm-theme] #advSubtabs.adv-subtabs{
   display:grid!important;
   grid-template-columns:repeat(5,minmax(0,1fr))!important;
   align-items:stretch;
@@ -192,15 +192,15 @@ main{
   border-radius:14px!important;
   background:var(--panel,rgba(8,22,35,.82))!important;
 }
-#advSubtabs .adv-subtab{
+body[data-pgm-theme] #advSubtabs .adv-subtab{
   display:flex!important;flex-direction:column;align-items:flex-start;justify-content:center;
   gap:4px;min-width:0!important;width:100%!important;min-height:64px!important;
   padding:10px 12px!important;border:1px solid transparent!important;border-radius:10px!important;
   text-align:left;white-space:normal!important;transform:none!important;
 }
-#advSubtabs .adv-subtab b{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px!important;white-space:normal!important}
-#advSubtabs .adv-subtab small{white-space:normal!important;font-size:9px!important;line-height:1.35}
-#advSubtabs .adv-subtab.active,#advSubtabs .adv-subtab[aria-selected="true"]{
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs .adv-subtab b{display:flex;align-items:center;gap:7px;min-width:0;font-size:12px!important;white-space:normal!important}
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs .adv-subtab small{white-space:normal!important;font-size:9px!important;line-height:1.35}
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs .adv-subtab.active,body[data-pgm-theme] #advSubtabs .adv-subtab[aria-selected="true"]{
   border-color:rgba(105,205,151,.42)!important;
   background:linear-gradient(135deg,rgba(34,118,82,.2),rgba(28,66,61,.34))!important;
 }
@@ -214,8 +214,8 @@ main{
   touch-action:none;cursor:grab;
 }
 #advSubtabs.reorder-mode .adv-subtab-grip{display:inline-flex}
-#advSubtabs .adv-subtab.is-dragging{opacity:.36;outline:2px solid rgba(105,225,164,.82)}
-#advSubtabs .adv-subtab.is-drop-target{outline:2px solid rgba(105,225,164,.88);outline-offset:2px}
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs .adv-subtab.is-dragging{opacity:.36;outline:2px solid rgba(105,225,164,.82)}
+body[data-pgm-theme] body[data-pgm-theme] #advSubtabs .adv-subtab.is-drop-target{outline:2px solid rgba(105,225,164,.88);outline-offset:2px}
 
 /* Consistent focus, motion and responsive behavior. */
 #mainTabs button:focus-visible,#advSubtabs button:focus-visible,
@@ -224,7 +224,7 @@ main{
 }
 @media(max-width:900px){
   #mainTabs.tabs{top:54px!important}
-  #advSubtabs.adv-subtabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+  body[data-pgm-theme] #advSubtabs.adv-subtabs{grid-template-columns:repeat(3,minmax(0,1fr))!important}
 }
 @media(max-width:620px){
   main{padding-inline:10px!important}
@@ -235,8 +235,8 @@ main{
   #mainTabs .tab{min-height:38px!important;padding:8px 10px!important;font-size:11px!important}
   #mainTabs .tab-move-controls{padding:0 3px}
   #mainTabs .tab-move-controls button{min-width:36px!important;padding-inline:4px!important}
-  #advSubtabs.adv-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:6px!important}
-  #advSubtabs .adv-subtab{min-height:58px!important;padding:8px 9px!important}
+  body[data-pgm-theme] #advSubtabs.adv-subtabs{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important;padding:6px!important}
+  body[data-pgm-theme] #advSubtabs .adv-subtab{min-height:58px!important;padding:8px 9px!important}
   .adv-subtab-toolbar{align-items:flex-start}
   .adv-subtab-toolbar-actions{width:100%}
   .adv-subtab-toolbar-actions button{flex:1}
