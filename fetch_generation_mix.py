@@ -127,7 +127,7 @@ def main():
     records_by_date = {}
     for row in window_records:
         day = str(row.get("ts", ""))[:10]
-        if re.fullmatch(r"\\d{4}-\\d{2}-\\d{2}", day):
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
             records_by_date.setdefault(day, []).append(row)
     for day, day_rows in records_by_date.items():
         archive_path = HISTORY / f"{day}.json"
