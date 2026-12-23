@@ -270,7 +270,7 @@ jobs:
             echo "電力データ取得（試行 $attempt/3）"
 
             # 前回データを退避してから新しいJSONを生成する。
-            # 更新停止エリアはfetch_power.py側で前回データから補完する。
+            # 補完対象は本日中に取得済みのデータのみ。前日以前は当日データに流用しない。
             rm -f data.json
 
             if python fetch_power.py --previous-data "$previous_data"; then
@@ -309,8 +309,22 @@ jobs:
               raise SystemExit("data.json に updated がありません")
 
           records = payload.get("records")
-          if not isinstance(records, list) or not records:
-              raise SystemExit("data.json の records が空、または不正です")
+          if not isinstance(records, list):
+              raise SystemExit("data.json の records が配列ではありません")
+
+          if not records:
+              # 全エリアで本日分が未公表、または取得失敗の場合は空配列を正常状態として許可する。
+              # ただし、ステータスも「本日分なし」を示し、過去日データを混入させていないことを検証する。
+              if len(payload.get("areaStatus", [])) != 9:
+                  raise SystemExit("本日分なしの状態で9エリアの取得ステータスがありません")
+              if any(
+                  item.get("records") != 0
+                  or item.get("latest") is not None
+                  or item.get("status") not in {"stale", "error"}
+                  for item in payload["areaStatus"]
+              ):
+                  raise SystemExit("records が空ですが、エリア別ステータスが本日分なしと一致しません")
+              print("本日分の需給実績は未公表・未取得です。前日以前のデータは採用せず、取得状態のみ公開します。")
 
           expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
           areas = set(payload.get("areas", []))
