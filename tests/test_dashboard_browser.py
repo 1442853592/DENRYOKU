@@ -316,14 +316,22 @@ class DashboardBrowserSmoke(unittest.TestCase):
             shellMaxHeight: getComputedStyle(historyShell).maxHeight,
             shellHeight: getComputedStyle(historyShell).height,
             historyTableDisplay: getComputedStyle(historyTable).display,
-            historyBodyDisplay: getComputedStyle(historyTable.tBodies[0]).display
+            historyBodyDisplay: getComputedStyle(historyTable.tBodies[0]).display,
+            wideBodyDisplay: getComputedStyle(blockBody).display,
+            wideRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
+            wideTableWidth: document.querySelector('#wide-reserve .occto-block-summary table').getBoundingClientRect().width,
+            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[1]).fontSize) : 0
           };
         }""")
         self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
         self.assertEqual(reserve_styles["areaBodyDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockBodyDisplay"], "grid")
+        self.assertEqual(reserve_styles["blockBodyDisplay"], "table-row-group")
         self.assertEqual(reserve_styles["areaRowDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockRowDisplay"], "grid")
+        self.assertEqual(reserve_styles["blockRowDisplay"], "table-row")
+        self.assertGreaterEqual(reserve_styles["wideTableWidth"], 850,
+                                "wide reserve summary should be horizontally scrollable at readable width")
+        self.assertGreaterEqual(reserve_styles["wideCellFont"], 11,
+                                "wide block names should not be compressed to tiny text")
         self.assertIn(reserve_styles["shellMaxHeight"], ("none", "0px"))
         self.assertEqual(reserve_styles["historyTableDisplay"], "table")
         self.assertEqual(reserve_styles["historyBodyDisplay"], "table-row-group")
@@ -342,12 +350,22 @@ class DashboardBrowserSmoke(unittest.TestCase):
             dailyFlexBasis: getComputedStyle(day).flexBasis,
             hourlyDisplay: getComputedStyle(hourly).display,
             hourlyOverflowX: getComputedStyle(hourly).overflowX,
-            hourlyFlexBasis: getComputedStyle(hour).flexBasis
+            hourlyFlexBasis: getComputedStyle(hour).flexBasis,
+            dayMinHeight: parseFloat(getComputedStyle(day).minHeight),
+            precipitationWhiteSpace: getComputedStyle(day.querySelector('.weather-day-pop')).whiteSpace,
+            rainWhiteSpace: getComputedStyle(day.querySelector('.weather-day-rain')).whiteSpace,
+            precipitationColumn: getComputedStyle(day.querySelector('.weather-day-pop')).gridColumn,
+            rainColumn: getComputedStyle(day.querySelector('.weather-day-rain')).gridColumn
           };
         }""")
         self.assertEqual(forecast_styles["dailyDisplay"], "flex")
         self.assertIn(forecast_styles["dailyOverflowX"], ("auto", "scroll"))
         self.assertIn(forecast_styles["dailyFlexBasis"], ("90px", "86px"))
+        self.assertGreaterEqual(forecast_styles["dayMinHeight"], 136)
+        self.assertEqual(forecast_styles["precipitationWhiteSpace"], "pre-line")
+        self.assertEqual(forecast_styles["rainWhiteSpace"], "pre-line")
+        self.assertIn("1 / -1", forecast_styles["precipitationColumn"])
+        self.assertIn("1 / -1", forecast_styles["rainColumn"])
         self.assertEqual(forecast_styles["hourlyDisplay"], "flex")
         self.assertIn(forecast_styles["hourlyOverflowX"], ("auto", "scroll"))
         self.assertIn(forecast_styles["hourlyFlexBasis"], ("74px", "70px"))
