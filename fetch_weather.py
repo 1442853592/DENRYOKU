@@ -439,7 +439,8 @@ def fresh_or_stale(old: dict | None, new: dict, success_time: str, error: Except
 
 def fetch_jma(payload: dict, regions: dict[str, dict]):
     provider = payload["providers"].get("jma", {})
-    if not should_refresh(provider, 30):
+    # A parser version bump forces one refresh of old cached JMA area mappings.
+    if provider.get("parserVersion") == 2 and not should_refresh(provider, 30):
         return
     checked = stamp()
     successes, errors, latest_publish = 0, [], None
@@ -474,6 +475,8 @@ def fetch_jma(payload: dict, regions: dict[str, dict]):
             region["sources"]["jma"] = fresh_or_stale(old, {}, checked, error)
     status = "ok" if successes == len(AREAS) else "partial" if successes else "error"
     update_provider(payload, "jma", status, checked, latest_publish, "; ".join(errors) if errors else None)
+    if successes:
+        payload["providers"]["jma"]["parserVersion"] = 2
 
 
 def fetch_open_meteo(payload: dict, regions: dict[str, dict]):
