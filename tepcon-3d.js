@@ -347,7 +347,7 @@
         break;
       case 'twist':
         pose.rootYaw += 0.23 * Math.sin(gestureTime * 3.0);
-        pose.headYaw = 0.12 * Math.sin(gestureTime * 3.0 + 0.6);
+        pose.headY = 0.12 * Math.sin(gestureTime * 3.0 + 0.6);
         break;
       case 'spin':
         pose.rootYaw += smoothstep(0, 0.95, gestureTime) * Math.PI * 2;
