@@ -40,24 +40,7 @@ body.pgm-layout-editing .pgm-layout-toolbar{display:grid}
 }
 .pgm-layout-tool:hover{border-color:#82d8e8;background:#1b5368}
 .pgm-layout-tool:disabled{opacity:.3;cursor:not-allowed}
-.pgm-layout-drag-handle{cursor:grab;font-size:16px;touch-action:none}
-.pgm-layout-drag-handle:active{cursor:grabbing}
-.pgm-layout-tool[hidden]{display:none!important}
-.pgm-layout-dragging{opacity:.52!important}
-.pgm-layout-drop-before{box-shadow:inset 0 3px 0 #7ad9ef,0 0 0 2px rgba(122,217,239,.2)!important}
-.pgm-layout-drop-after{box-shadow:inset 0 -3px 0 #7ad9ef,0 0 0 2px rgba(122,217,239,.2)!important}
-@media(max-width:900px){
- .pgm-layout-toolbar,.pgm-layout-tools,.pgm-layout-resize-handle,#pgmLayoutToggle{display:none!important}
- .pgm-layout-editing .pgm-layout-block{outline:none!important}
- .pgm-layout-editing .pgm-layout-panel{padding-top:initial!important}
-}
-@media(min-width:901px) and (max-width:1100px){
- .pgm-layout-hint{display:none}
-}
-
-/* Two-axis resize grips: right edge = width, bottom edge = height, corner = both. */
-.pgm-layout-resize-handle{
- display:none;position:absolute;z-index:55;touch-action:none;user-select:none;
+.pgm-layout-drag-handle{cursor:grab;font-size:16px;position:absolute;z-index:55;user-select:none;
  background:rgba(105,201,224,.22);border:1px solid rgba(126,218,237,.65);
  box-shadow:0 0 0 2px rgba(5,16,28,.45);border-radius:6px;
 }
@@ -73,9 +56,7 @@ body.pgm-layout-editing .pgm-layout-toolbar{display:grid}
 .pgm-layout-editing .pgm-layout-resizing{outline:2px solid #91e6f5;outline-offset:2px;box-shadow:0 0 0 4px rgba(85,192,219,.12)}
 .pgm-layout-editing .pgm-layout-resizing .pgm-layout-tools{opacity:.72}
 .pgm-layout-resize-handle:focus-visible{outline:2px solid #fff;outline-offset:2px}
-@media(max-width:900px){
- .pgm-layout-toolbar,.pgm-layout-tools,.pgm-layout-resize-handle{display:none!important}
-}
+
 
 
 /* Keep screen navigation editing inside the layout editor instead of the normal header flow. */
@@ -87,34 +68,9 @@ body:not(.pgm-layout-editing) #tabReorderToolbar{display:none!important}
 .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-title{min-width:180px;flex:1 1 240px}
 .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-actions{display:flex;align-items:center;gap:7px;flex:0 0 auto}
 .pgm-layout-toolbar #tabReorderToolbar .tab-reorder-hint{flex:1 1 170px;min-width:0}
-@media(max-width:1100px){
- .pgm-layout-toolbar{grid-template-columns:minmax(0,1fr)}
- .pgm-layout-toolbar .pgm-layout-actions{justify-content:flex-start}
-}
+
 
 
 /* Screen navigation stays editable on phones through the layout editor;
    movable/resizable content panels remain a desktop-only feature. */
-@media(max-width:900px){
- #pgmLayoutToggle{
-  display:inline-flex!important;align-items:center;justify-content:center;
-  min-height:34px!important;padding:6px 9px!important;font-size:11px!important;
- }
- body.pgm-layout-editing .pgm-layout-toolbar{
-  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
-  gap:9px!important;padding:9px!important;margin:8px 0 12px!important;
- }
- body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar{
-  display:flex!important;grid-column:1/-1;flex-wrap:wrap;align-items:center;
-  gap:8px!important;margin:6px 0 0!important;padding:9px 0 0!important;
- }
- body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-title{
-  flex:1 1 180px;min-width:0;
- }
- body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-actions{
-  flex:0 1 auto;flex-wrap:wrap;
- }
- body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-reorder-hint{
-  flex:1 1 100%;font-size:10px;
- }
-}
+
