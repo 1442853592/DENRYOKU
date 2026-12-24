@@ -628,3 +628,15 @@
  .tepcon-card .tepcon-bunny{width:68px!important;height:80px!important;min-width:68px!important;min-height:80px!important;flex-basis:80px!important}
  .tepcon-card .tepcon-3d-canvas{width:68px!important;height:80px!important}
 }
+
+
+/* High-definition WebGL character finish: keep the tiny floating companion crisp. */
+.tepcon-card .tepcon-3d-canvas{
+  image-rendering:auto!important;
+  -webkit-font-smoothing:antialiased;
+  backface-visibility:hidden;
+  transform:translateZ(0);
+}
+.tepcon-card[data-character3d="ready"] .tepcon-bunny{
+  filter:drop-shadow(0 7px 9px rgba(30,22,35,.24))!important;
+}
