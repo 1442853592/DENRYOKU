@@ -165,8 +165,9 @@ function makeButton(text,action,label){
  button.setAttribute('aria-label',label);button.title=label;
  return button;
 }
+function directTools(block){return [...block.children].find(node=>node.classList.contains('pgm-layout-tools'))||null}
 function syncBlockTools(block){
- const tools=$('.pgm-layout-tools',block);
+ const tools=directTools(block);
  if(!tools)return;
  const width= $('[data-pgm-layout-action="width"]',tools);
  const columns=getGridColumnCount(block.parentElement);
@@ -184,7 +185,7 @@ function syncBlockTools(block){
  if(down)down.disabled=index<0||index>=siblings.length-1;
 }
 function attachTools(block){
- if($('.pgm-layout-tools',block))return;
+ if(directTools(block))return;
  block.classList.add('pgm-layout-block');
  if(block.classList.contains('panel'))block.classList.add('pgm-layout-panel');
  const tools=document.createElement('div');
@@ -200,7 +201,7 @@ function attachTools(block){
 }
 function removeTools(){
  blocks.forEach(block=>{
-  $('.pgm-layout-tools',block)?.remove();
+  directTools(block)?.remove();
   block.classList.remove('pgm-layout-block','pgm-layout-panel','pgm-layout-dragging','pgm-layout-drop-before','pgm-layout-drop-after');
   block.draggable=false;
  });
