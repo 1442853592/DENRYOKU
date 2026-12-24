@@ -560,6 +560,7 @@
       let lastGesture = null;
       let gestureStartedAt = 0;
       let poseState = null;
+      let poseVelocity = null;
       const clock = new THREE.Clock();
 
       function render() {
@@ -581,11 +582,26 @@
         const gestureTime = Math.max(0, t - gestureStartedAt);
         const target = makePose(t, gesture, gestureTime, mood, speaking);
 
-        // Smoothly ease between gestures so no pose snaps or mechanical starts/stops.
-        if (!poseState) poseState = Object.assign({}, target);
-        const follow = 1 - Math.exp(-dt * 9.5);
+        // A critically damped spring gives every body part continuous, fluid motion.
+        // Small fixed substeps keep the response stable on both fast and slower devices.
+        if (!poseState) {
+          poseState = Object.assign({}, target);
+          poseVelocity = {};
+          Object.keys(target).forEach(function (key) { poseVelocity[key] = 0; });
+        }
+        const springFrequency = 11.0;
+        const dampingRatio = 1.0;
+        const substeps = Math.max(1, Math.ceil(dt / (1 / 120)));
+        const step = dt / substeps;
+        const damping = 2 * dampingRatio * springFrequency;
+        const stiffness = springFrequency * springFrequency;
         Object.keys(target).forEach(function (key) {
-          poseState[key] += (target[key] - poseState[key]) * follow;
+          for (let i = 0; i < substeps; i += 1) {
+            const displacement = target[key] - poseState[key];
+            const acceleration = displacement * stiffness - damping * poseVelocity[key];
+            poseVelocity[key] += acceleration * step;
+            poseState[key] += poseVelocity[key] * step;
+          }
         });
 
         rig.root.position.set(poseState.rootSide, poseState.rootY, 0);
@@ -651,7 +667,7 @@
       }
       frame = global.requestAnimationFrame(render);
 
-      container.dataset.motion = 'soft-natural-bunny-face-no-spiky-fur-gentle-eyes-52-gestures';
+      container.dataset.motion = 'natural-bunny-fluid-spring-motion-52-gestures';
       card.dataset.character3d = 'ready';
       return true;
     }).catch(function (error) {
