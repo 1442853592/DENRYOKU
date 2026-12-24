@@ -781,7 +781,7 @@ window.PGM_WEATHER_AI_CONTEXT=()=>{
   models[id]={modelName:m.modelName,checkedAt:m.checkedAt,current:{
    temperature_2m:current.temperature_2m,apparent_temperature:current.apparent_temperature,relative_humidity_2m:current.relative_humidity_2m,
    precipitation:current.precipitation,rain:current.rain,weather_code:current.weather_code,wind_speed_10m:current.wind_speed_10m,
-   cloud_cover:current.cloud_cover,shortwave_radiation:current.shortwave_radiation
+   cloud_cover:current.cloud_cover
   },hourly:(Array.isArray(m.hourly)?m.hourly:[]).slice(0,24).map(x=>({
    time:x.time,temperature_2m:x.temperature_2m,precipitation_probability:x.precipitation_probability,precipitation:x.precipitation,rain:x.rain,wind_speed_10m:x.wind_speed_10m,
    cloud_cover:x.cloud_cover,cloud_cover_low:x.cloud_cover_low,cloud_cover_mid:x.cloud_cover_mid,cloud_cover_high:x.cloud_cover_high,

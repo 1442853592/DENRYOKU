@@ -233,8 +233,7 @@ function cleanWeatherContext(input) {
         rain: chatNumber(current.rain),
         weather_code: chatNumber(current.weather_code),
         wind_speed_10m: chatNumber(current.wind_speed_10m),
-        cloud_cover: chatNumber(current.cloud_cover),
-        shortwave_radiation: chatNumber(current.shortwave_radiation)
+        cloud_cover: chatNumber(current.cloud_cover)
       },
       hourly: (Array.isArray(model.hourly) ? model.hourly : []).slice(0, 24).map(row => ({
         time: chatString(row.time, 40),
