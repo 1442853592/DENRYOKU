@@ -2234,7 +2234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  </span>
 </div>
 
-<div class="actions"><button class="primary" id="manualUpdateBtn" type="button" aria-haspopup="dialog" aria-controls="manualUpdateDialog">↻ 全データ更新</button><button type="button" id="installAppBtn" class="ghost" onclick="installPwa()">ホーム画面に追加</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
+<div class="actions"><button class="primary" id="manualUpdateBtn" type="button" aria-haspopup="dialog" aria-controls="manualUpdateDialog">↻ 全データ更新</button><button type="button" id="installAppBtn" class="ghost" onclick="installPwa()">ホーム画面に追加</button><button type="button" id="pgmLayoutToggle" class="ghost pgm-layout-entry" aria-pressed="false" aria-controls="pgmLayoutToolbar">▦ レイアウト編集</button><button onclick="window.print()">画面を印刷</button><button onclick="exportCSV()">CSVを書き出す</button><button class="primary" onclick="document.getElementById('csv').click()">CSVを読み込む</button><input id="csv" type="file" accept=".csv,text/csv" hidden></div></div>
 <div class="notice" id="notice">⚠ 未接続です。CSVを読み込むか、下の「サンプルデータを投入」で動作を確認できます。読み込んだデータはこのブラウザ内に保存されます。</div><div class="small" style="margin:-7px 0 12px">「全データ更新」はパスワード認証後に実行要求を送信します。定期自動更新とは別に、需給・OCCTO広域予備率・インバランス価格・再エネ抑制見通しをまとめて再取得します。</div><div class="data-freshness-banner" id="overviewFreshness" aria-live="polite"><div class="data-freshness-copy"><b>需給データの鮮度を確認中</b><span>取得元の更新時刻をエリア別に確認しています。</span></div></div>
 
 <section class="kpis">
