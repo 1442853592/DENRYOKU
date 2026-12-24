@@ -190,10 +190,10 @@ async function refresh(){
  if(document.visibilityState==='hidden')return;
  try{
   // キャラクター用の軽量スナップショットだけを取得。大型の履歴JSONは読み込まない。
-  var values=await Promise.all([json('tepcon_snapshot.json'),json('weather.json').catch(function(){return null})]);
-  var snapshot=values[0],weather=values[1];
+  var snapshot=await json('tepcon_snapshot.json');
   if(!snapshot||snapshot.schemaVersion!==1)throw Error('テプコン用データ形式が不正です');
-  snapshot.weather=weather&&weather.schemaVersion===1?weather:null;
+  // Weather API data is attached later through the allow-listed AI context only.
+  snapshot.weather=null;
   latestSnapshot=snapshot;
   // 小さな要約データなので5分ごとに再計算し、挨拶時刻やデータの経過時間も更新する。
   messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
