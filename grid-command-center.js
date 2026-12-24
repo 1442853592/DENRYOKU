@@ -53,6 +53,58 @@ function buildTimeline(occtoRows=[],occtoSelectedAt=''){
  state.replayIndex=Math.max(0,Math.min(state.replayIndex,points.length-1));
  return points;
 }
+function expectedCurrentSlot(){
+ const stamp=stampJst(Date.now()),date=stamp.slice(0,10),minutes=slotMinutes(stamp.slice(11,16));
+ if(!Number.isFinite(minutes))return {date,time:''};
+ const end=Math.floor(minutes/30)*30+30;
+ return {date,time:end===1440?'24:00':String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')};
+}
+function reserveSnapshot(occto,overrideStamp){
+ const map=new Map(),records=safeArray(occto?.records);
+ const expected=overrideStamp?{date:String(overrideStamp).slice(0,10),time:String(overrideStamp).slice(11,16)}:expectedCurrentSlot();
+ if(!expected.date||!expected.time)return map;
+ const rows=records.filter(row=>row&&AREAS.includes(row.area)&&String(row.targetDate)===expected.date&&String(row.time||'').padStart(5,'0')===expected.time&&row.wide_reserve_rate!=null&&row.wide_reserve_rate!=='');
+ rows.forEach(row=>{
+  const rate=Number(row.wide_reserve_rate);
+  if(!Number.isFinite(rate))return;
+  const members=rows.filter(item=>String(item.blockNo)===String(row.blockNo)).map(item=>item.area);
+  map.set(row.area,{area:row.area,rate,blockRate:rate,blockNo:row.blockNo==null?null:Number(row.blockNo),blockLabel:members.join('・'),areas:members.length?members:[row.area],time:expected.time,targetDate:expected.date,source:'OCCTO・広域予備率'});
+ });
+ return map;
+}
+function slotMinutes(value){const parts=String(value||'').split(':').map(Number);return parts.length===2&&parts.every(Number.isFinite)?parts[0]*60+parts[1]:NaN}
+function slotClockLabel(minutes){
+ if(minutes===1440)return '24:00';
+ return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
+function slotRangeLabel(value){
+ const end=slotMinutes(value);
+ if(!Number.isFinite(end)||end<30||end>1440||end%30!==0)return text(value);
+ return slotClockLabel(end-30)+'〜'+slotClockLabel(end);
+}
+function resolveOcctoSlot(snapshot){
+ const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
+ const today=todayJstKey(),expected=expectedCurrentSlot();
+ if(!state.occtoManualSlot&&!dates.includes(today))dates.push(today);
+ dates.sort();
+ if(!dates.length){
+  const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;
+  const time=state.occtoManualSlot&&state.occtoTime?state.occtoTime:expected.time;
+  if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
+  return {date,time,byArea:new Map(),records:[],times:[],coverage:0,published:false};
+ }
+ const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;
+ const dayRows=records.filter(r=>String(r.targetDate)===date);
+ const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
+ let time=state.occtoManualSlot&&times.includes(state.occtoTime)?state.occtoTime:'';
+ if(!time){
+  if(date===today)time=expected.time;
+  else time=times.includes(String(snapshot.occto.selectedAt||'').slice(11,16))?String(snapshot.occto.selectedAt).slice(11,16):(times[times.length-1]||'');
+ }
+ if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
+ const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===time);
+ return {date,time,byArea:new Map(selected.map(r=>[r.area,r])),records:selected,times,coverage:selected.length,published:selected.length>0};
+}
 function areaReservePercent(row){const demand=Number(row?.area_demand_mw),reserve=Number(row?.area_reserve_mw);return row&&row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)?reserve/demand*100:null}
 function publishOcctoAreaData(snapshot,slot){
  const rows=safeArray(snapshot?.occto?.records).filter(row=>row&&AREAS.includes(row.area)&&row.targetDate&&row.time).map(row=>{
