@@ -1,0 +1,43 @@
+/* PGM DESKTOP FOUNDATION — PC-first layout baseline.
+   Mobile-only layout layers have been removed. Data, charts and controls are unchanged. */
+:root{--pgm-desktop-max:1960px;--pgm-desktop-gap:14px;--pgm-desktop-panel-pad:17px}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--pgm-header-height,72px) + var(--pgm-main-tabs-height,48px) + 16px)}
+body[data-pgm-theme]{font-size:15.5px!important;line-height:1.58!important;letter-spacing:.006em;overflow-x:auto}
+body[data-pgm-theme] main{width:100%;max-width:var(--pgm-desktop-max);margin:0 auto;padding:22px clamp(20px,2vw,38px) 48px}
+body[data-pgm-theme] header{min-height:70px;padding:14px clamp(22px,2.1vw,38px);gap:18px}
+body[data-pgm-theme] .brand{gap:11px}
+body[data-pgm-theme] .brand .mark{width:40px;height:40px;flex:0 0 40px}
+body[data-pgm-theme] .brand b{font-size:15px;letter-spacing:.07em}
+body[data-pgm-theme] .brand small{font-size:10px;letter-spacing:.1em}
+body[data-pgm-theme] .topright{gap:9px;font-size:12px;flex-wrap:nowrap}
+body[data-pgm-theme] main>.heading:first-child{min-height:116px;padding:22px clamp(22px,2vw,32px);margin-bottom:15px;border-radius:15px}
+body[data-pgm-theme] main>.heading:first-child h1{font-size:clamp(26px,2vw,34px);line-height:1.25}
+body[data-pgm-theme] main>.heading:first-child .sub{font-size:13px;line-height:1.65}
+body[data-pgm-theme] .actions{gap:8px;align-items:center}
+body[data-pgm-theme] .actions button,body[data-pgm-theme] :where(button,.btn){min-height:38px;padding:8px 12px;font-size:13px!important;line-height:1.4}
+body[data-pgm-theme] .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pgm-desktop-gap);margin-bottom:15px}
+body[data-pgm-theme] .kpis>.panel{min-height:112px;padding:15px 17px}
+body[data-pgm-theme] .kpi-label{font-size:12px!important;line-height:1.45}
+body[data-pgm-theme] .kpi-value{font-size:clamp(27px,1.9vw,34px)!important;line-height:1.18;margin:7px 0 5px}
+body[data-pgm-theme] .kpi-foot{font-size:11.5px!important;line-height:1.45}
+body[data-pgm-theme] .grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:var(--pgm-desktop-gap);margin-bottom:var(--pgm-desktop-gap)}
+body[data-pgm-theme] .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--pgm-desktop-gap);margin-bottom:var(--pgm-desktop-gap)}
+body[data-pgm-theme] .grid2>*,body[data-pgm-theme] .grid3>*,body[data-pgm-theme] .view,body[data-pgm-theme] .view>*{min-width:0}
+body[data-pgm-theme] :where(.panel,.adv-panel,.imb-control-card,.imb-chart-panel,.imb-detail-panel){padding:var(--pgm-desktop-panel-pad);border-radius:13px}
+body[data-pgm-theme] .panel h2,body[data-pgm-theme] .adv-panel-head h2,body[data-pgm-theme] .imb-section-head h2,body[data-pgm-theme] .occto-section-heading h2{font-size:15px!important;line-height:1.48;margin-bottom:12px}
+body[data-pgm-theme] .tabs{display:flex;flex-wrap:nowrap;align-items:stretch;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin}
+body[data-pgm-theme] #mainTabs .tab{flex:0 0 auto;min-height:44px;padding:10px 15px;font-size:13px!important;white-space:nowrap}
+body[data-pgm-theme] #advSubtabs .adv-subtab{min-height:42px;padding:9px 13px}
+body[data-pgm-theme] table{width:100%;max-width:100%;font-size:13.5px!important;line-height:1.5;font-variant-numeric:tabular-nums}
+body[data-pgm-theme] table th{padding:10px;font-size:12.5px!important;line-height:1.4}
+body[data-pgm-theme] table td{padding:10px;font-size:13.5px!important;line-height:1.5}
+body[data-pgm-theme] :where(select,input,textarea){min-height:38px;font-size:14px!important;line-height:1.4}
+body[data-pgm-theme] :where(.chart,.balance-combined-chart,.adv-chart-frame,.imb-chart-frame){max-width:100%;min-width:0}
+body[data-pgm-theme] .notice,body[data-pgm-theme] .data-freshness-banner{font-size:13px!important;line-height:1.62}
+body[data-pgm-theme] :where(.small,.sub,.legend,.source small,.adv-hint,.adv-forecast-meta,.quality-area span,.quality-chip span){font-size:12px!important;line-height:1.6}
+body[data-pgm-theme] .site-commandbar{grid-template-columns:minmax(180px,.8fr) minmax(280px,1.6fr) auto;gap:12px}
+body[data-pgm-theme] .site-command-input-wrap{min-height:38px}
+body[data-pgm-theme] .site-command-input-wrap input{min-height:36px;font-size:13px!important}
+body[data-pgm-theme] .site-floating-top{right:18px;bottom:18px}
+body[data-pgm-theme] .tepcon-card{max-width:168px!important}
+body[data-pgm-theme] :where(.table-wrap,.adv-table-wrap,.occto-scroll-shell){max-width:100%;overflow-x:auto;scrollbar-width:thin}
