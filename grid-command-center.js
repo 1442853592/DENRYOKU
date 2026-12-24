@@ -166,13 +166,36 @@ function renderMetrics(snapshot){
  $('pgmMetricUpdated').textContent=(snapshot.power.updated||'更新時刻不明').replace('T',' ').replace('+09:00',' JST');$('pgmMetricUpdatedNote').textContent='当日 '+rows.length+'/9エリア · 直近実績 '+snapshot.latestAvailable.size+'/9エリア';
 }
 function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';const status=state.statusMap.get(area)?.status;if(status==='error')return 'bad';if(status==='stale'||status==='fallback'||status==='partial')return 'warn';return row?'good':'neutral'}
+function syncMapSelection(area,host){
+ if(!AREAS.includes(area))return;
+ state.selectedArea=area;
+ host.querySelectorAll('button.pgm-map-pin[data-area]').forEach(button=>{
+  const selected=button.dataset.area===area;
+  button.classList.toggle('is-selected',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ });
+ renderAreaSelection();
+ const snapshot=currentSnapshot();
+ const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
+ const wideMap=slot.date&&slot.time?reserveSnapshot(snapshot.occto,slot.date+' '+slot.time):new Map();
+ const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():new Map(snapshot.latestAvailable);
+ if(!state.replay)snapshot.latest.forEach((row,key)=>viewMap.set(key,row));
+ state.selectedSnapshot=viewMap;
+ renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
+ const label=$('pgmHistoryAreaLabel');
+ if(label)label.textContent=area+' · OCCTOエリア別コマ';
+ drawHistory();
+}
 function renderMap(snapshot){
  const host=$('pgmMapPins');if(!host)return;
  const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
  const wideMap=slot.date&&slot.time?reserveSnapshot(snapshot.occto,slot.date+' '+slot.time):new Map();
  const liveMap=new Map(snapshot.latestAvailable);snapshot.latest.forEach((row,area)=>liveMap.set(area,row));
  const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():liveMap;state.selectedSnapshot=viewMap;
- host.innerHTML=AREAS.map(area=>{
+ // Stable marker nodes: update their contents and state without replacing the
+ // focused button. Rebuilding the whole layer on every selection caused jitter.
+ const existing=new Map([...host.querySelectorAll('button.pgm-map-pin[data-area]')].map(button=>[button.dataset.area,button]));
+ AREAS.forEach(area=>{
   const slotRow=slotMap.get(area),wide=wideMap.get(area),pct=wide?.rate??null,areaReserve=pct==null?null:{rate:pct},cls=statusForArea(area,slotRow,areaReserve),pos=POS[area]||[50,50],metrics=[];
   if(slotRow?.area_demand_mw!=null&&Number.isFinite(Number(slotRow.area_demand_mw)))metrics.push('需要 '+fmt(Number(slotRow.area_demand_mw)/10,1));
   if(slotRow?.area_supply_mw!=null&&Number.isFinite(Number(slotRow.area_supply_mw)))metrics.push('供給力 '+fmt(Number(slotRow.area_supply_mw)/10,1));
@@ -180,23 +203,29 @@ function renderMap(snapshot){
   const metricText=metrics.length?'<span class="pgm-map-demand">'+metrics.join(' · ')+' <small>万kW</small></span>':'';
   const percent=pct==null?'':'<strong>'+fmt(pct,1)+'%</strong>';
   const aria=[area,pct==null?'':('広域予備率 '+fmt(pct,2)+'%'),...metrics].filter(Boolean).join('、');
-  return '<button type="button" class="pgm-map-pin '+cls+(slotRow?'':' is-no-slot')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+escapeHtml(aria)+'"><span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText+'</button>';
- }).join('');
- host.querySelectorAll('button.pgm-map-pin[data-area]').forEach(button=>{
-  button.setAttribute('aria-pressed',String(button.dataset.area===state.selectedArea));
+  let button=existing.get(area);
+  if(!button){
+   button=document.createElement('button');button.type='button';button.className='pgm-map-pin';
+   button.dataset.area=area;host.appendChild(button);
+  }
+  button.className='pgm-map-pin '+cls+(slotRow?'':' is-no-slot')+(area===state.selectedArea?' is-selected':'');
+  button.style.left=pos[0]+'%';button.style.top=pos[1]+'%';
+  button.setAttribute('aria-label',escapeHtml(aria));
+  button.setAttribute('aria-pressed',String(area===state.selectedArea));
+  const markup='<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText;
+  if(button.innerHTML!==markup)button.innerHTML=markup;
  });
- // Delegate from the stable map layer so rerenders, touch input and dynamically
- // replaced pins all use one selection path.
- host.onclick=event=>{
-  const button=event.target?.closest?.('button.pgm-map-pin[data-area]');
-  if(!button||!host.contains(button))return;
-  event.preventDefault();event.stopPropagation();
-  const area=button.getAttribute('data-area');
-  if(!AREAS.includes(area))return;
-  state.selectedArea=area;
-  renderAreaSelection();
-  render(currentSnapshot());
- };
+ if(host.dataset.pgmMapBound!=='1'){
+  host.addEventListener('click',event=>{
+   const button=event.target?.closest?.('button.pgm-map-pin[data-area]');
+   if(!button||!host.contains(button))return;
+   event.preventDefault();event.stopPropagation();
+   const area=button.dataset.area;
+   if(area===state.selectedArea)return;
+   syncMapSelection(area,host);
+  });
+  host.dataset.pgmMapBound='1';
+ }
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
