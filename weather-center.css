@@ -214,3 +214,46 @@
 /* Let the JMA radar use the available width while clipping the outer tile rows. */
 .weather-nowcast-map{aspect-ratio:16/9;min-height:0}
 .weather-nowcast-grid{position:absolute;top:50%;left:50%;width:100%;max-width:none;aspect-ratio:1;transform:translate(-50%,-50%)}
+
+
+/* PGM_WEATHER_CLARITY_20261224 — one clear reading order, consistent rain signals. */
+.weather-forecast-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.weather-daily-panel{order:-1}
+.weather-forecast-section{min-width:0;padding:clamp(11px,1.5vw,16px);border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--panel2) 38%,transparent)}
+.weather-forecast-section-head{align-items:flex-end;margin-bottom:10px}
+.weather-forecast-section-head h3{font-size:clamp(15px,1.4vw,18px)}
+.weather-forecast-section-head p{font-size:11px;line-height:1.45}
+.weather-daily-list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;overflow:visible}
+.weather-day{display:grid;grid-template-columns:1fr;justify-items:center;align-content:start;gap:5px;min-height:0;width:auto;padding:10px 5px;text-align:center;border:1px solid var(--line);border-radius:10px;background:var(--panel2)}
+.weather-day-desc{min-height:2.5em;white-space:normal;overflow-wrap:anywhere;text-align:center}
+.weather-day-high,.weather-day-low{justify-self:stretch;text-align:center!important}
+.weather-day-pop,.weather-day-rain{grid-column:auto;text-align:center}
+.weather-hourly-list{display:flex;gap:8px;overflow-x:auto;overscroll-behavior-x:contain;padding:4px 2px 12px;scroll-snap-type:x proximity}
+.weather-hour{flex:0 0 92px;min-height:142px;scroll-snap-align:start}
+.weather-hour--rain,.weather-day.is-rainy{border-color:#58a9d5;background:linear-gradient(180deg,rgba(34,93,125,.26),rgba(24,44,63,.72))}
+.weather-hour--rain .weather-hour-icon,.weather-day.is-rainy .weather-day-icon{filter:drop-shadow(0 2px 4px rgba(70,180,230,.5))}
+.weather-hour-rainflag{display:block}
+.weather-analysis-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.weather-detail-panel,.weather-analysis-grid>.weather-model-panel{min-width:0;padding:clamp(11px,1.5vw,16px);border:1px solid var(--line);border-radius:12px}
+.weather-model-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.weather-model-card{min-height:0;padding:11px}
+.weather-model-summary{flex-wrap:wrap}
+.weather-model-condition{margin-left:auto}
+.weather-model-range{font-size:10px}
+.weather-detail-graph{overflow-x:auto}
+.weather-nowcast-panel{margin-top:12px}
+@media(max-width:900px){
+ .weather-daily-list{grid-template-columns:repeat(7,minmax(82px,1fr));overflow-x:auto;padding-bottom:6px}
+ .weather-day{min-width:82px}
+ .weather-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:560px){
+ .weather-forecast-section-head{align-items:flex-start;flex-direction:column;gap:4px}
+ .weather-daily-list{grid-template-columns:repeat(7,minmax(78px,1fr))}
+ .weather-day{min-width:78px;padding:8px 4px}
+ .weather-hour{flex-basis:82px;min-height:134px}
+ .weather-model-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:360px){
+ .weather-model-grid{grid-template-columns:minmax(0,1fr)}
+}
