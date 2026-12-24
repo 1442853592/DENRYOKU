@@ -2257,7 +2257,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><div class="table-scroll"><table><thead><tr><th>エリア</th><th class="num">OCCTO需要</th><th class="num">供給力</th><th class="num">予備力</th><th class="num">エリア予備率</th><th class="num">広域予備率</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻（需／発）</th></tr></thead><tbody id="reserveRows"><tr><td colspan="10" class="small">データ未取得</td></tr></tbody></table></div><div class="small" style="margin-top:9px">※需要・供給力・予備力・エリア予備率・広域予備率は「エリア別需要・供給力・予備力（コマ別）」と同一のOCCTO対象日・30分コマを使用。エリア予備率はエリア予備力 ÷ エリア需要 × 100。発電実績・太陽光・制御量はgeneration_mix.jsonの各エリア最新公表コマで、時刻が異なる場合は別時刻として表示します。</div></div>
-<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">9エリアの需要はOCCTOの「エリア別需要・供給力・予備力（コマ別）」の30分値を使用し、発電実績はgeneration_mix.jsonの同時刻データを重ねます。エリア・系列・期間を切り替えられます。東京は赤色、需要は実線、発電実績は破線です。供給力・予備力・エリア予備率・広域予備率はグラフ上の時刻ツールチップで確認できます。欠損時刻は補完しません。</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24">直近24時間</option><option value="48" selected>直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">需要はOCCTO「エリア別需要・供給力・予備力（コマ別）」の30分値、発電実績はOCCTO「ユニット別発電実績」の完全なエリア合計を優先します。未収録・欠測コマは従来の各社公式CSV／Data Hubを補完表示します。OCCTOの30分kWhを30分平均の万kWに換算。東京は赤色、需要は実線、発電実績は破線です。時刻・発電実績の取得元はツールチップで確認できます。推測による欠損補完は行いません。</div><div id="balanceSourceStatus" class="small balance-source-status">OCCTO発電実績データを確認中…</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24">直近24時間</option><option value="48" selected>直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -2840,7 +2840,7 @@ function rebuildRecordIndex(){
  recordTimestampList=[...stamps].sort();
  for(const rows of recordIndexByArea.values())rows.sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
 }
-let dashboardPowerPayload=null,solarOutlookPayload=null,generationMixPayload=null,generationMixLoadPromise=null,generationMixLoadedAt=0;
+let dashboardPowerPayload=null,solarOutlookPayload=null,generationMixPayload=null,generationMixLoadPromise=null,generationMixLoadedAt=0,occtoGenerationPayload=null,occtoGenerationLoadPromise=null,occtoGenerationLoadedAt=0;
 async function loadGenerationMixDataset(force=false){
  if(!force&&generationMixPayload&&Date.now()-generationMixLoadedAt<5*60*1000)return generationMixPayload;
  if(generationMixLoadPromise)return generationMixLoadPromise;
@@ -2857,6 +2857,41 @@ async function loadGenerationMixDataset(force=false){
   return payload;
  })();
  try{return await generationMixLoadPromise}finally{generationMixLoadPromise=null}
+}
+function updateBalanceSourceStatus(){
+ const node=$('balanceSourceStatus');if(!node)return;
+ const payload=occtoGenerationPayload;
+ const valid=Array.isArray(payload?.records)?payload.records.filter(row=>row&&row.complete===true&&row.generation!=null):[];
+ const latest=valid.map(row=>String(row.ts)).sort().pop()||'';
+ const count=new Set(valid.map(row=>row.area)).size;
+ if(payload?.status==='ok'&&valid.length){
+  node.textContent='発電実績：OCCTO優先 · 完全値 '+count+'/9エリア · 最新 '+latest+' · 未収録コマは既存データで補完';
+  node.className='small balance-source-status good';
+ }else if(payload?.status==='stale'&&valid.length){
+  node.textContent='発電実績：OCCTO前回取得値を使用 · 最新 '+latest+' · '+(payload.warning||'再取得待ち');
+  node.className='small balance-source-status warn';
+ }else{
+  node.textContent='発電実績：OCCTO取得データなし · 各社公式CSV／Data Hubの既存データを表示'+(payload?.warning?' · '+payload.warning:'');
+  node.className='small balance-source-status warn';
+ }
+}
+async function loadOcctoGenerationDataset(force=false){
+ if(!force&&occtoGenerationPayload&&Date.now()-occtoGenerationLoadedAt<30*60*1000)return occtoGenerationPayload;
+ if(occtoGenerationLoadPromise)return occtoGenerationLoadPromise;
+ occtoGenerationLoadPromise=(async()=>{
+  const response=await fetch('./occto_generation.json',{cache:'no-cache'});
+  if(!response.ok)throw new Error('occto_generation.json HTTP '+response.status);
+  const payload=await response.json();
+  if(payload?.schemaVersion!==1||!Array.isArray(payload.records))throw new Error('occto_generation.json schema invalid');
+  occtoGenerationPayload=payload;occtoGenerationLoadedAt=Date.now();
+  updateBalanceSourceStatus();
+  const activeView=document.querySelector('.view.active')?.id;
+  if(activeView==='overview')drawBalance();
+  try{window.dispatchEvent(new Event('pgm:data-updated'))}catch(error){}
+  return payload;
+ })();
+ try{return await occtoGenerationLoadPromise}
+ finally{occtoGenerationLoadPromise=null}
 }
 const BALANCE_PREF_KEY='pgm_balance_chart_prefs_v1';
 const BALANCE_COLORS={'北海道':'#36c5e8','東北':'#76c893','東京':'#ff454f','中部':'#f4c45e','北陸':'#b58cff','関西':'#ff9f43','中国':'#5b9dff','四国':'#f08ab5','九州':'#b1cb4b'};
@@ -3262,7 +3297,20 @@ function mapGenerationRows(){
  const map=new Map();
  [...(Array.isArray(payload.records48h)?payload.records48h:[]),...(Array.isArray(payload.latestByArea)?payload.latestByArea:[])].forEach(row=>{
   if(!row||!AREAS.includes(row.area)||!row.ts)return;
-  map.set(String(row.area)+'|'+String(row.ts),row);
+  map.set(String(row.area)+'|'+String(row.ts),{
+   ...row,
+   generationSourceLabel:row.sourceType==='official'?'各社公式CSV':'Data Hub'
+  });
+ });
+ // Only complete OCCTO area/slot totals override the existing generation feed.
+ // Partial sums remain available in the source JSON for diagnostics, never as a chart total.
+ (Array.isArray(occtoGenerationPayload?.records)?occtoGenerationPayload.records:[]).forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.ts||row.complete!==true||row.generation==null||!Number.isFinite(Number(row.generation)))return;
+  map.set(String(row.area)+'|'+String(row.ts),{
+   ...row,
+   generation:Number(row.generation),
+   generationSourceLabel:'OCCTO'
+  });
  });
  return [...map.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts)));
 }
@@ -3303,7 +3351,7 @@ function setupBalanceControls(){
     if(row.reserve!=null)values.push('<span>予備力 '+fmt(row.reserve,1)+' 万kW</span>');
     if(row.areaReserveRate!=null)values.push('<span>エリア予備率 '+fmt(row.areaReserveRate,2)+'%</span>');
     if(row.wideReserveRate!=null)values.push('<span>広域予備率 '+fmt(row.wideReserveRate,2)+'%</span>');
-    if(balancePrefs.generation&&row.generation!=null)values.push('<span>発電 '+fmt(row.generation,1)+' 万kW</span>');
+    if(balancePrefs.generation&&row.generation!=null)values.push('<span>発電 '+fmt(row.generation,1)+' 万kW（'+escapeHtml(row.generationSourceLabel||'発電実績')+'）</span>');
     if(values.length)rows.push('<div class="balance-tooltip-row"><b style="color:'+BALANCE_COLORS[area]+'">'+area+'</b>'+values.join('')+'</div>');
    });
    tip.innerHTML='<b>'+escapeHtml(stamp)+' JST</b>'+(rows.join('')||'このコマのデータはありません');tip.hidden=false;
@@ -4648,6 +4696,7 @@ load();
 if(remoteRecords.length)renderAll();
 autoLoad();
 loadGenerationMixDataset().catch(error=>console.warn('[PGM] generation mix initial load failed',error));
+loadOcctoGenerationDataset().catch(error=>{updateBalanceSourceStatus();console.warn('[PGM] OCCTO generation initial load failed',error)});
 // 広域予備率は全国マップにも必要なため、起動直後に需給実績と並行して先読みする。
 // その他の大型データは従来どおり、対象タブを開いたときに取得する。
 const secondaryRefreshAt={occto:Date.now(),imbalance:0,solar:0};
