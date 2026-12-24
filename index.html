@@ -4727,7 +4727,7 @@ async function refreshInactiveOcctoFeed(){
  }
  return payload;
 }
-function startSecondaryLoads(_viewId,force=false){
+function startSecondaryLoads(viewId,force=false){
  const now=Date.now(),interval=5*60*1000;
  if(!force&&now-secondaryRefreshAt.all<interval)return secondaryRefreshPromise;
  if(secondaryRefreshPromise)return secondaryRefreshPromise;
