@@ -347,7 +347,7 @@ function renderSources(){
   if(p.message)node(card,'small','weather-source-message',p.message);
   const a=document.createElement('a');a.href=meta.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='情報源・API仕様 ↗';card.appendChild(a);host.appendChild(card);
  });
- $('weatherSourceNote').textContent='Open-Meteoの4モデル（JMA・ECMWF・GFS・ICON）はモデル比較であり、独立した4社のサイトとして重複計数しません。Weathernews/Yahooは公式APIキー、日本気象協会はAPI契約が必要です。';
+ $('weatherSourceNote').textContent='Open-Meteoの4モデル（JMA・ECMWF・GFS・ICON）はモデル比較であり、独立した4社のサイトとして重複計数しません。Yahoo!気象情報APIはClient ID必須で降水強度の実測・60分先予測が対象です。ウェザーニュースWxTechはAPIキー認証が必要（30日無料トライアルあり）。APIキーなしの無断スクレイピングは行わず、気象庁・Open-Meteo・MET Norwayの公開データで補います。日本気象協会はAPI契約が必要です。';
 }
 function render(){
  if(!region()){$('weatherLoadStatus').textContent='選択地点のデータなし';return}
