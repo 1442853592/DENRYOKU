@@ -312,3 +312,135 @@
 @media(max-width:380px){
  #wide-reserve #occtoAreaRows,#wide-reserve #occtoWideRows,#imbalance .imb-detail-table tbody{grid-template-columns:minmax(0,1fr)}
 }
+
+
+/* PGM_MOBILE_OCCTO_SINGLE_LINE_AND_WEATHER_TABS_20261224 */
+@media(max-width:700px){
+ /* Compact OCCTO summaries: one horizontal row per block / area. */
+ #wide-reserve .occto-compact-summary-shell{
+  width:100%;max-width:100%;overflow-x:auto!important;overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+  scrollbar-width:thin;margin-bottom:4px;
+ }
+ #wide-reserve .occto-compact-summary-shell table{
+  display:block!important;width:max-content!important;min-width:100%!important;max-width:none!important;
+  overflow:visible!important;border-collapse:separate;white-space:nowrap;
+ }
+ #wide-reserve .occto-compact-summary-shell.occto-block-summary table{width:410px!important;min-width:410px!important}
+ #wide-reserve .occto-compact-summary-shell.occto-area-summary table{width:100%!important;min-width:100%!important}
+ #wide-reserve .occto-compact-summary-shell thead{display:none!important}
+ #wide-reserve .occto-compact-summary-shell tbody{display:grid!important;grid-template-columns:minmax(0,1fr);gap:4px;width:100%}
+ #wide-reserve .occto-compact-summary-shell tr{
+  display:grid!important;align-items:center;gap:3px;width:100%;min-width:0;
+  border:1px solid rgba(105,151,177,.2);border-radius:7px;
+  background:rgba(13,31,49,.78);overflow:hidden;
+ }
+ #wide-reserve .occto-block-summary tr{grid-template-columns:22px 106px 64px repeat(3,minmax(0,1fr))}
+ #wide-reserve .occto-area-summary tr{grid-template-columns:48px 66px repeat(3,minmax(0,1fr))}
+ #wide-reserve .occto-compact-summary-shell td{
+  display:flex!important;align-items:center;justify-content:center;gap:2px;
+  min-width:0;padding:6px 2px!important;border:0!important;
+  font-size:9px!important;line-height:1.2!important;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis;text-align:center;
+ }
+ #wide-reserve .occto-compact-summary-shell td:first-child{
+  justify-content:center;font-size:9.5px!important;font-weight:800;
+  color:#d7e8f1;background:rgba(54,111,139,.18);
+ }
+ #wide-reserve .occto-block-summary td:nth-child(2){justify-content:flex-start;font-size:8.2px!important;letter-spacing:-.04em}
+ #wide-reserve .occto-compact-summary-shell td:nth-child(2)::before{content:"率";color:var(--muted);font-size:8px}
+ #wide-reserve .occto-compact-summary-shell td:nth-child(3)::before{content:"需";color:var(--muted);font-size:8px}
+ #wide-reserve .occto-compact-summary-shell td:nth-child(4)::before{content:"供";color:var(--muted);font-size:8px}
+ #wide-reserve .occto-compact-summary-shell td:nth-child(5)::before{content:"予";color:var(--muted);font-size:8px}
+ #wide-reserve .occto-compact-summary-shell .status{
+  flex:0 0 auto;padding:1px 3px!important;margin:0;font-size:7.5px!important;line-height:1.2!important;
+  border-radius:3px;white-space:nowrap;
+ }
+ #wide-reserve .occto-compact-summary-shell td b{font-size:9px!important;line-height:1.2}
+ #wide-reserve .occto-compact-summary-shell td.num{font-variant-numeric:tabular-nums}
+ /* Time-series tables must participate in the document's vertical scroll.
+    Only the time axis scrolls inside each shell. */
+ #wide-reserve .occto-scroll-shell{
+  display:block!important;width:100%!important;max-width:100%!important;
+  height:auto!important;min-height:0!important;max-height:none!important;
+  overflow-x:auto!important;overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  touch-action:pan-x pan-y;scrollbar-width:thin;
+ }
+ #wide-reserve .occto-history{
+  display:table!important;position:relative;width:max-content!important;min-width:100%!important;
+  max-width:none!important;height:auto!important;max-height:none!important;
+  overflow:visible!important;border-collapse:separate;border-spacing:0;
+ }
+ #wide-reserve .occto-history thead{display:table-header-group!important}
+ #wide-reserve .occto-history tbody{display:table-row-group!important}
+ #wide-reserve .occto-history tr{display:table-row!important;min-width:0!important;width:auto!important}
+ #wide-reserve .occto-history th,#wide-reserve .occto-history td{display:table-cell!important}
+ #wide-reserve .occto-history th:first-child,
+ #wide-reserve .occto-history td:first-child{
+  position:sticky;left:0;z-index:3;min-width:74px;background:#102238!important;
+ }
+ #wide-reserve .occto-history th:not(:first-child),
+ #wide-reserve .occto-history td:not(:first-child){min-width:64px}
+ #wide-reserve .occto-history tbody tr{height:auto!important}
+ #wide-reserve .occto-history tbody td{padding:8px 5px!important;font-size:10px!important}
+ /* Weather: compact, non-overlapping, swipeable day and hour selectors. */
+ #weather .weather-daily-list{
+  display:flex!important;flex-flow:row nowrap!important;align-items:stretch;
+  gap:6px!important;width:100%;min-width:0;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  padding:3px 2px 9px!important;margin:0;
+  scroll-snap-type:x proximity;overscroll-behavior-inline:contain;
+  -webkit-overflow-scrolling:touch;
+ }
+ #weather .weather-day{
+  display:grid!important;flex:0 0 90px!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;
+  grid-template-rows:auto auto minmax(22px,auto) auto auto!important;
+  justify-items:center;align-items:center;gap:3px!important;
+  width:90px!important;min-width:90px!important;min-height:116px!important;
+  padding:7px 4px!important;border-radius:8px!important;text-align:center;
+  scroll-snap-align:start;overflow:hidden;
+ }
+ #weather .weather-day-name{grid-column:1/-1!important;grid-row:1!important;font-size:10px!important;white-space:nowrap}
+ #weather .weather-day-icon{grid-column:1/-1!important;grid-row:2!important;font-size:18px!important;line-height:1.15}
+ #weather .weather-day-icon .weather-weather-flow{gap:2px}
+ #weather .weather-day-icon .weather-flow-icon{font-size:17px}
+ #weather .weather-day-desc{
+  grid-column:1/-1!important;grid-row:3!important;min-height:0!important;
+  width:100%;font-size:8px!important;line-height:1.25!important;
+  white-space:normal!important;overflow:hidden;text-overflow:ellipsis;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;
+ }
+ #weather .weather-day-high{grid-column:1!important;grid-row:4!important;font-size:10px!important;white-space:nowrap}
+ #weather .weather-day-low{grid-column:2!important;grid-row:4!important;font-size:10px!important;white-space:nowrap}
+ #weather .weather-day-pop{grid-column:1!important;grid-row:5!important;font-size:8px!important;white-space:nowrap}
+ #weather .weather-day-rain{grid-column:2!important;grid-row:5!important;font-size:8px!important;white-space:nowrap}
+ #weather .weather-hourly-list{
+  display:flex!important;flex-flow:row nowrap!important;align-items:stretch;
+  gap:5px!important;width:100%;min-width:0;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:3px 2px 8px!important;scroll-snap-type:x proximity;
+  overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;
+ }
+ #weather .weather-hour{
+  display:grid!important;flex:0 0 74px!important;grid-template-columns:minmax(0,1fr);
+  justify-items:center;align-content:start;gap:4px!important;
+  width:74px!important;min-width:74px!important;min-height:108px!important;
+  padding:7px 4px!important;border-radius:8px!important;text-align:center;
+  scroll-snap-align:start;overflow:hidden;
+ }
+ #weather .weather-hour-time{font-size:9px!important;white-space:nowrap}
+ #weather .weather-hour-icon{font-size:19px!important;line-height:1.1}
+ #weather .weather-hour-temp{font-size:16px!important;line-height:1.1}
+ #weather .weather-hour-pop,#weather .weather-hour-amount{font-size:8px!important;line-height:1.25!important;white-space:nowrap}
+ #weather .weather-hour-rainflag{font-size:7px!important;line-height:1.15;padding:2px 3px;border-radius:4px}
+ #weather .weather-forecast-section-head{margin-bottom:6px;gap:5px}
+ #weather .weather-forecast-section-head h3{font-size:14px!important;line-height:1.3}
+ #weather .weather-forecast-section-head p{font-size:10px!important;line-height:1.4}
+}
+@media(max-width:380px){
+ #wide-reserve .occto-block-summary table{width:410px!important;min-width:410px!important}
+ #wide-reserve .occto-block-summary tr{grid-template-columns:20px 100px 62px repeat(3,minmax(0,1fr))}
+ #wide-reserve .occto-area-summary tr{grid-template-columns:44px 62px repeat(3,minmax(0,1fr))}
+ #weather .weather-day{flex-basis:86px!important;width:86px!important;min-width:86px!important}
+ #weather .weather-hour{flex-basis:70px!important;width:70px!important;min-width:70px!important}
+}
