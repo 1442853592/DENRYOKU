@@ -674,3 +674,28 @@
   white-space:normal!important;overflow:visible!important;overflow-wrap:anywhere!important;
  }
 }
+
+
+/* PGM_FIX_MASCOT_POINTER_LAYER_AND_EDITOR_OVERLAYS_20261224
+   The mascot's transparent wrapper must never intercept dashboard controls.
+   During layout editing, hide floating overlays so every editing handle stays reachable. */
+body[data-pgm-theme] .tepcon-card{
+ z-index:24!important;
+ pointer-events:none!important;
+}
+body[data-pgm-theme] .tepcon-card .tepcon-speech,
+body[data-pgm-theme] .tepcon-card .tepcon-bunny,
+body[data-pgm-theme] .tepcon-card .tepcon-ai-launch{
+ pointer-events:auto!important;
+}
+body.pgm-layout-editing .tepcon-card,
+body.pgm-layout-editing #siteFloatingTop{
+ display:none!important;
+ pointer-events:none!important;
+}
+@media(max-width:700px){
+ body[data-pgm-theme] .tepcon-card{
+  scale:.94!important;
+  transform-origin:top left!important;
+ }
+}
