@@ -188,6 +188,7 @@ function applyGlobalPreferencePreset(name){
  if(status)status.textContent='「'+preset.label+'」プリセットを適用しました。画面構成やアラートしきい値は変更していません。';
 }
 function applyStartupView(){
+ if(window.__PGM_USER_SELECTED_MAIN_TAB)return;
  const items=mainTabItems();
  const target=items.find(item=>item.dataset.view===settings.defaultView&&!item.hidden)||items.find(item=>!item.hidden);
  const button=target?.querySelector('.tab');

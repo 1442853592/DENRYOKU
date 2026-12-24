@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v129';
+const VERSION='pgm-pwa-v130';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -15,7 +15,7 @@ const SHELL_FILES=[
  'manifest.webmanifest',
  'icon.svg',
  'advanced-monitor.css?v=20261224-panelaccess1',
- 'advanced-monitor.js?v=20261224-trimtabs1',
+ 'advanced-monitor.js?v=20261224-startupguard1',
  'precision-analytics.js?v=20261224-mapshared1',
  'tepcon-widget.css?v=20261224-rigged3d1',
  'tepcon-3d.js?v=20261224-fluid1',
@@ -44,7 +44,7 @@ const SHELL_FILES=[
  'mobile-optimized.css?v=20261224-mobile6',
  'layout-customizer.css?v=20261224-layout6',
  'layout-customizer.js?v=20261224-layout6',
- 'responsive-density.css?v=20261224-density6',
+ 'responsive-density.css?v=20261224-density7',
  'site-readability.js?v=20261224-a11y4',
  'site-accessibility.js?v=20261224-a11y1'
 ];

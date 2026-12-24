@@ -212,12 +212,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
                              x_box["y"] + x_box["height"] / 2, steps=6)
         self.page.mouse.up()
         initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
-        y_handle = first_card.locator(':scope > [data-pgm-layout-resize="y"]')
-        y_box = y_handle.bounding_box()
-        self.page.mouse.move(y_box["x"] + y_box["width"] / 2, y_box["y"] + y_box["height"] / 2)
+        both_handle = first_card.locator(':scope > [data-pgm-layout-resize="both"]')
+        both_box = both_handle.bounding_box()
+        self.page.mouse.move(both_box["x"] + both_box["width"] / 2,
+                             both_box["y"] + both_box["height"] / 2)
         self.page.mouse.down()
-        self.page.mouse.move(y_box["x"] + y_box["width"] / 2,
-                             y_box["y"] + y_box["height"] / 2 + 55, steps=6)
+        self.page.mouse.move(both_box["x"] + both_box["width"] / 2 + 20,
+                             both_box["y"] + both_box["height"] / 2 + 55, steps=6)
         self.page.mouse.up()
         resized = first_card.evaluate("(node) => ({gridColumn: node.style.gridColumn, height: node.style.height})")
         self.assertTrue(resized["gridColumn"].startswith("span "), "horizontal resize should widen the grid span")
@@ -300,6 +301,22 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.locator("#tabReorderToggle").click()
         entry.click()
         self.assertFalse(navigation_editor.is_visible())
+
+    def test_mobile_tab_selection_stays_on_requested_view(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        imbalance = self.page.locator('#mainTabs .tab[data-view="imbalance"]')
+        wide_reserve = self.page.locator('#mainTabs .tab[data-view="wide-reserve"]')
+        imbalance.click()
+        self.page.wait_for_timeout(1800)
+        self.assertTrue(self.page.locator("#imbalance").evaluate("(node) => node.classList.contains('active')"))
+        self.assertEqual(imbalance.get_attribute("aria-selected"), "true")
+        self.assertFalse(self.page.locator("#wide-reserve").evaluate("(node) => node.classList.contains('active')"))
+        wide_reserve.click()
+        self.page.wait_for_timeout(400)
+        imbalance.click()
+        self.page.wait_for_timeout(1800)
+        self.assertTrue(self.page.locator("#imbalance").evaluate("(node) => node.classList.contains('active')"))
+        self.assertEqual(self.page.locator('#mainTabs .tab.active').get_attribute("data-view"), "imbalance")
 
     def test_mobile_occto_rows_and_weather_forecast_selectors_are_compact(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
@@ -552,7 +569,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                   const tabs = document.querySelector('#mainTabs');
                   const action = document.querySelector('#manualUpdateBtn');
                   const grid = document.querySelector('#overview .grid2');
-                  const kpis = document.querySelector('#overview .kpis');
+                  const kpis = document.querySelector('.kpis');
                   return {
                     viewport: innerWidth,
                     document: document.documentElement.scrollWidth,
