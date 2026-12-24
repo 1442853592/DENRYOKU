@@ -80,12 +80,12 @@ ALIASES = {
     "hydro": ["Hydroelectric", "Hydro", "水力"],
     "geothermal": ["Geothermal", "地熱"],
     "biomass": ["Biomass", "バイオマス"],
-    "solar": ["Solar PV Output", "Solar Output", "太陽光発電実績"],
+    "solar": ["Solar PV Output", "Solar Output", "太陽光発電実績", "太陽光発電", "太陽光"],
     "solar_cut": [
         "Solar PV Curtailment", "Solar Curtailment", "太陽光出力制御量",
         "太陽光制御量",
     ],
-    "wind": ["Wind Power Output", "Wind Output", "風力発電実績"],
+    "wind": ["Wind Power Output", "Wind Output", "風力発電実績", "風力発電", "風力"],
     "wind_cut": [
         "Wind Power Curtailment", "Wind Curtailment", "風力出力制御量",
         "風力制御量",
@@ -291,7 +291,7 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
 
     # The hub documents these feeds in MW. Convert MW to the dashboard's
     # 10,000 kW unit (万kW) using 1 MW = 0.1 万kW.
-    unit_text = " ".join(headers).lower()
+    unit_text = " ".join(cell for row in rows[:header_index + 1] for cell in row).lower()
     if "万kw" in unit_text or "10,000kw" in unit_text:
         factor = 1.0
     elif "kw" in unit_text and "mw" not in unit_text:
