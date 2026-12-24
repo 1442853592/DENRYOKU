@@ -46,3 +46,22 @@ body[data-pgm-theme] :where(.table-wrap,.adv-table-wrap,.occto-scroll-shell){max
 @media (min-width:701px) and (max-width:1024px){
  body[data-pgm-theme] .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* PGM_DESKTOP_INFORMATION_DENSITY_20261225 */
+@media(min-width:1025px){
+ body[data-pgm-theme] main{max-width:1840px}
+ body[data-pgm-theme] .heading .actions{gap:7px}
+ body[data-pgm-theme] .heading .actions button{min-height:40px}
+ body[data-pgm-theme] .kpi-label{letter-spacing:.015em}
+ body[data-pgm-theme] .kpi-value{margin:5px 0 4px;font-variant-numeric:tabular-nums}
+ body[data-pgm-theme] .panel h2{letter-spacing:.025em}
+ body[data-pgm-theme] .grid2>*,body[data-pgm-theme] .grid3>*{min-width:0}
+ body[data-pgm-theme] .view{min-width:0}
+ body[data-pgm-theme] :is(.table-wrap,.adv-table-wrap,.occto-scroll-shell,.table-scroll,.table-container){overscroll-behavior-x:contain}
+}
+@media(min-width:701px) and (max-width:1280px){
+ body[data-pgm-theme] .topright{gap:6px}
+ body[data-pgm-theme] .brand b{font-size:14px}
+ body[data-pgm-theme] .panel h2{font-size:14px!important}
+}
