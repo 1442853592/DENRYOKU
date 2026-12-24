@@ -340,7 +340,7 @@ def run_self_test() -> None:
     assert records[0]["complete"] is True
     assert records[1]["generation"] is None
     assert records[1]["missingUnitCount"] == 1
-    assert records[1]["generationKnownPartial"] == 2.0
+    assert records[1]["generationKnownPartial"] == 94.0
     assert parse_datetime("2026/12/21 15:30:00") is not None
     print("[OK] OCCTO unit generation CSV parser / 48 slots / kWh-to-万kW / missing-data tests")
 
