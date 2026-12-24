@@ -1,96 +1,63 @@
 /* PGM accessible readability layer — user-adjustable typography and contrast. */
-:root{
-  --pgm-read-scale:1;
-  --pgm-read-body:16px;
-  --pgm-read-meta:13px;
-  --pgm-read-table:14px;
-}
 body[data-pgm-theme]{
+  --pgm-read-body:16px;--pgm-read-meta:13px;--pgm-read-label:13px;
+  --pgm-read-h1:28px;--pgm-read-heading:24px;--pgm-read-h2:16px;--pgm-read-h3:15px;
+  --pgm-read-kpi:30px;--pgm-read-button:14px;--pgm-read-input:15px;
+  --pgm-read-table:14px;--pgm-read-th:13px;--pgm-read-occto:14px;
+  --pgm-read-notice:14px;--pgm-read-status:12px;
+  --pgm-read-mobile-h1:23px;--pgm-read-mobile-kpi:24px;--pgm-read-mobile-table:13px;
   font-family:"BIZ UDPGothic","Yu Gothic UI","Hiragino Kaku Gothic ProN","Hiragino Sans",Meiryo,system-ui,sans-serif;
-  font-size:calc(var(--pgm-read-body) * var(--pgm-read-scale))!important;
-  line-height:1.72!important;
-  letter-spacing:.012em;
+  font-size:var(--pgm-read-body)!important;
+  line-height:1.72!important;letter-spacing:.012em;
 }
-body[data-pgm-theme][data-pgm-font-scale="large"]{--pgm-read-scale:1.13}
-body[data-pgm-theme][data-pgm-font-scale="xlarge"]{--pgm-read-scale:1.27}
-
-/* Common reading text. Explicit sizes prevent the many legacy CSS layers
-   from shrinking captions and labels below a comfortable reading size. */
+body[data-pgm-theme][data-pgm-font-scale="large"]{
+  --pgm-read-body:18.1px;--pgm-read-meta:14.7px;--pgm-read-label:14.7px;
+  --pgm-read-h1:31.6px;--pgm-read-heading:27.1px;--pgm-read-h2:18.1px;--pgm-read-h3:17px;
+  --pgm-read-kpi:33.9px;--pgm-read-button:15.8px;--pgm-read-input:17px;
+  --pgm-read-table:15.8px;--pgm-read-th:14.7px;--pgm-read-occto:15.8px;
+  --pgm-read-notice:15.8px;--pgm-read-status:13.6px;
+  --pgm-read-mobile-h1:26px;--pgm-read-mobile-kpi:27px;--pgm-read-mobile-table:14.7px;
+}
+body[data-pgm-theme][data-pgm-font-scale="xlarge"]{
+  --pgm-read-body:20.3px;--pgm-read-meta:16.5px;--pgm-read-label:16.5px;
+  --pgm-read-h1:35.6px;--pgm-read-heading:30.5px;--pgm-read-h2:20.3px;--pgm-read-h3:19.1px;
+  --pgm-read-kpi:38.1px;--pgm-read-button:17.8px;--pgm-read-input:19px;
+  --pgm-read-table:17.8px;--pgm-read-th:16.5px;--pgm-read-occto:17.8px;
+  --pgm-read-notice:17.8px;--pgm-read-status:15.2px;
+  --pgm-read-mobile-h1:29.2px;--pgm-read-mobile-kpi:30.5px;--pgm-read-mobile-table:16.5px;
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 body[data-pgm-theme] :where(p,li,dd,dt,figcaption,blockquote,.sub,.small,.kpi-foot,.legend,.source small,.adv-hint,.adv-forecast-meta,.site-ai-meta,.quality-area span,.quality-chip span,.occto-table-guide,.occto-table-summary,.imb-chart-meta,.adv-subtab-description){
-  font-size:calc(var(--pgm-read-meta) * var(--pgm-read-scale))!important;
-  line-height:1.72!important;
+  font-size:var(--pgm-read-meta)!important;line-height:1.72!important;
 }
 body[data-pgm-theme] :where(.eyebrow,.adv-eyebrow,.kpi-label,.fieldrow label,.adv-control label,.adv-control>span,.imb-control-label){
-  font-size:calc(13px * var(--pgm-read-scale))!important;
-  line-height:1.55!important;
+  font-size:var(--pgm-read-label)!important;line-height:1.55!important;
 }
-body[data-pgm-theme] :where(h1,h2,h3,h4,.panel h2,.adv-panel-head h2,.imb-section-head h2,.occto-section-heading h2){
-  line-height:1.48!important;
-}
-body[data-pgm-theme] main>.heading:first-child h1{
-  font-size:calc(28px * var(--pgm-read-scale))!important;
-  line-height:1.3!important;
-}
+body[data-pgm-theme] :where(h1,h2,h3,h4,.panel h2,.adv-panel-head h2,.imb-section-head h2,.occto-section-heading h2){line-height:1.48!important}
+body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-h1)!important;line-height:1.3!important}
 body[data-pgm-theme] .heading:not(:first-child) h1,
-body[data-pgm-theme] #advanced-monitor .adv-head h1{
-  font-size:calc(24px * var(--pgm-read-scale))!important;
-}
-body[data-pgm-theme] :where(.panel h2,.adv-panel-head h2,.imb-section-head h2,.occto-section-heading h2){
-  font-size:calc(16px * var(--pgm-read-scale))!important;
-}
-body[data-pgm-theme] :where(.panel h3,.adv-panel h3,.weather-title,.section-title){
-  font-size:calc(15px * var(--pgm-read-scale))!important;
-}
-body[data-pgm-theme] .kpi-value{font-size:calc(30px * var(--pgm-read-scale))!important;line-height:1.22!important}
-body[data-pgm-theme] :where(button,.btn,.tab,.adv-subtab){
-  font-size:calc(14px * var(--pgm-read-scale))!important;
-  line-height:1.45!important;
-}
-body[data-pgm-theme] :where(select,input,textarea){
-  font-family:inherit!important;
-  font-size:calc(15px * var(--pgm-read-scale))!important;
-  line-height:1.5!important;
-}
+body[data-pgm-theme] #advanced-monitor .adv-head h1{font-size:var(--pgm-read-heading)!important}
+body[data-pgm-theme] :where(.panel h2,.adv-panel-head h2,.imb-section-head h2,.occto-section-heading h2){font-size:var(--pgm-read-h2)!important}
+body[data-pgm-theme] :where(.panel h3,.adv-panel h3,.weather-title,.section-title){font-size:var(--pgm-read-h3)!important}
+body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-kpi)!important;line-height:1.22!important}
+body[data-pgm-theme] :where(button,.btn,.tab,.adv-subtab){font-size:var(--pgm-read-button)!important;line-height:1.45!important}
+body[data-pgm-theme] :where(select,input,textarea){font-family:inherit!important;font-size:var(--pgm-read-input)!important;line-height:1.5!important}
 body[data-pgm-theme] table,
-body[data-pgm-theme] table td{
-  font-size:calc(var(--pgm-read-table) * var(--pgm-read-scale))!important;
-  line-height:1.58!important;
-}
+body[data-pgm-theme] table td{font-size:var(--pgm-read-table)!important;line-height:1.58!important}
 body[data-pgm-theme] table th,
-body[data-pgm-theme] table thead th{
-  font-size:calc(13px * var(--pgm-read-scale))!important;
-  line-height:1.5!important;
-}
-body[data-pgm-theme] :where(.status,.pill,.badge,.tag){
-  font-size:calc(12px * var(--pgm-read-scale))!important;
-  line-height:1.45!important;
-}
-body[data-pgm-theme] .occto-history td b{font-size:calc(14px * var(--pgm-read-scale))!important}
-body[data-pgm-theme] :where(.notice,.data-freshness-banner,.recovery-summary){
-  font-size:calc(14px * var(--pgm-read-scale))!important;
-  line-height:1.72!important;
-}
-body[data-pgm-theme] :where(button,.btn,select,input,textarea){
-  min-height:44px;
-}
-body[data-pgm-theme] :where(button,.btn,select,input,textarea,a):focus-visible{
-  outline:3px solid var(--cyan)!important;
-  outline-offset:3px!important;
-}
+body[data-pgm-theme] table thead th{font-size:var(--pgm-read-th)!important;line-height:1.5!important}
+body[data-pgm-theme] :where(.status,.pill,.badge,.tag){font-size:var(--pgm-read-status)!important;line-height:1.45!important}
+body[data-pgm-theme] .occto-history td b{font-size:var(--pgm-read-occto)!important}
+body[data-pgm-theme] :where(.notice,.data-freshness-banner,.recovery-summary){font-size:var(--pgm-read-notice)!important;line-height:1.72!important}
+body[data-pgm-theme] :where(button,.btn,select,input,textarea){min-height:44px}
+body[data-pgm-theme] :where(button,.btn,select,input,textarea,a):focus-visible{outline:3px solid var(--cyan)!important;outline-offset:3px!important}
 body[data-pgm-theme] :where(a){text-underline-offset:3px}
 body[data-pgm-theme] :where(a:hover){text-decoration-thickness:2px}
 
-/* Readability controls are always visible near the main navigation. */
+/* Readability controls sit immediately above the main navigation. */
 body[data-pgm-theme] .readability-toolbar{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  flex-wrap:wrap;
-  gap:12px 18px;
-  margin:0 0 10px;
-  padding:11px 14px;
-  border:1px solid var(--line);
-  border-radius:12px;
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 18px;
+  margin:0 0 10px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;
   background:linear-gradient(110deg,color-mix(in srgb,var(--panel2) 92%,var(--cyan) 8%),var(--panel));
   box-shadow:0 5px 18px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.04);
 }
@@ -106,8 +73,7 @@ body[data-pgm-theme] .readability-size-group button{
 }
 body[data-pgm-theme] .readability-size-group button[aria-pressed="true"]{
   border-color:color-mix(in srgb,var(--cyan) 65%,var(--line));
-  background:color-mix(in srgb,var(--cyan) 18%,var(--panel2));
-  color:var(--text);
+  background:color-mix(in srgb,var(--cyan) 18%,var(--panel2));color:var(--text);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cyan) 12%,transparent);
 }
 body[data-pgm-theme] .readability-contrast{
@@ -118,47 +84,25 @@ body[data-pgm-theme] .readability-contrast[aria-pressed="true"]{
   border-color:var(--cyan);background:color-mix(in srgb,var(--cyan) 22%,var(--panel2));
   box-shadow:0 0 0 2px color-mix(in srgb,var(--cyan) 14%,transparent);
 }
-body[data-pgm-theme] .readability-feedback{
-  min-width:100px;color:var(--muted);font-size:11px;line-height:1.4;
-}
+body[data-pgm-theme] .readability-feedback{min-width:100px;color:var(--muted);font-size:11px;line-height:1.4}
 
-/* High-contrast mode: strengthen text, borders, links, and form controls
-   without changing status meanings or the active theme's accent identity. */
+/* High-contrast mode improves type and control boundaries while preserving status colors. */
 body[data-pgm-theme][data-pgm-contrast="high"]{
-  --text:#ffffff!important;
-  --muted:#d4dfeb!important;
-  --line:#71859b!important;
-  --cyan:#a9f2ff!important;
-  --pgm-ink:#ffffff!important;
-  --pgm-muted-ink:#d5e0ec!important;
-  --pgm-soft-ink:#c8d5e3!important;
+  --text:#fff!important;--muted:#d4dfeb!important;--line:#71859b!important;--cyan:#a9f2ff!important;
+  --pgm-ink:#fff!important;--pgm-muted-ink:#d5e0ec!important;--pgm-soft-ink:#c8d5e3!important;
   color:#fff!important;
 }
-body[data-pgm-theme][data-pgm-contrast="high"] :where(p,li,dd,dt,small,label,th,td,.sub,.small,.kpi-label,.kpi-foot,.legend,.adv-hint,.source small,.site-ai-meta){
-  color:#e7eef7!important;
-}
-body[data-pgm-theme][data-pgm-contrast="high"] :where(.panel,.adv-panel,.readability-toolbar,.table-wrap,.adv-table-wrap,.imb-table-wrap,.occto-scroll-shell){
-  border-color:#71859b!important;
-}
-body[data-pgm-theme][data-pgm-contrast="high"] :where(input,select,textarea){
-  background:#020a13!important;color:#fff!important;border-color:#91a6bd!important;
-}
+body[data-pgm-theme][data-pgm-contrast="high"] :where(p,li,dd,dt,small,label,th,td,.sub,.small,.kpi-label,.kpi-foot,.legend,.adv-hint,.source small,.site-ai-meta){color:#e7eef7!important}
+body[data-pgm-theme][data-pgm-contrast="high"] :where(.panel,.adv-panel,.readability-toolbar,.table-wrap,.adv-table-wrap,.imb-table-wrap,.occto-scroll-shell){border-color:#71859b!important}
+body[data-pgm-theme][data-pgm-contrast="high"] :where(input,select,textarea){background:#020a13!important;color:#fff!important;border-color:#91a6bd!important}
 body[data-pgm-theme][data-pgm-contrast="high"] :where(a){color:#a9f2ff!important;text-decoration:underline}
-body[data-pgm-theme][data-pgm-contrast="high"] :where(button,.btn){
-  border-color:#8298ae!important;
-}
+body[data-pgm-theme][data-pgm-contrast="high"] :where(button,.btn){border-color:#8298ae!important}
 body[data-pgm-theme][data-pgm-contrast="high"] .readability-size-group button[aria-pressed="true"],
-body[data-pgm-theme][data-pgm-contrast="high"] .readability-contrast[aria-pressed="true"]{
-  background:#17465a!important;border-color:#a9f2ff!important;color:#fff!important;
-}
-body[data-pgm-theme][data-pgm-contrast="high"] table thead th{
-  background:#14263a!important;color:#fff!important;
-}
-body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td{
-  background:#0e1d2e!important;
-}
+body[data-pgm-theme][data-pgm-contrast="high"] .readability-contrast[aria-pressed="true"]{background:#17465a!important;border-color:#a9f2ff!important;color:#fff!important}
+body[data-pgm-theme][data-pgm-contrast="high"] table thead th{background:#14263a!important;color:#fff!important}
+body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td{background:#0e1d2e!important}
 
-/* Keep the controls useful on touch screens and at 200% text size. */
+/* Touch layout and larger text remain operable on narrow screens. */
 @media(max-width:700px){
   body[data-pgm-theme] .readability-toolbar{align-items:flex-start;gap:9px;padding:10px}
   body[data-pgm-theme] .readability-intro{width:100%}
@@ -167,12 +111,11 @@ body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td
   body[data-pgm-theme] .readability-size-group button{flex:1;min-width:0;padding-inline:6px}
   body[data-pgm-theme] .readability-contrast{flex:0 0 auto}
   body[data-pgm-theme] .readability-feedback{width:100%;min-height:16px}
-  body[data-pgm-theme] main>.heading:first-child h1{font-size:calc(23px * var(--pgm-read-scale))!important}
-  body[data-pgm-theme] .kpi-value{font-size:calc(24px * var(--pgm-read-scale))!important}
-  body[data-pgm-theme] table td{font-size:calc(13px * var(--pgm-read-scale))!important}
+  body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-mobile-h1)!important}
+  body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-mobile-kpi)!important}
+  body[data-pgm-theme] table td{font-size:var(--pgm-read-mobile-table)!important}
   body[data-pgm-theme] :where(button,.btn,select,input,textarea){min-height:44px}
 }
 @media(prefers-reduced-motion:reduce){
-  body[data-pgm-theme] .readability-size-group button,
-  body[data-pgm-theme] .readability-contrast{transition:none!important}
+  body[data-pgm-theme] .readability-size-group button,body[data-pgm-theme] .readability-contrast{transition:none!important}
 }
