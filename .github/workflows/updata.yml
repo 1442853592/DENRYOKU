@@ -140,12 +140,19 @@ jobs:
               if required not in advanced_js:
                   raise SystemExit(f"高度分析・自動復旧の必須処理がありません: {required}")
           grid_js = Path("grid-command-center.js").read_text(encoding="utf-8")
+          reserve_source = Path("fetch_occto_reserve.py").read_text(encoding="utf-8")
+          for required in ["def select_active_interval(", "record_datetime(row) > now_naive", "datetime(2026, 12, 24, 13, 46, tzinfo=JST)", '"2026-12-24 14:00"']:
+              if required not in reserve_source:
+                  raise SystemExit(f"OCCTOの現在30分コマ選択ロジックがありません: {required}")
           for required in [
               "function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt='')",
               "targetDate>latestPublishedDate",
               "endLabel>latestPublishedTime",
+              "function expectedCurrentSlot()",
+              "Math.floor(minutes/30)*30+30",
               "function slotRangeLabel(value)",
-              "return String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')+'時コマ';",
+              "return slotClockLabel(end-30)+'〜'+slotClockLabel(end);",
+              "13:46なら13:30〜14:00",
               "slotRangeLabel(slot.time)",
               "escapeHtml(slotRangeLabel(t))",
               "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records),snap.occto.selectedAt||'')",
