@@ -278,12 +278,13 @@ function drawNowcastFrame(index,zoom=nowcastExpanded?nowcastZoom:9,allowFallback
  host.setAttribute('aria-label',area+' '+(nowcastMode==='forecast'?'短時間予測':'実況解析')+' '+nowcastStamp(frame.validtime)+'の気象庁高解像度降水ナウキャスト');
  const grid=node(host,'div','weather-nowcast-grid');
  grid.dataset.basetime=frame.basetime;grid.dataset.validtime=frame.validtime;grid.dataset.overlayProduct='hrpns';grid.dataset.zoom=String(zoom);
- let settled=0,overlayLoaded=0,overlayFailures=0,baseLoaded=0,baseFailures=0,finished=false;
+ let overlaySettled=0,baseSettled=0,overlayLoaded=0,overlayFailures=0,baseLoaded=0,baseFailures=0,finished=false;
  const finish=()=>{
-  if(finished||settled<9)return;finished=true;
+  if(finished||overlaySettled<9||baseSettled<9)return;finished=true;
   if(renderToken!==nowcastRenderToken)return;
   if(overlayLoaded===0&&allowFallback&&zoom>8){
    setNowcastStatus('高解像度タイルを再確認中 · ズームを調整');
+   if(nowcastExpanded){nowcastZoom=zoom-1;const label=$('weatherRadarZoomLabel');if(label)label.textContent='ズーム '+nowcastZoom;}
    drawNowcastFrame(nowcastFrameIndex,zoom-1,false);return;
   }
   const quality='雨雲 '+overlayLoaded+'/9 · 地図 '+baseLoaded+'/9';
@@ -294,12 +295,12 @@ function drawNowcastFrame(index,zoom=nowcastExpanded?nowcastZoom:9,allowFallback
  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
   const x=pos.x+dx,y=pos.y+dy,tile=node(grid,'div','weather-nowcast-tile');
   const base=node(tile,'img','weather-nowcast-base');base.alt='';base.decoding='async';base.loading='eager';base.draggable=false;
-  base.onload=()=>{baseLoaded++;settled++;finish()};
-  base.onerror=()=>{baseFailures++;settled++;finish()};
+  base.onload=()=>{baseLoaded++;baseSettled++;finish()};
+  base.onerror=()=>{baseFailures++;baseSettled++;finish()};
   base.src='https://cyberjapandata.gsi.go.jp/xyz/std/'+zoom+'/'+x+'/'+y+'.png';
   const overlay=node(tile,'img','weather-nowcast-overlay');overlay.alt='';overlay.decoding='async';overlay.loading='eager';overlay.draggable=false;
-  overlay.onload=()=>{overlayLoaded++;settled++;finish()};
-  overlay.onerror=()=>{overlayFailures++;overlay.classList.add('is-unavailable');settled++;finish()};
+  overlay.onload=()=>{overlayLoaded++;overlaySettled++;finish()};
+  overlay.onerror=()=>{overlayFailures++;overlay.classList.add('is-unavailable');overlaySettled++;finish()};
   overlay.src='https://www.jma.go.jp/bosai/jmatile/data/nowc/'+frame.basetime+'/none/'+frame.validtime+'/surf/hrpns/'+zoom+'/'+x+'/'+y+'.png';
  }
  const marker=node(grid,'span','weather-nowcast-marker','●');
@@ -643,7 +644,9 @@ async function load(force=false){
  })();return promise;
 }
 function askWeather(){
- const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、Open-Meteoの数値予報モデルとMET Norwayのうち実際にAI利用可能な情報源を比較して。各情報源の更新時刻と予報対象時刻を分け、実測値と予報値も区別して。';
+ const frame=nowcastFrames[nowcastFrameIndex];
+ const radarContext=frame?' 雨雲レーダー選択：'+(nowcastMode==='forecast'?'予測 ':'実況 ')+nowcastStamp(frame.validtime)+'（5分刻み）、表示ズーム '+(nowcastExpanded?nowcastZoom:9)+'、状態 '+($('weatherNowcastStatus')?.textContent||'確認中')+'。':' 雨雲レーダーの時刻は未取得。';
+ const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、Open-Meteoの数値予報モデルとMET Norwayのうち実際にAI利用可能な情報源を比較して。各情報源の更新時刻と予報対象時刻を分け、実測値と予報値も区別して。'+radarContext+'雨雲画像の欠損や時刻ずれが疑われる場合は、画像データを勝手に補完したと断定せず、取得状態と公式ページでの再確認を案内して。';
  if(typeof window.PGM_ASK_TEPCON==='function')window.PGM_ASK_TEPCON(q);
  else if(typeof window.PGM_OPEN_TEPCON_AI==='function')window.PGM_OPEN_TEPCON_AI();
 }
