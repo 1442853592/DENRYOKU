@@ -3,7 +3,7 @@
   'use strict';
   const STORAGE_KEY = 'pgm_readability_preferences_v1';
   const SCALE_VALUES = ['standard', 'large', 'xlarge', 'xxlarge'];
-  const DEFAULTS = { fontScale: 'standard', highContrast: false };
+  const DEFAULTS = { fontScale: 'large', highContrast: false };
 
   function readPreferences() {
     try {
