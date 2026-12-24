@@ -176,7 +176,6 @@ function saveGlobalPreferences(){
 function applyGlobalPreferencePreset(name){
  const presets={
   operations:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:false,label:'運用監視向け'},
-  mobile:{theme:'forest',fontScale:'standard',density:'compact',defaultView:'overview',reducedMotion:true,label:'スマホ・軽量'},
   analysis:{theme:'titanium',fontScale:'large',density:'comfortable',defaultView:'advanced-monitor',reducedMotion:false,label:'詳細分析向け'}
  };
  const preset=presets[name];if(!preset)return;
