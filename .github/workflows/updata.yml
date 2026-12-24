@@ -290,7 +290,7 @@ jobs:
               raise SystemExit("広域予備率の固定列CSSがありません")
           if "quality-area-head" not in css_text:
               raise SystemExit("データ健全性の表示スタイルがありません")
-          if re.search(r"@media\\s*[^{}]*max-width\\s*:", css_text, flags=re.I):
+          if re.search(r"@media\s*[^{}]*max-width\s*:", css_text, flags=re.I):
               raise SystemExit("テプコンCSSにモバイル幅専用のレイアウト分岐が残っています")
 
           Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
