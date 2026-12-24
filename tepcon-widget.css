@@ -598,3 +598,33 @@
 @media(max-width:600px){.tepcon-card .tepcon-bunny{width:118px!important}.tepcon-card .tepcon-official-art{max-height:178px}}
 .tepcon-card.is-page-hidden .tepcon-official-art,.tepcon-card.is-page-hidden .tepcon-bunny:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.tepcon-card .tepcon-official-art,.tepcon-card .tepcon-bunny:after{animation:none!important}}
+
+
+/* Compact, fully rigged WebGL mascot: no TEPCO lettering or static logo artwork. */
+.tepcon-card{width:150px!important;gap:4px!important}
+.tepcon-card .tepcon-speech{
+ padding:6px 8px!important;font-size:9px!important;line-height:1.42!important;
+ border-radius:11px 11px 11px 5px!important;max-width:150px!important;
+ box-shadow:0 4px 13px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.92)!important;
+}
+.tepcon-card .tepcon-speech:before{display:none!important}
+.tepcon-card .tepcon-bunny{
+ width:86px!important;height:98px!important;min-width:86px!important;min-height:98px!important;
+ flex:0 0 98px!important;animation:none!important;filter:drop-shadow(0 5px 7px rgba(0,0,0,.2))!important;
+}
+.tepcon-card .tepcon-3d-canvas{
+ display:block!important;width:86px!important;height:98px!important;
+ max-width:100%!important;touch-action:none!important;outline:none;
+}
+.tepcon-card[data-character3d="ready"] .tepcon-bunny{background:transparent!important}
+@media(max-width:900px){
+ .tepcon-card{width:138px!important}
+ .tepcon-card .tepcon-bunny{width:78px!important;height:90px!important;min-width:78px!important;min-height:90px!important;flex-basis:90px!important}
+ .tepcon-card .tepcon-3d-canvas{width:78px!important;height:90px!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:126px!important;gap:3px!important}
+ .tepcon-card .tepcon-speech{font-size:8px!important;padding:5px 7px!important}
+ .tepcon-card .tepcon-bunny{width:68px!important;height:80px!important;min-width:68px!important;min-height:80px!important;flex-basis:80px!important}
+ .tepcon-card .tepcon-3d-canvas{width:68px!important;height:80px!important}
+}
