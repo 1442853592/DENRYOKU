@@ -120,7 +120,7 @@ def load_existing() -> dict:
             return value
     except (OSError, ValueError, AttributeError):
         pass
-    return {"schemaVersion": 1, "regions": [], "providers": []}
+    return {"schemaVersion": 1, "regions": [], "providers": {}}
 
 
 def due(last: str | None, minutes: int) -> bool:
@@ -649,11 +649,12 @@ def main():
     payload = load_existing()
     if payload.get("schemaVersion") != 1:
         payload = build_initial()
-    payload.setdefault("providers", {})
-    payload.setdefault("regions", [])
+    if not isinstance(payload.get("providers"), dict):
+        payload["providers"] = {}
+    if not isinstance(payload.get("regions"), list):
+        payload["regions"] = []
     regions = {config["area"]: ensure_region(payload, config) for config in AREAS}
     payload["regions"] = [regions[config["area"]] for config in AREAS]
-    payload.setdefault("providers", {})
     # Contract-based providers stay explicitly unavailable until their official credentials exist.
     if not os.getenv("WEATHERNEWS_API_KEY", "").strip():
         update_provider(payload, "weathernews", "not_configured",
