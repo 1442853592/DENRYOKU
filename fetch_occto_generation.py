@@ -76,6 +76,11 @@ def parse_datetime(value: str) -> datetime | None:
     value = (value or "").strip()
     if not value:
         return None
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return parsed.astimezone(JST) if parsed.tzinfo else parsed.replace(tzinfo=JST)
+    except ValueError:
+        pass
     for fmt in ("%Y/%m/%d %H:%M:%S", "%Y-%m-%d %H:%M:%S"):
         try:
             return datetime.strptime(value, fmt).replace(tzinfo=JST)
