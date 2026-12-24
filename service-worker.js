@@ -4,7 +4,7 @@ const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 
-// Offline datasets cached on demand: dashboard feeds, monthly price files and OCCTO per-day reserve archives.
+// Offline datasets cached on demand: data.json, generation_mix.json, occto_generation.json, solar_outlook.json, tepcon_snapshot.json, imbalance_index.json, monthly price files and OCCTO per-day reserve archives.
 
 // Cache the exact versioned assets requested by index.html.
 // Large datasets are cached on demand by the data strategies below.
