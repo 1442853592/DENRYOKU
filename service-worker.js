@@ -6,6 +6,7 @@ const BASE=self.registration.scope;
 
 // Offline datasets cached on demand: data.json, generation_mix.json, occto_generation.json, solar_outlook.json, tepcon_snapshot.json, imbalance_index.json, monthly price files and OCCTO per-day reserve archives.
 
+// weather.json is cached on demand by the SMALL_DATA network-first data strategy.
 // Cache the exact versioned assets requested by index.html.
 // Large datasets are cached on demand by the data strategies below.
 const SHELL_FILES=[
