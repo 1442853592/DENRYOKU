@@ -491,3 +491,110 @@
  #wide-reserve #occtoWideRows tr{grid-template-columns:20px 100px 62px repeat(3,minmax(0,1fr))!important}
  #wide-reserve #occtoAreaRows tr{grid-template-columns:44px 62px repeat(3,minmax(0,1fr))!important}
 }
+
+
+/* PGM_MOBILE_READABLE_WIDE_RESERVE_AND_WEEKLY_PRECIP_20261224 */
+@media(max-width:700px){
+ /* Keep the wide-block reserve summary as a real table with enough width.
+    The outer frame scrolls horizontally; labels and figures never shrink into
+    unreadable 8px columns or get clipped. */
+ #wide-reserve .occto-block-summary{
+  display:block!important;width:100%!important;max-width:100%!important;
+  overflow-x:auto!important;overflow-y:visible!important;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+  scrollbar-width:thin;scrollbar-color:rgba(116,184,207,.65) rgba(29,53,73,.55);
+  border:1px solid rgba(106,151,177,.18);border-radius:9px;
+ }
+ #wide-reserve .occto-block-summary table{
+  display:table!important;table-layout:fixed!important;
+  width:860px!important;min-width:860px!important;max-width:none!important;
+  border-collapse:separate!important;border-spacing:0!important;
+  overflow:visible!important;white-space:normal!important;
+ }
+ #wide-reserve .occto-block-summary thead{display:table-header-group!important}
+ #wide-reserve .occto-block-summary tbody{display:table-row-group!important;width:auto!important}
+ #wide-reserve .occto-block-summary tr{
+  display:table-row!important;width:auto!important;min-width:0!important;
+ }
+ #wide-reserve .occto-block-summary th,
+ #wide-reserve .occto-block-summary td{
+  display:table-cell!important;vertical-align:middle!important;
+  white-space:normal!important;overflow:visible!important;
+  padding:10px 9px!important;font-size:11.5px!important;line-height:1.45!important;
+  text-overflow:clip!important;overflow-wrap:anywhere!important;
+ }
+ #wide-reserve .occto-block-summary th{
+  color:#b6c9d9!important;font-size:11px!important;font-weight:750!important;
+  background:rgba(28,51,72,.96)!important;
+ }
+ #wide-reserve .occto-block-summary th:nth-child(1),
+ #wide-reserve .occto-block-summary td:nth-child(1){width:72px!important;text-align:center!important}
+ #wide-reserve .occto-block-summary th:nth-child(2),
+ #wide-reserve .occto-block-summary td:nth-child(2){width:240px!important;text-align:left!important}
+ #wide-reserve .occto-block-summary th:nth-child(3),
+ #wide-reserve .occto-block-summary td:nth-child(3){width:118px!important;text-align:center!important}
+ #wide-reserve .occto-block-summary th:nth-child(4),
+ #wide-reserve .occto-block-summary td:nth-child(4){width:135px!important;text-align:right!important}
+ #wide-reserve .occto-block-summary th:nth-child(5),
+ #wide-reserve .occto-block-summary td:nth-child(5){width:150px!important;text-align:right!important}
+ #wide-reserve .occto-block-summary th:nth-child(6),
+ #wide-reserve .occto-block-summary td:nth-child(6){width:145px!important;text-align:right!important}
+ #wide-reserve .occto-block-summary td:nth-child(2){font-size:11.5px!important;letter-spacing:0!important}
+ #wide-reserve .occto-block-summary td:nth-child(3) b{
+  display:inline-block;font-size:14px!important;line-height:1.3!important;
+  font-variant-numeric:tabular-nums;white-space:nowrap;
+ }
+ #wide-reserve .occto-block-summary td .status{
+  display:inline-block!important;margin:3px 0 0!important;padding:3px 6px!important;
+  font-size:9px!important;line-height:1.25!important;white-space:nowrap!important;
+ }
+ #wide-reserve .occto-block-summary tbody tr:nth-child(even) td{
+  background:rgba(20,39,57,.5)!important;
+ }
+ #wide-reserve .occto-block-summary tbody tr:last-child td{border-bottom:0!important}
+
+ /* Weekly forecast: leave the cards swipeable, but give precipitation and
+    rainfall their own full-width, two-line rows instead of squeezing them
+    into half-width cells. */
+ #weather .weather-day{
+  grid-template-rows:auto auto minmax(22px,auto) auto auto auto!important;
+  min-height:136px!important;padding:7px 5px!important;
+ }
+ #weather .weather-day-pop,
+ #weather .weather-day-rain{
+  grid-column:1/-1!important;width:100%!important;min-width:0!important;
+  display:block!important;text-align:center!important;
+  white-space:pre-line!important;overflow:visible!important;
+  font-size:9.5px!important;font-weight:750!important;
+  line-height:1.2!important;letter-spacing:0!important;
+  padding:3px 2px!important;border-radius:5px;
+  font-variant-numeric:tabular-nums;
+ }
+ #weather .weather-day-pop{grid-row:5!important;color:#d8edfa!important;background:rgba(57,119,153,.13)}
+ #weather .weather-day-rain{grid-row:6!important;color:#bce5f5!important;background:rgba(57,119,153,.2)}
+ #weather .weather-day-pop::first-line,
+ #weather .weather-day-rain::first-line{
+  color:#9fb8c8!important;font-size:8px!important;font-weight:600!important;
+ }
+ #weather .weather-day-high,#weather .weather-day-low{
+  align-self:center;min-width:0;font-variant-numeric:tabular-nums;
+ }
+ /* General mobile refinement: prevent long labels from forcing cards wider,
+    preserve readable body text and make scrollable data areas feel deliberate. */
+ .view .panel,.view .heading,.view .small,.view p,.view label{min-width:0}
+ .view .small,.view p,.view td,.view th,.view label{overflow-wrap:anywhere}
+ .table-scroll,.table-wrap,.table-container,.table-scroll-shell,.adv-table-wrap,
+ .occto-scroll-shell,.occto-compact-summary-shell{
+  scrollbar-width:thin;scrollbar-color:rgba(116,184,207,.55) rgba(29,53,73,.42);
+ }
+ .view button,.view .btn,.view select,.view input:not([type=range]){
+  touch-action:manipulation;
+ }
+ .view :is(.panel,.adv-panel,.weather-forecast-section){
+  scroll-margin-top:118px;
+ }
+}
+@media(max-width:380px){
+ #wide-reserve .occto-block-summary table{width:860px!important;min-width:860px!important}
+ #weather .weather-day{min-height:138px!important}
+}
