@@ -118,6 +118,34 @@ function selectedDay(){
  const rows=dailyRows();
  return rows.find(row=>row.date===selectedForecastDate)||rows.find(row=>row.date===jstToday())||rows[0]||null;
 }
+function selectedDayHourlyRows(){return (forecastModel()?.data?.hourly||[]).filter(row=>rowDate(row)===selectedForecastDate)}
+function conditionKind(code,text,symbol){
+ const v=(String(text||'')+' '+String(symbol||'')).toLowerCase();
+ if(/雷|thunder/.test(v))return 'thunder';if(/雪|みぞれ|snow|sleet/.test(v))return 'snow';if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v))return 'rain';if(/霧|fog/.test(v))return 'fog';
+ if(/くもり|曇|cloud|overcast/.test(v))return /晴|sun/.test(v)?'partly':'cloud';if(/晴|快晴|sun|clear/.test(v))return /雨|くもり|曇|cloud/.test(v)?'partly':'clear';
+ const n=Number(code);if(Number.isFinite(n)){if(n>=100&&n<200)return 'clear';if(n>=200&&n<300)return 'cloud';if(n>=300&&n<400)return 'rain';if(n>=400&&n<500)return 'snow';if(n===0||n===1)return 'clear';if(n===2)return 'partly';if(n===3)return 'cloud';if(n===45||n===48)return 'fog';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(n))return 'rain';if([71,73,75,77,85,86].includes(n))return 'snow';if([95,96,99].includes(n))return 'thunder'}
+ return 'cloud';
+}
+function conditionName(kind){return ({clear:'晴れ',partly:'晴れ間',cloud:'くもり',rain:'雨',snow:'雪',fog:'霧',thunder:'雷雨'})[kind]||'天気予報'}
+function scenePlan(dayRow){
+ const rows=selectedDayHourlyRows().filter(row=>row.weather_code!==undefined||row.symbol);
+ if(rows.length){const first=rows[0],last=rows[rows.length-1];let from=conditionKind(first.weather_code,first.weather,first.symbol),to=conditionKind(last.weather_code,last.weather,last.symbol);
+  if(from===to&&rows.length>2){const change=rows.slice(1).find(row=>conditionKind(row.weather_code,row.weather,row.symbol)!==from);if(change)to=conditionKind(change.weather_code,change.weather,change.symbol)}
+  if(from!==to)return {from,to,fromTime:rowHour(first),toTime:rowHour(last),transition:true}}
+ const kind=conditionKind(dayRow?.weather_code??dayRow?.weatherCode,dayRow?.weather,dayRow?.symbol);return {from:kind,to:kind,fromTime:'',toTime:'',transition:false};
+}
+function addSceneLayer(scene,kind,phase){
+ const layer=node(scene,'div','weather-scene-layer weather-scene-layer--'+phase);layer.setAttribute('aria-hidden','true');
+ if(kind==='clear'||kind==='partly')node(layer,'i','weather-scene-sun');
+ if(['partly','cloud','rain','snow','fog','thunder'].includes(kind))node(layer,'i','weather-scene-cloud');
+ if(kind==='rain'||kind==='thunder'){const rain=node(layer,'span','weather-scene-rain');for(let i=0;i<5;i++)node(rain,'i','')}
+ if(kind==='snow'){const snow=node(layer,'span','weather-scene-snow');for(let i=0;i<5;i++)node(snow,'i','')}
+ if(kind==='thunder')node(layer,'i','weather-scene-lightning','⚡');if(kind==='fog')node(layer,'i','weather-scene-fog');
+}
+function renderWeatherScene(host,plan,date){
+ host.replaceChildren();host.dataset.from=plan.from;host.dataset.to=plan.to;host.dataset.selectedDate=date;host.dataset.weatherKind=plan.to;host.classList.toggle('is-transition',plan.transition);
+ if(plan.transition){addSceneLayer(host,plan.from,'from');addSceneLayer(host,plan.to,'to')}else addSceneLayer(host,plan.from,'static');
+}
 function selectedHourlyRows(){
  const model=forecastModel();
  const rows=model?.data?.hourly||[];
@@ -149,37 +177,30 @@ function renderAlerts(){
  if(w?.publishedAt)node(host,'small','weather-alert-meta','気象庁発表 '+stamp(w.publishedAt));
 }
 function renderNow(){
- const host=$('weatherNow');host.replaceChildren();const picked=current();
- if(!picked){
-  node(host,'div','weather-empty','利用可能な天気データがありません。情報源の接続状態を確認してください。');
-  $('weatherNowSource').textContent='未取得';return;
- }
- const d=picked.data||{},model=forecastModel(),today=dailyRows().find(row=>row.date===jstToday())||dailyRows()[0]||{};
- const temp=d.temperature??d.temperature_2m,feels=d.feelsLike??d.apparent_temperature;
- const humidity=d.humidity??d.relative_humidity_2m,wind=d.windSpeed??d.wind_speed_10m;
- const code=d.weather_code??d.weatherCode;
- const label=d.weather||weatherCodeLabel(code),icon=weatherGlyph(code,d.symbol);
- const root=node(host,'div','weather-google-current');
- const main=node(root,'div','weather-google-main');
- const copy=node(main,'div','weather-google-copy');
- node(copy,'div','weather-location-line',area+' · '+s(region()?.city,'地点'));
- node(copy,'div','weather-current-label','現在の天気・予報目安');
- const tempLine=node(copy,'div','weather-current-temp');
- node(tempLine,'strong','',n(temp,1));node(tempLine,'span','','°C');
- node(copy,'div','weather-current-condition',label);
- node(copy,'div','weather-current-feels','体感 '+n(feels,1)+'°C');
- const scene=node(main,'div','weather-current-scene',icon);scene.setAttribute('aria-hidden','true');
- const meta=node(root,'div','weather-current-meta');
- const metrics=[
-  ['最高 / 最低',n(today.temperature_2m_max,0)+'° / '+n(today.temperature_2m_min,0)+'°'],
-  ['湿度',n(humidity,0)+'%'],
-  ['風速',n(wind,1)+' m/s'],
-  ['今日の降水確率',n(today.precipitation_probability_max,0)+'%']
- ];
+ const host=$('weatherNow');host.replaceChildren();const today=jstToday(),isToday=selectedForecastDate===today,dayRow=selectedDay()||{};
+ const picked=isToday?current():null,model=forecastModel(),hourly=selectedDayHourlyRows();
+ if(!picked&&!dayRow.date){node(host,'div','weather-empty','利用可能な天気データがありません。情報源の接続状態を確認してください。');$('weatherNowSource').textContent='未取得';return}
+ const d=picked?.data||{},temp=d.temperature??d.temperature_2m,feels=d.feelsLike??d.apparent_temperature,humidity=d.humidity??d.relative_humidity_2m,wind=d.windSpeed??d.wind_speed_10m;
+ const plan=scenePlan(dayRow),mainKind=plan.transition?plan.to:plan.from;
+ const condition=plan.transition?conditionName(plan.from)+' → '+conditionName(plan.to):(dayRow.weather||d.weather||weatherCodeLabel(dayRow.weather_code??dayRow.weatherCode??d.weather_code??d.weatherCode));
+ const root=node(host,'div','weather-google-current');root.dataset.selectedDate=selectedForecastDate||today;root.dataset.weatherKind=mainKind;
+ const main=node(root,'div','weather-google-main'),copy=node(main,'div','weather-google-copy');
+ node(copy,'div','weather-location-line',area+' · '+s(region()?.city,'地点')+' · '+day(selectedForecastDate));
+ node(copy,'div','weather-current-label',isToday?'現在の予報目安':'選択日の予報');
+ const tempLine=node(copy,'div','weather-current-temp'+(isToday?'':' is-range'));
+ if(isToday&&temp!==undefined&&temp!==null){node(tempLine,'strong','',n(temp,1));node(tempLine,'span','','°C')}
+ else{node(tempLine,'strong','',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°');node(tempLine,'span','','最高 / 最低')}
+ node(copy,'div','weather-current-condition',condition);
+ node(copy,'div','weather-current-feels',plan.transition?plan.fromTime+' → '+(plan.toTime||''):isToday?'体感 '+n(feels,1)+'°C':'時間別予報から天気の移り変わりを表示');
+ const sceneWrap=node(main,'div','weather-scene-wrap'),scene=node(sceneWrap,'div','weather-current-scene');renderWeatherScene(scene,plan,selectedForecastDate||today);
+ node(sceneWrap,'div','weather-scene-caption',plan.transition?conditionName(plan.from)+' → '+conditionName(plan.to):conditionName(mainKind));
+ const meta=node(root,'div','weather-current-meta');let metrics=[];
+ if(isToday)metrics=[['最高 / 最低',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°'],['湿度',n(humidity,0)+'%'],['風速',n(wind,1)+' m/s'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%']];
+ else{const temps=hourly.map(row=>Number(row.temperature_2m)).filter(Number.isFinite),average=temps.length?temps.reduce((sum,value)=>sum+value,0)/temps.length:null;metrics=[['平均気温',average===null?'—':n(average,1)+'°'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%'],['予想雨量',n(dayRow.precipitation_sum,1)+' mm'],['最大風速',n(dayRow.wind_speed_10m_max,1)+' m/s']]}
  metrics.forEach(([labelText,value])=>{const card=node(meta,'div','weather-current-metric');node(card,'span','',labelText);node(card,'b','',value)});
- const note=picked.kind==='model'?'予報モデル値 · '+picked.name+' · 取得 '+stamp(picked.model?.data?.checkedAt||model?.data?.checkedAt):picked.kind==='provider'?'提供元の予報値 · '+picked.name:'気象庁の地域予報';
- node(root,'div','weather-current-source',note+' / 地上観測値ではありません');
- $('weatherNowSource').textContent=picked.name;
+ const note=isToday?(picked?.kind==='model'?'予報目安 · '+picked.name+' · 取得 '+stamp(picked.model?.data?.checkedAt||model?.data?.checkedAt):picked?.kind==='provider'?'提供元の予報値 · '+picked.name:'気象庁の地域予報'):'予報モデル · '+(model?.name||'取得済みデータ')+' · 対象 '+day(selectedForecastDate);
+ node(root,'div','weather-current-source',note+' / 観測値ではなく予報情報を含みます');
+ $('weatherNowSource').textContent=isToday?(picked?.name||'予報目安'):'選択日 · '+day(selectedForecastDate);
 }
 function renderHourly(){
  const host=$('weatherHourly');host.replaceChildren();
@@ -216,7 +237,7 @@ function renderDaily(){
  });
  host.querySelectorAll('button[data-weather-date]').forEach(button=>button.addEventListener('click',()=>{
   selectedForecastDate=button.dataset.weatherDate;
-  renderDaily();renderHourly();renderMetricGraph();
+  renderDaily();renderNow();renderHourly();renderMetricGraph();
  }));
 }
 function svgEl(name,attrs,parent){
