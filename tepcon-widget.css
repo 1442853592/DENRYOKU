@@ -19,7 +19,9 @@
  box-shadow:inset 0 0 0 1px #5add8a,0 0 12px rgba(69,212,131,.12);
 }
 .occto-history.timeline-pinned .occto-area-after-highlight{background:#202729!important}
-
+@media(max-width:600px){
+ .occto-history .occto-area-after-highlight{min-width:76px!important;width:76px}
+}
 
 /* Movable Tepcon: the user can drag the character anywhere in the viewport. */
 .tepcon-card{
@@ -31,7 +33,7 @@
  border:0!important;border-radius:0!important;
  background:transparent!important;box-shadow:none!important;
  transform:none!important;overflow:visible!important;
- text-decoration:none!important;
+ text-decoration:none!important;touch-action:pan-y;
 }
 .tepcon-card:hover,.tepcon-card:focus{transform:none!important;background:transparent!important;border:0!important;box-shadow:none!important}
 .tepcon-card .tepcon-speech{
@@ -58,7 +60,7 @@
  flex:0 0 104px!important;overflow:visible!important;
  background:none!important;border:0!important;border-radius:0!important;
  filter:drop-shadow(0 8px 8px rgba(0,0,0,.38));
- cursor:grab;user-select:none;
+ cursor:grab;touch-action:none;user-select:none;
  animation:tepcon-character-hop 2.15s ease-in-out infinite!important;
 }
 .tepcon-card.is-dragging .tepcon-bunny{cursor:grabbing;animation:none!important;filter:drop-shadow(0 12px 10px rgba(69,212,131,.38))}
@@ -110,8 +112,17 @@
  0%,42%,47%,100%{transform:scaleY(1)}
  44%,45%{transform:scaleY(.12)}
 }
-
-
+@media(max-width:900px){
+ .tepcon-card{width:154px!important}
+ .tepcon-card .tepcon-bunny{width:88px!important;height:96px!important;flex-basis:96px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.56)!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:138px!important;gap:5px!important}
+ .tepcon-card .tepcon-speech{font-size:10px;padding:7px 8px}
+ .tepcon-card .tepcon-bunny{width:78px!important;height:88px!important;min-width:78px;flex-basis:88px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.42)!important}
+}
 @media(prefers-reduced-motion:reduce){
  /* The user explicitly requested visible character motion. */
  .tepcon-card .tepcon-bunny{animation:tepcon-character-hop 2.15s ease-in-out infinite!important}
@@ -191,8 +202,17 @@
 @keyframes tepcon-eye-wink{0%,42%,52%,100%{transform:scaleY(1)}46%,49%{transform:scaleY(.08)}}
 @keyframes tepcon-happy-hop{0%,100%{transform:translateY(0) rotate(0)}30%{transform:translateY(-15px) rotate(-6deg)}62%{transform:translateY(-4px) rotate(4deg)}}
 @keyframes tepcon-heart-float{0%,100%{opacity:.55;transform:translateY(2px) scale(.82) rotate(-8deg)}50%{opacity:1;transform:translateY(-7px) scale(1.12) rotate(8deg)}}
-
-
+@media(max-width:900px){
+ .tepcon-card{width:174px!important}
+ .tepcon-card .tepcon-bunny{width:100px!important;height:108px!important;min-width:100px;flex-basis:108px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.82)!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:158px!important;gap:5px!important}
+ .tepcon-card .tepcon-speech{font-size:10px;padding:8px 9px}
+ .tepcon-card .tepcon-bunny{width:88px!important;height:96px!important;min-width:88px;flex-basis:96px!important}
+ .tepcon-card .tepcon3d-stage{transform:scale(1.62)!important}
+}
 
 
 /* Final OCCTO layout: fixed area label + selected interval directly beside it. */
@@ -226,8 +246,19 @@
 .quality-area.good .quality-area-head em{color:#8fe0b0}
 .quality-area.warn .quality-area-head em{color:#ffd06a}
 .quality-area.bad .quality-area-head em{color:#ff8c9b}
-
-
+@media(max-width:600px){
+ :root{--occto-area-column-width:72px}
+ .quality-areas{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:6px!important}
+ .quality-area{padding:8px!important}
+ .quality-area span{font-size:9px}
+ .quality-area-head b{font-size:11px!important}
+ .quality-area-head em{font-size:9px}
+ .occto-history.timeline-pinned th:first-child,
+ .occto-history.timeline-pinned td:first-child{width:72px!important;min-width:72px!important;max-width:72px!important}
+}
+@media(max-width:380px){
+ .quality-areas{grid-template-columns:minmax(0,1fr)!important}
+}
 
 /* OCCTO reserve dashboard: clearer hierarchy, readable timeline and pinned focus. */
 .occto-history-panel{margin:16px 0 18px;padding:15px;border:1px solid #29475a;border-radius:13px;background:linear-gradient(145deg,rgba(14,32,46,.98),rgba(7,19,29,.98));box-shadow:0 8px 24px rgba(0,0,0,.18);min-width:0}
@@ -265,8 +296,23 @@
 .occto-wide-shell .occto-history td{min-width:84px}
 .occto-area-shell .occto-history td{min-width:76px}
 .occto-history-panel + .occto-history-panel{margin-top:14px}
-
-
+@media(max-width:700px){
+ .occto-history-panel{padding:10px;margin:12px 0}
+ .occto-section-heading h2{font-size:14px!important}
+ .occto-section-heading p{font-size:10px}
+ .occto-live-mark{font-size:8px;padding:4px 6px}
+ .occto-toolbar{padding:8px;gap:7px}
+ .occto-date-control{flex:1 1 100%;min-width:0}
+ .occto-date-buttons{width:100%}
+ .occto-date-buttons .btn{flex:1 1 0;padding:7px 5px;font-size:10px}
+ .occto-target-status{margin-left:0;flex:1 1 100%}
+ .occto-table-guide{gap:7px;font-size:9px}
+ .occto-scroll-shell{max-height:360px}
+ .occto-scroll-shell .occto-history th:first-child,.occto-scroll-shell .occto-history td:first-child{width:72px;min-width:72px;max-width:72px;padding-left:8px}
+ .occto-scroll-shell .occto-history th.occto-highlight-anchor,.occto-scroll-shell .occto-history td.occto-highlight-anchor{left:72px!important;width:70px;min-width:70px;max-width:70px}
+ .occto-scroll-shell .occto-history td{min-width:65px;height:40px;padding:6px 4px}
+}
+@media(max-width:380px){.occto-section-heading{gap:6px}.occto-section-heading p{max-width:230px}.occto-live-mark{display:none}.occto-table-guide{flex-direction:column;align-items:flex-start}}
 
 
 /* Keep the mascot above dashboard panels without a chat overlay. */
@@ -292,7 +338,7 @@
 .occto-scroll-shell .occto-history th.occto-highlight-anchor,
 .occto-scroll-shell .occto-history td.occto-highlight-anchor{position:relative!important;left:auto!important;z-index:4!important}
 .occto-scroll-shell .occto-history thead th.occto-highlight-anchor{position:sticky!important;top:0!important;left:auto!important;z-index:5!important}
-
+@media(max-width:700px){.occto-scroll-shell .occto-history th.occto-highlight-anchor,.occto-scroll-shell .occto-history td.occto-highlight-anchor{left:auto!important}}
 
 /* Pause decorative mascot motion while this page is in a background tab. */
 .tepcon-card.is-page-hidden .tepcon-bunny,
@@ -312,7 +358,7 @@
  color:#082015!important;background:linear-gradient(145deg,#baf5cf,#61d794)!important;
  box-shadow:0 4px 14px rgba(0,0,0,.34),0 0 14px rgba(80,218,139,.22)!important;
  font-size:11px!important;font-weight:900!important;letter-spacing:.04em;
- cursor:pointer;
+ cursor:pointer;touch-action:manipulation;
 }
 .tepcon-card .tepcon-ai-launch:hover{filter:brightness(1.08);transform:translateY(-1px)}
 .tepcon-ai-panel{
@@ -346,7 +392,10 @@
 .tepcon-ai-send{min-width:58px!important;height:38px!important;min-height:38px!important;padding:6px 11px!important;border:1px solid #62cf8e!important;border-radius:8px!important;background:#61d48f!important;color:#082014!important;font-size:11px!important;font-weight:850!important}
 .tepcon-ai-send:disabled{opacity:.5;cursor:wait}
 .tepcon-ai-foot{padding:0 10px 9px;background:#0e1912;color:#8fa999;font-size:9px;line-height:1.4}
-
+@media(max-width:560px){
+ .tepcon-ai-panel{width:calc(100vw - 24px);height:min(64dvh,520px);min-height:330px;border-radius:13px}
+ .tepcon-card .tepcon-ai-launch{right:-8px!important;top:-12px!important}
+}
 @media(prefers-reduced-motion:reduce){.tepcon-card .tepcon-ai-launch{transition:none!important}}
 
 
@@ -356,7 +405,9 @@
  top:-6px!important;right:-7px!important;padding:0!important;font-size:9px!important;
  box-shadow:0 3px 9px rgba(0,0,0,.3),0 0 8px rgba(80,218,139,.16)!important;
 }
-
+@media(max-width:560px){
+ .tepcon-card .tepcon-ai-launch{width:28px!important;min-width:28px!important;height:25px!important;min-height:25px!important;top:-7px!important;right:-5px!important;font-size:8px!important}
+}
 
 /* Official TEPCO Tepcon artwork replaces the previous custom 3D mascot. */
 .tepcon-card .tepcon-bunny{width:148px!important;height:148px!important;min-width:0!important;min-height:0!important;flex:0 0 148px!important;background:transparent!important;border:0!important;border-radius:0!important;filter:drop-shadow(0 7px 9px rgba(0,0,0,.3))!important;overflow:visible!important;animation:none!important}
@@ -364,8 +415,8 @@
 .tepcon-card .tepcon-bunny:after{content:none!important}
 .tepcon-card .tepcon3d-stage,.tepcon-card .tepcon3d-model{display:none!important}
 .tepcon-card[data-gesture] .tepcon-bunny,.tepcon-card.is-speaking .tepcon-bunny{animation:none!important}
-
-
+@media(max-width:900px){.tepcon-card .tepcon-bunny{width:128px!important;height:128px!important;flex-basis:128px!important}}
+@media(max-width:600px){.tepcon-card .tepcon-bunny{width:112px!important;height:112px!important;flex-basis:112px!important}}
 
 
 /* Tepcon: isolate the single official rabbit and give it gentle, lively motion. */
@@ -458,8 +509,13 @@
  52%{transform:scaleX(1.08);opacity:.5}
  72%{transform:scaleX(.85);opacity:.3}
 }
-
-
+@media(max-width:900px){
+ .tepcon-card .tepcon-bunny{width:138px!important;height:168px!important;min-width:138px!important;min-height:168px!important;flex-basis:168px!important}
+}
+@media(max-width:600px){
+ .tepcon-card .tepcon-bunny{width:122px!important;height:150px!important;min-width:122px!important;min-height:150px!important;flex-basis:150px!important}
+ .tepcon-card .tepcon-official-art{border-radius:23px 23px 19px 19px}
+}
 @media(prefers-reduced-motion:reduce){
  .tepcon-card .tepcon-official-art,.tepcon-card .tepcon-bunny:after{animation:none!important}
 }
@@ -538,8 +594,8 @@
 @keyframes tepcon-shimmy{0%,100%{transform:translateX(0) rotate(0)}16%,48%,80%{transform:translateX(-6px) rotate(-4deg)}32%,64%{transform:translateX(6px) rotate(4deg)}}
 @keyframes tepcon-swing{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-10deg) translateY(-7px)}50%{transform:rotate(0) translateY(0)}75%{transform:rotate(10deg) translateY(-7px)}}
 @keyframes tepcon-hover{0%,100%{transform:translateY(0) rotate(0)}35%{transform:translateY(-28px) rotate(-3deg)}65%{transform:translateY(-18px) rotate(3deg)}}
-
-
+@media(max-width:900px){.tepcon-card .tepcon-bunny{width:136px!important}.tepcon-card .tepcon-official-art{max-height:204px}}
+@media(max-width:600px){.tepcon-card .tepcon-bunny{width:118px!important}.tepcon-card .tepcon-official-art{max-height:178px}}
 .tepcon-card.is-page-hidden .tepcon-official-art,.tepcon-card.is-page-hidden .tepcon-bunny:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){.tepcon-card .tepcon-official-art,.tepcon-card .tepcon-bunny:after{animation:none!important}}
 
@@ -558,11 +614,20 @@
 }
 .tepcon-card .tepcon-3d-canvas{
  display:block!important;width:86px!important;height:98px!important;
- max-width:100%!important;outline:none;
+ max-width:100%!important;touch-action:none!important;outline:none;
 }
 .tepcon-card[data-character3d="ready"] .tepcon-bunny{background:transparent!important}
-
-
+@media(max-width:900px){
+ .tepcon-card{width:138px!important}
+ .tepcon-card .tepcon-bunny{width:78px!important;height:90px!important;min-width:78px!important;min-height:90px!important;flex-basis:90px!important}
+ .tepcon-card .tepcon-3d-canvas{width:78px!important;height:90px!important}
+}
+@media(max-width:600px){
+ .tepcon-card{width:126px!important;gap:3px!important}
+ .tepcon-card .tepcon-speech{font-size:8px!important;padding:5px 7px!important}
+ .tepcon-card .tepcon-bunny{width:68px!important;height:80px!important;min-width:68px!important;min-height:80px!important;flex-basis:80px!important}
+ .tepcon-card .tepcon-3d-canvas{width:68px!important;height:80px!important}
+}
 
 
 /* High-definition WebGL character finish: keep the tiny floating companion crisp. */
