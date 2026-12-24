@@ -468,6 +468,61 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.locator("#weatherRadarClose").click()
         self.assertFalse(self.page.locator("#weatherRadarModal").is_visible())
 
+    def test_responsive_density_keeps_text_readable_and_spacing_compact(self) -> None:
+        # Exercise desktop, tablet and common phone widths without reloading.
+        for width in (1440, 1024, 768, 430, 390, 360):
+            with self.subTest(viewport_width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.page.wait_for_timeout(100)
+                metrics = self.page.evaluate("""() => {
+                  const main = document.querySelector('main');
+                  const panel = document.querySelector('#overview .grid2 > .panel');
+                  const small = document.querySelector('#overview .balance-history-note');
+                  const tabs = document.querySelector('#mainTabs');
+                  const action = document.querySelector('#manualUpdateBtn');
+                  const grid = document.querySelector('#overview .grid2');
+                  const kpis = document.querySelector('#overview .kpis');
+                  return {
+                    viewport: innerWidth,
+                    document: document.documentElement.scrollWidth,
+                    main: Math.round(main.getBoundingClientRect().width),
+                    bodyFont: parseFloat(getComputedStyle(document.body).fontSize),
+                    metaFont: parseFloat(getComputedStyle(small).fontSize),
+                    panelPadding: parseFloat(getComputedStyle(panel).paddingLeft),
+                    gridGap: parseFloat(getComputedStyle(grid).columnGap),
+                    kpiColumns: getComputedStyle(kpis).gridTemplateColumns.split(' ').length,
+                    tabZ: parseInt(getComputedStyle(tabs).zIndex, 10),
+                    actionHeight: Math.round(action.getBoundingClientRect().height)
+                  };
+                }""")
+                self.assertLessEqual(metrics["document"], metrics["viewport"] + 1,
+                                     "page must not overflow horizontally")
+                self.assertLessEqual(metrics["main"], metrics["viewport"] + 1,
+                                     "main content must fit the viewport")
+                self.assertGreaterEqual(metrics["bodyFont"], 15,
+                                        "body text should remain comfortably readable")
+                self.assertGreaterEqual(metrics["metaFont"], 12,
+                                        "secondary text should not become too small")
+                self.assertLessEqual(metrics["gridGap"], 12,
+                                     "card spacing should remain compact")
+                self.assertGreaterEqual(metrics["actionHeight"], 40,
+                                        "primary actions should remain easy to tap")
+
+                if width <= 700:
+                    self.assertLessEqual(metrics["panelPadding"], 11,
+                                         "mobile cards should use compact padding")
+                    self.assertEqual(metrics["kpiColumns"], 2,
+                                     "mobile KPI cards should use a compact two-column grid")
+                    self.assertLess(metrics["tabZ"], 10050,
+                                    "sticky tabs must not cover the floating assistant")
+                elif width <= 1024:
+                    self.assertEqual(metrics["kpiColumns"], 2,
+                                     "tablet KPI cards should use two columns")
+                else:
+                    self.assertGreaterEqual(metrics["kpiColumns"], 4,
+                                            "desktop KPI cards should use the available width")
+
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
