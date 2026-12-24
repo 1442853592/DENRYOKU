@@ -1025,10 +1025,10 @@ body.weather-radar-open{overflow:hidden}
 /* PGM_WEATHER_SELECTED_DAY_RADAR_20261224 — side-by-side day forecast and compact radar. */
 #weather .weather-selected-layout{
  display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,370px);
- gap:12px;align-items:stretch;margin-bottom:13px;
+ gap:12px;align-items:start;margin-bottom:12px;
 }
 #weather .weather-selected-layout>#weatherNow{min-width:0;display:flex}
-#weather .weather-selected-layout>#weatherNow>.weather-google-current{width:100%;height:100%;align-content:start;margin:0}
+#weather .weather-selected-layout>#weatherNow>.weather-google-current{width:100%;height:auto;align-content:start;margin:0}
 #weather .weather-selected-layout .weather-nowcast-panel{
  display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:9px;
  min-width:0;margin:0;padding:12px;border:1px solid rgba(112,177,203,.23);
@@ -1074,10 +1074,10 @@ body.weather-radar-open{overflow:hidden}
 #weather .weather-rain24-stat{display:grid;gap:3px;min-width:0;padding:6px;border:1px solid rgba(145,185,205,.14);border-radius:7px;background:rgba(21,45,64,.7)}
 #weather .weather-rain24-stat span{font-size:9px;line-height:1.25;color:#a9c2cf}
 #weather .weather-rain24-stat b{font-size:12px;color:#eaf5fa;font-variant-numeric:tabular-nums;white-space:nowrap}
-#weather .weather-rain24-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:4px}
+#weather .weather-rain24-grid{display:grid;grid-template-columns:repeat(24,minmax(0,1fr));gap:5px}
 #weather .weather-rain24-hour{
- display:grid;grid-template-rows:auto 28px auto;justify-items:center;align-items:end;gap:3px;
- min-width:0;min-height:56px;padding:4px 1px;border:1px solid rgba(140,181,201,.12);
+ display:grid;grid-template-rows:auto 34px auto;justify-items:center;align-items:end;gap:3px;
+ min-width:0;min-height:64px;padding:5px 2px;border:1px solid rgba(140,181,201,.12);
  border-radius:6px;background:rgba(21,44,63,.68);color:#c5d9e3;cursor:pointer;
 }
 #weather .weather-rain24-hour:hover{border-color:rgba(105,197,220,.55);background:rgba(32,86,111,.55)}
@@ -1098,7 +1098,7 @@ body.weather-radar-open{overflow:hidden}
  #weather .weather-selected-layout{grid-template-columns:minmax(0,1fr)}
  #weather .weather-selected-layout .weather-nowcast-map-mount{height:clamp(180px,34vw,260px)}
  #weather .weather-selected-layout .weather-nowcast-grid{width:min(100%,240px)}
- #weather .weather-rain24-grid{grid-template-columns:repeat(12,minmax(0,1fr))}
+ #weather .weather-rain24-grid{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:42px;overflow-x:auto;padding-bottom:7px}
 }
 @media(max-width:520px){
  #weather .weather-selected-layout .weather-nowcast-panel{padding:10px}

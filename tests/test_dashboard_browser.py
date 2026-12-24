@@ -125,6 +125,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(self.page.locator("#weatherNowcastPanel").is_visible())
         self.assertTrue(self.page.locator("#weatherNowcastMap").is_visible())
         self.assertTrue(self.page.locator(".weather-selected-layout").is_visible())
+        self.assertTrue(self.page.locator("#weatherRain24Panel").evaluate("(node) => node.previousElementSibling.classList.contains('weather-selected-layout')"))
         self.assertTrue(self.page.locator("#weatherNow").evaluate("(node) => node.parentElement.classList.contains('weather-selected-layout')"))
         rain24 = self.page.locator("#weatherRain24Hours [data-rain24-hour]")
         self.page.wait_for_function("() => document.querySelectorAll('#weatherRain24Hours [data-rain24-hour]').length >= 3")
