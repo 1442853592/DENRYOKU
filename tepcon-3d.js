@@ -34,12 +34,12 @@
 
   function addSmile(THREE, parent, material) {
     const shape = new THREE.Shape();
-    shape.moveTo(-0.135, 0.012);
-    shape.bezierCurveTo(-0.105, -0.075, -0.045, -0.105, 0, -0.105);
-    shape.bezierCurveTo(0.055, -0.105, 0.115, -0.07, 0.135, 0.012);
-    shape.bezierCurveTo(0.08, 0.045, -0.08, 0.045, -0.135, 0.012);
+    shape.moveTo(-0.105, 0.012);
+    shape.bezierCurveTo(-0.080, -0.050, -0.035, -0.075, 0, -0.075);
+    shape.bezierCurveTo(0.040, -0.075, 0.085, -0.048, 0.105, 0.012);
+    shape.bezierCurveTo(0.060, 0.035, -0.060, 0.035, -0.105, 0.012);
     const mesh = new THREE.Mesh(new THREE.ShapeGeometry(shape, 32), material);
-    mesh.position.set(0, -0.285, 0.635);
+    mesh.position.set(0, -0.285, 0.648);
     parent.add(mesh);
     return mesh;
   }
@@ -73,11 +73,11 @@
     const furShadow = makeMaterial(THREE, 0xe8e5e2, 0.68);
     const innerEar = makeMaterial(THREE, 0xf3a5aa, 0.62, { clearcoat: 0.04 });
     const pawPink = makeMaterial(THREE, 0xf3a2ad, 0.42, { clearcoat: 0.22 });
-    const blush = makeMaterial(THREE, 0xf4b4b8, 0.72, { transparent: true, opacity: 0.42, depthWrite: false });
-    const dark = makeMaterial(THREE, 0x302a2d, 0.34);
-    const iris = makeMaterial(THREE, 0x3189b8, 0.28, { metalness: 0, clearcoat: 0.34, clearcoatRoughness: 0.32 });
+    const blush = makeMaterial(THREE, 0xf4b4b8, 0.78, { transparent: true, opacity: 0.30, depthWrite: false });
+    const dark = makeMaterial(THREE, 0x3b3030, 0.42);
+    const iris = makeMaterial(THREE, 0x4b9ac0, 0.34, { metalness: 0, clearcoat: 0.22, clearcoatRoughness: 0.42 });
     const pupil = makeMaterial(THREE, 0x17191d, 0.2, { clearcoat: 0.38, clearcoatRoughness: 0.22 });
-    const eyeRim = makeMaterial(THREE, 0xc6c0bd, 0.62);
+    const eyeRim = makeMaterial(THREE, 0xfffefa, 0.82);
     const eyeSparkle = makeMaterial(THREE, 0xffffff, 0.24, { clearcoat: 0.35 });
     const glint = makeMaterial(THREE, 0xffffff, 0.12, { emissive: 0x444444, emissiveIntensity: 0.22 });
     const noseMat = makeMaterial(THREE, 0xe98991, 0.3);
@@ -143,8 +143,8 @@
     root.add(head);
     addSphere(THREE, head, fur, [0, 0, 0], [0.91, 0.82, 0.73], 72);
     // Soft cheek fluff adds a rounder silhouette without changing the familiar face.
-    addSphere(THREE, head, fur, [-0.60, -0.19, 0.33], [0.19, 0.20, 0.20], 28);
-    addSphere(THREE, head, fur, [0.60, -0.19, 0.33], [0.19, 0.20, 0.20], 28);
+    addSphere(THREE, head, fur, [-0.59, -0.20, 0.39], [0.25, 0.22, 0.19], 40);
+    addSphere(THREE, head, fur, [0.59, -0.20, 0.39], [0.25, 0.22, 0.19], 40);
 
     const ears = [];
     [-1, 1].forEach(function (side) {
@@ -165,13 +165,12 @@
       const eye = new THREE.Group();
       eye.position.set(side * 0.345, 0.075, 0.652);
       head.add(eye);
-      addSphere(THREE, eye, eyeRim, [0, 0, 0], [0.137, 0.185, 0.052], 56);
-      addSphere(THREE, eye, dark, [0, 0, 0.018], [0.128, 0.174, 0.052], 56);
-      addSphere(THREE, eye, iris, [0, -0.004, 0.061], [0.109, 0.143, 0.034], 56);
-      addSphere(THREE, eye, pupil, [0, 0.004, 0.085], [0.071, 0.105, 0.023], 48);
-      addSphere(THREE, eye, eyeSparkle, [-0.040, 0.067, 0.108], [0.026, 0.036, 0.010], 32);
-      addSphere(THREE, eye, eyeSparkle, [0.043, -0.044, 0.108], [0.013, 0.018, 0.008], 24);
-      addSphere(THREE, eye, eyeSparkle, [-0.065, -0.092, 0.112], [0.010, 0.013, 0.007], 18);
+      addSphere(THREE, eye, eyeRim, [0, 0, 0], [0.128, 0.171, 0.045], 56);
+      addSphere(THREE, eye, dark, [0, 0, 0.012], [0.119, 0.161, 0.045], 56);
+      addSphere(THREE, eye, iris, [0, -0.006, 0.050], [0.103, 0.137, 0.031], 56);
+      addSphere(THREE, eye, pupil, [0, 0.002, 0.073], [0.069, 0.101, 0.022], 48);
+      addSphere(THREE, eye, eyeSparkle, [-0.036, 0.061, 0.092], [0.023, 0.031, 0.009], 32);
+      addSphere(THREE, eye, eyeSparkle, [0.040, -0.041, 0.092], [0.011, 0.015, 0.007], 24);
       eyes.push(eye);
       eyeBaseX.push(side * 0.345);
       brows.push(addBrow(THREE, head, furShadow, side * 0.30, side));
