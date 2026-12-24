@@ -164,6 +164,10 @@ jobs:
               if required not in advanced_js:
                   raise SystemExit(f"高度分析・自動復旧の必須処理がありません: {required}")
           grid_js = Path("grid-command-center.js").read_text(encoding="utf-8")
+          if any(token in html for token in ('data-view="bg"', 'data-view="planning"', 'id="bg"', 'id="planning"', 'function addBG(', 'function renderPlanning(')):
+              raise SystemExit("BG管理／計画・実績タブまたは関連処理が残っています")
+          if 'id="imbOnly" checked' not in html or "setInterval(clock,1000)" not in html or "function fmtManKw(value)" not in html:
+              raise SystemExit("インバランスの選択エリア初期ON、時計1秒更新、万kW表示のいずれかが未設定です")
           reserve_source = Path("fetch_occto_reserve.py").read_text(encoding="utf-8")
           for required in ["def select_active_interval(", "record_datetime(row) > now_naive", "datetime(2026, 12, 24, 13, 46, tzinfo=JST)", '"2026-12-24 14:00"']:
               if required not in reserve_source:
@@ -184,9 +188,13 @@ jobs:
               "OCCTO 02・エリア別需要／供給力／予備力",
               "OCCTO 02コマ",
               "電力需給フライトレコーダー",
+              "data-recorder-area",
+              "pgm-recorder-area-tabs",
           ]:
               if required not in grid_js:
                   raise SystemExit(f"OCCTO 02フライトレコーダーの必須処理がありません: {required}")
+          if "function renderRecorderAreaTabs()" not in grid_js or "AREAS.map(area=>" not in grid_js:
+              raise SystemExit("フライトレコーダーの9エリア切替タブがありません")
           recorder_start = grid_js.find("function drawHistory(){")
           recorder_end = grid_js.find("\nfunction renderTimeline(){", recorder_start)
           recorder_draw = grid_js[recorder_start:recorder_end]
