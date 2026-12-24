@@ -778,18 +778,39 @@ jobs:
           from pathlib import Path
 
           generation = json.loads(Path("occto_generation.json").read_text(encoding="utf-8"))
-          area = json.loads(Path("occto_reserve.json").read_text(encoding="utf-8"))
           gen_rows = generation.get("records", [])
-          area_rows = area.get("records", [])
           if generation.get("status") != "ok" or not gen_rows:
               print("::warning::OCCTO発電履歴が未取得のため、時刻整合チェックはスキップします。フライトレコーダーでは欠損として扱います。")
               raise SystemExit(0)
 
-          area_keys = {
-              (row.get("area"), row.get("targetDate"), row.get("time"))
-              for row in area_rows
-              if row.get("area") and row.get("targetDate") and row.get("time")
-          }
+          # The live 02/05 feeds are intentionally limited to today's,
+          # tomorrow's and day-after-tomorrow's planning horizons. Historical
+          # unit-generation rows must therefore be validated against the
+          # corresponding date archives, not only the current live JSON.
+          archive_dir = Path("occto_reserve_history")
+          area_keys = set()
+          required_days = {str(row.get("ts", ""))[:10] for row in gen_rows}
+          missing_archives = []
+          for day in sorted(required_days):
+              archive_path = archive_dir / f"{day}.json"
+              if not archive_path.is_file():
+                  missing_archives.append(day)
+                  continue
+              archive = json.loads(archive_path.read_text(encoding="utf-8"))
+              if archive.get("date") != day:
+                  raise SystemExit(f"{day}: 日別アーカイブの日付が一致しません")
+              sources = archive.get("sources", {})
+              source_rows = []
+              for data_type in ("02", "05"):
+                  source = sources.get(data_type, {})
+                  if isinstance(source, dict):
+                      source_rows.extend(source.get("records", []))
+              for row in source_rows:
+                  if row.get("targetDate") == day and row.get("area") and row.get("time"):
+                      area_keys.add((row.get("area"), day, row.get("time")))
+          if missing_archives:
+              raise SystemExit("発電実績の対象日別OCCTOアーカイブがありません: " + ", ".join(missing_archives))
+
           aligned = 0
           complete = 0
           for row in gen_rows:
@@ -808,7 +829,7 @@ jobs:
               end_time = "24:00" if end == 1440 else f"{end // 60:02d}:{end % 60:02d}"
               key = (row.get("area"), day, end_time)
               if key not in area_keys:
-                  raise SystemExit(f"発電実績をOCCTOエリア需給コマへ整列できません: {key}")
+                  raise SystemExit(f"発電実績をOCCTO日別エリア需給アーカイブへ整列できません: {key}")
               aligned += 1
               if row.get("complete") is True:
                   if row.get("generation") is None or row.get("missingUnitCount") != 0:
@@ -818,7 +839,7 @@ jobs:
                   raise SystemExit(f"ユニット欠測コマを完全合計として扱っています: {key}")
           if aligned != len(gen_rows):
               raise SystemExit(f"発電実績の時刻整列件数が一致しません: {aligned}/{len(gen_rows)}")
-          print(f"フライトレコーダーOCCTO時刻整合OK: {aligned}件 / 完全合計 {complete}件 / 30分平均万kW")
+          print(f"フライトレコーダーOCCTO時刻整合OK: {aligned}件 / 完全合計 {complete}件 / 日別履歴{len(required_days)}日 / 30分平均万kW")
           PY
 
       - name: Publish current power and wide-area reserve data early
