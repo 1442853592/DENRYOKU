@@ -49,6 +49,8 @@ function day(v){return v?new Date(String(v)+'T12:00:00+09:00').toLocaleDateStrin
 function weatherCodeLabel(code){
  const c=Number(code);
  if(!Number.isFinite(c))return '天気予報';
+ // JMA 2xx codes 202/203 describe cloudy weather including rain.
+ if([202,203].includes(c))return 'くもり・雨';
  if(c>=100&&c<1000){const group=Math.floor(c/100);return group===1?'晴れ':group===2?'くもり':group===3?'雨':group===4?'雪':'天気予報'}
  if(c===0)return '快晴';
  if(c===1)return 'おおむね晴れ';
@@ -67,7 +69,7 @@ function weatherGlyph(code,symbol,precipitation=0,pop=0,kindOverride=null){
  const label=String(symbol||'').toLowerCase(),c=Number(code),amount=Number(precipitation),chance=Number(pop);
  if(label.includes('thunder')||label.includes('雷')||[95,96,99].includes(c))return '⛈️';
  if(label.includes('snow')||label.includes('sleet')||label.includes('雪')||[71,73,75,77,85,86].includes(c))return '🌨️';
- const rainCode=[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c)||(c>=300&&c<400);
+ const rainCode=[51,53,55,56,57,61,63,65,66,67,80,81,82,202,203].includes(c)||(c>=300&&c<400);
  if(label.includes('rain')||label.includes('drizzle')||label.includes('shower')||label.includes('雨')||rainCode||(Number.isFinite(amount)&&amount>=0.05)||(Number.isFinite(chance)&&chance>=50))return '🌧️';
  if(label.includes('fog')||label.includes('霧')||c===45||c===48)return '🌫️';
  if(label.includes('cloud')||label.includes('曇')||c===3||(c>=200&&c<300))return '☁️';
@@ -85,28 +87,48 @@ function hourlyWeatherKind(row){
 }
 function dailyWeatherInfo(row){
  const date=row?.date||selectedForecastDate;
- const hours=(forecastModel()?.data?.hourly||[]).filter(item=>rowDate(item)===date);
- const rainByHours=hours.reduce((sum,item)=>sum+Math.max(0,Number(item.precipitation)||0),0);
+ const source=models();
+ const rainTotals=[],popValues=[],rainHourKeys=new Set();
  const rawDailyRain=row?.precipitation_sum;
  const dailyRain=rawDailyRain!==null&&rawDailyRain!==undefined&&rawDailyRain!==''&&Number.isFinite(Number(rawDailyRain))?Math.max(0,Number(rawDailyRain)):0;
- // Daily totals can disagree with hourly model fields; never let a zero daily total hide a rainy hour.
- const rainTotal=Math.max(dailyRain,rainByHours);
- const rainHours=hours.filter(item=>hourlyWeatherKind(item)==='rain'||hourlyPrecipitation(item)>=0.05||Number(item.precipitation_probability)>=50);
- const rawPop=row?.precipitation_probability_max??row?.pop;
- const pop=rawPop===null||rawPop===undefined||rawPop===''?null:Number(rawPop);
- const label=String(row?.weather||weatherCodeLabel(row?.weather_code??row?.weatherCode)||'天気予報');
- const codeKind=conditionKind(row?.weather_code??row?.weatherCode,label,row?.symbol,0,pop);
- const textualRain=/雨|みぞれ|にわか|rain|shower/i.test(label);
- const hasRain=textualRain||codeKind==='rain'||rainTotal>=0.05||rainHours.length>0||(Number.isFinite(pop)&&pop>=50);
+ if(dailyRain>0)rainTotals.push(dailyRain);
+ const officialPop=row?.pop;
+ if(officialPop!==null&&officialPop!==undefined&&officialPop!==''&&Number.isFinite(Number(officialPop)))popValues.push(Number(officialPop));
+ if(row?.precipitation_probability_max!==null&&row?.precipitation_probability_max!==undefined&&row?.precipitation_probability_max!==''&&Number.isFinite(Number(row.precipitation_probability_max)))popValues.push(Number(row.precipitation_probability_max));
+ // Use all available model signals so one sunny model cannot hide rain in the JMA forecast or another model.
+ for(const id of MODEL_ORDER){
+  const model=source[id];if(!model)continue;
+  const dayRow=(model.daily||[]).find(item=>item.date===date);
+  if(dayRow){
+   const amount=Number(dayRow.precipitation_sum);
+   if(Number.isFinite(amount))rainTotals.push(Math.max(0,amount));
+   const chance=Number(dayRow.precipitation_probability_max);
+   if(Number.isFinite(chance))popValues.push(chance);
+  }
+  const modelHours=(model.hourly||[]).filter(item=>rowDate(item)===date);
+  if(modelHours.length)rainTotals.push(modelHours.reduce((sum,item)=>sum+Math.max(0,hourlyPrecipitation(item)),0));
+  modelHours.forEach(item=>{
+   if(hourlyWeatherKind(item)==='rain'||hourlyPrecipitation(item)>=0.05||Number(item.precipitation_probability)>=50)rainHourKeys.add(String(item.time||rowHour(item)));
+  });
+ }
+ const rainTotal=rainTotals.length?Math.max(...rainTotals):0;
+ const pop=popValues.length?Math.max(...popValues):null;
+ const hours=(forecastModel()?.data?.hourly||[]).filter(item=>rowDate(item)===date);
+ const label=String(row?.weather||weatherCodeLabel(row?.weather_code??row?.weatherCode)||'天気予報').replace(/　/g,' ').replace(/\s+/g,' ').trim();
+ const code=Number(row?.weather_code??row?.weatherCode);
+ const codeKind=conditionKind(code,label,row?.symbol,0,pop);
+ const textualRain=/雨|みぞれ|にわか|rain|shower/i.test(label)||[202,203].includes(code);
+ const hasRain=textualRain||codeKind==='rain'||rainTotal>=0.05||rainHourKeys.size>0||(Number.isFinite(pop)&&pop>=50);
  const kind=hasRain?'rain':codeKind;
- const description=hasRain?(rainTotal>=0.05||rainHours.length?'雨の時間あり':'雨の可能性'):(label==='天気予報'?conditionName(kind):label);
- return {kind,label:description,rainTotal,pop,rainHours:rainHours.length,hours};
+ const period=label.match(/(未明|明け方|朝|昼前|昼過ぎ|夕方|夜)\s*(?:から|〜|後)\s*(未明|明け方|朝|昼前|昼過ぎ|夕方|夜)/);
+ const description=textualRain?(period?period[1]+'〜'+period[2]+'は雨':/くもり|曇/.test(label)?'くもり・雨':'雨'):(hasRain?(rainHourKeys.size?'雨の時間あり':'雨の可能性'):(label==='天気予報'?conditionName(kind):label));
+ return {kind,label:description,rainTotal,pop,rainHours:rainHourKeys.size,hours};
 }
 function conditionKind(code,text,symbol,precipitation=0,pop=0){
  const v=(String(text||'')+' '+String(symbol||'')).toLowerCase(),n=Number(code);
  if(/雷|thunder/.test(v)||[95,96,99].includes(n))return 'thunder';
  if(/雪|みぞれ|snow|sleet/.test(v)||[71,73,75,77,85,86].includes(n)||(n>=400&&n<500))return 'snow';
- if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v)||[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(n)||(n>=300&&n<400)||Number(precipitation)>=0.05||Number(pop)>=50)return 'rain';
+ if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v)||[51,53,55,56,57,61,63,65,66,67,80,81,82,202,203].includes(n)||(n>=300&&n<400)||Number(precipitation)>=0.05||Number(pop)>=50)return 'rain';
  if(/霧|fog/.test(v)||n===45||n===48)return 'fog';
  if(/くもり|曇|cloud|overcast/.test(v))return /晴|sun/.test(v)?'partly':'cloud';
  if(/晴|快晴|sun|clear/.test(v))return 'clear';
