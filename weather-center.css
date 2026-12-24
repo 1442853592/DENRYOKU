@@ -206,3 +206,7 @@
  .weather-model-temp{font-size:13px}.weather-model-condition{font-size:9px}
 }
 @media(prefers-reduced-motion:reduce){.weather-nowcast-marker{box-shadow:none}}
+
+/* JMA nowcast map: keep the crop panoramic while retaining square source tiles. */
+.weather-nowcast-map{aspect-ratio:16/9;min-height:0}
+.weather-nowcast-grid{position:absolute;top:50%;left:50%;width:min(100%,640px);aspect-ratio:1;transform:translate(-50%,-50%)}

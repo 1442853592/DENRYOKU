@@ -67,7 +67,7 @@ function weatherGlyph(code,symbol,precipitation=0,pop=0){
  if(label.includes('thunder')||label.includes('雷')||[95,96,99].includes(c))return '⛈️';
  if(label.includes('snow')||label.includes('sleet')||label.includes('雪')||[71,73,75,77,85,86].includes(c))return '🌨️';
  const rainCode=[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c)||(c>=300&&c<400);
- if(label.includes('rain')||label.includes('drizzle')||label.includes('shower')||label.includes('雨')||rainCode||(Number.isFinite(amount)&&amount>=0.05)||(Number.isFinite(chance)&&chance>=70))return '🌧️';
+ if(label.includes('rain')||label.includes('drizzle')||label.includes('shower')||label.includes('雨')||rainCode||(Number.isFinite(amount)&&amount>=0.05)||(Number.isFinite(chance)&&chance>=50))return '🌧️';
  if(label.includes('fog')||label.includes('霧')||c===45||c===48)return '🌫️';
  if(label.includes('cloud')||label.includes('曇')||c===3||(c>=200&&c<300))return '☁️';
  if(c>=100&&c<200)return '🌤️';
@@ -93,7 +93,7 @@ function dailyWeatherInfo(row){
  const pop=rawPop===null||rawPop===undefined||rawPop===''?null:Number(rawPop);
  const label=String(row?.weather||weatherCodeLabel(row?.weather_code??row?.weatherCode)||'天気予報');
  const textualRain=/雨|みぞれ|にわか|rain|shower/i.test(label);
- const hasRain=textualRain||rainTotal>=0.05||rainHours.length>0||(Number.isFinite(pop)&&pop>=70);
+ const hasRain=textualRain||rainTotal>=0.05||rainHours.length>0||(Number.isFinite(pop)&&pop>=50);
  const kind=hasRain?'rain':conditionKind(row?.weather_code??row?.weatherCode,label,row?.symbol,0,pop);
  const description=hasRain?(rainTotal>=0.05||rainHours.length?'雨の時間あり':'雨の可能性'):(label==='天気予報'?conditionName(kind):label);
  return {kind,label:description,rainTotal,pop,rainHours:rainHours.length,hours};
@@ -102,7 +102,7 @@ function conditionKind(code,text,symbol,precipitation=0,pop=0){
  const v=(String(text||'')+' '+String(symbol||'')).toLowerCase(),n=Number(code);
  if(/雷|thunder/.test(v)||[95,96,99].includes(n))return 'thunder';
  if(/雪|みぞれ|snow|sleet/.test(v)||[71,73,75,77,85,86].includes(n)||(n>=400&&n<500))return 'snow';
- if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v)||[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(n)||(n>=300&&n<400)||Number(precipitation)>=0.05||Number(pop)>=70)return 'rain';
+ if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v)||[51,53,55,56,57,61,63,65,66,67,80,81,82].includes(n)||(n>=300&&n<400)||Number(precipitation)>=0.05||Number(pop)>=50)return 'rain';
  if(/霧|fog/.test(v)||n===45||n===48)return 'fog';
  if(/くもり|曇|cloud|overcast/.test(v))return /晴|sun/.test(v)?'partly':'cloud';
  if(/晴|快晴|sun|clear/.test(v))return 'clear';
@@ -183,7 +183,7 @@ function renderWeatherScene(host,plan,date){
 const AREA_COORDINATES={
  '北海道':[43.0618,141.3545],'東北':[38.2682,140.8694],'東京':[35.6812,139.7671],
  '中部':[35.1815,136.9066],'北陸':[36.5613,136.6562],'関西':[34.6937,135.5023],
- '中国':[34.3853,132.4553],'四国':[34.3428,136.6562],'九州':[33.5902,130.4017],'沖縄':[26.2124,127.6809]
+ '中国':[34.3853,132.4553],'四国':[34.3428,134.0466],'九州':[33.5902,130.4017],'沖縄':[26.2124,127.6809]
 };
 let nowcastMode='observed',nowcastGeneration=0,nowcastLastKey='',nowcastLastAt=0;
 function nowcastStamp(value){
