@@ -130,6 +130,36 @@ function conditionKind(code,text,symbol,precipitation=0,pop=0){
  return 'cloud';
 }
 function conditionName(kind){return ({clear:'晴れ',partly:'晴れ間',cloud:'くもり',rain:'雨',snow:'雪',fog:'霧',thunder:'雷雨'})[kind]||'天気予報';}
+function weatherSequence(row,info){
+ const text=String(row?.weather||'').replace(/　/g,' ');
+ const found=[];
+ const patterns=[[/快晴|晴れ|晴(?!れ間)/g,'clear'],[/くもり|曇り|曇/g,'cloud'],[/みぞれ|雨|にわか/g,'rain'],[/雪/g,'snow'],[/雷/g,'thunder'],[/霧/g,'fog']];
+ patterns.forEach(([regex,kind])=>{let match;while((match=regex.exec(text))!==null)found.push({at:match.index,kind})});
+ found.sort((a,b)=>a.at-b.at);
+ const ordered=[...new Set(found.map(item=>item.kind))];
+ if(/時々|時どき|一時/.test(text)&&ordered.length>1){
+  const first=ordered[0],second=ordered[1];
+  if((first==='clear'&&second==='cloud')||(first==='cloud'&&second==='clear'))return ['partly'];
+ }
+ if(ordered.length>1)return ordered.slice(0,3);
+ const model=forecastModel(),rows=(model?.data?.hourly||[]).filter(item=>rowDate(item)===(row?.date||selectedForecastDate));
+ const hourly=[];
+ rows.forEach(item=>{const kind=hourlyWeatherKind(item);if(hourly[hourly.length-1]!==kind)hourly.push(kind)});
+ const compact=hourly.filter((kind,index)=>index===0||kind!==hourly[index-1]);
+ if(compact.length>1)return compact.slice(0,3);
+ return [info?.kind||conditionKind(row?.weather_code??row?.weatherCode,text,'',0,info?.pop)];
+}
+function renderWeatherFlow(host,row,info,extraClass=''){
+ host.className=('weather-weather-flow '+extraClass).trim();host.replaceChildren();
+ const sequence=weatherSequence(row,info);
+ sequence.forEach((kind,index)=>{
+  if(index)node(host,'span','weather-flow-arrow','→');
+  const icon=node(host,'span','weather-flow-icon',weatherGlyph(null,'',0,0,kind));
+  icon.setAttribute('aria-label',conditionName(kind));
+ });
+ host.setAttribute('aria-label',sequence.map(conditionName).join('から'));
+}
+
 function status(v){return ({ok:['取得済み','good'],partial:['一部取得','warn'],stale:['前回値','warn'],error:['取得エラー','bad'],not_configured:['APIキー未設定','muted'],contract_required:['契約が必要','muted']})[v]||['状態確認中','muted']}
 function models(){
  const source=region()?.sources?.open_meteo?.models||{};
@@ -170,7 +200,7 @@ function selectedDay(){
 }
 function selectedDayHourlyRows(){return (forecastModel()?.data?.hourly||[]).filter(row=>rowDate(row)===selectedForecastDate)}
 function scenePlan(dayRow){
- const rows=selectedDayHourlyRows();
+ const rows=selectedForecastDate===jstToday()?selectedHourlyRows():selectedDayHourlyRows();
  if(rows.length){
   const first=rows[0],from=hourlyWeatherKind(first);
   const change=rows.slice(1).find(row=>hourlyWeatherKind(row)!==from);
@@ -197,57 +227,162 @@ const AREA_COORDINATES={
  '中部':[35.1815,136.9066],'北陸':[36.5613,136.6562],'関西':[34.6937,135.5023],
  '中国':[34.3853,132.4553],'四国':[34.3428,134.0466],'九州':[33.5902,130.4017],'沖縄':[26.2124,127.6809]
 };
+
 let nowcastMode='observed',nowcastGeneration=0,nowcastLastKey='',nowcastLastAt=0;
+let nowcastFrames=[],nowcastFrameIndex=0,nowcastZoom=9,nowcastExpanded=false,nowcastPlayback=null,nowcastRenderToken=0;
 function nowcastStamp(value){
- const m=String(value||'').match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
+ const m=String(value||'').match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
  return m?m[2]+'/'+m[3]+' '+m[4]+':'+m[5]:'時刻不明';
+}
+function nowcastMinutes(frame){
+ const a=String(frame?.basetime||''),b=String(frame?.validtime||'');
+ const parse=value=>value.length>=12?Date.UTC(+value.slice(0,4),+value.slice(4,6)-1,+value.slice(6,8),+value.slice(8,10),+value.slice(10,12)):NaN;
+ const delta=(parse(b)-parse(a))/60000;return Number.isFinite(delta)?Math.round(delta):0;
+}
+function nowcastFrameLabel(frame){
+ if(!frame)return '時刻データなし';
+ const minute=nowcastMinutes(frame);
+ return nowcastMode==='forecast'?'+'+minute+'分 · '+nowcastStamp(frame.validtime):nowcastStamp(frame.validtime)+' · '+(nowcastFrameIndex+1)+'/'+nowcastFrames.length;
+}
+function stopNowcastPlayback(){
+ if(nowcastPlayback){clearInterval(nowcastPlayback);nowcastPlayback=null}
+ const button=$('weatherNowcastPlay');if(button)button.textContent='▶ 再生';
+}
+function updateNowcastControls(){
+ const slider=$('weatherNowcastTime'),label=$('weatherNowcastTimeLabel'),prev=$('weatherNowcastPrev'),next=$('weatherNowcastNext');
+ const frame=nowcastFrames[nowcastFrameIndex];
+ if(slider){slider.min='0';slider.max=String(Math.max(0,nowcastFrames.length-1));slider.value=String(nowcastFrameIndex);slider.disabled=nowcastFrames.length<2}
+ if(label)label.textContent=nowcastFrameLabel(frame);
+ if(prev)prev.disabled=nowcastFrames.length<2||nowcastFrameIndex<=0;
+ if(next)next.disabled=nowcastFrames.length<2||nowcastFrameIndex>=nowcastFrames.length-1;
+ const modalLabel=$('weatherNowcastModalStatus');
+ if(modalLabel)modalLabel.textContent=frame?(nowcastMode==='forecast'?'予測対象 ':'実況解析 ')+nowcastStamp(frame.validtime)+' / '+(nowcastFrameIndex+1)+' of '+nowcastFrames.length:'時刻データなし';
+}
+function setNowcastStatus(message){
+ const inline=$('weatherNowcastStatus'),modal=$('weatherNowcastModalStatus');
+ if(inline)inline.textContent=message;
+ if(modal)modal.textContent=message;
 }
 function tilePosition(lat,lon,zoom){
  const count=2**zoom,latRad=lat*Math.PI/180,worldX=(lon+180)/360*count;
  const worldY=(1-Math.asinh(Math.tan(latRad))/Math.PI)/2*count;
  return {x:Math.floor(worldX),y:Math.floor(worldY),fx:worldX-Math.floor(worldX),fy:worldY-Math.floor(worldY)};
 }
+function drawNowcastFrame(index,zoom=nowcastExpanded?nowcastZoom:9,allowFallback=true){
+ const host=$('weatherNowcastMap'),frame=nowcastFrames[index];
+ if(!host||!frame)return;
+ nowcastFrameIndex=Math.max(0,Math.min(index,nowcastFrames.length-1));
+ const renderToken=++nowcastRenderToken,coordinates=AREA_COORDINATES[area]||AREA_COORDINATES['東京'];
+ const pos=tilePosition(coordinates[0],coordinates[1],zoom);
+ host.replaceChildren();host.dataset.zoom=String(zoom);host.dataset.validtime=frame.validtime;
+ host.setAttribute('aria-label',area+' '+(nowcastMode==='forecast'?'短時間予測':'実況解析')+' '+nowcastStamp(frame.validtime)+'の気象庁高解像度降水ナウキャスト');
+ const grid=node(host,'div','weather-nowcast-grid');
+ grid.dataset.basetime=frame.basetime;grid.dataset.validtime=frame.validtime;grid.dataset.overlayProduct='hrpns';grid.dataset.zoom=String(zoom);
+ let settled=0,overlayLoaded=0,overlayFailures=0,baseLoaded=0,baseFailures=0,finished=false;
+ const finish=()=>{
+  if(finished||settled<9)return;finished=true;
+  if(renderToken!==nowcastRenderToken)return;
+  if(overlayLoaded===0&&allowFallback&&zoom>8){
+   setNowcastStatus('高解像度タイルを再確認中 · ズームを調整');
+   drawNowcastFrame(nowcastFrameIndex,zoom-1,false);return;
+  }
+  const quality='雨雲 '+overlayLoaded+'/9 · 地図 '+baseLoaded+'/9';
+  if(overlayLoaded===0)setNowcastStatus('雨雲タイルを取得できません · '+quality+' · 気象庁公式で確認してください');
+  else if(overlayFailures>0||baseFailures>0)setNowcastStatus(quality+' · 欠損タイルあり');
+  else setNowcastStatus((nowcastMode==='forecast'?'予測 ':'実況 ')+nowcastStamp(frame.validtime)+' · '+quality+' · 5分刻み');
+ };
+ for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+  const x=pos.x+dx,y=pos.y+dy,tile=node(grid,'div','weather-nowcast-tile');
+  const base=node(tile,'img','weather-nowcast-base');base.alt='';base.decoding='async';base.loading='eager';base.draggable=false;
+  base.onload=()=>{baseLoaded++;settled++;finish()};
+  base.onerror=()=>{baseFailures++;settled++;finish()};
+  base.src='https://cyberjapandata.gsi.go.jp/xyz/std/'+zoom+'/'+x+'/'+y+'.png';
+  const overlay=node(tile,'img','weather-nowcast-overlay');overlay.alt='';overlay.decoding='async';overlay.loading='eager';overlay.draggable=false;
+  overlay.onload=()=>{overlayLoaded++;settled++;finish()};
+  overlay.onerror=()=>{overlayFailures++;overlay.classList.add('is-unavailable');settled++;finish()};
+  overlay.src='https://www.jma.go.jp/bosai/jmatile/data/nowc/'+frame.basetime+'/none/'+frame.validtime+'/surf/hrpns/'+zoom+'/'+x+'/'+y+'.png';
+ }
+ const marker=node(grid,'span','weather-nowcast-marker','●');
+ marker.style.left=((pos.fx+1)/3*100)+'%';marker.style.top=((pos.fy+1)/3*100)+'%';
+ marker.setAttribute('aria-label',area+'の代表地点');
+ updateNowcastControls();
+ setNowcastStatus((nowcastMode==='forecast'?'予測 ':'実況 ')+nowcastStamp(frame.validtime)+' · タイル取得中…');
+ window.setTimeout(()=>{
+  if(renderToken!==nowcastRenderToken||finished)return;
+  const quality='雨雲 '+overlayLoaded+'/9 · 地図 '+baseLoaded+'/9';
+  setNowcastStatus(overlayLoaded===0?'雨雲タイルの応答がありません · '+quality:quality+' · 読込に時間がかかっています');
+ },6500);
+}
+function stepNowcast(delta){
+ stopNowcastPlayback();
+ const next=Math.max(0,Math.min(nowcastFrames.length-1,nowcastFrameIndex+delta));
+ if(next!==nowcastFrameIndex)drawNowcastFrame(next);
+}
+function toggleNowcastPlayback(){
+ if(nowcastPlayback){stopNowcastPlayback();return}
+ if(nowcastFrames.length<2)return;
+ if(nowcastFrameIndex>=nowcastFrames.length-1)drawNowcastFrame(0);
+ const button=$('weatherNowcastPlay');if(button)button.textContent='Ⅱ 停止';
+ nowcastPlayback=setInterval(()=>{
+  if(nowcastFrameIndex>=nowcastFrames.length-1){stopNowcastPlayback();return}
+  drawNowcastFrame(nowcastFrameIndex+1);
+ },750);
+}
+function setRadarExpanded(open){
+ const modal=$('weatherRadarModal'),map=$('weatherNowcastMap'),timeline=$('weatherNowcastTimeline');
+ if(!modal||!map||!timeline)return;
+ if(open===nowcastExpanded)return;
+ nowcastExpanded=open;stopNowcastPlayback();
+ if(open){
+  modal.hidden=false;document.body.classList.add('weather-radar-open');
+  $('weatherNowcastExpandedMount')?.appendChild(map);
+  $('weatherNowcastExpandedControls')?.appendChild(timeline);
+  nowcastZoom=10;
+  $('weatherRadarZoomLabel').textContent='ズーム '+nowcastZoom;
+  $('weatherRadarClose')?.focus();
+ }else{
+  $('weatherNowcastMapInlineMount')?.appendChild(map);
+  $('weatherNowcastTimelineHome')?.appendChild(timeline);
+  modal.hidden=true;document.body.classList.remove('weather-radar-open');
+  nowcastZoom=9;
+  $('weatherNowcastExpand')?.focus();
+ }
+ if(nowcastFrames.length)drawNowcastFrame(nowcastFrameIndex,open?nowcastZoom:9);
+}
+function changeRadarZoom(delta){
+ if(!nowcastExpanded)return;
+ const next=Math.max(8,Math.min(12,nowcastZoom+delta));
+ if(next===nowcastZoom)return;
+ nowcastZoom=next;
+ const label=$('weatherRadarZoomLabel');if(label)label.textContent='ズーム '+nowcastZoom;
+ if(nowcastFrames.length)drawNowcastFrame(nowcastFrameIndex,nowcastZoom);
+}
 async function renderNowcast(force=false){
  const host=$('weatherNowcastMap'),statusNode=$('weatherNowcastStatus');
  if(!host||!statusNode)return;
  const key=area+':'+nowcastMode;
- if(!force&&key===nowcastLastKey&&Date.now()-nowcastLastAt<240000&&host.querySelector('.weather-nowcast-tile'))return;
- const generation=++nowcastGeneration,coordinates=AREA_COORDINATES[area]||AREA_COORDINATES['東京'];
- host.replaceChildren();host.classList.remove('is-fallback');statusNode.textContent='気象庁の最新データを確認中…';
+ if(!force&&key===nowcastLastKey&&Date.now()-nowcastLastAt<240000&&nowcastFrames.length)return;
+ const generation=++nowcastGeneration;
+ stopNowcastPlayback();nowcastFrames=[];updateNowcastControls();
+ host.replaceChildren();setNowcastStatus('気象庁の最新時刻一覧を確認中…');
  try{
   const product=nowcastMode==='forecast'?'N2':'N1';
   const response=await fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_'+product+'.json',{cache:'no-store'});
   if(!response.ok)throw new Error('気象庁時刻データ HTTP '+response.status);
-  const times=await response.json(),frame=Array.isArray(times)?times[0]:null;
-  if(!frame?.basetime||!frame?.validtime)throw new Error('最新の降水ナウキャスト時刻を取得できません');
+  const times=await response.json();
+  const available=(Array.isArray(times)?times:[]).filter(frame=>frame?.basetime&&frame?.validtime&&Array.isArray(frame.elements)&&frame.elements.includes('hrpns'));
+  if(!available.length)throw new Error('利用可能な高解像度降水ナウキャスト時刻がありません');
   if(generation!==nowcastGeneration)return;
-  const zoom=8,pos=tilePosition(coordinates[0],coordinates[1],zoom),grid=node(host,'div','weather-nowcast-grid');
-  host.setAttribute('aria-label',area+' '+(nowcastMode==='forecast'?'60分先':'実況')+'の気象庁高解像度降水ナウキャスト');
-  let overlayFailures=0,overlayLoaded=0;
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
-   const x=pos.x+dx,y=pos.y+dy,tile=node(grid,'div','weather-nowcast-tile');
-   const base=node(tile,'img','weather-nowcast-base');base.alt='';base.loading='lazy';base.src='https://cyberjapandata.gsi.go.jp/xyz/std/'+zoom+'/'+x+'/'+y+'.png';
-   const overlay=node(tile,'img','weather-nowcast-overlay');overlay.alt='';overlay.loading='lazy';
-   overlay.src='https://www.jma.go.jp/bosai/jmatile/data/nowc/'+frame.basetime+'/none/'+frame.validtime+'/surf/hrpns/'+zoom+'/'+x+'/'+y+'.png';
-   overlay.onload=()=>{overlayLoaded++;};
-   overlay.onerror=()=>{overlayFailures++;overlay.classList.add('is-unavailable');};
-  }
-  const marker=node(grid,'span','weather-nowcast-marker','●');
-  marker.style.left=((pos.fx+1)/3*100)+'%';marker.style.top=((pos.fy+1)/3*100)+'%';
-  marker.setAttribute('aria-label',area+'の代表地点');
-  statusNode.textContent=(nowcastMode==='forecast'?'60分先予測 ':'実況解析 ')+nowcastStamp(frame.validtime)+' · 5分ごと更新';
-  grid.dataset.basetime=frame.basetime;grid.dataset.validtime=frame.validtime;grid.dataset.overlayProduct='hrpns';
+  nowcastFrames=available.slice().reverse();
+  nowcastFrameIndex=nowcastMode==='forecast'?0:nowcastFrames.length-1;
   nowcastLastKey=key;nowcastLastAt=Date.now();
-  window.setTimeout(()=>{
-   if(generation!==nowcastGeneration)return;
-   if(overlayFailures>=9){statusNode.textContent='雨雲画像を取得できません。気象庁公式ページで確認してください。';host.classList.add('is-fallback');}
-   else if(overlayLoaded===0&&overlayFailures>0){statusNode.textContent+=' · 一部タイル未取得';}
-  },4500);
+  updateNowcastControls();
+  drawNowcastFrame(nowcastFrameIndex,nowcastExpanded?nowcastZoom:9);
  }catch(error){
   if(generation!==nowcastGeneration)return;
   host.replaceChildren();host.classList.add('is-fallback');
   node(host,'div','weather-nowcast-fallback','気象庁の雨雲画像を読み込めませんでした。公式ページで最新の雨雲の動きを確認できます。');
-  statusNode.textContent='気象庁ナウキャストに接続できません';
+  setNowcastStatus('気象庁ナウキャストに接続できません');
   nowcastLastKey='';console.warn('[PGM JMA nowcast]',error);
  }
 }
@@ -288,7 +423,6 @@ function renderNow(){
  if(!picked&&!dayRow.date){node(host,'div','weather-empty','利用可能な天気データがありません。情報源の接続状態を確認してください。');$('weatherNowSource').textContent='未取得';return}
  const d=picked?.data||{},temp=d.temperature??d.temperature_2m,feels=d.feelsLike??d.apparent_temperature,humidity=d.humidity??d.relative_humidity_2m,wind=d.windSpeed??d.wind_speed_10m;
  const dayInfo=dailyWeatherInfo(dayRow),plan=scenePlan(dayRow),mainKind=plan.transition?plan.to:plan.from;
- const condition=plan.transition?conditionName(plan.from)+' → '+conditionName(plan.to):dayInfo.label;
  const root=node(host,'div','weather-google-current');root.dataset.selectedDate=selectedForecastDate||today;root.dataset.weatherKind=mainKind;
  const main=node(root,'div','weather-google-main'),copy=node(main,'div','weather-google-copy');
  node(copy,'div','weather-location-line',area+' · '+s(region()?.city,'地点')+' · '+day(selectedForecastDate));
@@ -296,13 +430,14 @@ function renderNow(){
  const tempLine=node(copy,'div','weather-current-temp'+(isToday?'':' is-range'));
  if(isToday&&temp!==undefined&&temp!==null){node(tempLine,'strong','',n(temp,1));node(tempLine,'span','','°C')}
  else{node(tempLine,'strong','',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°');node(tempLine,'span','','最高 / 最低')}
- node(copy,'div','weather-current-condition',condition);
- node(copy,'div','weather-current-feels',plan.transition?plan.fromTime+' → '+(plan.toTime||''):isToday?'体感 '+n(feels,1)+'°C':'時間別予報から天気の移り変わりを表示');
+ const flow=node(copy,'div','');renderWeatherFlow(flow,dayRow,dayInfo,'weather-weather-flow--hero');
+ node(copy,'div','weather-current-condition',dayInfo.label);
+ node(copy,'div','weather-current-feels',isToday?'体感 '+n(feels,1)+'°C':(plan.transition?plan.fromTime+' → '+(plan.toTime||''):'時間帯ごとの予報'));
  const sceneWrap=node(main,'div','weather-scene-wrap'),scene=node(sceneWrap,'div','weather-current-scene');renderWeatherScene(scene,plan,selectedForecastDate||today);
  node(sceneWrap,'div','weather-scene-caption',plan.transition?conditionName(plan.from)+' → '+conditionName(plan.to):conditionName(mainKind));
  const meta=node(root,'div','weather-current-meta');let metrics=[];
- if(isToday)metrics=[['最高 / 最低',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°'],['湿度',n(humidity,0)+'%'],['風速',n(wind,1)+' m/s'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%']];
- else{const temps=hourly.map(row=>Number(row.temperature_2m)).filter(Number.isFinite),average=temps.length?temps.reduce((sum,value)=>sum+value,0)/temps.length:null;metrics=[['平均気温',average===null?'—':n(average,1)+'°'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%'],['予想雨量',n(dayRow.precipitation_sum,1)+' mm'],['最大風速',n(dayRow.wind_speed_10m_max,1)+' m/s']]}
+ if(isToday)metrics=[['最高 / 最低',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°'],['湿度',n(humidity,0)+'%'],['風速',n(wind,1)+' m/s'],['降水確率',n(dayInfo.pop,0)+'%']];
+ else{const temps=hourly.map(row=>Number(row.temperature_2m)).filter(Number.isFinite),average=temps.length?temps.reduce((sum,value)=>sum+value,0)/temps.length:null;metrics=[['平均気温',average===null?'—':n(average,1)+'°'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%'],['予想雨量',n(dayInfo.rainTotal,1)+' mm'],['最大風速',n(dayRow.wind_speed_10m_max,1)+' m/s']]}
  metrics.forEach(([labelText,value])=>{const card=node(meta,'div','weather-current-metric');node(card,'span','',labelText);node(card,'b','',value)});
  const note=isToday?(picked?.kind==='model'?'予報目安 · '+picked.name+' · 取得 '+stamp(picked.model?.data?.checkedAt||model?.data?.checkedAt):picked?.kind==='provider'?'提供元の予報値 · '+picked.name:'気象庁の地域予報'):'予報モデル · '+(model?.name||'取得済みデータ')+' · 対象 '+day(selectedForecastDate);
  node(root,'div','weather-current-source',note+' / 観測値ではなく予報情報を含みます');
@@ -338,7 +473,7 @@ function renderDaily(){
   button.type='button';button.dataset.weatherDate=row.date;
   button.setAttribute('aria-pressed',String(row.date===selectedForecastDate));
   node(button,'b','weather-day-name',index===0&&row.date===jstToday()?'今日':day(row.date));
-  node(button,'span','weather-day-icon',weatherGlyph(row.weather_code??row.weatherCode,row.weather,info.rainTotal,info.pop,info.kind));
+  const flow=node(button,'span','weather-day-icon');renderWeatherFlow(flow,row,info,'weather-weather-flow--daily');
   node(button,'span','weather-day-desc',info.label);
   node(button,'strong','weather-day-high','↑ '+n(row.temperature_2m_max,0)+'°');
   node(button,'strong','weather-day-low','↓ '+n(row.temperature_2m_min,0)+'°');
@@ -564,9 +699,23 @@ document.addEventListener('DOMContentLoaded',()=>{
   const button=event.target.closest('button[data-nowcast-mode]');
   if(!button)return;
   nowcastMode=button.dataset.nowcastMode==='forecast'?'forecast':'observed';
+  stopNowcastPlayback();
   $('weatherNowcastModes').querySelectorAll('button[data-nowcast-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
   renderNowcast(true);
  });
+ $('weatherNowcastPrev')?.addEventListener('click',()=>stepNowcast(-1));
+ $('weatherNowcastNext')?.addEventListener('click',()=>stepNowcast(1));
+ $('weatherNowcastTime')?.addEventListener('input',event=>{stopNowcastPlayback();drawNowcastFrame(Number(event.target.value))});
+ $('weatherNowcastPlay')?.addEventListener('click',toggleNowcastPlayback);
+ $('weatherNowcastRetry')?.addEventListener('click',()=>renderNowcast(true));
+ $('weatherNowcastExpand')?.addEventListener('click',()=>setRadarExpanded(true));
+ $('weatherNowcastMap')?.addEventListener('click',()=>setRadarExpanded(true));
+ $('weatherNowcastMap')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setRadarExpanded(true)}});
+ $('weatherRadarClose')?.addEventListener('click',()=>setRadarExpanded(false));
+ $('weatherRadarOverlay')?.addEventListener('click',()=>setRadarExpanded(false));
+ $('weatherRadarZoomIn')?.addEventListener('click',()=>changeRadarZoom(1));
+ $('weatherRadarZoomOut')?.addEventListener('click',()=>changeRadarZoom(-1));
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nowcastExpanded)setRadarExpanded(false)});
  renderNowcast();load(false);
  // JMA high-resolution precipitation nowcast is refreshed independently from the 7-day model feed.
  setInterval(()=>{if(document.visibilityState==='visible')renderNowcast(true)},300000);
