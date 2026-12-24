@@ -770,19 +770,26 @@ function askWeather(){
 window.PGM_WEATHER_RENDER=()=>load(false);
 window.PGM_WEATHER_REFRESH=()=>load(true);
 window.PGM_WEATHER_SELECTED_AREA=area;
+function jstForecastWindowStart(){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const values={};parts.forEach(part=>{values[part.type]=part.value});
+ return values.year+'-'+values.month+'-'+values.day+'T'+values.hour+':'+values.minute;
+}
 window.PGM_WEATHER_AI_CONTEXT=()=>{
  const r=region();if(!data||!r)return null;
  const sources=r.sources||{},jma=sources.jma||{},om=sources.open_meteo||{},met=sources.met_no||{};
+ const forecastStart=jstForecastWindowStart();
  const safeRegion={area:r.area,city:r.city,sources:{}};
  safeRegion.sources.jma={status:jma.status,publishedAt:jma.publishedAt,daily:(Array.isArray(jma.daily)?jma.daily:[]).slice(0,7).map(x=>({date:x.date,weather:x.weather,pop:x.pop,temperature:x.temperature,minTemp:x.minTemp,maxTemp:x.maxTemp})),warning:jma.warning||jma.alert||null};
  const models={};
  Object.entries(om.models||{}).slice(0,4).forEach(([id,m])=>{
   const current=m.current||{};
+  const next24=(Array.isArray(m.hourly)?m.hourly:[]).filter(x=>String(x.time||'')>=forecastStart).slice(0,24);
   models[id]={modelName:m.modelName,checkedAt:m.checkedAt,current:{
    temperature_2m:current.temperature_2m,apparent_temperature:current.apparent_temperature,relative_humidity_2m:current.relative_humidity_2m,
    precipitation:current.precipitation,rain:current.rain,weather_code:current.weather_code,wind_speed_10m:current.wind_speed_10m,
    cloud_cover:current.cloud_cover
-  },hourly:(Array.isArray(m.hourly)?m.hourly:[]).slice(0,24).map(x=>({
+  },hourly:next24.map(x=>({
    time:x.time,temperature_2m:x.temperature_2m,precipitation_probability:x.precipitation_probability,precipitation:x.precipitation,rain:x.rain,wind_speed_10m:x.wind_speed_10m,
    cloud_cover:x.cloud_cover,cloud_cover_low:x.cloud_cover_low,cloud_cover_mid:x.cloud_cover_mid,cloud_cover_high:x.cloud_cover_high,
    shortwave_radiation:x.shortwave_radiation,direct_radiation:x.direct_radiation,diffuse_radiation:x.diffuse_radiation,
@@ -795,10 +802,10 @@ window.PGM_WEATHER_AI_CONTEXT=()=>{
  safeRegion.sources.met_no={status:met.status,current:{
   temperature_2m:met.current&&met.current.temperature_2m,relative_humidity_2m:met.current&&met.current.relative_humidity_2m,
   precipitation:met.current&&met.current.precipitation,wind_speed_10m:met.current&&met.current.wind_speed_10m
- },hourly:(Array.isArray(met.hourly)?met.hourly:[]).slice(0,12).map(x=>({time:x.time,temperature_2m:x.temperature_2m,precipitation:x.precipitation}))};
+ },hourly:(Array.isArray(met.hourly)?met.hourly:[]).filter(x=>String(x.time||'')>=forecastStart).slice(0,24).map(x=>({time:x.time,temperature_2m:x.temperature_2m,precipitation:x.precipitation}))};
  const allowed=['jma','open_meteo','met_no'];
  const providers=Object.fromEntries(Object.entries(data.providers||{}).filter(([id])=>allowed.includes(id)).map(([id,p])=>[id,{name:p.name,status:p.status,checkedAt:p.checkedAt,message:p.message,url:p.url}]));
- return {updatedAt:data.updatedAt,selectedArea:area,timezone:'Asia/Tokyo',providers,regions:[safeRegion],notes:(data.notes||[]).slice(0,5)};
+ return {updatedAt:data.updatedAt,selectedArea:area,forecastWindowStart:forecastStart,forecastHours:24,timezone:'Asia/Tokyo',providers,regions:[safeRegion],notes:(data.notes||[]).slice(0,5)};
 };
 
 document.addEventListener('DOMContentLoaded',()=>{
