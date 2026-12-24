@@ -777,6 +777,19 @@ def parse_okinawa(today: date) -> dict[str, Any]:
     raise RuntimeError("沖縄電力の公式見通しページを取得できません: " + " / ".join(errors)[:1800])
 
 
+def extract_labeled_update(text: str) -> str | None:
+    """Return a source update date only when it is explicitly labeled as such."""
+    normalized = unicodedata.normalize("NFKC", text or "")
+    match = re.search(
+        r"(?:更新|公表|発表|公開)(?:日時|日)\s*[:：]?\s*"
+        r"(20\d{2}[年/.-]\s*\d{1,2}[月/.-]\s*\d{1,2}日?"
+        r"(?:\s*\d{1,2}[:時]\s*\d{1,2}分?)?)",
+        normalized,
+        flags=re.IGNORECASE,
+    )
+    return clean(match.group(1)) if match else None
+
+
 def parse_tohoku(today: date) -> dict[str, Any]:
     """Read Tohoku's official forecast GIF first, then fall back to its dated PDF notices."""
     page_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
@@ -871,11 +884,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         }
         if not mapping:
             raise RuntimeError("公式見通し画像から有効な日付付きデータを生成できません")
-        updated_match = re.search(
-            r"(20\d{2}[年/.-]\s*\d{1,2}[月/.-]\s*\d{1,2}日?[^<]{0,30})",
-            html,
-        )
-        updated = clean(updated_match.group(1)) if updated_match else datetime.now(JST).isoformat(timespec="minutes")
+        updated = extract_labeled_update(html)
         print(
             f"[OK] 東北: 公式GIF OCR {image_url} "
             f"{ {key.isoformat(): value.get('status') for key, value in mapping.items()} }"
@@ -1235,6 +1244,8 @@ def run() -> int:
 
 
 def self_test() -> int:
+    assert extract_labeled_update("<p>2015年3月31日以前に契約申込みを受付した設備</p>") is None
+    assert extract_labeled_update("<p>最終更新日：2026年12月24日 12:10</p>") == "2026年12月24日 12:10"
     parser = HtmlTables()
     parser.feed("""
       <table>
