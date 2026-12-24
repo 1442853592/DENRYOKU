@@ -4294,6 +4294,7 @@ let imbalanceIndex=null,imbalanceData=null,imbalanceMonthCache=new Map(),imbSele
 window.PGM_DATA=Object.defineProperties({},{
  power:{get:()=>dashboardPowerPayload},
  generationMix:{get:()=>generationMixPayload},
+ occtoGeneration:{get:()=>occtoGenerationPayload},
  // 高度分析は常に当日・翌日（02）を参照し、翌々日（05）を混ぜない。
  occto:{get:()=>occtoReserve},
  solar:{get:()=>solarOutlookPayload},
@@ -4301,6 +4302,7 @@ window.PGM_DATA=Object.defineProperties({},{
  imbalanceMonth:{get:()=>imbalanceData}
 });
 window.PGM_LOAD_GENERATION_MIX=loadGenerationMixDataset;
+window.PGM_LOAD_OCCTO_GENERATION=loadOcctoGenerationDataset;
 const imbColors=['#65d99a','#62c5d8','#8fb6f2','#d5b56a','#a9d2b8','#b0a0df','#d28f78','#7bc3c0','#c2cbd0'];
 function imbMonth(date){return date.slice(0,7).replace('-','')}
 function imbRecords(date){return Array.isArray(imbalanceData?.records)?imbalanceData.records.filter(r=>r.date===date):[]}
