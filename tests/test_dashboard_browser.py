@@ -331,6 +331,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     };
                 }""", view_id)
                 self.assertEqual(state["activeViews"], [view_id])
+                self.assertFalse(self.page.locator("#" + view_id).evaluate("(node) => node.hidden"))
+                self.assertTrue(
+                    self.page.locator(".view:not(.active)").evaluate_all(
+                        "(nodes) => nodes.every(node => node.hidden)"
+                    ),
+                    "every non-active view must carry the HTML hidden state",
+                )
                 self.assertEqual(state["panelOwner"], "wide-reserve")
                 self.assertTrue(state["panelInWideReserve"])
                 self.assertFalse(state["panelInsideTarget"])

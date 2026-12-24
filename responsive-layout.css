@@ -922,3 +922,11 @@ body[data-pgm-theme] #advanced-monitor :is(#occtoReservePanel,.occto-block-summa
  display:none!important;
  visibility:hidden!important;
 }
+
+/* PGM_HARD_VIEW_ISOLATION_20261225
+   The hidden attribute is the source of truth for inactive top-level views.
+   This prevents any legacy mobile display rule from exposing a previous tab. */
+body[data-pgm-theme] .view[hidden]{
+ display:none!important;
+ visibility:hidden!important;
+}
