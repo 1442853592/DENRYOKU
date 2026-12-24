@@ -69,5 +69,14 @@
 .site-ai-rail[data-severity="warning"]:before{background:#e2b95d;box-shadow:0 0 15px #e2b95d55}
 .site-ai-rail[data-severity="critical"]{border-color:color-mix(in srgb,#ed777d 62%,var(--line))}
 .site-ai-rail[data-severity="critical"]:before{background:#ed777d;box-shadow:0 0 15px #ed777d66}
-
+@media(max-width:680px){
+ .site-ai-rail{margin-bottom:11px;padding:10px 11px}
+ .site-ai-top{align-items:flex-start}
+ .site-ai-brand{flex:1 1 auto}
+ .site-ai-actions{width:100%;justify-content:flex-start}
+ .site-ai-live{margin-right:auto}
+ .site-ai-detail-grid{grid-template-columns:1fr;gap:7px}
+ .site-ai-rail .site-ai-primary{flex:1 1 auto}
+ .site-ai-rail .site-ai-secondary{flex:0 0 auto}
+}
 @media(prefers-reduced-motion:reduce){.site-ai-rail *{transition:none!important}}
