@@ -140,7 +140,9 @@ jobs:
                   raise SystemExit(f"高度分析・自動復旧の必須処理がありません: {required}")
           grid_js = Path("grid-command-center.js").read_text(encoding="utf-8")
           for required in [
-              "function buildTimeline(occtoRows=[],occtoGenerationRows=[])",
+              "function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt='')",
+              "targetDate>latestPublishedDate",
+              "endLabel>latestPublishedTime",
               "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records))",
               "const endMinute=startMinute+30",
               "endMinute===1440?'24:00'",
