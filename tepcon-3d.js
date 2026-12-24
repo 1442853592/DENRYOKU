@@ -85,7 +85,7 @@
     bolt.lineTo(0.025, 0.045);
     bolt.closePath();
     const boltMesh = new THREE.Mesh(new THREE.ShapeGeometry(bolt), gold);
-    boltMesh.position.set(0, 1.18, 0.458);
+    boltMesh.position.set(0, 1.18, 0.49);
     boltMesh.scale.set(0.72, 0.72, 0.72);
     torso.add(boltMesh);
 
@@ -251,8 +251,8 @@
         if (gesture === 'tilt-right') rig.head.rotation.z += 0.2;
         if (mood === 'thinking' || mood === 'curious') rig.head.rotation.z -= 0.045;
 
-        rig.ears[0].rotation.z = -0.13 + Math.sin(t * 3.15) * 0.105;
-        rig.ears[1].rotation.z = 0.13 + Math.sin(t * 2.65 + 1.1) * 0.105;
+        rig.ears[0].rotation.z = 0.13 + Math.sin(t * 3.15) * 0.105;
+        rig.ears[1].rotation.z = -0.13 + Math.sin(t * 2.65 + 1.1) * 0.105;
         if (gesture === 'wave' || gesture === 'excited-shake') {
           rig.ears[0].rotation.z -= 0.11 * Math.sin(t * 8);
           rig.ears[1].rotation.z += 0.11 * Math.sin(t * 8 + 0.6);
@@ -260,10 +260,10 @@
 
         rig.arms[0].rotation.z = -0.42 + Math.sin(t * 2.25) * 0.22;
         rig.arms[1].rotation.z = 0.42 + Math.sin(t * 2.65 + 1.2) * 0.20;
-        if (/wave|greeting/.test(gesture) || speaking) rig.arms[1].rotation.z = 1.18 + Math.sin(t * 9) * 0.31;
+        if (/wave|greeting/.test(gesture) || speaking) rig.arms[1].rotation.z = 2.35 + Math.sin(t * 9) * 0.24;
         if (gesture === 'stretch') {
-          rig.arms[0].rotation.z = -1.3;
-          rig.arms[1].rotation.z = 1.3;
+          rig.arms[0].rotation.z = -2.35;
+          rig.arms[1].rotation.z = 2.35;
         }
         if (gesture === 'swing' || gesture === 'shimmy' || gesture === 'wiggle') {
           rig.arms[0].rotation.z += Math.sin(t * 7) * 0.22;
