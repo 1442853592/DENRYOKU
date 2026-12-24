@@ -344,6 +344,59 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(reserve_styles["historyTableDisplay"], "table")
         self.assertEqual(reserve_styles["historyBodyDisplay"], "table-row-group")
 
+        # Check the complete wide-reserve view at phone widths: only the two
+        # timeline tables may scroll horizontally; cards and controls must fit.
+        for width in (430, 390, 360):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            mobile_metrics = self.page.evaluate("""() => {
+              const root = document.querySelector('#wide-reserve');
+              const panel = document.querySelector('#occtoReservePanel');
+              const blockTable = document.querySelector('#wide-reserve .occto-block-summary table');
+              const blockRow = document.querySelector('#occtoWideRows tr');
+              const blockShell = document.querySelector('#wide-reserve .occto-wide-shell');
+              const blockHistory = blockShell.querySelector('.occto-history');
+              const areaShell = document.querySelector('#wide-reserve .occto-area-shell');
+              const areaHistory = areaShell.querySelector('.occto-history');
+              const cell = blockRow?.cells?.[2];
+              const slot = blockHistory.querySelector('thead th:nth-child(2)');
+              return {
+                viewport: innerWidth,
+                document: document.documentElement.scrollWidth,
+                rootWidth: root.getBoundingClientRect().width,
+                panelWidth: panel.getBoundingClientRect().width,
+                panelScrollWidth: panel.scrollWidth,
+                blockTableWidth: blockTable.getBoundingClientRect().width,
+                blockCellFont: cell ? parseFloat(getComputedStyle(cell).fontSize) : 0,
+                blockCellLabel: cell ? getComputedStyle(cell, '::before').content : '',
+                blockRowColumns: blockRow ? getComputedStyle(blockRow).gridTemplateColumns : '',
+                blockShellOverflow: getComputedStyle(blockShell).overflowX,
+                blockHistoryWidth: blockHistory.getBoundingClientRect().width,
+                blockShellClientWidth: blockShell.clientWidth,
+                areaHistoryWidth: areaHistory.getBoundingClientRect().width,
+                areaShellClientWidth: areaShell.clientWidth,
+                slotWidth: slot ? slot.getBoundingClientRect().width : 0,
+                switcherWidth: document.querySelector('#occtoPlanSwitcher').getBoundingClientRect().width,
+                sourceWidth: document.querySelector('#occtoReservePanel .source-list').getBoundingClientRect().width
+              };
+            }""")
+            self.assertLessEqual(mobile_metrics["document"], width + 1,
+                                 f"wide-reserve must not expand the page at {width}px")
+            self.assertLessEqual(mobile_metrics["rootWidth"], width + 1)
+            self.assertLessEqual(mobile_metrics["panelScrollWidth"], mobile_metrics["panelWidth"] + 1,
+                                 f"wide-reserve content must not clip beyond its panel at {width}px")
+            self.assertLessEqual(mobile_metrics["blockTableWidth"], mobile_metrics["panelWidth"] + 1,
+                                 "summary table must become full-width cards, not an 860px table")
+            self.assertGreaterEqual(mobile_metrics["blockCellFont"], 12,
+                                    "summary values must remain readable")
+            self.assertIn("広域予備率", mobile_metrics["blockCellLabel"])
+            self.assertEqual(mobile_metrics["blockShellOverflow"], "auto")
+            self.assertGreater(mobile_metrics["blockHistoryWidth"], mobile_metrics["blockShellClientWidth"],
+                               "wide timeline should scroll inside its own shell")
+            self.assertGreater(mobile_metrics["areaHistoryWidth"], mobile_metrics["areaShellClientWidth"],
+                               "area timeline should scroll inside its own shell")
+            self.assertGreaterEqual(mobile_metrics["slotWidth"], 58,
+                                    "half-hour cells must remain finger-readable")
+
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
         self.page.wait_for_selector("#weatherDaily button[data-weather-date]", timeout=20000)
         self.page.wait_for_selector("#weatherHourly .weather-hour", timeout=20000)
