@@ -73,62 +73,56 @@ function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt=''){
  state.replayIndex=Math.max(0,Math.min(state.replayIndex,points.length-1));
  return points;
 }
+function expectedCurrentSlot(){
+ const stamp=stampJst(Date.now()),date=stamp.slice(0,10),minutes=slotMinutes(stamp.slice(11,16));
+ if(!Number.isFinite(minutes))return {date,time:''};
+ const end=Math.floor(minutes/30)*30+30;
+ return {date,time:end===1440?'24:00':String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')};
+}
 function reserveSnapshot(occto,overrideStamp){
  const map=new Map(),records=safeArray(occto?.records);
- const put=(area,rawRate,meta={})=>{
-  const rate=Number(rawRate);
-  if(!AREAS.includes(area)||rawRate==null||rawRate===''||!Number.isFinite(rate))return;
-  const members=safeArray(meta.areas).filter(x=>AREAS.includes(x));
-  map.set(area,{area,rate,blockRate:rate,blockNo:meta.blockNo==null?null:Number(meta.blockNo),blockLabel:meta.blockLabel||members.join('・'),areas:members.length?members:[area],time:meta.time||'',targetDate:meta.targetDate||'',source:'OCCTO・広域予備率'});
- };
- const targetDate=overrideStamp?String(overrideStamp).slice(0,10):todayJstKey();
- if(!overrideStamp){
-  safeArray(occto?.blocks).filter(block=>String(block.targetDate||String(block.ts||'').slice(0,10))===targetDate).forEach(block=>{
-   const members=safeArray(block.areas).filter(area=>AREAS.includes(area));
-   members.forEach(area=>put(area,block.reserveRate,{blockNo:block.blockNo,blockLabel:block.label,areas:members,time:block.time||(block.ts||'').slice(11,16),targetDate:block.targetDate||(block.ts||'').slice(0,10)}));
-  });
-  if(map.size)return map;
- }
- const selectedTime=overrideStamp?String(overrideStamp).slice(11,16):String(occto?.selectedAt||'').slice(11,16);
- let rows=records.filter(row=>row&&row.targetDate===targetDate&&AREAS.includes(row.area)&&row.wide_reserve_rate!=null&&row.wide_reserve_rate!=='');
- let exactFound=false;
- if(selectedTime){
-  const exact=rows.filter(row=>String(row.time||'').padStart(5,'0')===selectedTime);
-  if(exact.length){rows=exact;exactFound=true;}
-  else if(overrideStamp)return map;
- }
- if(!overrideStamp&&!exactFound){
-  const parseTime=value=>{const parts=String(value||'').split(':').map(Number);return(parts[0]||0)*60+(parts[1]||0)};
-  const jstNow=stampJst(Date.now()).slice(11,16),limit=parseTime(jstNow)+30;
-  const valid=rows.filter(row=>parseTime(row.time)<=limit);
-  const latestTime=valid.reduce((max,row)=>Math.max(max,parseTime(row.time)),-1);
-  rows=valid.filter(row=>parseTime(row.time)===latestTime);
- }
+ const expected=overrideStamp?{date:String(overrideStamp).slice(0,10),time:String(overrideStamp).slice(11,16)}:expectedCurrentSlot();
+ if(!expected.date||!expected.time)return map;
+ const rows=records.filter(row=>row&&AREAS.includes(row.area)&&String(row.targetDate)===expected.date&&String(row.time||'').padStart(5,'0')===expected.time&&row.wide_reserve_rate!=null&&row.wide_reserve_rate!=='');
  rows.forEach(row=>{
+  const rate=Number(row.wide_reserve_rate);
+  if(!Number.isFinite(rate))return;
   const members=rows.filter(item=>String(item.blockNo)===String(row.blockNo)).map(item=>item.area);
-  put(row.area,row.wide_reserve_rate,{blockNo:row.blockNo,areas:members,time:row.time,targetDate:row.targetDate});
+  map.set(row.area,{area:row.area,rate,blockRate:rate,blockNo:row.blockNo==null?null:Number(row.blockNo),blockLabel:members.join('・'),areas:members.length?members:[row.area],time:expected.time,targetDate:expected.date,source:'OCCTO・広域予備率'});
  });
  return map;
 }
 function slotMinutes(value){const parts=String(value||'').split(':').map(Number);return parts.length===2&&parts.every(Number.isFinite)?parts[0]*60+parts[1]:NaN}
+function slotClockLabel(minutes){
+ if(minutes===1440)return '24:00';
+ return String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
+}
 function slotRangeLabel(value){
  const end=slotMinutes(value);
  if(!Number.isFinite(end)||end<30||end>1440||end%30!==0)return text(value);
- const start=end-30;
- return String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')+'時コマ';
+ return slotClockLabel(end-30)+'〜'+slotClockLabel(end);
 }
 function resolveOcctoSlot(snapshot){
  const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
- if(!dates.length)return {date:'',time:'',byArea:new Map(),records:[]};
- const today=todayJstKey(),publishedDate=String(snapshot.occto.selectedAt||'').slice(0,10),preferredDate=dates.includes(today)?today:(dates.includes(publishedDate)?publishedDate:dates[dates.length-1]);
- const date=state.occtoManualSlot&&dates.includes(state.occtoDate)?state.occtoDate:preferredDate,dayRows=records.filter(r=>String(r.targetDate)===date);
+ const today=todayJstKey(),expected=expectedCurrentSlot(),publishedDate=String(snapshot.occto.selectedAt||'').slice(0,10);
+ if(!dates.length){
+  const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:expected.date;
+  const time=state.occtoManualSlot&&state.occtoTime?state.occtoTime:expected.time;
+  if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
+  return {date,time,byArea:new Map(),records:[],times:[],coverage:0,published:false};
+ }
+ const preferredDate=dates.includes(today)?today:(dates.includes(publishedDate)?publishedDate:dates[dates.length-1]);
+ const date=state.occtoManualSlot&&dates.includes(state.occtoDate)?state.occtoDate:preferredDate;
+ const dayRows=records.filter(r=>String(r.targetDate)===date);
  const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
  let time=state.occtoManualSlot&&times.includes(state.occtoTime)?state.occtoTime:'';
- if(!time){if(date===today){const now=stampJst(Date.now()).slice(11,16),currentSlot=Math.floor(slotMinutes(now)/30)*30,available=times.filter(t=>slotMinutes(t)<=currentSlot);time=available[available.length-1]||''}
-  if(!time){const selected=String(snapshot.occto.selectedAt||'').slice(11,16);time=times.includes(selected)?selected:(times[times.length-1]||'')}}
+ if(!time){
+  if(date===today)time=expected.time;
+  else time=times.includes(String(snapshot.occto.selectedAt||'').slice(11,16))?String(snapshot.occto.selectedAt).slice(11,16):(times[times.length-1]||'');
+ }
  if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
  const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===time);
- return {date,time,byArea:new Map(selected.map(r=>[r.area,r])),records:selected};
+ return {date,time,byArea:new Map(selected.map(r=>[r.area,r])),records:selected,times,coverage:selected.length,published:selected.length>0};
 }
 function areaReservePercent(row){const demand=Number(row?.area_demand_mw),reserve=Number(row?.area_reserve_mw);return row&&row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)?reserve/demand*100:null}
 function publishOcctoAreaData(snapshot,slot){
@@ -190,6 +184,15 @@ function renderMetrics(snapshot){
  $('pgmMetricUpdated').textContent=(snapshot.power.updated||'更新時刻不明').replace('T',' ').replace('+09:00',' JST');$('pgmMetricUpdatedNote').textContent='当日 '+rows.length+'/9エリア · 直近実績 '+snapshot.latestAvailable.size+'/9エリア';
 }
 function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';const status=state.statusMap.get(area)?.status;if(status==='error')return 'bad';if(status==='stale'||status==='fallback'||status==='partial')return 'warn';return row?'good':'neutral'}
+function resolveMapSlot(snapshot){
+ const live=resolveOcctoSlot(snapshot);
+ if(!state.replay)return live;
+ const stamp=state.timeline[state.replayIndex]||'';
+ const date=stamp.slice(0,10),time=stamp.slice(11,16);
+ if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!/^\\d{2}:\\d{2}$/.test(time))return live;
+ const rows=safeArray(snapshot.occto.records).filter(row=>row&&AREAS.includes(row.area)&&String(row.targetDate)===date&&String(row.time).padStart(5,'0')===time);
+ return {date,time,byArea:new Map(rows.map(row=>[row.area,row])),records:rows,times:[],coverage:rows.length,published:rows.length>0,replay:true};
+}
 function syncMapSelection(area,host){
  if(!AREAS.includes(area))return;
  state.selectedArea=area;
@@ -200,10 +203,10 @@ function syncMapSelection(area,host){
  });
  renderAreaSelection();
  const snapshot=currentSnapshot();
- const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
+ const slot=resolveMapSlot(snapshot),slotMap=slot.byArea;
  const wideMap=slot.date&&slot.time?reserveSnapshot(snapshot.occto,slot.date+' '+slot.time):new Map();
- const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():new Map(snapshot.latestAvailable);
- if(!state.replay)snapshot.latest.forEach((row,key)=>viewMap.set(key,row));
+ const stamp=state.timeline[state.replayIndex]||'';
+ const viewMap=state.replay?state.timelineMap.get(stamp)||new Map():new Map();
  state.selectedSnapshot=viewMap;
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  const label=$('pgmHistoryAreaLabel');
@@ -212,21 +215,20 @@ function syncMapSelection(area,host){
 }
 function renderMap(snapshot){
  const host=$('pgmMapPins');if(!host)return;
- const slot=resolveOcctoSlot(snapshot),slotMap=slot.byArea;
+ const slot=resolveMapSlot(snapshot),slotMap=slot.byArea;
  const wideMap=slot.date&&slot.time?reserveSnapshot(snapshot.occto,slot.date+' '+slot.time):new Map();
- const liveMap=new Map(snapshot.latestAvailable);snapshot.latest.forEach((row,area)=>liveMap.set(area,row));
- const viewMap=state.replay?state.timelineMap.get(state.timeline[state.replayIndex])||new Map():liveMap;state.selectedSnapshot=viewMap;
- // Stable marker nodes: update their contents and state without replacing the
- // focused button. Rebuilding the whole layer on every selection caused jitter.
+ const stamp=state.timeline[state.replayIndex]||'';
+ const viewMap=state.replay?state.timelineMap.get(stamp)||new Map():new Map();state.selectedSnapshot=viewMap;
  const existing=new Map([...host.querySelectorAll('button.pgm-map-pin[data-area]')].map(button=>[button.dataset.area,button]));
  AREAS.forEach(area=>{
-  const slotRow=slotMap.get(area),wide=wideMap.get(area),pct=wide?.rate??null,areaReserve=pct==null?null:{rate:pct},cls=statusForArea(area,slotRow,areaReserve),pos=POS[area]||[50,50],metrics=[];
+  const slotRow=slotMap.get(area),wide=wideMap.get(area),widePct=wide?.rate??null,areaPct=areaReservePercent(slotRow),cls=statusForArea(area,slotRow,wide),pos=POS[area]||[50,50],metrics=[];
   if(slotRow?.area_demand_mw!=null&&Number.isFinite(Number(slotRow.area_demand_mw)))metrics.push('需要 '+fmt(Number(slotRow.area_demand_mw)/10,1));
   if(slotRow?.area_supply_mw!=null&&Number.isFinite(Number(slotRow.area_supply_mw)))metrics.push('供給力 '+fmt(Number(slotRow.area_supply_mw)/10,1));
   if(slotRow?.area_reserve_mw!=null&&Number.isFinite(Number(slotRow.area_reserve_mw)))metrics.push('予備力 '+fmt(Number(slotRow.area_reserve_mw)/10,1));
   const metricText=metrics.length?'<span class="pgm-map-demand">'+metrics.join(' · ')+' <small>万kW</small></span>':'';
-  const percent=pct==null?'':'<strong>'+fmt(pct,1)+'%</strong>';
-  const aria=[area,pct==null?'':('広域予備率 '+fmt(pct,2)+'%'),...metrics].filter(Boolean).join('、');
+  const wideMarkup=widePct==null?'':'<strong title="広域予備率">'+fmt(widePct,2)+'%</strong>';
+  const areaMarkup=areaPct==null?'':'<span class="pgm-map-area-rate" title="エリア予備率">エリア '+fmt(areaPct,2)+'%</span>';
+  const aria=[area,widePct==null?'':('広域予備率 '+fmt(widePct,2)+'%'),areaPct==null?'':('エリア予備率 '+fmt(areaPct,2)+'%'),...metrics].filter(Boolean).join('、');
   let button=existing.get(area);
   if(!button){
    button=document.createElement('button');button.type='button';button.className='pgm-map-pin';
@@ -236,7 +238,7 @@ function renderMap(snapshot){
   button.style.left=pos[0]+'%';button.style.top=pos[1]+'%';
   button.setAttribute('aria-label',escapeHtml(aria));
   button.setAttribute('aria-pressed',String(area===state.selectedArea));
-  const markup='<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText;
+  const markup='<span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+wideMarkup+areaMarkup+metricText;
   if(button.innerHTML!==markup)button.innerHTML=markup;
  });
  if(host.dataset.pgmMapBound!=='1'){
@@ -253,13 +255,15 @@ function renderMap(snapshot){
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  const slotValue=$('pgmMapSlotValue'),slotMode=$('pgmMapSlotMode');
  if(slotValue)slotValue.textContent=slot.date&&slot.time?(slot.date.replaceAll('-','/')+' '+slotRangeLabel(slot.time)):'該当コマなし';
- if(slotMode)slotMode.textContent=state.occtoManualSlot?'手動で選択中':'最新利用可能コマ';
- $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slotRangeLabel(slot.time):'該当コマなし');
+ if(slotMode)slotMode.textContent=state.replay?'フライトレコーダー選択コマ':state.occtoManualSlot?'手動で選択中':slot.coverage===0?'対象コマ未公表':slot.coverage+'/9 エリア';
+ $('pgmMapTimestamp').textContent='OCCTO同一対象コマ · '+(slot.date&&slot.time?slot.date+' '+slotRangeLabel(slot.time):'該当コマなし');
 }
 
 function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotMap=new Map(),slot={}){
  const row=viewMap.get(state.selectedArea),slotRow=slotMap.get(state.selectedArea);
- const gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea);
+ const exactStamp=slot.date&&slot.time?slot.date+' '+slot.time:'';
+ const exactRow=exactStamp?state.timelineMap.get(exactStamp)?.get(state.selectedArea):null;
+ const gen=exactRow&&exactRow.generationComplete===true&&exactRow.generation!=null?exactRow:null;
  const hasDemand=!!(slotRow&&slotRow.area_demand_mw!=null),hasSupply=!!(slotRow&&slotRow.area_supply_mw!=null),hasAreaReserve=!!(slotRow&&slotRow.area_reserve_mw!=null);
  const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
  const ratio=generation>0&&renewable!=null?renewable/generation*100:null,wideReserve=reserveMap.get(state.selectedArea),widePct=wideReserve?.rate??null,areaPct=areaReservePercent(slotRow);
@@ -352,6 +356,8 @@ function renderOcctoSlotPanel(snapshot){
  if(!dates.length){host.innerHTML='<div class="pgm-slot-empty">OCCTOのエリア需要・供給力・予備力データを取得できていません。</div>';return}
  const dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
  const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
+ if(state.occtoTime&&!times.includes(state.occtoTime))times.push(state.occtoTime);
+ times.sort((a,b)=>slotMinutes(a)-slotMinutes(b));
  const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===state.occtoTime),byArea=new Map(selected.map(r=>[r.area,r]));
  const toManKwh=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)/10,value=v=>v==null?'—':fmt(v,1),coverage=AREAS.filter(a=>byArea.has(a)).length;
  host.innerHTML='<div class="pgm-slot-toolbar"><label>対象日 <select id="pgmOcctoDate">'+dates.map(d=>'<option value="'+escapeHtml(d)+'"'+(d===state.occtoDate?' selected':'')+'>'+escapeHtml(d)+'</option>').join('')+'</select></label><label>対象コマ <select id="pgmOcctoTime">'+times.map(t=>'<option value="'+escapeHtml(t)+'"'+(t===state.occtoTime?' selected':'')+'>'+escapeHtml(slotRangeLabel(t))+'</option>').join('')+'</select></label><span class="pgm-slot-coverage">'+coverage+'/9 エリア · 30分コマ</span></div>'+
@@ -488,7 +494,7 @@ function mount(){
  '<div class="pgm-map-toolbar"><span class="pgm-map-source"><i></i> OCCTO · WIDE-AREA RESERVE RATE / AREA BALANCE</span><span class="pgm-map-slot-readout"><span class="pgm-map-slot-label">表示中コマ · OCCTOエリア需給</span><strong id="pgmMapSlotValue">照合中</strong><small id="pgmMapSlotMode">最新利用可能データ</small></span></div>',
  '<div class="pgm-map-plot"><div class="pgm-map-stage">'+mapSvgMarkup+mapLeaderMarkup+'<div class="pgm-map-pins" id="pgmMapPins"></div></div></div>',
  '<div class="pgm-map-legend"><span><i class="good"></i>広域予備率 5%以上</span><span><i class="warn"></i>3〜5%未満</span><span><i class="bad"></i>3%未満・取得データ</span></div>',
- '<div class="pgm-map-foot"><span>日本列島の地理形状を縦横比を保って表示。各ノードはエリア代表点の概略位置です。表示値はOCCTOの同一対象コマのエリア別CSV値です。現在時刻以前の直近コマを自動選択し、欠損項目は表示しません。広域予備率はOCCTO公表のブロック値です。同じブロックに属するエリアには同じ値を表示します。</span><button type="button" id="pgmOpenReserve">広域予備率を開く ↗</button></div></section>',
+ '<div class="pgm-map-foot"><span>日本列島の地理形状を縦横比を保って表示。各ノードはエリア代表点の概略位置です。表示値はOCCTOの同一対象コマのエリア別CSV値です。現在時刻が属する30分区間（例：13:46なら13:30〜14:00）を9エリア共通で選択します。対象コマが未公表の場合は前コマで代用せず空欄にします。広域予備率はOCCTO公表のブロック値です。同じブロックに属するエリアには同じ値を表示します。</span><button type="button" id="pgmOpenReserve">広域予備率を開く ↗</button></div></section>',
  '<div class="pgm-cc-side"><section class="pgm-cc-panel pgm-area-detail"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AREA INSPECTOR</span><h3 id="pgmDetailArea">東京</h3></div><span class="pgm-cc-status neutral" id="pgmDetailStatus">未取得</span></div>',
  '<div class="pgm-detail-grid"><div><span>エリア需要</span><b id="pgmDetailDemand">—</b></div><div><span>エリア供給力</span><b id="pgmDetailPublishedSupply">—</b></div><div><span>エリア予備力</span><b id="pgmDetailAreaReserve">—</b></div><div><span>エリア予備率</span><b id="pgmDetailAreaReserveRate">—</b></div><div><span>広域予備率（ブロック）</span><b id="pgmDetailReserve">—</b></div><div><span>発電実績</span><b id="pgmDetailGeneration">—</b></div><div><span>太陽光実績</span><b id="pgmDetailSolar">—</b></div><div><span>太陽光＋風力比率</span><b id="pgmDetailRenewable">—</b></div></div><div class="pgm-detail-source"><b>対象時刻</b><span id="pgmDetailTimestamp">—</span></div><div class="pgm-detail-source"><b>予備率の基準</b><span id="pgmDetailReserveNote">—</span></div><p id="pgmDetailSource" class="pgm-detail-note">発電実績と供給力を混同しません。</p><div class="pgm-cc-actions compact"><button type="button" id="pgmOpenArea">エリア需給を開く ↗</button><button type="button" id="pgmOpenSolar">再エネ・抑制を開く ↗</button></div></section>',
  '<section class="pgm-cc-panel pgm-briefing-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AI OPERATIONS BRIEFING</span><h3>AI運用ブリーフィング</h3></div><span class="pgm-cc-tag">根拠連動</span></div><div class="pgm-briefing-copy" id="pgmBriefingLocal">データ照合後に、全国の重要ポイントを整理します。</div><div class="pgm-briefing-meta" id="pgmBriefingMeta">ローカル自動照合待機中</div></section></div></div>',
