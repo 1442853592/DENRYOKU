@@ -40,7 +40,7 @@ var staticLines=[
  ['ふふっ、今日も一緒に電力の流れを追いかけようね！','shy']
 ];
 var messages=staticLines.slice(),x=0,y=100,xRatio=null,yRatio=null,drag=null,suppressClick=false,resizeFrame=0,gestureIndex=0,latestSnapshot=null;
-var gestures=['hop','double-hop','high-hop','side-hop','squat-bounce','wiggle','sway','excited-shake','tiptoe','float','twist','spin','bow','stretch','dash','happy-hop','tiny-hop','big-bounce','tilt-left','tilt-right','boing','shimmy','swing','hover'];
+var gestures=['hop','double-hop','high-hop','side-hop','squat-bounce','wiggle','sway','excited-shake','tiptoe','float','twist','spin','bow','stretch','dash','happy-hop','tiny-hop','big-bounce','tilt-left','tilt-right','boing','shimmy','swing','hover','wave','greeting','paw-wave','clap','heart-hands','paw-cheek','giggle','cheer','peek','curious-peek','look-around','look-up','listening','think-tilt','sleepy','curtsy','stretch-yawn','shy','pout','surprise','nose-wiggle','ear-twitch','ear-perk','tail-wag','scoot','proud','happy-dance','bounce-bow'];
 function pickGesture(){
  var next=Math.floor(Math.random()*gestures.length);
  if(gestures.length>1&&gestures[next]===card.dataset.gesture)next=(next+1+Math.floor(Math.random()*(gestures.length-1)))%gestures.length;
