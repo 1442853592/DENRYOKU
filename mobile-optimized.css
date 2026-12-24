@@ -258,3 +258,57 @@
   flex:0 0 86px!important;transform:scale(.72)!important;transform-origin:top center!important;
  }
 }
+
+
+/* PGM_MOBILE_WEATHER_IMBALANCE_RESERVE_REWORK_20261224 */
+@media(max-width:700px){
+ #weather .weather-section-nav{display:none!important}
+ #weather .weather-summary-strip{margin-bottom:12px}
+ #weather .weather-nowcast-actions{gap:7px}
+ #weather .weather-nowcast-modes{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #weather .weather-nowcast-modes button{min-height:44px;padding:9px 7px;white-space:normal;line-height:1.3}
+ #weather .weather-nowcast-timeline{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #weather .weather-hourly-list,#weather .weather-daily-list{gap:8px}
+ #weather .weather-hourly-panel,#weather .weather-daily-panel,#weather .weather-detail-panel,#weather .weather-model-panel{min-width:0}
+ #weather .weather-forecast-section-head{align-items:flex-start;gap:8px}
+ #weather .weather-forecast-section-head h3{font-size:16px;line-height:1.4}
+ #weather .weather-forecast-section-head p{font-size:12px;line-height:1.55}
+ #weather .weather-rain24-note{line-height:1.6}
+ #wide-reserve #occtoAreaRows,#wide-reserve #occtoWideRows{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #wide-reserve #occtoAreaRows tr,#wide-reserve #occtoWideRows tr{display:flex!important;flex-direction:column;min-width:0;white-space:normal;background:rgba(13,31,49,.82);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+ #wide-reserve #occtoAreaRows td,#wide-reserve #occtoWideRows td{display:flex!important;justify-content:space-between;align-items:flex-start;gap:8px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:8px 9px!important;border-bottom:1px solid rgba(130,165,190,.12)}
+ #wide-reserve #occtoAreaRows td:first-child,#wide-reserve #occtoWideRows td:first-child{display:block!important;background:rgba(45,95,125,.18);font-weight:800;font-size:14px}
+ #wide-reserve #occtoAreaRows td:last-child,#wide-reserve #occtoWideRows td:last-child{border-bottom:0}
+ #wide-reserve #occtoAreaRows td:nth-child(2)::before{content:"エリア予備率";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoAreaRows td:nth-child(3)::before{content:"需要（万kW）";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoAreaRows td:nth-child(4)::before{content:"供給力（万kW）";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoAreaRows td:nth-child(5)::before{content:"予備力（万kW）";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(2)::before{content:"構成エリア";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(3)::before{content:"広域予備率";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(4)::before{content:"ブロック需要";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(5)::before{content:"ブロック供給力";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(6)::before{content:"ブロック予備力";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #wide-reserve .occto-scroll-shell{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ #wide-reserve .occto-history{width:max-content;min-width:100%}
+ #wide-reserve .occto-history th:first-child,#wide-reserve .occto-history td:first-child{position:sticky;left:0;z-index:2;background:#102238;min-width:76px}
+ #imbalance .imb-table-wrap{overflow:visible;max-height:none}
+ #imbalance .imb-detail-table{display:block!important;width:100%;min-width:0!important;overflow:visible!important;white-space:normal!important}
+ #imbalance .imb-detail-table thead{display:none!important}
+ #imbalance .imb-detail-table tbody{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #imbalance .imb-detail-table tbody tr{display:flex!important;flex-direction:column;min-width:0;background:rgba(13,31,49,.88);border:1px solid var(--line);border-radius:10px;overflow:hidden;white-space:normal}
+ #imbalance .imb-detail-table tbody td{display:flex!important;justify-content:space-between;align-items:flex-start;gap:6px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:8px 9px!important;border-bottom:1px solid rgba(130,165,190,.12);font-size:12px!important}
+ #imbalance .imb-detail-table tbody td:first-child{display:block!important;background:rgba(45,95,125,.18);font-size:14px!important;font-weight:800}
+ #imbalance .imb-detail-table tbody td:last-child{border-bottom:0}
+ #imbalance .imb-detail-table tbody td:nth-child(2)::before{content:"余剰単価";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #imbalance .imb-detail-table tbody td:nth-child(3)::before{content:"不足単価";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #imbalance .imb-detail-table tbody td:nth-child(4)::before{content:"インバランス量";color:var(--muted);font-size:11px;flex:0 0 auto}
+ #imbalance .imb-detail-table tbody td.num{font-variant-numeric:tabular-nums;text-align:right}
+ #imbalance .imb-detail-table tbody tr.imb-selected-row{border-color:#36c5e8;box-shadow:0 0 0 1px rgba(54,197,232,.25)}
+ #imbalance .imb-detail-table tbody tr.imb-selected-row td{background:rgba(23,70,90,.45)!important}
+ #imbalance .imb-detail-head{align-items:flex-start}
+ #imbalance #imbHoverTitle{font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+ #imbalance .imb-detail-tag{flex:0 0 auto}
+}
+@media(max-width:380px){
+ #wide-reserve #occtoAreaRows,#wide-reserve #occtoWideRows,#imbalance .imb-detail-table tbody{grid-template-columns:minmax(0,1fr)}
+}
