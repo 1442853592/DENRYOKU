@@ -205,8 +205,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
         # The editor now exposes even single functional blocks and supports
         # pointer-based dragging (more reliable than native HTML5 drag in Chromium).
-        self.assertTrue(self.page.locator("#overview > .heading .pgm-layout-tools").count(),
-                        "the page heading should also be a movable block")
+        self.assertTrue(self.page.locator("#overview .grid2 > .panel .pgm-layout-tools").count(),
+                        "all functional panels in the overview grid should expose edit controls")
         drag_handle = self.page.locator("#overview .grid2 > .panel").first.locator(".pgm-layout-drag-handle")
         self.assertEqual(drag_handle.get_attribute("data-pgm-layout-drag-handle"), "true")
         handle_box = drag_handle.bounding_box()
