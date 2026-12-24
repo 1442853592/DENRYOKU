@@ -184,13 +184,17 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
     def test_desktop_layout_customizer_reorders_resizes_and_persists(self) -> None:
         toolbar = self.page.locator("#pgmLayoutToolbar")
-        self.assertTrue(toolbar.is_visible(), "desktop layout customization toolbar should be visible")
-        self.assertTrue(self.page.locator("#pgmLayoutToggle").is_visible())
+        entry = self.page.locator("#pgmLayoutToggle")
+        self.assertTrue(entry.is_visible(), "layout editor entry should sit beside the main action buttons")
+        self.assertFalse(toolbar.is_visible(), "layout editing controls should be hidden during normal use")
+        self.assertEqual(entry.get_attribute("aria-pressed"), "false")
 
         cards = self.page.locator("#overview .grid2 > .panel")
         self.assertEqual(cards.count(), 2, "overview should expose two movable cards in its first grid")
         original_order = cards.evaluate_all("(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)")
-        self.page.locator("#pgmLayoutToggle").click()
+        entry.click()
+        self.assertTrue(toolbar.is_visible(), "editing toolbar should appear only after entering edit mode")
+        self.assertEqual(entry.get_attribute("aria-pressed"), "true")
         self.assertEqual(self.page.locator("body").get_attribute("class").split().count("pgm-layout-editing"), 1)
 
         cards.first.locator('[data-pgm-layout-action="down"]').click()
@@ -249,12 +253,15 @@ class DashboardBrowserSmoke(unittest.TestCase):
             "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
         )
         self.assertEqual(restored_order, dragged_order, "customized order should persist after reload")
+        self.assertFalse(toolbar.is_visible(), "the editing toolbar should be hidden again after reload")
         restored_size = self.page.locator("#overview .grid2 > .panel").first.evaluate(
             "(node) => ({gridColumn: node.style.gridColumn, height: node.style.height})"
         )
         self.assertTrue(restored_size["gridColumn"].startswith("span "), "custom width should persist after reload")
         self.assertTrue(restored_size["height"].endswith("px"), "custom height should persist after reload")
 
+        entry.click()
+        self.assertTrue(toolbar.is_visible(), "the top action should reopen the layout editor")
         width_button = self.page.locator("#overview .grid2 > .panel").first.locator(
             '[data-pgm-layout-action="width"]'
         )
