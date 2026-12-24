@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v102';
+const VERSION='pgm-pwa-v103';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -20,7 +20,7 @@ const SHELL_FILES=[
  'tepcon-widget.css?v=20261224-rigged3d1',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-ai-stream1',
- 'weather-center.css?v=20261224-radar7',
+ 'weather-center.css?v=20261224-radar8',
  'weather-center.js?v=20261224-radar5',
  'mobile-compat.css',
  'self-recovery.js',
