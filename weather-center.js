@@ -530,15 +530,16 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  $('weatherRefresh')?.addEventListener('click',()=>load(true));
  $('weatherAskAI')?.addEventListener('click',askWeather);
- $('weatherMetricTabs')?.querySelectorAll('button[data-weather-metric]').forEach(button=>{
-  button.addEventListener('click',()=>{
-   const metric=button.dataset.weatherMetric;
-   if(!METRICS[metric])return;
-   selectedMetric=metric;
-   $('weatherMetricTabs').querySelectorAll('button[data-weather-metric]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-   renderMetricGraph();
-  });
- });
+ // Capture phase keeps metric selection working even if a parent view refreshes.
+ document.addEventListener('click',event=>{
+  const button=event.target?.closest?.('#weatherMetricTabs button[data-weather-metric]');
+  if(!button)return;
+  const metric=button.dataset.weatherMetric;
+  if(!METRICS[metric])return;
+  selectedMetric=metric;
+  document.querySelectorAll('#weatherMetricTabs button[data-weather-metric]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+  renderMetricGraph();
+ },true);
  $('weatherNowcastModes')?.addEventListener('click',event=>{
   const button=event.target.closest('button[data-nowcast-mode]');
   if(!button)return;
