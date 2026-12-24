@@ -204,7 +204,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
         # Resize width through the right edge and height through the bottom edge.
         first_card = self.page.locator("#overview .grid2 > .panel").first
-        x_handle = first_card.locator('[data-pgm-layout-resize="x"]')
+        x_handle = first_card.locator(':scope > [data-pgm-layout-resize="x"]')
         x_box = x_handle.bounding_box()
         self.page.mouse.move(x_box["x"] + x_box["width"] / 2, x_box["y"] + x_box["height"] / 2)
         self.page.mouse.down()
@@ -212,7 +212,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                              x_box["y"] + x_box["height"] / 2, steps=6)
         self.page.mouse.up()
         initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
-        y_handle = first_card.locator('[data-pgm-layout-resize="y"]')
+        y_handle = first_card.locator(':scope > [data-pgm-layout-resize="y"]')
         y_box = y_handle.bounding_box()
         self.page.mouse.move(y_box["x"] + y_box["width"] / 2, y_box["y"] + y_box["height"] / 2)
         self.page.mouse.down()
@@ -328,7 +328,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
             wideBodyDisplay: getComputedStyle(blockBody).display,
             wideRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
             wideTableWidth: document.querySelector('#wide-reserve .occto-block-summary table').getBoundingClientRect().width,
-            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[0]).fontSize) : 0
+            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[0]).fontSize) : 0,
+            wideRowWidth: blockRow ? blockRow.getBoundingClientRect().width : 0
           };
         }""")
         self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
@@ -338,6 +339,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(reserve_styles["blockRowDisplay"], "grid")
         self.assertLessEqual(reserve_styles["wideTableWidth"], reserve_styles["viewport"] + 1,
                              "mobile summary table should fit the viewport without horizontal compression")
+        self.assertLessEqual(reserve_styles["wideRowWidth"], reserve_styles["viewport"] + 1,
+                             "wide-block summary cards must fit the viewport")
         self.assertGreaterEqual(reserve_styles["wideCellFont"], 12,
                              "wide block labels should remain readable on phones")
         self.assertIn(reserve_styles["shellMaxHeight"], ("none", "0px"))
@@ -534,7 +537,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                   const tabs = document.querySelector('#mainTabs');
                   const action = document.querySelector('#manualUpdateBtn');
                   const grid = document.querySelector('#overview .grid2');
-                  const kpis = document.querySelector('#overview .grid3') || document.querySelector('#overview .grid2');
+                  const kpis = document.querySelector('#overview .kpis');
                   return {
                     viewport: innerWidth,
                     document: document.documentElement.scrollWidth,
