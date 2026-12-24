@@ -4733,7 +4733,7 @@ function startSecondaryLoads(_viewId,force=false){
  if(secondaryRefreshPromise)return secondaryRefreshPromise;
  secondaryRefreshAt.all=now;
  secondaryRefreshPromise=(async()=>{
-  bindImbalance();
+  bindImbalance();loadImbalance();
   const jobs=[
    ['OCCTO 02/05',Promise.all([loadOcctoReserve(),refreshInactiveOcctoFeed()])],
    ['generation mix',loadGenerationMixDataset(true)],
