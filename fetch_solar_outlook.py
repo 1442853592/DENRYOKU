@@ -790,6 +790,40 @@ def extract_labeled_update(text: str) -> str | None:
     return clean(match.group(1)) if match else None
 
 
+def extract_tohoku_announcement_date(text: str, today: date) -> date | None:
+    """Extract the publication date printed above Tohoku's forecast table."""
+    normalized = unicodedata.normalize("NFKC", text or "")
+    match = re.search(
+        r"(?:(20\\d{2})年)?\\s*(\\d{1,2})月\\s*(\\d{1,2})日"
+        r"\\s*\\d{1,2}時\\s*\\d{1,2}分?\\s*発表",
+        normalized,
+    )
+    if not match:
+        return None
+    year_text, month_text, day_text = match.groups()
+    month, day_num = int(month_text), int(day_text)
+    years = [int(year_text)] if year_text else [today.year, today.year - 1, today.year + 1]
+    candidates: list[date] = []
+    for year in years:
+        try:
+            candidates.append(date(year, month, day_num))
+        except ValueError:
+            continue
+    return min(candidates, key=lambda item: abs((item - today).days)) if candidates else None
+
+
+def parse_tohoku_forecast_dates(text: str, today: date) -> list[date]:
+    """Remove the image's publication stamp before mapping its three forecast columns."""
+    dates = parse_day_matches(text, today, min_days=-1, max_days=5)
+    publication_date = extract_tohoku_announcement_date(text, today)
+    # A dated notice plus three forecast columns yields four distinct dates
+    # when the notice is from the previous day. The old code took dates[:3],
+    # incorrectly treating the publication date as the first forecast day.
+    if publication_date and len(dates) >= 4 and publication_date in dates:
+        dates = [value for value in dates if value != publication_date]
+    return dates
+
+
 def parse_tohoku(today: date) -> dict[str, Any]:
     """Read Tohoku's official forecast GIF first, then fall back to its dated PDF notices."""
     page_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
@@ -875,7 +909,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         slash_dates = re.findall(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", ocr)
         if slash_dates:
             date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
-        dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
+        dates = parse_tohoku_forecast_dates(date_text, today)
         tokens = all_status_tokens(row_text)
         if len(dates) < 3 or len(tokens) < 3:
             best_text = max(ocr_candidates, key=score_ocr)
@@ -883,7 +917,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             slash_dates = re.findall(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", best_text)
             if slash_dates:
                 date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
-            dates = parse_day_matches(date_text, today, min_days=-1, max_days=5)
+            dates = parse_tohoku_forecast_dates(date_text, today)
             tokens = all_status_tokens(best_text)
         if len(dates) < 3 or len(tokens) < 3:
             raise RuntimeError(
@@ -1380,6 +1414,17 @@ def self_test() -> int:
     assert next_day_start["todayDate"] == "2026-12-22"
     assert next_day_start["tomorrowDate"] == "2026-12-23"
     assert next_day_start["dayAfterTomorrowDate"] == "2026-12-24"
+
+    tohoku_ocr_sample = "12月23日 17時02分 発表 12月24日 12月25日 12月26日"
+    assert extract_tohoku_announcement_date(tohoku_ocr_sample, date(2026, 12, 24)) == date(2026, 12, 23)
+    assert parse_tohoku_forecast_dates(tohoku_ocr_sample, date(2026, 12, 24)) == [
+        date(2026, 12, 24), date(2026, 12, 25), date(2026, 12, 26)
+    ]
+    # Same-day publication and first forecast column share one date; keep it.
+    same_day_ocr = "12月24日 17時02分 発表 12月24日 12月25日 12月26日"
+    assert parse_tohoku_forecast_dates(same_day_ocr, date(2026, 12, 24)) == [
+        date(2026, 12, 24), date(2026, 12, 25), date(2026, 12, 26)
+    ]
 
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("ーー")["kind"] == "none"
