@@ -131,7 +131,7 @@ function collectLayout(){
  $$('.view').forEach(view=>{
   // Only decorate leaf layout blocks. Parent grids/sections that contain
   // editable child cards must not place a second toolbar over those controls.
-  const candidates=$(BLOCK_SELECTOR,view).filter(node=>
+  const candidates=Array.from(view.querySelectorAll(BLOCK_SELECTOR)).filter(node=>
    viewOf(node)===view&&! [...node.children].some(isLayoutBlock)
   );
   candidates.forEach(node=>{
