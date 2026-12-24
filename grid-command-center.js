@@ -362,7 +362,7 @@ function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
 function jumpTab(id){const button=document.querySelector('#mainTabs .tab[data-view="'+id+'"]');if(button)button.click()}
 function renderAreaSelection(){const select=$('areaSelect');if(select&&[...select.options].some(o=>o.value===state.selectedArea))select.value=state.selectedArea}
-async function loadGenerationMix(){try{const payload=typeof window.PGM_LOAD_GENERATION_MIX==='function'?await window.PGM_LOAD_GENERATION_MIX():(shared().generationMix||null);if(!payload||payload.schemaVersion!==1||!Array.isArray(payload.latestByArea))throw new Error('共有 generation_mix.json データがありません');state.generationMix=payload;state.lastSignature='';refresh();$('pgmSyncStatus').textContent='マップ共有の発電実績 '+payload.latestByArea.length+'/9エリア · '+(payload.updated||'更新時刻不明');}catch(error){$('pgmSyncStatus').textContent='発電実績データ取得失敗：'+error.message+'（前回表示を維持）';}}
+async function loadGenerationMix(){try{const payload=typeof window.PGM_LOAD_GENERATION_MIX==='function'?await window.PGM_LOAD_GENERATION_MIX():(shared().generationMix||null);if(!payload||payload.schemaVersion!==1||!Array.isArray(payload.latestByArea))throw new Error('共有 generation_mix.json データがありません');state.generationMix=payload;state.lastSignature='';refresh();const replayStatus=state.occtoGeneration?'フライトレコーダーOCCTO発電 '+new Set(safeArray(state.occtoGeneration.records).filter(row=>row?.complete===true&&row.generation!=null).map(row=>row.area)).size+'/9エリア':'フライトレコーダーOCCTO発電を確認中';$('pgmSyncStatus').textContent='マップ用電源構成 '+payload.latestByArea.length+'/9エリア · '+replayStatus;}catch(error){$('pgmSyncStatus').textContent='発電実績データ取得失敗：'+error.message+'（前回表示を維持）';}}
 async function loadOcctoGeneration(){
  try{
   const payload=typeof window.PGM_LOAD_OCCTO_GENERATION==='function'
@@ -373,7 +373,7 @@ async function loadOcctoGeneration(){
   const complete=payload.records.filter(row=>row&&row.complete===true&&row.generation!=null);
   const areas=[...new Set(complete.map(row=>row.area))];
   const latest=complete.map(row=>String(row.ts)).sort().pop()||'時刻不明';
-  $('pgmSyncStatus').textContent='フライトレコーダー発電実績：OCCTO '+areas.length+'/9エリア · 完全コマ '+complete.length.toLocaleString('ja-JP')+'件 · '+latest+' · '+(payload.status==='ok'?'正常取得':payload.status==='stale'?'前回取得値':'取得状態注意');
+  const mixAreas=new Set(safeArray(state.generationMix?.latestByArea).map(row=>row.area)).size;$('pgmSyncStatus').textContent='フライトレコーダー発電実績：OCCTO '+areas.length+'/9エリア · 完全コマ '+complete.length.toLocaleString('ja-JP')+'件 · '+latest+' · マップ電源構成 '+mixAreas+'/9エリア · '+(payload.status==='ok'?'正常取得':payload.status==='stale'?'前回取得値':'取得状態注意');
   return payload;
  }catch(error){
   $('pgmSyncStatus').textContent='OCCTO発電実績取得失敗：'+error.message+'（発電系列は欠損表示）';
