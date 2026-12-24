@@ -479,3 +479,71 @@ body[data-pgm-theme] #weather .weather-selected-layout #weatherNow{
   width:100%!important;
   min-width:0!important;
 }
+
+
+/* PGM_MOBILE_OCCTO_SUMMARY_CARDS_20261224
+   One authoritative mobile layout for both OCCTO summary tables.
+   Cards keep all labels visible and avoid tiny compressed six-column rows. */
+@media(max-width:700px){
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell{
+    display:block!important;width:100%!important;max-width:100%!important;
+    overflow:visible!important;margin:0 0 8px!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell table{
+    display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+    table-layout:auto!important;overflow:visible!important;white-space:normal!important;
+    border-collapse:separate!important;border-spacing:0!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell thead{display:none!important}
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell tbody{
+    display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+    gap:7px!important;width:100%!important;min-width:0!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell tr{
+    display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;
+    align-items:stretch!important;gap:0 8px!important;width:100%!important;min-width:0!important;
+    padding:7px 9px!important;border:1px solid var(--line)!important;
+    border-radius:10px!important;background:var(--panel,rgba(13,31,49,.82))!important;
+    overflow:hidden!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-block-summary tr td:first-child,
+  body[data-pgm-theme] #wide-reserve .occto-block-summary tr td:nth-child(2),
+  body[data-pgm-theme] #wide-reserve .occto-area-summary tr td:first-child{
+    grid-column:1/-1!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td{
+    display:flex!important;justify-content:space-between!important;align-items:center!important;
+    gap:8px!important;min-width:0!important;padding:6px 2px!important;
+    border:0!important;border-bottom:1px solid rgba(130,165,190,.13)!important;
+    font-size:12px!important;line-height:1.4!important;white-space:normal!important;
+    overflow:visible!important;overflow-wrap:anywhere!important;text-align:right!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td:first-child{
+    justify-content:flex-start!important;padding:7px 3px!important;
+    margin-bottom:2px!important;border-bottom:1px solid var(--line)!important;
+    background:transparent!important;color:var(--text)!important;
+    font-size:14px!important;font-weight:800!important;text-align:left!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(2){
+    justify-content:flex-start!important;color:var(--muted)!important;
+    font-size:11px!important;text-align:left!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(2)::before{content:"エリア予備率"}
+  body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(3)::before{content:"需要（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(4)::before{content:"供給力（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(5)::before{content:"予備力（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(3)::before{content:"広域予備率"}
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(4)::before{content:"ブロック需要（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(5)::before{content:"ブロック供給力（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(6)::before{content:"ブロック予備力（万kW）"}
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td::before{
+    flex:0 1 auto;min-width:0;color:var(--muted)!important;
+    font-size:10.5px!important;font-weight:500!important;text-align:left!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td b,
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td .status{
+    flex:0 0 auto;font-size:12.5px!important;font-weight:750!important;
+    line-height:1.3!important;white-space:nowrap!important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell td:last-child{border-bottom:0!important}
+}
