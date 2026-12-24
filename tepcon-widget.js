@@ -60,13 +60,11 @@ function restorePosition(){
  var l=limits();
  if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){
   xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);
-  if(innerWidth<=700&&yRatio<.38){position(12,l.maxY*.89,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76}
-  else position(xRatio*l.maxX,yRatio*l.maxY,false);
+  position(xRatio*l.maxX,yRatio*l.maxY,false);
+ }else{
+  position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);
+  l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15;
  }
- else if(innerWidth<=700){
-  position(12,l.maxY*.89,false);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
- }
- else{position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15}
 }
 function showMessage(i){
  if(!messages.length)return;
@@ -120,16 +118,12 @@ function endDrag(e){
 }
 bunny.addEventListener('pointerup',endDrag);bunny.addEventListener('pointercancel',endDrag);
 card.addEventListener('click',function(e){if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}},true);
-var wasMobile=innerWidth<=700;
 window.addEventListener('resize',function(){
  if(resizeFrame)return;
  resizeFrame=requestAnimationFrame(function(){
   resizeFrame=0;
-  var mobile=innerWidth<=700,l=limits();
-  if(mobile&&!wasMobile&&yRatio!==null&&yRatio<.38){
-   position(12,l.maxY*.89,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
-  }else position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false);
-  wasMobile=mobile;
+  var l=limits();
+  position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false);
  });
 });
 function jstDate(){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return o.year+'-'+o.month+'-'+o.day}
@@ -285,10 +279,6 @@ function initTepconAi(){
   if(left<12)left=Math.min(innerWidth-width-12,rect.right+12);
   left=clamp(left,12,Math.max(12,innerWidth-width-12));
   var top=clamp(rect.top,12,Math.max(12,innerHeight-height-12));
-  if(innerWidth<560){
-   left=12;
-   top=clamp(Math.min(rect.top,innerHeight-height-12),12,Math.max(12,innerHeight-height-12));
-  }
   panel.style.left=left+'px';
   panel.style.top=top+'px';
   panel.style.right='auto';
