@@ -174,9 +174,18 @@ function resolveMapSlot(snapshot){
  const rows=safeArray(snapshot.occto.records).filter(row=>row&&AREAS.includes(row.area)&&String(row.targetDate)===date&&String(row.time).padStart(5,'0')===time);
  return {date,time,byArea:new Map(rows.map(row=>[row.area,row])),records:rows,times:[],coverage:rows.length,published:rows.length>0,replay:true};
 }
+function renderRecorderAreaTabs(){
+ if(!state.root)return;
+ state.root.querySelectorAll('button[data-recorder-area]').forEach(button=>{
+  const active=button.dataset.recorderArea===state.selectedArea;
+  button.classList.toggle('is-active',active);
+  button.setAttribute('aria-pressed',String(active));
+ });
+}
 function syncMapSelection(area,host){
  if(!AREAS.includes(area))return;
  state.selectedArea=area;
+ renderRecorderAreaTabs();
  host.querySelectorAll('button.pgm-map-pin[data-area]').forEach(button=>{
   const selected=button.dataset.area===area;
   button.classList.toggle('is-selected',selected);
@@ -466,12 +475,14 @@ function mount(){
   '<div class="pgm-cc-lower-grid"><section class="pgm-cc-panel pgm-radar-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">ANOMALY & EVENT RADAR</span><h3>異常検知レーダー</h3><p>需給データの変化・予備率・価格・取得状態を監視</p></div><span class="pgm-cc-tag" id="pgmRadarCount">0 EVENTS</span></div>',
  '<div class="pgm-radar-layout"><div class="pgm-radar" aria-label="監視イベントの分布図"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="sweep"></i><span class="radar-center">PGM</span><div id="pgmRadarDots"></div></div><div class="pgm-radar-events"><div id="pgmRadarSummary" class="pgm-radar-summary"></div><ul id="pgmRadarList"><li class="pgm-event-empty">イベントを確認しています。</li></ul></div></div><div class="pgm-radar-note">監視ルール：広域予備率ブロック 3%未満=重大候補・5%未満=注意、価格 100円/kWh以上=重大候補・50円以上=注意、30分需要変化 ±15%以上=注意。公的な警報・系統運用判断ではありません。データ品質の注意と需給上の候補を区別しています。</div></section>',
  '<section class="pgm-cc-panel pgm-replay-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">POWER GRID FLIGHT RECORDER</span><h3>電力需給フライトレコーダー</h3><p>OCCTO 02の需要・供給力・予備力を30分コマ単位で再生します。</p></div><span class="pgm-cc-tag" id="pgmReplayState">最新表示</span></div>',
- '<div class="pgm-history-value-row"><span id="pgmHistoryAreaLabel">東京 · OCCTO 02コマ</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="選択エリアのOCCTO 02需要・供給力・予備力の履歴推移" role="img"></canvas></div><div class="pgm-history-legend"><span><i class="demand"></i>需要</span><span><i class="supply"></i>供給力</span><span><i class="reserve"></i>予備力</span></div><div class="pgm-replay-note">このフライトレコーダーはOCCTO 02「エリア別需要・供給力・予備力」の公表値のみを再生します。発電実績は表示・合成しません。対象日・30分コマが完全一致するデータだけを使用し、未公表・欠測コマは補間しません。最新公表コマ（selectedAt）より先の予測コマも履歴から除外します。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
+ '<div class="pgm-recorder-area-tabs" role="group" aria-label="フライトレコーダーのエリア選択">'+AREAS.map(area=>'<button type="button" class="pgm-recorder-area-tab'+(area===state.selectedArea?' is-active':'')+'" data-recorder-area="'+area+'" aria-pressed="'+String(area===state.selectedArea)+'">'+area+'</button>').join('')+'</div><div class="pgm-history-value-row"><span id="pgmHistoryAreaLabel">東京 · OCCTO 02コマ</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="選択エリアのOCCTO 02需要・供給力・予備力の履歴推移" role="img"></canvas></div><div class="pgm-history-legend"><span><i class="demand"></i>需要</span><span><i class="supply"></i>供給力</span><span><i class="reserve"></i>予備力</span></div><div class="pgm-replay-note">このフライトレコーダーはOCCTO 02「エリア別需要・供給力・予備力」の公表値のみを再生します。発電実績は表示・合成しません。対象日・30分コマが完全一致するデータだけを使用し、未公表・欠測コマは補間しません。最新公表コマ（selectedAt）より先の予測コマも履歴から除外します。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
  '<div class="pgm-replay-controls"><button type="button" id="pgmReplayBack">◀ 1コマ</button><button type="button" id="pgmReplayPlay" class="primary">▶ 再生</button><button type="button" id="pgmReplayNext">1コマ ▶</button><label>再生速度 <select id="pgmReplaySpeed"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label><button type="button" id="pgmReplayLive">● 最新に戻る</button></div><div class="pgm-replay-note">再生中は、選択時刻の9エリア需給を地図にも反映します。OCCTO予備率は日付・時刻が完全一致するデータがある場合だけ表示します。</div></section></div>',
  '<div class="pgm-cc-footer"><span>POWER GRID MONITOR · NATIONAL OPERATIONS</span><span id="pgmCommandLastUpdated">最終照合待機中</span><span id="pgmSyncStatus">追加データは「データ同期」から取得できます。</span></div><button type="button" class="pgm-screen-exit" id="pgmScreenExit">⤢ 通常画面へ戻る</button>'
  ].join('');
  overview.insertAdjacentElement('afterbegin',root);state.root=root;$('pgmCommandBoot')?.remove();
  root.addEventListener('click',event=>{
+  const recorderAreaButton=event.target.closest('button[data-recorder-area]');
+  if(recorderAreaButton){event.preventDefault();syncMapSelection(recorderAreaButton.dataset.recorderArea,$('pgmMapPins'));return;}
   if(event.target.closest('#pgmCommandSync'))syncData();
   if(event.target.closest('#pgmBriefingAI'))runAiBriefing();
   if(event.target.closest('#pgmScreenMode')){if(document.fullscreenElement||document.body.classList.contains('pgm-command-fallback'))exitScreenMode();else enterScreenMode()}
