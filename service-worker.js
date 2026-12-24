@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v156';
+const VERSION='pgm-pwa-v157';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -30,7 +30,7 @@ const SHELL_FILES=[
  'layout-customizer.css?v=20261224-pc-responsive4',
  'responsive-density.css?v=20261224-pc-responsive1',
  'desktop-optimization.css?v=20261225-density2',
- 'responsive-layout.css?v=20261225-view-hidden1',
+ 'responsive-layout.css?v=20261225-view-hardguard1',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-pc-reset2',
  'weather-center.js?v=20261224-noradar1',

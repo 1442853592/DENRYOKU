@@ -930,3 +930,15 @@ body[data-pgm-theme] .view[hidden]{
  display:none!important;
  visibility:hidden!important;
 }
+
+
+/* PGM_OCCTO_PANEL_HARD_ISOLATION_20261225
+   The wide-area reserve panel must not appear in front of another tab.
+   JavaScript additionally sets inline display on the view and this panel. */
+body[data-pgm-theme] #wide-reserve:not(.active) #occtoReservePanel,
+body[data-pgm-theme] #imbalance #occtoReservePanel,
+body[data-pgm-theme] #advanced-monitor #occtoReservePanel,
+body[data-pgm-theme] #siteIntelligence #occtoReservePanel{
+ display:none!important;
+ visibility:hidden!important;
+}

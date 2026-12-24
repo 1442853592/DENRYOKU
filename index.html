@@ -1995,7 +1995,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="layout-customizer.css?v=20261224-pc-responsive4">
 <link rel="stylesheet" href="responsive-density.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="desktop-optimization.css?v=20261225-density2">
-<link rel="stylesheet" href="responsive-layout.css?v=20261225-view-hidden1">
+<link rel="stylesheet" href="responsive-layout.css?v=20261225-view-hardguard1">
 </head>
 <body data-pgm-theme="true">
 <a class="pgm-skip-link" href="#main-content">本文へスキップ</a>
@@ -3594,6 +3594,29 @@ function setupTabReordering(){
 setupTabReordering();
 setupBalanceControls();
 
+function syncMainViewVisibility(viewId){
+ const active=document.getElementById(viewId);
+ if(!active||!active.classList.contains('view'))return false;
+ document.querySelectorAll('.view').forEach(view=>{
+  const selected=view===active;
+  view.classList.toggle('active',selected);
+  view.hidden=!selected;
+  view.setAttribute('aria-hidden',String(!selected));
+  view.style.setProperty('display',selected?'block':'none','important');
+ });
+ // Extra fail-safe: the OCCTO block table must never remain visible above
+ // the ICS heading or inside the AI intelligence rail on other tabs.
+ const reservePanel=document.getElementById('occtoReservePanel');
+ if(reservePanel){
+  const visible=viewId==='wide-reserve';
+  reservePanel.style.setProperty('display',visible?'block':'none','important');
+  reservePanel.setAttribute('aria-hidden',String(!visible));
+ }
+ return true;
+}
+syncMainViewVisibility(document.querySelector('.view.active')?.id||'overview');
+window.addEventListener('pageshow',()=>syncMainViewVisibility(document.querySelector('.view.active')?.id||'overview'));
+
 $('mainTabs')?.addEventListener('click',event=>{
  const b=event.target.closest('.tab[data-view]');
  if(!b||$('mainTabs')?.classList.contains('reorder-mode'))return;
@@ -3605,12 +3628,7 @@ $('mainTabs')?.addEventListener('click',event=>{
   x.classList.toggle('active',selected);
   x.setAttribute('aria-selected',String(selected));
  });
- document.querySelectorAll('.view').forEach(x=>{
-  const selected=x===target;
-  x.classList.toggle('active',selected);
-  x.hidden=!selected;
-  x.setAttribute('aria-hidden',String(!selected));
- });
+ syncMainViewVisibility(viewId);
  if(['wide-reserve','imbalance','solar-sources'].includes(viewId)){
   const loadTask=startSecondaryLoads(viewId);
   if(viewId==='imbalance'){

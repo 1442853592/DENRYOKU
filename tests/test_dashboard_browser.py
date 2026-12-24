@@ -341,6 +341,24 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 self.assertEqual(state["panelOwner"], "wide-reserve")
                 self.assertTrue(state["panelInWideReserve"])
                 self.assertFalse(state["panelInsideTarget"])
+                visibility = self.page.evaluate("""() => {
+                    const wide = document.getElementById('wide-reserve');
+                    const panel = document.getElementById('occtoReservePanel');
+                    return {
+                        wideDisplay: getComputedStyle(wide).display,
+                        panelDisplay: getComputedStyle(panel).display,
+                        wideHeight: wide.getBoundingClientRect().height,
+                        panelHeight: panel.getBoundingClientRect().height,
+                        panelInlineDisplay: panel.style.getPropertyValue('display'),
+                        panelInlinePriority: panel.style.getPropertyPriority('display'),
+                    };
+                }""")
+                self.assertEqual(visibility["wideDisplay"], "none")
+                self.assertEqual(visibility["panelDisplay"], "none")
+                self.assertEqual(visibility["wideHeight"], 0)
+                self.assertEqual(visibility["panelHeight"], 0)
+                self.assertEqual(visibility["panelInlineDisplay"], "none")
+                self.assertEqual(visibility["panelInlinePriority"], "important")
                 self.assertFalse(state["summaryInsideTarget"])
 
         self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
