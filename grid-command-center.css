@@ -190,9 +190,56 @@ body.pgm-command-fallback #pgmCommandDeck{
 body.pgm-command-fallback #pgmCommandDeck .pgm-screen-exit{display:block;position:fixed;right:18px;bottom:18px;z-index:10}
 body.pgm-command-fallback .tepcon-card{display:none!important}
 body.pgm-command-fallback{overflow:hidden}
-
-
-
+@media(max-width:1100px){
+ .pgm-cc-main-grid{grid-template-columns:minmax(0,1fr)}
+ .pgm-cc-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto}
+ .pgm-cc-lower-grid{grid-template-columns:minmax(0,1fr)}
+ .pgm-map-plot{min-height:430px}
+}
+@media(max-width:720px){
+ .pgm-command-deck{padding:10px;border-radius:13px}
+ .pgm-cc-head{align-items:flex-start}
+ .pgm-cc-brand{gap:8px}
+ .pgm-cc-mark{width:38px;height:38px}
+ .pgm-cc-brand h2{font-size:17px}
+ .pgm-cc-brand p{font-size:10px}
+ .pgm-cc-actions{width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pgm-cc-live{grid-column:1/-1}
+ .pgm-cc-actions button{min-width:0;white-space:normal;min-height:42px;font-size:10px;padding:7px}
+ .pgm-cc-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ .pgm-cc-metrics article{min-height:82px;padding:9px 9px 8px 12px}
+ .pgm-cc-metrics article>b{font-size:clamp(16px,4.5vw,22px)}
+ .pgm-cc-main-grid,.pgm-cc-lower-grid{grid-template-columns:minmax(0,1fr);gap:9px}
+ .pgm-cc-side{grid-template-columns:minmax(0,1fr)}
+ .pgm-cc-panel{padding:10px;border-radius:10px}
+ .pgm-map-plot{min-height:350px;max-height:none;aspect-ratio:.9/1}
+ .pgm-map-pin{width:86px;min-height:53px;padding:5px 6px!important}
+ .pgm-map-area{font-size:9px}
+ .pgm-map-pin strong{font-size:11px}
+ .pgm-map-meta{font-size:8px}
+ .pgm-map-legend{left:5px;right:5px;gap:5px;padding:5px;font-size:7px}
+ .pgm-map-foot{align-items:flex-start;font-size:8px}
+ .pgm-map-foot button{font-size:9px}
+ .pgm-radar-layout{grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:start}
+ .pgm-radar{width:108px;height:108px}
+ .pgm-radar-events ul{max-height:240px}
+ .pgm-cc-footer{font-size:7px}
+ #pgmCommandDeck:fullscreen{padding:10px}
+ #pgmCommandDeck:fullscreen .pgm-cc-side{grid-template-columns:1fr 1fr}
+ #pgmCommandDeck:fullscreen .pgm-map-plot{min-height:380px}
+}
+@media(max-width:420px){
+ .pgm-map-plot{min-height:320px}
+ .pgm-map-pin{width:76px;min-height:49px;padding:4px 5px!important}
+ .pgm-map-area{font-size:8px}
+ .pgm-map-pin strong{font-size:10px}
+ .pgm-map-meta{font-size:7px}
+ .pgm-detail-grid b{font-size:15px}
+ .pgm-radar-layout{grid-template-columns:1fr}
+ .pgm-radar{width:128px;height:128px}
+ .pgm-replay-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pgm-replay-controls button,.pgm-replay-controls label{width:100%;justify-content:center}
+}
 @media(prefers-reduced-motion:reduce){
  .pgm-command-deck *, .pgm-command-deck *:before,.pgm-command-deck *:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
@@ -238,9 +285,29 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-map-legend i{width:8px;height:8px;border-radius:50%;background:var(--cc-good)}
 .pgm-map-legend i.warn{background:var(--cc-warn)}.pgm-map-legend i.bad{background:var(--cc-bad)}
 .pgm-map-foot{margin-top:8px;align-items:flex-start;font-size:9px;line-height:1.6}
-
-
-
+@media(max-width:1100px){.pgm-map-plot{min-height:0;max-height:none;aspect-ratio:600/760}}
+@media(max-width:720px){
+ .pgm-map-panel{padding:10px}
+ .pgm-map-toolbar{padding:7px 8px}
+ .pgm-map-source{font-size:8px}
+ .pgm-map-toolbar-note{font-size:7px}
+ .pgm-map-plot{min-height:0;aspect-ratio:600/760}
+ .pgm-map-pin{width:82px;min-height:49px;padding:5px 6px!important;border-radius:8px!important}
+ .pgm-map-area{font-size:8px}
+ .pgm-map-block{font-size:6px}
+ .pgm-map-pin strong{font-size:14px}
+ .pgm-map-demand{font-size:7px}
+ .pgm-map-legend{gap:6px 10px;font-size:8px;padding:7px 8px}
+}
+@media(max-width:390px){
+ .pgm-map-pin{width:74px;min-height:45px;padding:4px 5px!important}
+ .pgm-map-area{font-size:7px}
+ .pgm-map-block{font-size:5.5px}
+ .pgm-map-pin strong{font-size:12px}
+ .pgm-map-demand{font-size:6.5px}
+ .pgm-map-legend{font-size:7px}
+ .pgm-map-foot{font-size:8px}
+}
 
 
 /* NATIONAL GRID MAP / geospatial presentation update */
@@ -389,8 +456,22 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  font-size:9px;
 }
 .pgm-map-foot{padding-top:4px;line-height:1.65}
-
-
+@media(max-width:720px){
+ .pgm-map-plot{height:470px;min-height:0;max-height:none;aspect-ratio:auto}
+ .pgm-map-pin{width:88px;min-height:56px;padding:5px 6px!important}
+ .pgm-map-area{font-size:9px}
+ .pgm-map-pin strong{font-size:12px}
+ .pgm-map-demand{font-size:7px}
+}
+@media(max-width:420px){
+ .pgm-map-plot{height:420px;min-height:0}
+ .pgm-map-pin{width:78px;min-height:51px;padding:4px 5px!important}
+ .pgm-map-area{font-size:8px}
+ .pgm-map-block{font-size:6px}
+ .pgm-map-pin strong{font-size:10px}
+ .pgm-map-demand{font-size:6px}
+ .pgm-map-legend{left:4px;right:4px;bottom:5px;gap:6px;font-size:7px}
+}
 
 /* Previous monthly-CSV reading: keep the age visible and visually distinct from today's values. */
 .pgm-map-pin.is-prior-reading{border-style:dashed!important}
@@ -412,7 +493,7 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-slot-table tbody tr:nth-child(even){background:rgba(35,68,88,.18)}.pgm-slot-table tbody tr.is-missing{opacity:.55}
 .pgm-slot-foot{margin-top:9px;color:#8ea9b8;font-size:10px;line-height:1.7}
 .pgm-slot-empty{padding:14px;border:1px dashed rgba(130,170,190,.3);border-radius:8px;color:#9bb3c0;font-size:11px}
-
+@media(max-width:600px){.pgm-slot-toolbar{align-items:stretch}.pgm-slot-toolbar label{justify-content:space-between;width:100%}.pgm-slot-toolbar select{flex:1}.pgm-slot-coverage{margin-left:0}}
 
 /* OCCTO slot-aligned area metrics on the Japan map */
 .pgm-map-pin{width:124px;min-height:62px}
@@ -425,7 +506,7 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-map-pins{z-index:4;pointer-events:none}
 .pgm-map-pin{
  pointer-events:auto!important;
- 
+ touch-action:manipulation;
  cursor:pointer;
  -webkit-tap-highlight-color:transparent;
  -webkit-user-select:none;
@@ -446,14 +527,18 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-history-legend i.supply{background:#6da8ff}
 .pgm-history-legend i.reserve{background:#f08ab5}
 .pgm-history-legend i.generation{background:#f4c45e}
-
+@media(max-width:600px){
+ .pgm-map-pin{min-width:74px;min-height:51px}
+ .pgm-history-value-row{align-items:flex-start;flex-direction:column}
+ .pgm-history-value-row b{font-size:12px;line-height:1.6}
+}
 
 
 /* Reliable map-pin interaction: keep the interactive layer above the decorative map. */
 .pgm-map-plot{isolation:isolate}
 .pgm-map-plot>svg,.pgm-map-plot .pgm-map-landscape{pointer-events:none}
 .pgm-map-pins{z-index:6;pointer-events:none}
-.pgm-map-pins>.pgm-map-pin{z-index:7;pointer-events:auto;cursor:pointer}
+.pgm-map-pins>.pgm-map-pin{z-index:7;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .pgm-map-pin:focus-visible{z-index:8;outline:3px solid var(--cc-accent);outline-offset:3px}
 
 
@@ -494,7 +579,18 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 #pgmMapPins>.pgm-map-pin .pgm-map-area{font-size:10px!important;white-space:nowrap}
 #pgmMapPins>.pgm-map-pin>strong{font-size:14px!important;line-height:1.05}
 #pgmMapPins>.pgm-map-pin .pgm-map-demand{display:none!important}
-
+@media(max-width:720px){
+ #pgmMapPins>.pgm-map-pin{
+  width:78px!important;
+  height:36px!important;
+  min-height:36px!important;
+  max-height:36px!important;
+  padding:4px 5px!important;
+  border-radius:7px!important;
+ }
+ #pgmMapPins>.pgm-map-pin .pgm-map-area{font-size:8px!important}
+ #pgmMapPins>.pgm-map-pin>strong{font-size:11px!important}
+}
 
 
 /* Map slot readout and compact central-Japan pins. */
@@ -535,8 +631,26 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  padding:4px 5px!important;
 }
 #pgmMapPins>.pgm-map-pin .pgm-map-demand{display:none!important}
-
-
+@media(max-width:720px){
+ .pgm-map-toolbar{align-items:flex-start}
+ .pgm-map-slot-readout{justify-items:end}
+ .pgm-map-slot-readout strong{font-size:12px}
+ #pgmMapPins>.pgm-map-pin{
+  width:68px!important;
+  min-width:68px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+ }
+}
+@media(max-width:390px){
+ .pgm-map-toolbar{gap:5px;padding:6px}
+ .pgm-map-source{font-size:7px;letter-spacing:.02em}
+ .pgm-map-slot-readout{column-gap:4px}
+ .pgm-map-slot-readout strong{font-size:10px}
+ .pgm-map-slot-readout small{font-size:7px}
+ #pgmMapPins>.pgm-map-pin{width:64px!important;min-width:64px!important}
+}
 
 
 /* Show both reserve-rate definitions in each area marker for the identical active OCCTO slot. */
@@ -551,11 +665,15 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  color:#96d9c2;font:750 7.2px/1.1 ui-monospace,SFMono-Regular,Menlo,monospace;
 }
 #pgmMapPins>.pgm-map-pin.is-no-slot .pgm-map-area-rate{color:#91a1ad}
-
+@media(max-width:720px){
+ #pgmMapPins>.pgm-map-pin{height:44px!important;min-height:44px!important;max-height:44px!important;width:68px!important;min-width:68px!important}
+ #pgmMapPins>.pgm-map-pin .pgm-map-area-rate{font-size:6.4px!important}
+ #pgmMapPins>.pgm-map-pin>strong{font-size:10px!important}
+}
 
 /* Flight Recorder area selector: compact, keyboard-accessible nine-area tabs. */
 .pgm-recorder-area-tabs{display:flex;align-items:center;gap:5px;margin:8px 0 7px;max-width:100%;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
 .pgm-recorder-area-tab{flex:0 0 auto;min-height:29px;padding:5px 9px;border:1px solid var(--cc-line);border-radius:7px;background:var(--cc-bg);color:var(--cc-muted);font-size:9px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
 .pgm-recorder-area-tab:hover,.pgm-recorder-area-tab:focus-visible{border-color:var(--cc-accent);color:var(--cc-text);outline:none}
 .pgm-recorder-area-tab.is-active{border-color:var(--cc-accent);background:color-mix(in srgb,var(--cc-accent) 16%,var(--cc-panel));color:var(--cc-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc-accent) 18%,transparent)}
-
+@media(max-width:600px){.pgm-recorder-area-tabs{flex-wrap:nowrap}.pgm-recorder-area-tab{min-height:32px;padding:6px 10px;font-size:9px}}
