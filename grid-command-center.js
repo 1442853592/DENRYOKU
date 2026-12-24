@@ -183,13 +183,13 @@ function renderMetrics(snapshot){
  $('pgmMetricEvents').textContent=String(critical+warning);$('pgmMetricEventsNote').textContent='重大候補 '+critical+' / 注意候補 '+warning+'（独自監視ルール）';
  $('pgmMetricUpdated').textContent=(snapshot.power.updated||'更新時刻不明').replace('T',' ').replace('+09:00',' JST');$('pgmMetricUpdatedNote').textContent='当日 '+rows.length+'/9エリア · 直近実績 '+snapshot.latestAvailable.size+'/9エリア';
 }
-function statusForArea(area,row,reserve){if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';const status=state.statusMap.get(area)?.status;if(status==='error')return 'bad';if(status==='stale'||status==='fallback'||status==='partial')return 'warn';return row?'good':'neutral'}
+function statusForArea(area,row,reserve){if(!row)return 'neutral';if(reserve&&reserve.rate<3)return 'bad';if(reserve&&reserve.rate<5)return 'warn';return 'good'}
 function resolveMapSlot(snapshot){
  const live=resolveOcctoSlot(snapshot);
  if(!state.replay)return live;
  const stamp=state.timeline[state.replayIndex]||'';
  const date=stamp.slice(0,10),time=stamp.slice(11,16);
- if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)||!/^\\d{2}:\\d{2}$/.test(time))return live;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^\d{2}:\d{2}$/.test(time))return live;
  const rows=safeArray(snapshot.occto.records).filter(row=>row&&AREAS.includes(row.area)&&String(row.targetDate)===date&&String(row.time).padStart(5,'0')===time);
  return {date,time,byArea:new Map(rows.map(row=>[row.area,row])),records:rows,times:[],coverage:rows.length,published:rows.length>0,replay:true};
 }
