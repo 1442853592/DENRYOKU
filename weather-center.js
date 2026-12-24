@@ -530,12 +530,14 @@ document.addEventListener('DOMContentLoaded',()=>{
  });
  $('weatherRefresh')?.addEventListener('click',()=>load(true));
  $('weatherAskAI')?.addEventListener('click',askWeather);
- $('weatherMetricTabs')?.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-weather-metric]');
-  if(!button||!METRICS[button.dataset.weather-metric])return;
-  selectedMetric=button.dataset.weatherMetric;
-  $('weatherMetricTabs').querySelectorAll('button[data-weather-metric]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-  renderMetricGraph();
+ $('weatherMetricTabs')?.querySelectorAll('button[data-weather-metric]').forEach(button=>{
+  button.addEventListener('click',()=>{
+   const metric=button.dataset.weatherMetric;
+   if(!METRICS[metric])return;
+   selectedMetric=metric;
+   $('weatherMetricTabs').querySelectorAll('button[data-weather-metric]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
+   renderMetricGraph();
+  });
  });
  $('weatherNowcastModes')?.addEventListener('click',event=>{
   const button=event.target.closest('button[data-nowcast-mode]');
