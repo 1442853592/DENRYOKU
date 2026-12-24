@@ -591,3 +591,63 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  #pgmMapPins>.pgm-map-pin .pgm-map-area{font-size:8px!important}
  #pgmMapPins>.pgm-map-pin>strong{font-size:11px!important}
 }
+
+
+/* Map slot readout and compact central-Japan pins. */
+.pgm-map-toolbar{align-items:center}
+.pgm-map-slot-readout{
+ display:grid;
+ grid-template-columns:auto auto;
+ align-items:center;
+ justify-items:end;
+ column-gap:9px;
+ row-gap:2px;
+ flex:none;
+}
+.pgm-map-slot-label{
+ grid-column:1 / -1;
+ color:var(--cc-muted);
+ font-size:8px;
+ font-weight:800;
+ letter-spacing:.04em;
+}
+.pgm-map-slot-readout strong{
+ color:var(--cc-text);
+ font:850 15px/1.15 ui-monospace,SFMono-Regular,Menlo,monospace;
+ font-variant-numeric:tabular-nums;
+}
+.pgm-map-slot-readout small{
+ color:var(--cc-accent);
+ font-size:8px;
+ font-weight:800;
+ white-space:nowrap;
+}
+#pgmMapPins>.pgm-map-pin{
+ width:76px!important;
+ min-width:76px!important;
+ height:40px!important;
+ min-height:40px!important;
+ max-height:40px!important;
+ padding:4px 5px!important;
+}
+#pgmMapPins>.pgm-map-pin .pgm-map-demand{display:none!important}
+@media(max-width:720px){
+ .pgm-map-toolbar{align-items:flex-start}
+ .pgm-map-slot-readout{justify-items:end}
+ .pgm-map-slot-readout strong{font-size:12px}
+ #pgmMapPins>.pgm-map-pin{
+  width:68px!important;
+  min-width:68px!important;
+  height:34px!important;
+  min-height:34px!important;
+  max-height:34px!important;
+ }
+}
+@media(max-width:390px){
+ .pgm-map-toolbar{gap:5px;padding:6px}
+ .pgm-map-source{font-size:7px;letter-spacing:.02em}
+ .pgm-map-slot-readout{column-gap:4px}
+ .pgm-map-slot-readout strong{font-size:10px}
+ .pgm-map-slot-readout small{font-size:7px}
+ #pgmMapPins>.pgm-map-pin{width:64px!important;min-width:64px!important}
+}
