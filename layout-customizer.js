@@ -188,7 +188,7 @@ function updateToolbar(){
  if(toggle)toggle.textContent=editMode?'編集を終了':'レイアウト編集';
  if(reset)reset.hidden=!editMode;
  toolbar.dataset.activeView=view?.id||'';
- setToolbarStatus(editMode?label+'：'+count+'ブロックを配置変更できます':'配置はこの端末に自動保存されます');
+ setToolbarStatus(editMode?label+'：'+count+'ブロックを移動・サイズ調整できます':'配置はこの端末に自動保存されます');
 }
 function makeButton(text,action,label){
  const button=document.createElement('button');
