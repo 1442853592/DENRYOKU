@@ -33,7 +33,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         # Keep radar frame controls deterministic; map image tiles remain live.
         def mock_nowcast_times(route) -> None:
             if "/rasrf/targetTimes.json" in route.request.url:
-                body = '[{"basetime":"20261224100000","validtime":"20261224110000","member":"immed","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf24h"]}]'
+                body = '[{"basetime":"20261224110000","validtime":"20261224120000","member":"immed","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261225010000","member":"none","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf24h"]}]'
             elif "/N2.json" in route.request.url:
                 body = '[{"basetime":"20261224100000","validtime":"20261224101000","elements":["hrpns"]},{"basetime":"20261224100000","validtime":"20261224100500","elements":["hrpns"]}]'
             else:
@@ -141,6 +141,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.locator('#weatherNowcastModes button[data-nowcast-mode="shortterm"]').click()
         self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf'")
         self.assertIn("+1時間先", self.page.locator("#weatherNowcastTimeLabel").text_content())
+        self.assertGreaterEqual(int(self.page.locator("#weatherNowcastTime").get_attribute("max")), 1, "JMA older forecast cycle should extend the timeline")
         self.page.locator('#weatherNowcastModes button[data-nowcast-mode="rain24"]').click()
         self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf24h'")
         self.assertIn("24時間雨量", self.page.locator("#weatherNowcastTimeLabel").text_content())
