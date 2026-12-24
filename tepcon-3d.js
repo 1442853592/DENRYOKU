@@ -11,7 +11,7 @@
   }
 
   function makeMaterial(THREE, color, roughness, extra) {
-    return new THREE.MeshStandardMaterial(Object.assign({
+    return new THREE.MeshPhysicalMaterial(Object.assign({
       color: color,
       roughness: roughness == null ? 0.42 : roughness,
       metalness: 0.005
