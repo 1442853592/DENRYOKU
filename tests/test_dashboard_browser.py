@@ -201,6 +201,59 @@ class DashboardBrowserSmoke(unittest.TestCase):
         chat_width = chat.evaluate("(node) => node.getBoundingClientRect().width")
         self.assertLessEqual(chat_width, viewport - 12, "mobile AI chat should stay inside the screen")
 
+    def test_mobile_navigation_controls_and_type_scale_are_usable(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.wait_for_timeout(300)
+
+        # The mobile scale is deliberately compact even when the persisted
+        # accessibility preference is "large"; users can still choose larger scales.
+        metrics = self.page.evaluate("""() => ({
+          viewport: window.innerWidth,
+          document: document.documentElement.scrollWidth,
+          tabFont: parseFloat(getComputedStyle(document.querySelector('#mainTabs .tab')).fontSize),
+          kpiFont: parseFloat(getComputedStyle(document.querySelector('.kpi-value')).fontSize),
+          tabZ: parseInt(getComputedStyle(document.querySelector('#mainTabs')).zIndex, 10),
+          headerHeight: Math.round(document.querySelector('header').getBoundingClientRect().height)
+        })""")
+        self.assertLessEqual(metrics["document"], metrics["viewport"] + 1, "mobile layout must not overflow horizontally")
+        self.assertLessEqual(metrics["tabFont"], 14.5, "mobile navigation text should not inherit oversized desktop text")
+        self.assertLessEqual(metrics["kpiFont"], 27, "mobile KPI figures should remain compact")
+        self.assertLess(metrics["tabZ"], 10050, "sticky navigation must not cover full-screen dialogs")
+
+        # Exercise every main tab at phone width, including tabs outside the
+        # initially visible horizontal portion of the rail.
+        for view_id in ("overview", "wide-reserve", "imbalance", "area", "renewable",
+                        "solar-sources", "alerts", "weather", "advanced-monitor"):
+            tab = self.page.locator(f'#mainTabs .tab[data-view="{view_id}"]')
+            tab.scroll_into_view_if_needed()
+            tab.click()
+            self.assertEqual(tab.get_attribute("aria-selected"), "true", view_id)
+            self.assertTrue(self.page.locator("#" + view_id).evaluate("(node) => node.classList.contains('active')"), view_id)
+
+        # Verify the compact font preference remains directly tappable.
+        self.page.evaluate("window.scrollTo(0, 0)")
+        standard = self.page.locator('[data-readability-size="standard"]')
+        standard.click()
+        self.assertEqual(self.page.locator("body").get_attribute("data-pgm-font-scale"), "standard")
+        self.assertEqual(standard.get_attribute("aria-pressed"), "true")
+
+        # Weather controls must sit above the map and respond to touch/click.
+        self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+        self.page.wait_for_selector("#weatherNowcastMap", timeout=15000)
+        modes = self.page.locator('#weatherNowcastModes button[data-nowcast-mode="shortterm"]')
+        modes.click()
+        self.assertEqual(modes.get_attribute("aria-pressed"), "true")
+        previous = self.page.locator("#weatherNowcastPrev")
+        next_button = self.page.locator("#weatherNowcastNext")
+        self.assertTrue(previous.is_visible())
+        self.assertTrue(next_button.is_visible())
+        previous.click()
+        next_button.click()
+        self.page.locator("#weatherNowcastExpand").click()
+        self.assertTrue(self.page.locator("#weatherRadarModal").is_visible())
+        self.page.locator("#weatherRadarClose").click()
+        self.assertFalse(self.page.locator("#weatherRadarModal").is_visible())
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))

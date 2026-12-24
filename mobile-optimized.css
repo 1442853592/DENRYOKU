@@ -138,3 +138,100 @@
  #weather .weather-head-controls{grid-template-columns:1fr}
  #weather .weather-head-controls button{width:100%}
 }
+
+/* PGM_MOBILE_COMPACT_INTERACTION_FIX_20261224 */
+/* Compact mobile type scale. The desktop accessibility scale must not overwhelm a phone viewport. */
+@media(max-width:700px){
+ body[data-pgm-theme]{
+  --pgm-read-body:15.5px;--pgm-read-meta:12.5px;--pgm-read-label:12.5px;
+  --pgm-read-h1:22px;--pgm-read-heading:18px;--pgm-read-h2:15px;--pgm-read-h3:14px;
+  --pgm-read-kpi:25px;--pgm-read-button:13.5px;--pgm-read-input:16px;
+  --pgm-read-table:12.5px;--pgm-read-th:11.5px;--pgm-read-occto:12.5px;
+  --pgm-read-notice:12.5px;--pgm-read-status:11.5px;
+  --pgm-read-mobile-h1:22px;--pgm-read-mobile-kpi:25px;--pgm-read-mobile-table:12.5px;
+  --pgm-read-component:13px;--pgm-read-metric:20px;
+ }
+ body[data-pgm-theme][data-pgm-font-scale="standard"]{
+  --pgm-read-body:14.5px;--pgm-read-meta:11.5px;--pgm-read-label:11.5px;
+  --pgm-read-h1:20px;--pgm-read-heading:16px;--pgm-read-h2:14px;--pgm-read-h3:13px;
+  --pgm-read-kpi:22px;--pgm-read-button:12px;--pgm-read-table:11.5px;--pgm-read-th:10.5px;
+  --pgm-read-occto:11.5px;--pgm-read-notice:11.5px;--pgm-read-status:10.5px;
+  --pgm-read-mobile-h1:20px;--pgm-read-mobile-kpi:22px;--pgm-read-mobile-table:11.5px;
+  --pgm-read-component:12px;--pgm-read-metric:18px;
+ }
+ body[data-pgm-theme][data-pgm-font-scale="large"]{
+  --pgm-read-body:15.5px;--pgm-read-meta:12.5px;--pgm-read-label:12.5px;
+  --pgm-read-h1:22px;--pgm-read-heading:18px;--pgm-read-h2:15px;--pgm-read-h3:14px;
+  --pgm-read-kpi:25px;--pgm-read-button:13.5px;--pgm-read-table:12.5px;--pgm-read-th:11.5px;
+  --pgm-read-occto:12.5px;--pgm-read-notice:12.5px;--pgm-read-status:11.5px;
+  --pgm-read-mobile-h1:22px;--pgm-read-mobile-kpi:25px;--pgm-read-mobile-table:12.5px;
+  --pgm-read-component:13px;--pgm-read-metric:20px;
+ }
+ body[data-pgm-theme][data-pgm-font-scale="xlarge"]{
+  --pgm-read-body:16.5px;--pgm-read-meta:13.5px;--pgm-read-label:13.5px;
+  --pgm-read-h1:23.5px;--pgm-read-heading:19px;--pgm-read-h2:16px;--pgm-read-h3:15px;
+  --pgm-read-kpi:27px;--pgm-read-button:14.5px;--pgm-read-table:13.5px;--pgm-read-th:12.5px;
+  --pgm-read-occto:13.5px;--pgm-read-notice:13.5px;--pgm-read-status:12.5px;
+  --pgm-read-mobile-h1:23.5px;--pgm-read-mobile-kpi:27px;--pgm-read-mobile-table:13.5px;
+  --pgm-read-component:14px;--pgm-read-metric:21.5px;
+ }
+ body[data-pgm-theme][data-pgm-font-scale="xxlarge"]{
+  --pgm-read-body:17.5px;--pgm-read-meta:14.5px;--pgm-read-label:14.5px;
+  --pgm-read-h1:25px;--pgm-read-heading:20px;--pgm-read-h2:17px;--pgm-read-h3:16px;
+  --pgm-read-kpi:29px;--pgm-read-button:15.5px;--pgm-read-table:15px;--pgm-read-th:14px;
+  --pgm-read-occto:15px;--pgm-read-notice:14.5px;--pgm-read-status:13.5px;
+  --pgm-read-mobile-h1:25px;--pgm-read-mobile-kpi:29px;--pgm-read-mobile-table:15px;
+  --pgm-read-component:15px;--pgm-read-metric:23px;
+ }
+
+ /* Re-apply the compact scale after the high-specificity accessibility stylesheet. */
+ body[data-pgm-theme]{font-size:var(--pgm-read-body)!important;line-height:1.55!important}
+ body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-mobile-h1)!important;line-height:1.25!important}
+ body[data-pgm-theme] :where(.heading:not(:first-child) h1,#advanced-monitor .adv-head h1){font-size:var(--pgm-read-heading)!important;line-height:1.3!important}
+ body[data-pgm-theme] :where(.panel h2,.adv-panel-head h2,.imb-section-head h2,.occto-section-heading h2){font-size:var(--pgm-read-h2)!important;line-height:1.35!important}
+ body[data-pgm-theme] :where(.panel h3,.adv-panel h3,.weather-title,.section-title){font-size:var(--pgm-read-h3)!important;line-height:1.35!important}
+ body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-mobile-kpi)!important;line-height:1.2!important}
+ body[data-pgm-theme] :where(button,.btn,.tab,.adv-subtab){font-size:var(--pgm-read-button)!important;line-height:1.35!important;min-height:42px}
+ body[data-pgm-theme] :where(select,input,textarea){font-size:16px!important;line-height:1.35!important;min-height:42px}
+ body[data-pgm-theme] :where(p,li,dd,dt,figcaption,blockquote,.sub,.small,.kpi-foot,.legend,.source small,.adv-hint,.adv-forecast-meta,.site-ai-meta){font-size:var(--pgm-read-meta)!important;line-height:1.55!important}
+ body[data-pgm-theme] :where(.eyebrow,.adv-eyebrow,.kpi-label,.fieldrow label,.adv-control label,.adv-control>span,.imb-control-label){font-size:var(--pgm-read-label)!important;line-height:1.4!important}
+ body[data-pgm-theme] :is(table,.adv-table,.adv-forecast-table,.imb-detail-table,.occto-history,.pgm-slot-table){font-size:var(--pgm-read-table)!important}
+ body[data-pgm-theme] :is(table td,.adv-table td,.adv-forecast-table td,.imb-detail-table td,.occto-history td,.pgm-slot-table td,[role="row"] [role="cell"]){font-size:var(--pgm-read-table)!important;line-height:1.45!important;padding:8px 8px!important}
+ body[data-pgm-theme] :is(table th,.adv-table th,.adv-forecast-table th,.imb-detail-table th,.occto-history th,.pgm-slot-table th,[role="row"] [role="columnheader"]){font-size:var(--pgm-read-th)!important;line-height:1.35!important;padding:8px 8px!important}
+ body[data-pgm-theme] :where(.notice,.data-freshness-banner,.recovery-summary){font-size:var(--pgm-read-notice)!important;line-height:1.55!important}
+ body[data-pgm-theme] :where(.weather-now-metric b,.weather-model-temp,.weather-hour strong,.weather-day strong){font-size:var(--pgm-read-metric)!important}
+ body[data-pgm-theme] :where(.weather-head-copy p,.weather-head-controls label,.weather-summary-strip span,.weather-summary-strip b,.weather-alert-panel p,.weather-model-name,.weather-hour span,.weather-day-desc,.weather-source-note,.weather-footnote){font-size:var(--pgm-read-component)!important;line-height:1.5!important}
+
+ /* Sticky navigation must follow the measured header and stay below dialogs. */
+ body[data-pgm-theme] #mainTabs.tabs{
+  top:var(--pgm-header-height,56px)!important;
+  z-index:40!important;
+  scroll-margin-top:calc(var(--pgm-header-height,56px) + 8px);
+  touch-action:pan-x;
+ }
+ #mainTabs .tab{min-height:42px!important;padding:8px 11px!important;flex:0 0 auto}
+ #mainTabs .tab-move-controls button{min-width:38px!important;min-height:38px!important;height:38px!important;padding:5px!important;font-size:11px!important}
+ #advSubtabs{max-width:100%;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;touch-action:pan-x}
+ #advSubtabs .adv-subtab{flex:0 0 auto;min-height:42px!important}
+ button,a,select,input,textarea,[role="button"],[role="tab"]{
+  -webkit-tap-highlight-color:rgba(115,220,190,.16);
+  touch-action:manipulation;
+ }
+ button,.btn,[role="button"],[role="tab"]{cursor:pointer}
+ .table-scroll,.table-wrap,.table-container,.table-scroll-shell,.adv-table-wrap,.adv-forecast-table-wrap,.imb-table-wrap,.occto-scroll-shell,.pgm-slot-table-wrap{
+  max-width:100%;overscroll-behavior-x:contain;touch-action:pan-x pan-y;
+ }
+ #weather .weather-head-copy h2{font-size:17px!important;line-height:1.3!important}
+ #weather .weather-google-card-head h3{font-size:16px!important}
+ #weather .weather-selected-layout .weather-nowcast-head h3{font-size:15px!important}
+ #weather .weather-nowcast-modes button{font-size:12px!important;min-height:42px!important}
+ #weather .weather-nowcast-timeline>button{font-size:11.5px!important;min-height:42px!important}
+ #weather .weather-section-nav a{min-height:42px!important;font-size:12px!important}
+ .tepcon-ai-header b{font-size:14px!important}
+ .tepcon-ai-message{font-size:13px!important;line-height:1.55!important}
+ .tepcon-ai-quick button{font-size:11.5px!important;min-height:40px!important}
+}
+@media(max-width:390px){
+ body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-mobile-h1)!important}
+ body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-mobile-kpi)!important}
+}
