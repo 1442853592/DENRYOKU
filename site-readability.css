@@ -103,7 +103,19 @@ body[data-pgm-theme][data-pgm-contrast="high"] table thead th{background:#14263a
 body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td{background:#0e1d2e!important}
 
 /* Touch layout and larger text remain operable on narrow screens. */
-
+@media(max-width:700px){
+  body[data-pgm-theme] .readability-toolbar{align-items:flex-start;gap:9px;padding:10px}
+  body[data-pgm-theme] .readability-intro{width:100%}
+  body[data-pgm-theme] .readability-options{width:100%;justify-content:space-between}
+  body[data-pgm-theme] .readability-size-group{flex:1;justify-content:stretch}
+  body[data-pgm-theme] .readability-size-group button{flex:1;min-width:0;padding-inline:6px}
+  body[data-pgm-theme] .readability-contrast{flex:0 0 auto}
+  body[data-pgm-theme] .readability-feedback{width:100%;min-height:16px}
+  body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-mobile-h1)!important}
+  body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-mobile-kpi)!important}
+  body[data-pgm-theme] table td{font-size:var(--pgm-read-mobile-table)!important}
+  body[data-pgm-theme] :where(button,.btn,select,input,textarea){min-height:44px}
+}
 @media(prefers-reduced-motion:reduce){
   body[data-pgm-theme] .readability-size-group button,body[data-pgm-theme] .readability-contrast{transition:none!important}
 }
@@ -202,7 +214,23 @@ body[data-pgm-theme] .readability-size-group button{
   min-height:46px;
   font-size:14px!important;
 }
-
+@media(max-width:700px){
+  body[data-pgm-theme]{
+    --pgm-read-mobile-table:var(--pgm-read-table);
+  }
+  body[data-pgm-theme] :is(table td, .adv-table td, .adv-forecast-table td, .imb-detail-table td, .occto-history td, .pgm-slot-table td){
+    font-size:var(--pgm-read-table)!important;
+    padding:10px 9px!important;
+  }
+  body[data-pgm-theme] :is(table th, .adv-table th, .adv-forecast-table th, .imb-detail-table th, .occto-history th, .pgm-slot-table th){
+    font-size:var(--pgm-read-th)!important;
+    padding:10px 9px!important;
+  }
+  body[data-pgm-theme] .readability-size-group button{
+    min-width:0;
+    padding-inline:8px;
+  }
+}
 @media(prefers-reduced-motion:reduce){
   body[data-pgm-theme] table tbody tr{scroll-behavior:auto!important}
 }
@@ -263,7 +291,10 @@ body[data-pgm-theme] :is(.weather-source-card,.quality-feed-card){
 body[data-pgm-theme] :is(.weather-day,.weather-hour,.weather-now-metric){
   padding-block:10px;
 }
-
+@media(max-width:700px){
+  body[data-pgm-theme] :is(.weather-source-card,.quality-feed-card){padding:12px!important}
+  body[data-pgm-theme] .weather-now-hero{font-size:clamp(44px,10vw,64px)!important}
+}
 
 
 /* PGM_MOTION_ACCESSIBILITY_FINAL_20261224 — explicit, persistent motion control. */
@@ -361,4 +392,7 @@ body[data-pgm-theme] #weather .weather-current-condition{font-size:calc(var(--pg
 body[data-pgm-theme] #weather .weather-current-metric b{font-size:calc(var(--pgm-weather-meta) * 1.35)!important}
 body[data-pgm-theme] #weather .weather-day{min-height:164px}
 body[data-pgm-theme] #weather .weather-hour{min-height:150px}
-
+@media(max-width:700px){
+ body[data-pgm-theme] #weather .weather-current-temp strong{font-size:clamp(50px,13vw,var(--pgm-weather-temp))!important}
+ body[data-pgm-theme] #weather .weather-day{min-height:170px}
+}
