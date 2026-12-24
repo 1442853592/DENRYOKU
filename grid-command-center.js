@@ -115,8 +115,7 @@ function slotRangeLabel(value){
  const end=slotMinutes(value);
  if(!Number.isFinite(end)||end<30||end>1440||end%30!==0)return text(value);
  const start=end-30;
- const format=minutes=>minutes===1440?'24:00':String(Math.floor(minutes/60)).padStart(2,'0')+':'+String(minutes%60).padStart(2,'0');
- return format(start)+'〜'+format(end);
+ return String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')+'時コマ';
 }
 function resolveOcctoSlot(snapshot){
  const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
@@ -253,9 +252,9 @@ function renderMap(snapshot){
  }
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  const slotValue=$('pgmMapSlotValue'),slotMode=$('pgmMapSlotMode');
- if(slotValue)slotValue.textContent=slot.date&&slot.time?(slot.date.replaceAll('-','/')+' '+slotRangeLabel(slot.time)+' コマ'):'該当コマなし';
+ if(slotValue)slotValue.textContent=slot.date&&slot.time?(slot.date.replaceAll('-','/')+' '+slotRangeLabel(slot.time)):'該当コマなし';
  if(slotMode)slotMode.textContent=state.occtoManualSlot?'手動で選択中':'最新利用可能コマ';
- $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slotRangeLabel(slot.time)+' コマ':'該当コマなし');
+ $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slotRangeLabel(slot.time):'該当コマなし');
 }
 
 function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotMap=new Map(),slot={}){
@@ -274,7 +273,7 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  setMetric('pgmDetailSolar',solar!=null?fmt(solar,1)+' 万kW':null);
  setMetric('pgmDetailRenewable',ratio==null?null:fmt(ratio,1)+'%');
  setMetric('pgmDetailReserve',widePct==null?null:fmt(widePct,2)+'%');
- $('pgmDetailTimestamp').textContent=(slot.date&&slot.time?'OCCTO '+slot.date+' '+slotRangeLabel(slot.time)+' コマ':'OCCTOコマ未取得')+(gen?' / 発電 '+gen.ts:'');
+ $('pgmDetailTimestamp').textContent=(slot.date&&slot.time?'OCCTO '+slot.date+' '+slotRangeLabel(slot.time):'OCCTOコマ未取得')+(gen?' / 発電 '+gen.ts:'');
  $('pgmDetailStatus').textContent=state.replay?'履歴再生':slotRow?'OCCTOコマデータ':'コマデータなし';
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':slotRow?'good':'warn');
  $('pgmDetailReserveNote').textContent='エリア予備率＝エリア予備力 ÷ エリア需要 × 100。'+(widePct==null?'広域予備率はこのコマのOCCTOブロック値が未公表です':'広域予備率：OCCTO '+(wideReserve.blockNo==null?'広域ブロック':('第'+wideReserve.blockNo+'ブロック'))+'（'+wideReserve.areas.join('・')+'）');
@@ -358,7 +357,7 @@ function renderOcctoSlotPanel(snapshot){
  host.innerHTML='<div class="pgm-slot-toolbar"><label>対象日 <select id="pgmOcctoDate">'+dates.map(d=>'<option value="'+escapeHtml(d)+'"'+(d===state.occtoDate?' selected':'')+'>'+escapeHtml(d)+'</option>').join('')+'</select></label><label>対象コマ <select id="pgmOcctoTime">'+times.map(t=>'<option value="'+escapeHtml(t)+'"'+(t===state.occtoTime?' selected':'')+'>'+escapeHtml(slotRangeLabel(t))+'</option>').join('')+'</select></label><span class="pgm-slot-coverage">'+coverage+'/9 エリア · 30分コマ</span></div>'+
  '<div class="pgm-slot-table-wrap"><table class="pgm-slot-table"><thead><tr><th>エリア</th><th>エリア需要</th><th>エリア供給力</th><th>エリア予備力</th><th>エリア予備率</th><th>広域予備率（ブロック）</th><th>広域ブロック</th></tr></thead><tbody>'+
  AREAS.map(area=>{const r=byArea.get(area),areaRate=areaReservePercent(r);return '<tr'+(r?'':' class="is-missing"')+'><th>'+area+'</th><td>'+value(r?toManKwh(r.area_demand_mw):null)+'</td><td>'+value(r?toManKwh(r.area_supply_mw):null)+'</td><td>'+value(r?toManKwh(r.area_reserve_mw):null)+'</td><td>'+(areaRate==null?'—':fmt(areaRate,2)+'%')+'</td><td>'+(r&&r.wide_reserve_rate!=null?fmt(r.wide_reserve_rate,2)+'%':'—')+'</td><td>'+(r&&r.blockNo!=null?'第'+escapeHtml(r.blockNo)+'ブロック':'—')+'</td></tr>'}).join('')+
- '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(slotRangeLabel(state.occtoTime))+' コマ · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※エリア予備率＝エリア予備力 ÷ エリア需要 × 100（各エリアの値から算出）。広域予備率はOCCTO公表のブロック単位の値で、同一ブロック内のエリアには同じ値が表示されます。両者は別指標です。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損値は推計せず「—」で表示します。</div>';
+ '</tbody></table></div><div class="pgm-slot-foot">単位：万kW（OCCTO CSVのMWを10で除算） · 対象 '+escapeHtml(state.occtoDate)+' '+escapeHtml(slotRangeLabel(state.occtoTime))+' · 出典：OCCTO広域予備率Web公表システム · 取得 '+escapeHtml(snapshot.occto.sourceDataUpdated||snapshot.occto.updated||'時刻不明')+'<br>※エリア予備率＝エリア予備力 ÷ エリア需要 × 100（各エリアの値から算出）。広域予備率はOCCTO公表のブロック単位の値で、同一ブロック内のエリアには同じ値が表示されます。両者は別指標です。エリア需要・供給力・予備力は同じ対象コマのエリア別CSV値です。欠損値は推計せず「—」で表示します。</div>';
  const ds=$('pgmOcctoDate'),ts=$('pgmOcctoTime');
  if(ds)ds.onchange=()=>{state.occtoManualSlot=true;state.occtoDate=ds.value;state.occtoTime='';render(currentSnapshot())};
  if(ts)ts.onchange=()=>{state.occtoManualSlot=true;state.occtoTime=ts.value;render(currentSnapshot())};
