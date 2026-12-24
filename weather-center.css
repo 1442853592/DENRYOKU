@@ -700,3 +700,9 @@ body.weather-radar-open{overflow:hidden}
  #weatherRadarModal .weather-nowcast-timeline #weatherNowcastPlay{grid-column:3;grid-row:2}
  #weatherRadarModal .weather-nowcast-timeline button{min-height:33px;padding:5px 8px;font-size:10px}
 }
+
+/* No decorative illustration in the current-weather hero: give the forecast content the full width. */
+#weather .weather-google-main{grid-template-columns:minmax(0,1fr);min-height:0;gap:0}
+#weather .weather-google-copy{width:100%;max-width:none}
+#weather .weather-weather-flow--hero{margin-top:7px;margin-bottom:5px;font-size:clamp(24px,2.6vw,32px)}
+#weather .weather-current-condition{font-size:14px;line-height:1.45}
