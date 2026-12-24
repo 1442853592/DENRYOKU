@@ -7,6 +7,8 @@ on:
       - "fetch_power.py"
       - "fetch_official_power.py"
       - "fetch_generation_mix.py"
+      - "fetch_occto_generation.py"
+      - "occto_generation.json"
       - "grid-command-center.js"
       - "grid-command-center.css"
       - "service-worker.js"
@@ -70,6 +72,7 @@ jobs:
         run: |
           python fetch_official_power.py --self-test
           python fetch_generation_mix.py --self-test
+          python fetch_occto_generation.py --self-test
           python fetch_power_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
@@ -490,6 +493,51 @@ jobs:
                   raise SystemExit(f"{day}/{row['area']}: 最新発電実績がアーカイブにありません")
               checked_archives.add(day)
           print(f"発電実績検証OK: {len(latest)}/9エリア / 48時間窓 {len(payload.get('records48h', []))}件 / 最新コマの日別アーカイブ {len(checked_archives)}日分")
+          PY
+
+      - name: Fetch and validate OCCTO unit-level generation history
+        run: |
+          python fetch_occto_generation.py --days 14
+          python - <<'PY'
+          import json
+          import math
+          from pathlib import Path
+
+          path = Path("occto_generation.json")
+          if not path.is_file():
+              raise SystemExit("occto_generation.json が生成されていません")
+          payload = json.loads(path.read_text(encoding="utf-8"))
+          if payload.get("schemaVersion") != 1 or not isinstance(payload.get("records"), list):
+              raise SystemExit("OCCTO発電実績JSONのスキーマが不正です")
+          if payload.get("status") != "ok":
+              print("::warning::OCCTO発電実績は未取得または前回値を維持: " + str(payload.get("warning", "")))
+          records = payload["records"]
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          seen = set()
+          complete = 0
+          for index, row in enumerate(records):
+              if row.get("area") not in expected:
+                  raise SystemExit(f"records[{index}]: 対象外エリアです")
+              if not isinstance(row.get("ts"), str) or len(row["ts"]) != 16:
+                  raise SystemExit(f"records[{index}]: 対象時刻が不正です")
+              key = (row["area"], row["ts"])
+              if key in seen:
+                  raise SystemExit(f"records[{index}]: エリア・コマが重複しています")
+              seen.add(key)
+              for field in ("generation", "generationKnownPartial", "thermal", "nuclear", "hydro", "wind", "solar"):
+                  value = row.get(field)
+                  if value is not None and (
+                      isinstance(value, bool) or not isinstance(value, (int, float)) or
+                      not math.isfinite(value) or value < 0
+                  ):
+                      raise SystemExit(f"records[{index}]: {field} が不正です")
+              if row.get("complete") is True:
+                  if row.get("generation") is None or row.get("missingUnitCount") != 0:
+                      raise SystemExit(f"records[{index}]: 完全コマの整合性がありません")
+                  complete += 1
+              elif row.get("generation") is not None:
+                  raise SystemExit(f"records[{index}]: 欠測コマの合計を公開してはいけません")
+          print(f"OCCTO発電実績検証OK: {len(records)}コマ / {len(payload.get('areas', []))}/9エリア / 完全合計 {complete}コマ / 状態 {payload.get('status')}")
           PY
 
       - name: Archive recent power demand data
