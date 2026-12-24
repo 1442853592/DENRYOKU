@@ -358,6 +358,12 @@ function installToolbar(){
  toolbar.innerHTML=
   '<div class="pgm-layout-brand"><span class="pgm-layout-brand-mark" aria-hidden="true">▦</span><div><b>レイアウト編集中</b><small id="pgmLayoutStatus">配置はこの端末に自動保存されます</small></div></div>'+
   '<div class="pgm-layout-actions"><span class="pgm-layout-hint" id="pgmLayoutHint">⠿移動 ・ 右端＝横幅 ・ 下端＝高さ ・ 右下＝両方</span><button type="button" class="pgm-layout-reset" id="pgmLayoutReset" hidden>このタブを初期配置に戻す</button></div>';
+ const navigationEditor=$('#tabReorderToolbar');
+ if(navigationEditor){
+  navigationEditor.classList.add('pgm-layout-navigation');
+  navigationEditor.setAttribute('aria-label','画面ナビゲーションの配置編集');
+  toolbar.appendChild(navigationEditor);
+ }
  toolbar.hidden=true;toolbar.setAttribute('aria-hidden','true');
  tabs.after(toolbar);
  const entry=$('#pgmLayoutToggle');
