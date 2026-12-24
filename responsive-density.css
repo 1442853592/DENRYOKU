@@ -467,3 +467,15 @@ body[data-pgm-theme] .quality-chip{padding:9px 10px!important}
     scroll-behavior:auto!important;transition:none!important;
   }
 }
+
+/* PGM_WEATHER_RADAR_PAUSED_20261224
+   Radar panel is parked; let the remaining current-weather card use the full row. */
+body[data-pgm-theme] #weather .weather-selected-layout{
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:0!important;
+}
+body[data-pgm-theme] #weather .weather-selected-layout #weatherNow{
+  grid-column:1/-1!important;
+  width:100%!important;
+  min-width:0!important;
+}
