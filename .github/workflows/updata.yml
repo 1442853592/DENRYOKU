@@ -641,6 +641,8 @@ jobs:
           set -Eeuo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          # Python imports create runner-local bytecode; remove it before staging and rebasing.
+          find . -type d -name "__pycache__" -prune -exec rm -rf {} +
           # Stage every generated artifact before rebasing; otherwise history files can remain unstaged.
           git add -A
           echo "先行公開対象の変更:"
@@ -830,6 +832,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           rm -f imbalance_data.json
+          # Keep Python bytecode out of generated-data commits, even on older runner checkouts.
+          find . -type d -name "__pycache__" -prune -exec rm -rf {} +
           git add -A
 
           if git diff --cached --quiet; then
