@@ -129,7 +129,11 @@ function getGridColumnCount(parent){
 function collectLayout(){
  zones.clear();blocks.clear();baseOrders.clear();baseLocations.clear();baseSpans.clear();baseStyles.clear();
  $$('.view').forEach(view=>{
-  const candidates=$$(BLOCK_SELECTOR,view).filter(node=>viewOf(node)===view);
+  // Only decorate leaf layout blocks. Parent grids/sections that contain
+  // editable child cards must not place a second toolbar over those controls.
+  const candidates=$(BLOCK_SELECTOR,view).filter(node=>
+   viewOf(node)===view&&! [...node.children].some(isLayoutBlock)
+  );
   candidates.forEach(node=>{
    const key=blockKey(node,view);
    node.dataset.pgmLayoutBlockKey=key;
