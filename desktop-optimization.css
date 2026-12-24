@@ -41,3 +41,8 @@ body[data-pgm-theme] .site-command-input-wrap input{min-height:36px;font-size:13
 body[data-pgm-theme] .site-floating-top{right:18px;bottom:18px}
 body[data-pgm-theme] .tepcon-card{max-width:168px!important}
 body[data-pgm-theme] :where(.table-wrap,.adv-table-wrap,.occto-scroll-shell){max-width:100%;overflow-x:auto;scrollbar-width:thin}
+
+/* Tablet-width fallback is device-neutral; PC remains the four-column default. */
+@media (min-width:701px) and (max-width:1024px){
+ body[data-pgm-theme] .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
