@@ -86,11 +86,12 @@ class DashboardBrowserSmoke(unittest.TestCase):
     def test_national_map_area_pins_are_operable(self) -> None:
         self.page.locator('#mainTabs .tab[data-view="overview"]').click()
         self.page.wait_for_selector("#pgmCommandDeck", timeout=20000)
-        self.page.wait_for_selector('#pgmMapPins button.pgm-map-pin[data-area="東京"]', timeout=20000)
-        tokyo = self.page.locator('#pgmMapPins button.pgm-map-pin[data-area="東京"]')
-        tokyo.click()
-        self.assertEqual(tokyo.get_attribute("aria-pressed"), "true")
-        self.assertEqual(self.page.locator('#pgmCommandDeck button[data-recorder-area="東京"]').get_attribute("aria-pressed"), "true")
+        self.page.wait_for_selector('#pgmMapPins button.pgm-map-pin[data-area="北海道"]', timeout=20000)
+        hokkaido = self.page.locator('#pgmMapPins button.pgm-map-pin[data-area="北海道"]')
+        hokkaido.click()
+        self.assertEqual(hokkaido.get_attribute("aria-pressed"), "true")
+        self.assertEqual(self.page.locator('#pgmMapPins button.pgm-map-pin[data-area="東京"]').get_attribute("aria-pressed"), "false")
+        self.assertEqual(self.page.locator('#pgmCommandDeck button[data-recorder-area="北海道"]').get_attribute("aria-pressed"), "true")
 
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
