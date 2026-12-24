@@ -19,6 +19,8 @@ on:
       - "fetch_solar_outlook.py"
       - "build_runtime_data.py"
       - "index.html"
+      - "site-clarity.css"
+      - "site-quality-monitor.js"
       - "advanced-monitor.js"
       - "advanced-monitor.css"
       - "tepcon-widget.js"
@@ -82,6 +84,7 @@ jobs:
 
       - name: Check dashboard JavaScript syntax
         run: |
+          node --check site-quality-monitor.js
           python - <<'PY'
           import re
           from pathlib import Path
