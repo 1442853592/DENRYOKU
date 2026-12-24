@@ -699,3 +699,141 @@ body.pgm-layout-editing #siteFloatingTop{
   transform-origin:top left!important;
  }
 }
+
+
+/* PGM_IPHONE_SPACING_REFINEMENT_20261225
+   Remove duplicated vertical margins on phones while preserving readable text
+   and comfortable touch targets. This layer is intentionally last. */
+@media(max-width:700px){
+  body[data-pgm-theme] main{
+    padding:7px 8px 18px!important;
+  }
+  body[data-pgm-theme] main>.heading:first-child{
+    padding:8px 9px!important;
+    margin:0 0 6px!important;
+    gap:5px!important;
+  }
+  body[data-pgm-theme] .heading{
+    margin-bottom:6px!important;
+    gap:6px!important;
+  }
+  body[data-pgm-theme] .heading .actions{
+    gap:5px!important;
+  }
+  body[data-pgm-theme] :is(.notice,.data-freshness-banner){
+    margin-bottom:6px!important;
+    padding:8px 9px!important;
+    gap:6px!important;
+  }
+  body[data-pgm-theme] #tabReorderToolbar,
+  body[data-pgm-theme] .readability-toolbar{
+    margin-block:5px 4px!important;
+    padding:7px 8px!important;
+  }
+  body[data-pgm-theme] #mainTabs.tabs{
+    margin:0 0 6px!important;
+    padding:3px 8px 4px!important;
+    gap:3px!important;
+    min-height:40px!important;
+  }
+  body[data-pgm-theme] #mainTabs .tab{
+    min-height:40px!important;
+    padding:7px 9px!important;
+  }
+  body[data-pgm-theme] .view>.panel,
+  body[data-pgm-theme] .view>.grid2,
+  body[data-pgm-theme] .view>.grid3{
+    margin-bottom:6px!important;
+  }
+  body[data-pgm-theme] .view .panel{
+    margin-bottom:0!important;
+    padding:10px!important;
+  }
+  body[data-pgm-theme] .view>.panel{
+    margin-bottom:6px!important;
+  }
+  body[data-pgm-theme] .view .grid2,
+  body[data-pgm-theme] .view .grid3,
+  body[data-pgm-theme] .view .adv-grid{
+    gap:6px!important;
+  }
+  body[data-pgm-theme] .view .grid2>.panel,
+  body[data-pgm-theme] .view .grid3>.panel,
+  body[data-pgm-theme] .view .kpis>.panel{
+    margin-bottom:0!important;
+  }
+  body[data-pgm-theme] .view .panel h2,
+  body[data-pgm-theme] .view .adv-panel-head h2{
+    margin-bottom:7px!important;
+  }
+  body[data-pgm-theme] .view .panel p,
+  body[data-pgm-theme] .view .adv-panel p{
+    margin-block:5px!important;
+  }
+  body[data-pgm-theme] .kpis{
+    gap:6px!important;
+    margin:0 0 6px!important;
+  }
+  body[data-pgm-theme] .kpis>.panel{
+    min-height:82px!important;
+    padding:9px!important;
+  }
+  body[data-pgm-theme] .source{
+    padding-block:7px!important;
+    gap:6px!important;
+  }
+  body[data-pgm-theme] .legend{
+    margin-top:5px!important;
+    gap:5px 8px!important;
+  }
+  body[data-pgm-theme] .quality-feed-monitor{
+    margin-top:10px!important;
+    padding-top:9px!important;
+  }
+  body[data-pgm-theme] .quality-feed-grid{
+    gap:6px!important;
+  }
+  body[data-pgm-theme] .quality-feed-card{
+    padding:9px!important;
+  }
+  body[data-pgm-theme] #weather .weather-head,
+  body[data-pgm-theme] #weather .weather-selected-layout,
+  body[data-pgm-theme] #weather .weather-forecast-grid,
+  body[data-pgm-theme] #weather .weather-analysis-grid{
+    gap:7px!important;
+    margin-bottom:7px!important;
+  }
+  body[data-pgm-theme] #weather .weather-head,
+  body[data-pgm-theme] #weather .weather-selected-layout .weather-nowcast-panel,
+  body[data-pgm-theme] #weather .weather-forecast-section,
+  body[data-pgm-theme] #weather .weather-detail-panel,
+  body[data-pgm-theme] #weather .weather-model-panel,
+  body[data-pgm-theme] #weather .weather-source-panel{
+    padding:10px!important;
+  }
+  body[data-pgm-theme] #weather .weather-summary-strip{
+    gap:6px!important;
+    margin-bottom:7px!important;
+  }
+  body[data-pgm-theme] #weather .weather-summary-strip>div{
+    padding:8px!important;
+  }
+  body[data-pgm-theme] #weather .weather-section-nav{
+    margin-bottom:6px!important;
+    padding-block:4px 6px!important;
+  }
+  body[data-pgm-theme] #weather .weather-alert-panel{
+    margin-bottom:7px!important;
+    padding:10px!important;
+  }
+}
+@media(max-width:390px){
+  body[data-pgm-theme] main{padding-inline:7px!important}
+  body[data-pgm-theme] main>.heading:first-child{padding:7px 8px!important}
+  body[data-pgm-theme] .view .panel{padding:9px!important}
+  body[data-pgm-theme] .view .grid2,
+  body[data-pgm-theme] .view .grid3,
+  body[data-pgm-theme] .view .adv-grid{gap:5px!important}
+  body[data-pgm-theme] #mainTabs.tabs{margin-bottom:5px!important}
+  body[data-pgm-theme] .kpis{gap:5px!important}
+}
