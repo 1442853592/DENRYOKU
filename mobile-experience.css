@@ -80,8 +80,11 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: stretch;
-    width: calc(100% - 2px);
-    max-width: calc(100% - 2px);
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
     min-height: 48px;
     gap: 5px;
     margin: 0 0 8px !important;
