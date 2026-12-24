@@ -909,7 +909,7 @@ jobs:
           if not target:
               print("::warning::05の前回データに対象日がありません。次回の5分定期取得で再確認します。")
               raise SystemExit(0)
-          from datetime import date, timedelta
+          from datetime import datetime, date, timedelta
           from zoneinfo import ZoneInfo
           today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
           expected_target = (today + timedelta(days=2)).isoformat()
