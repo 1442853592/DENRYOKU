@@ -40,7 +40,7 @@ def fetch_area(item):
     # Tokyo and Hokkaido have verified official fuel-mix CSV endpoints.
     # Other areas remain on the consolidated source until their official feeds
     # can be downloaded and parsed without guessing at undocumented URLs.
-    if area in {"東京", "北海道"}:
+    if area in {"東京", "北海道", "四国"}:
         now = datetime.now(JST)
         if area == "東京":
             official_url = (
@@ -48,12 +48,18 @@ def fetch_area(item):
                 f"eria_jukyu_{now:%Y%m}_03.csv"
             )
             official_referer = "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html"
-        else:
+        elif area == "北海道":
             official_url = (
                 "https://denkiyoho.hepco.co.jp/area/data/"
                 f"{now:%Y%m%d}_hokkaido_jukyu.csv"
             )
             official_referer = "https://denkiyoho.hepco.co.jp/supply_demand_results.html"
+        else:
+            official_url = (
+                "https://www.yonden.co.jp/nw/supply_demand/csv/"
+                f"eria_jukyu_{now:%Y%m}_08.csv"
+            )
+            official_referer = "https://www.yonden.co.jp/nw/supply_demand/"
         try:
             raw = download(
                 official_url,
@@ -93,7 +99,7 @@ def fetch_area(item):
     if hub_rows:
         note = (
             "公式燃料種別CSVの自動取得ルート未検証のため、集約CSVを使用"
-            if area not in {"東京", "北海道"}
+            if area not in {"東京", "北海道", "四国"}
             else f"{area}公式CSVを取得・解析できず、集約CSVへフォールバック"
         )
         if official_error:
@@ -174,8 +180,13 @@ def main():
                 age_hours = max(0.0, (now - datetime.strptime(newest["ts"], "%Y-%m-%d %H:%M")).total_seconds() / 3600)
                 fresh = newest["ts"][:10] == today and age_hours <= 3
                 status = "ok" if fresh and source_type == "official" else ("fallback" if fresh else "stale")
+                official_names = {
+                    "東京": "東京電力公式",
+                    "北海道": "北海道電力ネットワーク公式",
+                    "四国": "四国電力送配電公式",
+                }
                 source_name = (
-                    ("東京電力公式" if area == "東京" else "北海道電力ネットワーク公式")
+                    official_names.get(area, "一般送配電事業者公式")
                     + "・燃料種別需給実績CSV"
                     if source_type == "official"
                     else "Japanese Electricity Market Data Hub（公式未対応エリアの代替CSV）"
@@ -217,7 +228,7 @@ def main():
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
         "source": "hybrid: official TSO CSV + Japanese Electricity Market Data Hub fallback",
-        "sourceDescription": "北海道は北海道電力ネットワーク、東京は東京電力の公式燃料種別需給実績CSVを集約CSVと観測時刻で比較して採用。公式の燃料種別CSVを自動取得・解析できることを確認できていない他7エリアは集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
+        "sourceDescription": "北海道・東京・四国は各一般送配電事業者の公式燃料種別需給実績CSVを候補にし、集約CSVと観測時刻を比較して新しい方を採用。公式URL・CSV形式を自動取得で確認できていない他6エリアは集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
         "unit": "万kW",
         "interval": "30分値",
         "areas": [x[0] for x in AREAS],
