@@ -2195,6 +2195,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-clarity.css?v=20261224-quality1">
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-currentinterval1">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
+<link rel="stylesheet" href="weather-center.css?v=20261224-weather1">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout5">
 </head>
 <body data-pgm-theme="true">
@@ -2249,7 +2250,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <span class="tab-reorder-hint" id="tabReorderHint" aria-live="polite">「配置を編集」からタブをつかんで移動</span>
 </div>
 <nav class="tabs" id="mainTabs">
-<button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="bg" data-default-label="BG管理">BG管理</button><button class="tab" data-view="planning" data-default-label="計画・実績">計画・実績</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
+<button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="bg" data-default-label="BG管理">BG管理</button><button class="tab" data-view="planning" data-default-label="計画・実績">計画・実績</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="weather" data-default-label="天気">天気</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
 </nav>
 
 <section class="view active" id="overview">
@@ -2265,6 +2266,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="panel"><h2>システム監視</h2><div id="sysMonitor"><div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込またはサンプル投入で開始</small></div></div></div></div>
 </div></section>
 
+<section class="view" id="weather">
+ <div class="weather-head panel">
+  <div class="weather-head-copy"><div class="eyebrow">NATIONAL WEATHER INTELLIGENCE</div><h2>全国天気・気象情報センター</h2><p>公式予報・警報と複数の数値予報モデルを比較し、更新時刻と情報源を明示します。</p></div>
+  <div class="weather-head-controls"><label for="weatherArea">対象エリア</label>
+   <select id="weatherArea"><option value="北海道">北海道 · 札幌</option><option value="東北">東北 · 仙台</option><option value="東京" selected>東京 · 東京</option><option value="中部">中部 · 名古屋</option><option value="北陸">北陸 · 金沢</option><option value="関西">関西 · 大阪</option><option value="中国">中国 · 広島</option><option value="四国">四国 · 高松</option><option value="九州">九州 · 福岡</option><option value="沖縄">沖縄 · 那覇</option></select>
+   <button type="button" class="primary" id="weatherRefresh">↻ 気象データ更新</button><button type="button" id="weatherAskAI">✦ AIに天気を聞く</button>
+  </div>
+ </div>
+ <div class="weather-summary-strip"><div><span>データ取得</span><b id="weatherLoadStatus">取得確認中</b></div><div><span>情報源の状態</span><b id="weatherProviderSummary">—</b></div><div><span>最終集約更新</span><b id="weatherLastUpdated">—</b></div><div><span>対象地点</span><b id="weatherSelectedPlace">東京</b></div></div>
+ <div class="weather-alert-panel panel" id="weatherAlerts" aria-live="polite"><b>気象警報・注意報</b><p>気象庁の公式発表を確認しています。</p></div>
+ <div class="weather-primary-grid"><section class="panel weather-now-panel"><div class="weather-panel-head"><div><span class="weather-kicker">CURRENT CONDITIONS / FORECAST</span><h3>現在の目安・直近予報</h3></div><span class="weather-source-badge" id="weatherNowSource">—</span></div><div id="weatherNow" class="weather-now-content"><div class="weather-empty">天気データを取得しています。</div></div></section>
+ <section class="panel weather-model-panel"><div class="weather-panel-head"><div><span class="weather-kicker">MODEL COMPARISON</span><h3>数値予報モデル比較</h3></div><span class="weather-source-badge">予報値</span></div><div id="weatherModelRows" class="weather-model-grid"><div class="weather-empty">モデルを照合しています。</div></div><p class="weather-model-note">モデル間の差は予報の不確実性を示す参考情報です。単純多数決で確定した天気とは扱いません。</p></section></div>
+ <div class="weather-secondary-grid"><section class="panel"><div class="weather-panel-head"><div><span class="weather-kicker">NEXT 12 HOURS</span><h3>時間ごとの予報</h3></div><small>気温・降水確率・雨量</small></div><div id="weatherHourly" class="weather-hourly-list"><div class="weather-empty">時間別予報を取得しています。</div></div></section>
+ <section class="panel"><div class="weather-panel-head"><div><span class="weather-kicker">7 DAY OUTLOOK</span><h3>週間予報</h3></div><small>公式予報＋モデル予測</small></div><div id="weatherDaily" class="weather-daily-list"><div class="weather-empty">週間予報を取得しています。</div></div></section></div>
+ <section class="panel weather-source-panel"><div class="weather-panel-head"><div><span class="weather-kicker">SOURCE RELIABILITY / DATA STATUS</span><h3>情報源・信頼性・接続状態</h3></div><span class="weather-source-badge" id="weatherSourceCount">—</span></div><div id="weatherSourceCards" class="weather-source-grid"><div class="weather-empty">情報源を確認しています。</div></div><p class="weather-source-note" id="weatherSourceNote">公式発表、独立した数値予報モデル、API提供元を区別して表示します。</p></section>
+ <p class="weather-footnote">注意：情報源ごとに対象時刻・予報期間が異なります。警報・注意報は気象庁の発表を優先し、予報モデルの値から警報を推定しません。API未接続の情報源は「未接続」と表示し、サイトのスクレイピングで補完しません。</p>
+</section>
 <section class="view" id="area">
 <div class="panel"><div class="fieldrow"><h2 style="margin:0">エリア別需給実績</h2><select id="areaSelect"></select><select id="areaTime"></select></div>
 <table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table>
@@ -3213,6 +3231,7 @@ function renderActiveView(viewId=document.querySelector('.view.active')?.id){
   case 'alerts':renderAlerts();break;
   case 'wide-reserve':if(activeOcctoReserve())renderOcctoReserve(activeOcctoReserve());else updateOcctoHistoryLights();break;
   case 'imbalance':if(imbalanceIndex)renderImbalance();break;
+  case 'weather':if(window.PGM_WEATHER_RENDER)window.PGM_WEATHER_RENDER();break;
   case 'advanced-monitor':renderDataQuality();break;
  }
 }
@@ -4815,6 +4834,7 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261224-kawaii1"></script>
+<script src="weather-center.js?v=20261224-weather1"></script>
 <script src="advanced-monitor.js?v=20261224-panelaccess1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
