@@ -2195,7 +2195,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-clarity.css?v=20261224-quality1">
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-recorderareas1">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
-<link rel="stylesheet" href="weather-center.css?v=20261224-radar8">
+<link rel="stylesheet" href="weather-center.css?v=20261224-refresh1">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout5">
 <link rel="stylesheet" href="site-typography.css?v=20261224-type1">
 <link rel="stylesheet" href="site-readability.css?v=20261224-a11y4">
@@ -2297,6 +2297,15 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
  </div>
  <div class="weather-summary-strip"><div><span>データ取得</span><b id="weatherLoadStatus">取得確認中</b></div><div><span>情報源の状態</span><b id="weatherProviderSummary">—</b></div><div><span>最終集約更新</span><b id="weatherLastUpdated">—</b></div><div><span>対象地点</span><b id="weatherSelectedPlace">東京</b></div></div>
+ <nav class="weather-section-nav" aria-label="天気タブ内のセクション">
+  <a href="#weatherGoogleCard">現在の天気</a>
+  <a href="#weatherNowcastPanel">雨雲レーダー</a>
+  <a href="#weatherDailyPanel">週間予報</a>
+  <a href="#weatherHourlyPanel">時間別予報</a>
+  <a href="#weatherDetailPanel">気象グラフ</a>
+  <a href="#weatherModelPanel">モデル比較</a>
+  <a href="#weatherSourcePanel">データ状況</a>
+ </nav>
  <div class="weather-alert-panel panel" id="weatherAlerts" aria-live="polite"><b>気象警報・注意報</b><p>気象庁の公式発表を確認しています。</p></div>
  <section class="panel weather-google-card" id="weatherGoogleCard" aria-label="現在の天気と週間予報">
   <div class="weather-google-card-head">
@@ -2333,17 +2342,17 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    <p class="weather-nowcast-attribution">降水レイヤー：気象庁 高解像度降水ナウキャスト ／ 背景地図：国土地理院</p>
   </section>
   <div class="weather-forecast-grid">
-   <section class="weather-forecast-section weather-hourly-panel">
+   <section class="weather-forecast-section weather-hourly-panel" id="weatherHourlyPanel">
     <div class="weather-forecast-section-head"><div><span class="weather-kicker">HOURLY FORECAST</span><h3>時間ごとの予報</h3><p>時刻・天気・気温・降水を一枚ずつ確認</p></div><small id="weatherHourlyCaption">選択日の時間別予報</small></div>
     <div id="weatherHourly" class="weather-hourly-list"><div class="weather-empty">時間別予報を取得しています。</div></div>
    </section>
-   <section class="weather-forecast-section weather-daily-panel">
+   <section class="weather-forecast-section weather-daily-panel" id="weatherDailyPanel">
     <div class="weather-forecast-section-head"><div><span class="weather-kicker">7 DAY OUTLOOK</span><h3>週間予報</h3><p>日付を選ぶと上部の予報も切り替わります</p></div><small>7日間</small></div>
     <div id="weatherDaily" class="weather-daily-list"><div class="weather-empty">週間予報を取得しています。</div></div>
    </section>
   </div>
   <div class="weather-analysis-grid">
-   <section class="weather-detail-panel">
+   <section class="weather-detail-panel" id="weatherDetailPanel">
     <div class="weather-forecast-section-head"><div><span class="weather-kicker">HOURLY DETAILS</span><h3>時間ごとの詳細</h3><p>選択日を時間軸で比較</p></div><small id="weatherDetailDate">—</small></div>
     <div class="weather-detail-tabs" id="weatherMetricTabs" role="group" aria-label="グラフ表示項目">
      <button type="button" data-weather-metric="temperature" aria-pressed="true">気温</button>
@@ -2354,14 +2363,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div class="weather-detail-graph" id="weatherMetricGraph" aria-live="polite"><div class="weather-empty">時間別データを読み込んでいます。</div></div>
     <div id="weatherMetricSummary" class="weather-detail-summary"></div>
    </section>
-   <section class="panel weather-model-panel weather-model-panel-wide">
+   <section class="panel weather-model-panel weather-model-panel-wide" id="weatherModelPanel">
     <div class="weather-panel-head"><div><span class="weather-kicker">MODEL COMPARISON</span><h3>数値予報モデル比較</h3><p>週間予報の選択日に合わせて比較します</p></div><span class="weather-source-badge">モデル別</span></div>
     <div id="weatherModelRows" class="weather-model-grid"><div class="weather-empty">モデルを照合しています。</div></div>
     <p class="weather-model-note">モデル間の差は予報の不確実性を示す参考情報です。多数決で天気を断定しません。</p>
    </section>
   </div>
  </section>
- <section class="panel weather-source-panel"><div class="weather-panel-head"><div><span class="weather-kicker">SOURCE RELIABILITY / DATA STATUS</span><h3>情報源・信頼性・接続状態</h3></div><span class="weather-source-badge" id="weatherSourceCount">—</span></div><div id="weatherSourceCards" class="weather-source-grid"><div class="weather-empty">情報源を確認しています。</div></div><p class="weather-source-note" id="weatherSourceNote">公式発表、独立した数値予報モデル、API提供元を区別して表示します。</p></section>
+ <section class="panel weather-source-panel" id="weatherSourcePanel"><div class="weather-panel-head"><div><span class="weather-kicker">SOURCE RELIABILITY / DATA STATUS</span><h3>情報源・信頼性・接続状態</h3></div><span class="weather-source-badge" id="weatherSourceCount">—</span></div><div id="weatherSourceCards" class="weather-source-grid"><div class="weather-empty">情報源を確認しています。</div></div><p class="weather-source-note" id="weatherSourceNote">公式発表、独立した数値予報モデル、API提供元を区別して表示します。</p></section>
  <p class="weather-footnote">注意：情報源ごとに対象時刻・予報期間が異なります。警報・注意報は気象庁の発表を優先し、予報モデルの値から警報を推定しません。API未接続の情報源は「未接続」と表示し、サイトのスクレイピングで補完しません。</p>
 </section>
 <div id="weatherRadarModal" class="weather-radar-modal" hidden>
