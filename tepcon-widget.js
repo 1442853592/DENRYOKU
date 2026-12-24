@@ -424,6 +424,21 @@ function initTepconAi(){
    return lastBody;
   }
 
+
+  /* Last-resort request: remove all optional context and retain only one short exchange. */
+  function buildEmergencyTepconRequest(question,history){
+   var safeHistory=(Array.isArray(history)?history:[]).slice(-2).map(function(item){
+    return {role:item.role==='assistant'?'assistant':'user',content:String(item.content||'').slice(-180)};
+   });
+   var body=JSON.stringify({message:String(question||'').slice(0,700),history:safeHistory,data:{}});
+   if(new Blob([body]).size>6000)body=JSON.stringify({message:String(question||'').slice(0,700),history:[],data:{}});
+   return body;
+  }
+  function isContextLimitError(status,message){
+   var value=String(message||'');
+   return status===413||/context.?length|maximum context|token limit|too many tokens|conversation.{0,20}(too long|large)|history.{0,20}(too long|large)|履歴.{0,12}(長すぎ|上限)|会話.{0,12}(長すぎ|上限)|トークン.{0,12}(上限|超過)/i.test(value);
+  }
+
  async function readAiStream(response,onDelta){
   if(!response.body||typeof response.body.getReader!=='function')throw Error('AIストリームを読み取れませんでした');
   var reader=response.body.getReader(),decoder=new TextDecoder(),buffer='',answer='';
@@ -472,7 +487,27 @@ function initTepconAi(){
       headers:{'Content-Type':'application/json'},body:requestBody
      });
     }
-    if(!response.ok){var errorPayload={};try{errorPayload=await response.json()}catch(_){}throw new Error(errorPayload.message||('AI応答エラー（HTTP '+response.status+'）'))}
+    if(!response.ok){
+     var firstStatus=response.status,firstText=await response.text(),firstPayload={};
+     try{firstPayload=JSON.parse(firstText)}catch(_){}
+     var firstMessage=firstPayload.message||firstPayload.error||firstText.slice(0,500);
+     if(isContextLimitError(firstStatus,firstMessage)){
+      /* Retry once with no telemetry/weather payload and a tiny history window. */
+      response=await fetch(chatUrl,{
+       method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
+       headers:{'Content-Type':'application/json'},body:buildEmergencyTepconRequest(text,priorHistory)
+      });
+     }
+    }
+    if(!response.ok){
+     var errorText=await response.text(),errorPayload={};
+     try{errorPayload=JSON.parse(errorText)}catch(_){}
+     var finalMessage=errorPayload.message||errorPayload.error||'AI応答エラー（HTTP '+response.status+'）';
+     if(isContextLimitError(response.status,finalMessage)){
+      finalMessage='会話内容を自動で短縮して再試行しましたが、AIサービス側の処理上限に達しました。質問自体は消えていないので、少し時間をおいて再送してください。';
+     }
+     throw new Error(finalMessage);
+    }
     var answer='',answerBody=thinking.querySelector('.tepcon-ai-message-body');
     if((response.headers.get('content-type')||'').toLowerCase().includes('text/event-stream')){
      thinking.classList.remove('is-loading');
