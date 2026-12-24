@@ -122,7 +122,7 @@ async function load(force=false){
  })();return promise;
 }
 function askWeather(){
- const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、ウェザーニュース、Yahoo!、ECMWF/JMA/GFS/ICON、MET Norwayのうち実際に取得できた情報を比較して。各情報源の更新時刻と予報対象時刻を分け、未接続の情報源も明記して。';
+ const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、Open-Meteoの数値予報モデルとMET Norwayのうち実際にAI利用可能な情報源を比較して。各情報源の更新時刻と予報対象時刻を分け、実測値と予報値も区別して。';
  if(typeof window.PGM_ASK_TEPCON==='function')window.PGM_ASK_TEPCON(q);
  else if(typeof window.PGM_OPEN_TEPCON_AI==='function')window.PGM_OPEN_TEPCON_AI();
 }
@@ -130,7 +130,14 @@ window.PGM_WEATHER_RENDER=()=>load(false);
 window.PGM_WEATHER_REFRESH=()=>load(true);
 window.PGM_WEATHER_SELECTED_AREA=area;
 window.PGM_WEATHER_AI_CONTEXT=()=>{
- const r=region();return data&&r?{updatedAt:data.updatedAt,selectedArea:area,timezone:'Asia/Tokyo',providers:data.providers||{},regions:[r],notes:data.notes||[]}:null;
+ const r=region();
+ if(!data||!r)return null;
+ const allowed=['jma','open_meteo','met_no'];
+ const sources=r.sources||{};
+ const safeRegion={area:r.area,city:r.city,sources:{}};
+ allowed.forEach(id=>{if(sources[id])safeRegion.sources[id]=sources[id]});
+ const providers=Object.fromEntries(Object.entries(data.providers||{}).filter(([id])=>allowed.includes(id)));
+ return {updatedAt:data.updatedAt,selectedArea:area,timezone:'Asia/Tokyo',providers,regions:[safeRegion],notes:data.notes||[]};
 };
 document.addEventListener('DOMContentLoaded',()=>{
  const sel=$('weatherArea');sel?.addEventListener('change',()=>{area=AREAS.includes(sel.value)?sel.value:'東京';window.PGM_WEATHER_SELECTED_AREA=area;render()});
