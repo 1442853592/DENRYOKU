@@ -33,7 +33,7 @@
 
   nav.addEventListener('click', (event) => {
     if (!event.target.closest('.tab[data-view]')) return;
-    requestAnimationFrame(syncTabs);
+    syncTabs();
   });
 
   nav.addEventListener('keydown', (event) => {
@@ -54,6 +54,7 @@
     const target = list[next];
     target.focus();
     target.click();
+    syncTabs();
   });
 
   syncTabs();
