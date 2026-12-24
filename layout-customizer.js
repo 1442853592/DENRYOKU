@@ -191,7 +191,7 @@ function attachTools(block){
  const tools=document.createElement('div');
  tools.className='pgm-layout-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','ブロック配置操作');
  const grip=makeButton('⠿','drag','ドラッグして移動');
- grip.classList.add('pgm-layout-drag-handle');grip.draggable=true;
+ grip.classList.add('pgm-layout-drag-handle');grip.dataset.pgmLayoutDragHandle='true';grip.draggable=true;
  const up=makeButton('↑','up','ひとつ上へ移動');
  const down=makeButton('↓','down','ひとつ下へ移動');
  const width=makeButton('全幅','width','標準幅と全幅を切り替え');
