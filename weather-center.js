@@ -87,38 +87,32 @@ function hourlyWeatherKind(row){
 }
 function dailyWeatherInfo(row){
  const date=row?.date||selectedForecastDate;
- const source=models();
- const rainTotals=[],popValues=[],rainHourKeys=new Set();
- const rawDailyRain=row?.precipitation_sum;
+ const source=models(),primary=forecastModel();
+ const primaryDay=(primary?.data?.daily||[]).find(item=>item.date===date);
+ const hours=(primary?.data?.hourly||[]).filter(item=>rowDate(item)===date);
+ const hourRainTotal=hours.reduce((sum,item)=>sum+Math.max(0,hourlyPrecipitation(item)),0);
+ const rawDailyRain=primaryDay?.precipitation_sum??row?.precipitation_sum;
  const dailyRain=rawDailyRain!==null&&rawDailyRain!==undefined&&rawDailyRain!==''&&Number.isFinite(Number(rawDailyRain))?Math.max(0,Number(rawDailyRain)):0;
- if(dailyRain>0)rainTotals.push(dailyRain);
- const officialPop=row?.pop;
- if(officialPop!==null&&officialPop!==undefined&&officialPop!==''&&Number.isFinite(Number(officialPop)))popValues.push(Number(officialPop));
- if(row?.precipitation_probability_max!==null&&row?.precipitation_probability_max!==undefined&&row?.precipitation_probability_max!==''&&Number.isFinite(Number(row.precipitation_probability_max)))popValues.push(Number(row.precipitation_probability_max));
- // Use all available model signals so one sunny model cannot hide rain in the JMA forecast or another model.
+ const rainTotal=Math.max(dailyRain,hourRainTotal);
+ const rawPop=row?.pop??row?.precipitation_probability_max??primaryDay?.precipitation_probability_max;
+ const pop=rawPop===null||rawPop===undefined||rawPop===''||!Number.isFinite(Number(rawPop))?null:Number(rawPop);
+ const rainHourKeys=new Set();let modelRainChance=false;
+ // Rain presence is checked across all models, while displayed POP and rainfall total stay tied to the official/primary forecast source.
  for(const id of MODEL_ORDER){
   const model=source[id];if(!model)continue;
   const dayRow=(model.daily||[]).find(item=>item.date===date);
-  if(dayRow){
-   const amount=Number(dayRow.precipitation_sum);
-   if(Number.isFinite(amount))rainTotals.push(Math.max(0,amount));
-   const chance=Number(dayRow.precipitation_probability_max);
-   if(Number.isFinite(chance))popValues.push(chance);
-  }
+  const chance=Number(dayRow?.precipitation_probability_max);
+  if(Number.isFinite(chance)&&chance>=50)modelRainChance=true;
   const modelHours=(model.hourly||[]).filter(item=>rowDate(item)===date);
-  if(modelHours.length)rainTotals.push(modelHours.reduce((sum,item)=>sum+Math.max(0,hourlyPrecipitation(item)),0));
   modelHours.forEach(item=>{
    if(hourlyWeatherKind(item)==='rain'||hourlyPrecipitation(item)>=0.05||Number(item.precipitation_probability)>=50)rainHourKeys.add(String(item.time||rowHour(item)));
   });
  }
- const rainTotal=rainTotals.length?Math.max(...rainTotals):0;
- const pop=popValues.length?Math.max(...popValues):null;
- const hours=(forecastModel()?.data?.hourly||[]).filter(item=>rowDate(item)===date);
  const label=String(row?.weather||weatherCodeLabel(row?.weather_code??row?.weatherCode)||'天気予報').replace(/　/g,' ').replace(/\s+/g,' ').trim();
  const code=Number(row?.weather_code??row?.weatherCode);
  const codeKind=conditionKind(code,label,row?.symbol,0,pop);
  const textualRain=/雨|みぞれ|にわか|rain|shower/i.test(label)||[202,203].includes(code);
- const hasRain=textualRain||codeKind==='rain'||rainTotal>=0.05||rainHourKeys.size>0||(Number.isFinite(pop)&&pop>=50);
+ const hasRain=textualRain||codeKind==='rain'||rainTotal>=0.05||rainHourKeys.size>0||modelRainChance||(Number.isFinite(pop)&&pop>=50);
  const kind=hasRain?'rain':codeKind;
  const period=label.match(/(未明|明け方|朝|昼前|昼過ぎ|夕方|夜)\s*(?:から|〜|後)\s*(未明|明け方|朝|昼前|昼過ぎ|夕方|夜)/);
  const description=textualRain?(period?period[1]+'〜'+period[2]+'は雨':/くもり|曇/.test(label)?'くもり・雨':'雨'):(hasRain?(rainHourKeys.size?'雨の時間あり':'雨の可能性'):(label==='天気予報'?conditionName(kind):label));
