@@ -214,6 +214,9 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.mouse.up()
         initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
         both_handle = first_card.locator(':scope > [data-pgm-layout-resize="both"]')
+        # The resized card can extend below the initial viewport. Bring its
+        # corner grip into the viewport before sending real pointer events.
+        both_handle.scroll_into_view_if_needed()
         both_box = both_handle.bounding_box()
         self.page.mouse.move(both_box["x"] + both_box["width"] / 2,
                              both_box["y"] + both_box["height"] / 2)
