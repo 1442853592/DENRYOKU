@@ -259,7 +259,9 @@ class DashboardBrowserSmoke(unittest.TestCase):
             "full-width control should span the parent grid",
         )
         self.page.reload(wait_until="domcontentloaded")
-        self.page.wait_for_selector("#pgmLayoutToolbar", timeout=15000)
+        self.page.wait_for_selector("#pgmLayoutToolbar", state="attached", timeout=15000)
+        self.assertFalse(self.page.locator("#pgmLayoutToolbar").is_visible(),
+                         "layout editor toolbar should be hidden after reload")
         self.assertEqual(
             self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
             "1 / -1",
