@@ -7,7 +7,7 @@
   --pgm-type-meta:12px;
   --pgm-type-control:13.5px;
 }
-html{ text-size-adjust:100%; -webkit-text-size-adjust:100%; }
+html{ text-size-adjust:100%;  }
 body[data-pgm-theme]{
   font-family:Inter,"Noto Sans JP",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
   font-size:var(--pgm-type-body);
@@ -165,42 +165,9 @@ body[data-pgm-theme] .site-floating-top small{font-size:8px}
 body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:12px;line-height:1.55}
 
 /* Tablet and phone: preserve density without shrinking Japanese text */
-@media(max-width:900px){
-  body[data-pgm-theme] .kpi-value{font-size:clamp(23px,3vw,30px)}
-  body[data-pgm-theme] .panel h2{font-size:15px}
-}
-@media(max-width:700px){
-  :root{
-    --pgm-type-body:14.5px;
-    --pgm-type-heading:14.5px;
-    --pgm-type-table:12.5px;
-    --pgm-type-meta:11.5px;
-    --pgm-type-control:13px;
-  }
-  body[data-pgm-theme]{line-height:1.66}
-  body[data-pgm-theme] main>.heading:first-child h1{font-size:21px;line-height:1.32}
-  body[data-pgm-theme] .heading:not(:first-child) h1,
-  body[data-pgm-theme] #advanced-monitor .adv-head h1{font-size:20px}
-  body[data-pgm-theme] .panel h2,
-  body[data-pgm-theme] .adv-panel-head h2{font-size:14.5px}
-  body[data-pgm-theme] .kpi-label{font-size:11.5px}
-  body[data-pgm-theme] .kpi-value{font-size:clamp(20px,5.25vw,25px)}
-  body[data-pgm-theme] .kpi-foot{font-size:11px}
-  body[data-pgm-theme] #mainTabs .tab{font-size:12.5px!important;min-height:42px;padding:9px 11px}
-  body[data-pgm-theme] .panel p{line-height:1.7}
-  body[data-pgm-theme] table th{font-size:11.5px}
-  body[data-pgm-theme] table td{font-size:12.5px}
-  body[data-pgm-theme] :where(select,input,textarea){font-size:16px;min-height:42px}
-  body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:11px;line-height:1.5}
-}
-@media(max-width:390px){
-  :root{--pgm-type-body:14px;--pgm-type-meta:11px}
-  body[data-pgm-theme] main>.heading:first-child h1{font-size:19px}
-  body[data-pgm-theme] .panel h2{font-size:14px}
-  body[data-pgm-theme] .kpi-value{font-size:19px}
-  body[data-pgm-theme] #mainTabs .tab{font-size:12px!important;padding-inline:9px}
-  body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:10.5px}
-}
+
+
+
 @media(prefers-reduced-motion:reduce){
   body[data-pgm-theme] :where(button,.btn,.panel){transition:none!important}
 }
