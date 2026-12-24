@@ -240,6 +240,65 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.assertFalse(toolbar.is_visible(), "desktop layout editor should stay hidden on phones")
 
+    def test_mobile_occto_rows_and_weather_forecast_selectors_are_compact(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
+        self.page.wait_for_selector("#occtoAreaRows", timeout=15000)
+        self.page.wait_for_selector("#occtoWideRows", timeout=15000)
+
+        reserve_styles = self.page.evaluate("""() => {
+          const areaBody = document.querySelector('#occtoAreaRows');
+          const blockBody = document.querySelector('#occtoWideRows');
+          const areaRow = areaBody.querySelector('tr');
+          const blockRow = blockBody.querySelector('tr');
+          const historyShell = document.querySelector('#wide-reserve .occto-area-shell');
+          const historyTable = historyShell.querySelector('.occto-history');
+          return {
+            viewport: innerWidth,
+            document: document.documentElement.scrollWidth,
+            areaBodyDisplay: getComputedStyle(areaBody).display,
+            blockBodyDisplay: getComputedStyle(blockBody).display,
+            areaRowDisplay: areaRow ? getComputedStyle(areaRow).display : '',
+            blockRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
+            shellMaxHeight: getComputedStyle(historyShell).maxHeight,
+            shellHeight: getComputedStyle(historyShell).height,
+            historyTableDisplay: getComputedStyle(historyTable).display,
+            historyBodyDisplay: getComputedStyle(historyTable.tBodies[0]).display
+          };
+        }""")
+        self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
+        self.assertEqual(reserve_styles["areaBodyDisplay"], "grid")
+        self.assertEqual(reserve_styles["blockBodyDisplay"], "grid")
+        self.assertEqual(reserve_styles["areaRowDisplay"], "grid")
+        self.assertEqual(reserve_styles["blockRowDisplay"], "grid")
+        self.assertIn(reserve_styles["shellMaxHeight"], ("none", "0px"))
+        self.assertEqual(reserve_styles["historyTableDisplay"], "table")
+        self.assertEqual(reserve_styles["historyBodyDisplay"], "table-row-group")
+
+        self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+        self.page.wait_for_selector("#weatherDaily button[data-weather-date]", timeout=20000)
+        self.page.wait_for_selector("#weatherHourly .weather-hour", timeout=20000)
+        forecast_styles = self.page.evaluate("""() => {
+          const daily = document.querySelector('#weatherDaily');
+          const hourly = document.querySelector('#weatherHourly');
+          const day = daily.querySelector('.weather-day');
+          const hour = hourly.querySelector('.weather-hour');
+          return {
+            dailyDisplay: getComputedStyle(daily).display,
+            dailyOverflowX: getComputedStyle(daily).overflowX,
+            dailyFlexBasis: getComputedStyle(day).flexBasis,
+            hourlyDisplay: getComputedStyle(hourly).display,
+            hourlyOverflowX: getComputedStyle(hourly).overflowX,
+            hourlyFlexBasis: getComputedStyle(hour).flexBasis
+          };
+        }""")
+        self.assertEqual(forecast_styles["dailyDisplay"], "flex")
+        self.assertIn(forecast_styles["dailyOverflowX"], ("auto", "scroll"))
+        self.assertIn(forecast_styles["dailyFlexBasis"], ("90px", "86px"))
+        self.assertEqual(forecast_styles["hourlyDisplay"], "flex")
+        self.assertIn(forecast_styles["hourlyOverflowX"], ("auto", "scroll"))
+        self.assertIn(forecast_styles["hourlyFlexBasis"], ("74px", "70px"))
+
     def test_mobile_layout_is_readable_and_fits_viewport(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.wait_for_timeout(350)
