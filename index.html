@@ -4713,21 +4713,49 @@ loadGenerationMixDataset().catch(error=>console.warn('[PGM] generation mix initi
 loadOcctoGenerationDataset().catch(error=>{updateBalanceSourceStatus();console.warn('[PGM] OCCTO generation initial load failed',error)});
 // 広域予備率は全国マップにも必要なため、起動直後に需給実績と並行して先読みする。
 // その他の大型データは従来どおり、対象タブを開いたときに取得する。
-const secondaryRefreshAt={occto:Date.now(),imbalance:0,solar:0};
-loadOcctoReserve();
-function startSecondaryLoads(viewId,force=false){
- const now=Date.now(),interval=5*60*1000;
- if(viewId==='wide-reserve'&&(force||now-secondaryRefreshAt.occto>=interval)){
-  secondaryRefreshAt.occto=now;loadOcctoReserve();
+const secondaryRefreshAt={all:0};
+let secondaryRefreshPromise=null;
+async function refreshInactiveOcctoFeed(){
+ const inactiveMode=occtoMode==='next'?'day-after':'next';
+ const payload=await fetchOcctoDataset(inactiveMode);
+ if(inactiveMode==='next'){
+  occtoReserve=payload;
+ }else{
+  // Keep the full 05 payload cached even while the 02 view is selected.
+  // The currently selected 05 view is refreshed by loadOcctoReserve().
+  occtoReserveDayAfter=payload;
  }
- if(viewId==='imbalance'&&(force||now-secondaryRefreshAt.imbalance>=interval)){
-  secondaryRefreshAt.imbalance=now;bindImbalance();loadImbalance();
- }
- if(viewId==='solar-sources'&&(force||now-secondaryRefreshAt.solar>=interval)){
-  secondaryRefreshAt.solar=now;loadSolarOutlook();
- }
+ return payload;
 }
-// タブが非表示の間は通信・描画を止め、復帰時に最新データを確認する。
+function startSecondaryLoads(_viewId,force=false){
+ const now=Date.now(),interval=5*60*1000;
+ if(!force&&now-secondaryRefreshAt.all<interval)return secondaryRefreshPromise;
+ if(secondaryRefreshPromise)return secondaryRefreshPromise;
+ secondaryRefreshAt.all=now;
+ secondaryRefreshPromise=(async()=>{
+  bindImbalance();
+  const jobs=[
+   ['OCCTO 02/05',Promise.all([loadOcctoReserve(),refreshInactiveOcctoFeed()])],
+   ['generation mix',loadGenerationMixDataset(true)],
+   ['OCCTO unit generation',loadOcctoGenerationDataset(true)],
+   ['solar outlook',loadSolarOutlook()],
+   ['imbalance prices',loadImbalance()]
+  ];
+  const results=await Promise.allSettled(jobs.map(item=>item[1]));
+  results.forEach((result,index)=>{
+   if(result.status==='rejected')console.warn('[PGM] 5-minute refresh failed: '+jobs[index][0],result.reason);
+  });
+  if(document.querySelector('.view.active')?.id==='wide-reserve'){
+   const data=activeOcctoReserve();
+   if(data)renderOcctoReserve(data);
+   updateOcctoHistoryLights();
+  }
+ })().finally(()=>{secondaryRefreshPromise=null});
+ return secondaryRefreshPromise;
+}
+// 画面を開いている間は、表示タブに関係なく全フィードを5分ごとに再読込する。
+// ブラウザーを閉じている間も、GitHub Actions側の5分スケジュールが取得を継続する。
+startSecondaryLoads(document.querySelector('.view.active')?.id,true);
 let lastHeavyRefresh=Date.now();
 function refreshVisibleDashboard(){
  if(document.visibilityState==='hidden')return;
@@ -4736,7 +4764,7 @@ function refreshVisibleDashboard(){
  const activeView=document.querySelector('.view.active')?.id;
  if(now-lastHeavyRefresh>=5*60*1000){
   lastHeavyRefresh=now;
-  if(['wide-reserve','imbalance','solar-sources'].includes(activeView))startSecondaryLoads(activeView);
+  startSecondaryLoads(activeView,true);
  }
  if(activeView==='wide-reserve')updateOcctoHistoryLights();
 }

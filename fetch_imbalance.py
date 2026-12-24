@@ -19,8 +19,9 @@ OUT_DIR = Path("imbalance_data")
 INDEX_PATH = Path("imbalance_index.json")
 START_YEAR, START_MONTH = 2022, 4
 # Actions polls every 5 minutes; refresh the current and previous month at the same cadence.
+# Closed historical months are retained and rechecked on the slower historical correction cadence.
 CURRENT_MONTH_REFRESH_MINUTES = 5
-PREVIOUS_MONTH_REFRESH_MINUTES = 60
+PREVIOUS_MONTH_REFRESH_MINUTES = 5
 HISTORICAL_REFRESH_DAYS = 30
 MAX_ATTEMPTS = 5
 RETRY_SECONDS = 30

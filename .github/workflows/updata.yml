@@ -534,7 +534,7 @@ jobs:
 
       - name: Fetch and validate OCCTO unit-level generation history
         run: |
-          python fetch_occto_generation.py --days 14
+          python fetch_occto_generation.py --days 14 --force
           python - <<'PY'
           import json
           import math
