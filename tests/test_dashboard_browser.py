@@ -299,7 +299,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
             wideBodyDisplay: getComputedStyle(blockBody).display,
             wideRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
             wideTableWidth: document.querySelector('#wide-reserve .occto-block-summary table').getBoundingClientRect().width,
-            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[1]).fontSize) : 0
+            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[0]).fontSize) : 0
           };
         }""")
         self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
