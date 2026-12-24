@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v154';
+const VERSION='pgm-pwa-v155';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -30,7 +30,7 @@ const SHELL_FILES=[
  'layout-customizer.css?v=20261224-pc-responsive4',
  'responsive-density.css?v=20261224-pc-responsive1',
  'desktop-optimization.css?v=20261225-density2',
- 'responsive-layout.css?v=20261225-view-owner1',
+ 'responsive-layout.css?v=20261225-view-owner2',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-pc-reset2',
  'weather-center.js?v=20261224-noradar1',
@@ -46,7 +46,7 @@ const SHELL_FILES=[
  'site-quality-monitor.js?v=20261224-quality3',
  'site-readability.js?v=20261224-a11y4',
  'site-accessibility.js?v=20261224-a11y1',
- 'layout-customizer.js?v=20261225-view-owner1'
+ 'layout-customizer.js?v=20261225-view-owner2'
 ];
 const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;

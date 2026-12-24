@@ -54,7 +54,7 @@ function normalizeWideReserveOwnership(){
  if(!view||!panel)return;
  if(!view.contains(panel))view.prepend(panel);
  ['.occto-block-summary','.occto-history-panel','.occto-area-panel'].forEach(selector=>{
-  $(selector).forEach(node=>{
+  $$(selector).forEach(node=>{
    if(!panel.contains(node))panel.appendChild(node);
   });
  });
