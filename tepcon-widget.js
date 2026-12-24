@@ -30,7 +30,7 @@ var staticLines=[
  ['需要が大きいエリアが、必ずしも予備率も低いとは限らないんだ。割合も見ようね！','thinking'],
  ['ぼくの吹き出しをタップすると、次のお話に切り替わるよ！','playful'],
  ['今日はどのエリアの数字が気になる？東京以外も一緒に見ていこう！','curious'],
- ['数字は単位とセットで読むのがコツ。MW、万kW、円/kWh、％を確認してね！','serious'],
+ ['電力は万kW、価格は円/kWh、インバランス量はkWh。単位をそろえて見ようね！','serious'],
  ['広域予備率の表は横にスクロールできるよ。時間をずらして変化を見てみよう！','wink'],
  ['過去の実績と未来の見通しは区別してね。予測を実績のように扱わないのが大切！','thinking'],
  ['ぼくはデータを盛らずに、分からないものは分からないって伝えるよ！','happy'],
@@ -136,7 +136,7 @@ function makeLive(power,occto,idx,solar,month){
   var t=occto.areas.find(function(a){return a.area==='東京'});
   if(t){
    var rate=Number(t.reserveRate),demand=Number(t.demandMW),supply=Number(t.supplyMW),reserve=Number(t.reserveMW);
-   add(out,'東京エリアの最新公表値（対象時刻 '+dateLabel(t.ts)+'）！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand,0)+'MW、供給力は'+fmt(supply,0)+'MW。余力は'+fmt(reserve,0)+'MWだよ。','happy');
+   add(out,'東京エリアの最新公表値（対象時刻 '+dateLabel(t.ts)+'）！予備率は'+fmt(rate,2)+'％、需要は'+fmt(demand/10,1)+'万kW、供給力は'+fmt(supply/10,1)+'万kW。予備力は'+fmt(reserve/10,1)+'万kWだよ。','happy');
    var ranks=occto.areas.filter(function(a){return Number.isFinite(Number(a.reserveRate))}).sort(function(a,b){return Number(b.reserveRate)-Number(a.reserveRate)});
    var rank=ranks.findIndex(function(a){return a.area==='東京'})+1;
    if(rank>0)add(out,'東京のエリア予備率は'+fmt(rate,2)+'％。掲載されているエリアの中では高い方から'+rank+'番目だよ。','curious');
