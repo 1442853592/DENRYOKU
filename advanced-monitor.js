@@ -1108,10 +1108,10 @@ function applyMainNavigationCustomization(){
   if(fallback)fallback.click();
  }
 }
-const MAIN_TAB_DEFAULT_ORDER=['overview','wide-reserve','imbalance','area','renewable','solar-sources','bg','planning','alerts','weather','advanced-monitor'];
+const MAIN_TAB_DEFAULT_ORDER=['overview','wide-reserve','imbalance','area','renewable','solar-sources','alerts','weather','advanced-monitor'];
 const MAIN_TAB_LABELS={
  overview:'全国概況','wide-reserve':'広域予備率',imbalance:'インバランス価格',area:'エリア需給',
- renewable:'再エネ・出力制御','solar-sources':'太陽光抑制',bg:'BG管理',planning:'計画・実績',
+ renewable:'再エネ・出力制御','solar-sources':'太陽光抑制',
  alerts:'アラート・データ',weather:'天気','advanced-monitor':'高度分析・監視'
 };
 function moveMainTabDraft(id,direction){
