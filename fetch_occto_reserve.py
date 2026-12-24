@@ -319,6 +319,29 @@ def select_target_date(
     return future_dates[-1]
 
 
+def record_datetime(record: dict[str, Any]) -> datetime:
+    date_text, time_text = record["ts"].split()
+    if time_text == "24:00":
+        return datetime.strptime(date_text, "%Y-%m-%d") + timedelta(days=1)
+    return datetime.strptime(record["ts"], "%Y-%m-%d %H:%M")
+
+
+def select_active_interval(records: list[dict[str, Any]], now: datetime) -> str:
+    """Select the 30-minute interval containing now (its end-time label).
+
+    OCCTO labels each 30-minute interval by its end time. At 13:46, the
+    active 13:30-14:00 interval is therefore the row labelled 14:00.
+    """
+    now_naive = now.astimezone(JST).replace(tzinfo=None)
+    upcoming = [row for row in records if record_datetime(row) > now_naive]
+    if upcoming:
+        return min(upcoming, key=record_datetime)["ts"]
+    previous = [row for row in records if record_datetime(row) <= now_naive]
+    if previous:
+        return max(previous, key=record_datetime)["ts"]
+    return min(records, key=record_datetime)["ts"]
+
+
 def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict[str, Any]:
     if data_type not in {item[0] for item in DATA_TYPES.values()}:
         raise ValueError(f"未対応のOCCTO情報種別です: {data_type}")
@@ -352,21 +375,7 @@ def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict
     if is_day_after:
         selected_ts = min(row["ts"] for row in display_records)
     else:
-        now_naive = now.astimezone(JST).replace(tzinfo=None)
-
-        def record_datetime(record: dict[str, Any]) -> datetime:
-            date_text, time_text = record["ts"].split()
-            if time_text == "24:00":
-                return datetime.strptime(date_text, "%Y-%m-%d") + timedelta(days=1)
-            return datetime.strptime(record["ts"], "%Y-%m-%d %H:%M")
-
-        available = [
-            row for row in display_records if record_datetime(row) <= now_naive
-        ]
-        selected_ts = max(
-            (row["ts"] for row in available),
-            default=min(row["ts"] for row in display_records),
-        )
+        selected_ts = select_active_interval(display_records, now)
 
     selected_rows = [
         row for row in display_records
@@ -479,6 +488,26 @@ def self_test() -> None:
     assert day_rows[0]["category"] == "***"
     assert day_rows[0]["wide_reserve_rate"] == 20.0
     assert day_update == "2026-12-20T18:05+09:00"
+
+    # OCCTO rows are labelled by the interval end: 13:46 belongs to 13:30-14:00.
+    interval_rows = [
+        {"ts": "2026-12-24 13:30"},
+        {"ts": "2026-12-24 14:00"},
+        {"ts": "2026-12-24 14:30"},
+        {"ts": "2026-12-24 24:00"},
+    ]
+    assert select_active_interval(
+        interval_rows, datetime(2026, 12, 24, 13, 46, tzinfo=JST)
+    ) == "2026-12-24 14:00"
+    assert select_active_interval(
+        interval_rows, datetime(2026, 12, 24, 13, 30, tzinfo=JST)
+    ) == "2026-12-24 14:00"
+    assert select_active_interval(
+        interval_rows, datetime(2026, 12, 24, 13, 29, tzinfo=JST)
+    ) == "2026-12-24 13:30"
+    assert select_active_interval(
+        interval_rows, datetime(2026, 12, 24, 23, 46, tzinfo=JST)
+    ) == "2026-12-24 24:00"
 
     # The currently active 05 horizon can move from tomorrow to the next
     # future date at the OCCTO planning publication cutoff.
