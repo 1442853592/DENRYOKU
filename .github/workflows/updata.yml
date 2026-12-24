@@ -143,7 +143,7 @@ jobs:
               "function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt='')",
               "targetDate>latestPublishedDate",
               "endLabel>latestPublishedTime",
-              "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records))",
+              "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records),snap.occto.selectedAt||'')",
               "const endMinute=startMinute+30",
               "endMinute===1440?'24:00'",
               "OCCTO ユニット別発電実績公開システム",
