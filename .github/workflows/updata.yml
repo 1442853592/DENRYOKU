@@ -701,6 +701,56 @@ jobs:
           PY
           fi
 
+      - name: Validate OCCTO flight recorder time alignment
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          generation = json.loads(Path("occto_generation.json").read_text(encoding="utf-8"))
+          area = json.loads(Path("occto_reserve.json").read_text(encoding="utf-8"))
+          gen_rows = generation.get("records", [])
+          area_rows = area.get("records", [])
+          if generation.get("status") != "ok" or not gen_rows:
+              print("::warning::OCCTO発電履歴が未取得のため、時刻整合チェックはスキップします。フライトレコーダーでは欠損として扱います。")
+              raise SystemExit(0)
+
+          area_keys = {
+              (row.get("area"), row.get("targetDate"), row.get("time"))
+              for row in area_rows
+              if row.get("area") and row.get("targetDate") and row.get("time")
+          }
+          aligned = 0
+          complete = 0
+          for row in gen_rows:
+              stamp = row.get("ts", "")
+              if len(stamp) != 16 or stamp[10] != " ":
+                  raise SystemExit(f"OCCTO発電履歴の時刻形式が不正です: {stamp}")
+              day, clock = stamp.split(" ")
+              try:
+                  hour, minute = map(int, clock.split(":"))
+              except ValueError:
+                  raise SystemExit(f"OCCTO発電履歴の時刻が不正です: {stamp}")
+              start = hour * 60 + minute
+              if start < 0 or start >= 1440 or start % 30:
+                  raise SystemExit(f"30分開始コマではありません: {stamp}")
+              end = start + 30
+              end_time = "24:00" if end == 1440 else f"{end // 60:02d}:{end % 60:02d}"
+              key = (row.get("area"), day, end_time)
+              if key not in area_keys:
+                  raise SystemExit(f"発電実績をOCCTOエリア需給コマへ整列できません: {key}")
+              aligned += 1
+              if row.get("complete") is True:
+                  if row.get("generation") is None or row.get("missingUnitCount") != 0:
+                      raise SystemExit(f"完全コマの発電合計が不正です: {key}")
+                  complete += 1
+              elif row.get("generation") is not None:
+                  raise SystemExit(f"ユニット欠測コマを完全合計として扱っています: {key}")
+          if aligned != len(gen_rows):
+              raise SystemExit(f"発電実績の時刻整列件数が一致しません: {aligned}/{len(gen_rows)}")
+          print(f"フライトレコーダーOCCTO時刻整合OK: {aligned}件 / 完全合計 {complete}件 / 30分平均万kW")
+          PY
+
       - name: Publish current power and wide-area reserve data early
         shell: bash
         run: |
