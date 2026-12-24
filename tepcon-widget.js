@@ -60,11 +60,11 @@ function restorePosition(){
  var l=limits();
  if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){
   xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);
-  if(innerWidth<=700&&yRatio<.38){position(12,l.maxY*.76,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76}
+  if(innerWidth<=700&&yRatio<.38){position(12,l.maxY*.89,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76}
   else position(xRatio*l.maxX,yRatio*l.maxY,false);
  }
  else if(innerWidth<=700){
-  position(12,l.maxY*.76,false);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
+  position(12,l.maxY*.89,false);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
  }
  else{position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15}
 }
@@ -127,7 +127,7 @@ window.addEventListener('resize',function(){
   resizeFrame=0;
   var mobile=innerWidth<=700,l=limits();
   if(mobile&&!wasMobile&&yRatio!==null&&yRatio<.38){
-   position(12,l.maxY*.76,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
+   position(12,l.maxY*.89,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
   }else position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false);
   wasMobile=mobile;
  });
