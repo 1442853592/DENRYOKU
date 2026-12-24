@@ -444,3 +444,50 @@
  #weather .weather-day{flex-basis:86px!important;width:86px!important;min-width:86px!important}
  #weather .weather-hour{flex-basis:70px!important;width:70px!important;min-width:70px!important}
 }
+
+
+/* Override the earlier mobile card stack with the requested compact one-line rows. */
+@media(max-width:700px){
+ #wide-reserve #occtoWideRows,#wide-reserve #occtoAreaRows{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  width:100%!important;min-width:0!important;gap:4px!important;
+ }
+ #wide-reserve #occtoWideRows tr{
+  display:grid!important;flex-direction:initial!important;
+  grid-template-columns:22px 106px 64px repeat(3,minmax(0,1fr))!important;
+  align-items:center!important;gap:3px!important;width:410px!important;min-width:410px!important;
+ }
+ #wide-reserve #occtoAreaRows tr{
+  display:grid!important;flex-direction:initial!important;
+  grid-template-columns:48px 66px repeat(3,minmax(0,1fr))!important;
+  align-items:center!important;gap:3px!important;width:100%!important;min-width:100%!important;
+ }
+ #wide-reserve #occtoWideRows td,#wide-reserve #occtoAreaRows td{
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  gap:2px!important;min-width:0!important;white-space:nowrap!important;
+  padding:6px 2px!important;border:0!important;overflow:hidden!important;
+  font-size:9px!important;line-height:1.2!important;text-overflow:ellipsis!important;
+ }
+ #wide-reserve #occtoWideRows td:first-child,#wide-reserve #occtoAreaRows td:first-child{
+  display:flex!important;justify-content:center!important;align-items:center!important;
+  font-size:9.5px!important;font-weight:800!important;white-space:nowrap!important;
+  background:rgba(54,111,139,.18)!important;
+ }
+ #wide-reserve #occtoWideRows td:nth-child(2){justify-content:flex-start!important;font-size:8.2px!important;letter-spacing:-.04em}
+ #wide-reserve #occtoWideRows td:nth-child(2)::before{content:none!important}
+ #wide-reserve #occtoWideRows td:nth-child(3)::before,
+ #wide-reserve #occtoAreaRows td:nth-child(2)::before{content:"率";color:var(--muted);font-size:8px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(4)::before,
+ #wide-reserve #occtoAreaRows td:nth-child(3)::before{content:"需";color:var(--muted);font-size:8px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(5)::before,
+ #wide-reserve #occtoAreaRows td:nth-child(4)::before{content:"供";color:var(--muted);font-size:8px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows td:nth-child(6)::before,
+ #wide-reserve #occtoAreaRows td:nth-child(5)::before{content:"予";color:var(--muted);font-size:8px;flex:0 0 auto}
+ #wide-reserve #occtoWideRows .status,#wide-reserve #occtoAreaRows .status{
+  flex:0 0 auto;padding:1px 3px!important;margin:0!important;font-size:7.5px!important;line-height:1.2!important;
+ }
+}
+@media(max-width:380px){
+ #wide-reserve #occtoWideRows tr{grid-template-columns:20px 100px 62px repeat(3,minmax(0,1fr))!important}
+ #wide-reserve #occtoAreaRows tr{grid-template-columns:44px 62px repeat(3,minmax(0,1fr))!important}
+}
