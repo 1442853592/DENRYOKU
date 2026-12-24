@@ -61,8 +61,10 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
         "interval": 5, "unit": "万kW",
     },
     "北陸": {
-        "name": "北陸電力送配電・電力使用状況",
-        "page": "https://www.rikuden.co.jp/nw/denki-yoho/index.html#download",
+        "name": "北陸電力送配電・エリア需給実績",
+        "page": "https://www.rikuden.co.jp/nw/denki-yoho/results_jyukyu.html",
+        # 公式ページのリンク検出ができない場合も、日付指定CSVを直接試す。
+        "csv": "https://www.rikuden.co.jp/nw/denki-yoho/csv/juyo_05_{date}.csv",
         "discover": r"juyo_05_\d{8}\.csv",
         "interval": 5, "unit": "万kW",
     },
@@ -187,10 +189,17 @@ def discover_csv_url(area: str) -> str | None:
 def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
     cfg = OFFICIAL_SOURCES[area]
     candidates: list[str] = []
+    errors: list[str] = []
+    discovery_failed = False
     if cfg.get("discover"):
-        discovered = discover_csv_url(area)
-        if discovered:
-            candidates.append(discovered)
+        try:
+            discovered = discover_csv_url(area)
+            if discovered:
+                candidates.append(discovered)
+        except Exception as exc:
+            # A site-page outage must not prevent trying a known official dated CSV URL.
+            discovery_failed = True
+            errors.append(f"公式ページのCSVリンク検出に失敗: {type(exc).__name__}: {exc}")
     today_url = source_url(area, now)
     if today_url and today_url not in candidates:
         candidates.append(today_url)
@@ -200,10 +209,12 @@ def fetch_official_source(area: str, now: datetime) -> tuple[str, str]:
         previous_url = cfg["csv"].format(date=yesterday.strftime("%Y%m%d"), month=yesterday.strftime("%Y%m"))
         if previous_url not in candidates:
             candidates.append(previous_url)
-    errors = []
     for url in candidates:
         try:
-            return download_source(url, cfg["page"]), url
+            body = download_source(url, cfg["page"])
+            if discovery_failed or (cfg.get("discover") and not candidates[0].startswith(url.split("?")[0]) and url == today_url):
+                print(f"[FALLBACK] {area}: 公式ページのリンク検出に依存せず日付指定CSVを使用")
+            return body, url
         except Exception as exc:
             errors.append(f"{url}: {exc}")
     if not candidates:
@@ -538,7 +549,12 @@ def is_official_record(area: str, record: dict[str, Any]) -> bool:
     return bool(cfg and record.get("sourceName") == cfg["name"] and str(record.get("source", "")).startswith("https://"))
 
 
-def build_payload(previous_data_path: str | None = None, now: datetime | None = None) -> dict[str, Any]:
+def build_payload(
+    previous_data_path: str | None = None,
+    now: datetime | None = None,
+    *,
+    log_context: str = "LIVE",
+) -> dict[str, Any]:
     now = now or datetime.now(JST).replace(tzinfo=None)
     if now.tzinfo is not None:
         now = now.astimezone(JST).replace(tzinfo=None)
@@ -712,7 +728,8 @@ def build_payload(previous_data_path: str | None = None, now: datetime | None = 
                 "latestAvailable": old_available.get("ts") if old_available else None,
                 "latestAvailableSource": cfg["name"] if old_available else None,
             })
-            print(f"[ERROR] {area}: {warning}")
+            error_tag = "SELF-TEST-EXPECTED" if log_context == "SELF-TEST" else "ERROR"
+            print(f"[{error_tag}] {area}: {warning}")
 
     all_records.sort(key=lambda row: (row["ts"], row["area"]))
     last_available_records = sorted(last_available.values(), key=lambda row: (row["ts"], row["area"]))
@@ -781,11 +798,11 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
             raise OSError("simulated Tohoku outage")
         return sample
     with patch(__name__ + ".download_source", side_effect=mocked_download), patch(__name__ + ".download_page", return_value=""):
-        payload = build_payload(now=now)
+        payload = build_payload(now=now, log_context="SELF-TEST")
     assert len(payload["areaStatus"]) == 9
     assert {x["area"] for x in payload["areaStatus"]} == {a for a, _, _ in AREAS}
     assert next(x for x in payload["areaStatus"] if x["area"] == "東北")["status"] == "error"
-    assert {x["area"] for x in payload["records"]} == {a for a, _, _ in AREAS if a not in {"東北", "北陸"}}
+    assert {x["area"] for x in payload["records"]} == {a for a, _, _ in AREAS if a != "東北"}
     assert all(x.get("sourceName") == OFFICIAL_SOURCES[x["area"]]["name"] for x in payload["areaStatus"])
     assert all(x.get("officialSource", "").startswith("https://") for x in payload["areaStatus"])
     assert all(x.get("source", "").startswith("https://") for x in payload["records"])
@@ -797,12 +814,12 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
         f"{yesterday:%Y/%m/%d},{yesterday:%H:%M},990,1190\n"
     )
     with patch(__name__ + ".download_source", return_value=old_sample), patch(__name__ + ".download_page", return_value=""):
-        old_payload = build_payload(now=now)
+        old_payload = build_payload(now=now, log_context="SELF-TEST")
     assert old_payload["records"] == []
-    assert len(old_payload["lastAvailableRecords"]) == 8
+    assert len(old_payload["lastAvailableRecords"]) == 9
     assert all(row["ts"].startswith("2026-12-23") for row in old_payload["lastAvailableRecords"])
     assert all(status["latest"] is None for status in old_payload["areaStatus"])
-    assert {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"} == {"北陸"}
+    assert not {x["area"] for x in old_payload["areaStatus"] if x["status"] == "error"}
 
     # When a provider publishes both today's actual and tomorrow's forecast,
     # the human-facing anchor label must win over the numerically newer date.
@@ -817,7 +834,7 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert source_url("東北", now) == "https://setsuden.nw.tohoku-epco.co.jp/common/demand/juyo_02_20261224.csv"
     assert source_url("東京", now).endswith("eria_jukyu_202612_03.csv")
     assert source_url("中部", now).endswith("juyo_cepco003.csv")
-    assert source_url("北陸", now) is None
+    assert source_url("北陸", now) == "https://www.rikuden.co.jp/nw/denki-yoho/csv/juyo_05_20261224.csv"
     assert source_url("関西", now).endswith("eria_jukyu_202612_06.csv")
     assert source_url("中国", now) == "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_202612_07.csv"
     assert OFFICIAL_SOURCES["北海道"]["discover"] == r"juyo_01_\d{8}\.csv"
@@ -827,7 +844,17 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
     assert OFFICIAL_SOURCES["九州"]["discover"] == r"juyo-hourly-\d{8}\.csv"
     assert source_url("四国", now).endswith("juyo_08_20261224.csv")
     assert source_url("九州", now).endswith("juyo-hourly-20261224.csv")
-    print("[OK] 9エリア公式CSVパーサー・時刻粒度維持・当日/直近値分離テスト成功")
+
+    # Even if the HTML page is unavailable, the two feeds with known date-based URLs
+    # must still attempt their official CSV endpoints.
+    for area in ("東北", "北陸"):
+        with patch(__name__ + ".download_page", side_effect=OSError("simulated page outage")), patch(
+            __name__ + ".download_source", return_value=sample
+        ):
+            _body, resolved_url = fetch_official_source(area, now)
+        assert resolved_url == source_url(area, now)
+
+    print("[OK] 9エリア公式CSVパーサー・公式URLフォールバック・時刻粒度維持テスト成功")
 
 
 def main() -> int:
