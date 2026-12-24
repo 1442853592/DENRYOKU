@@ -498,8 +498,7 @@ function init(){
  document.addEventListener('pointercancel',handlePointerCancel,true);
  $('#mainTabs')?.addEventListener('click',updateToolbarForTab);
  window.addEventListener('resize',()=>{
-  if(window.innerWidth<=900&&editMode)setEditMode(false);
-  else if(editMode)blocks.forEach(syncBlockTools);
+  if(editMode)blocks.forEach(syncBlockTools);
  });
  updateToolbar();
 }
