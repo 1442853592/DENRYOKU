@@ -391,7 +391,7 @@ function drawNowcastFrame(index,zoom=nowcastExpanded?nowcastZoom:9,allowFallback
  marker.style.left=((pos.fx+1)/3*100)+'%';marker.style.top=((pos.fy+1)/3*100)+'%';
  marker.setAttribute('aria-label',area+'の代表地点');
  updateNowcastControls();
- setNowcastStatus((nowcastMode==='forecast'?'予測 ':'実況 ')+nowcastStamp(frame.validtime)+' · タイル取得中…');
+ setNowcastStatus((isShortterm?'今後の雨 ':isRain24?'過去24時間雨量 ':nowcastMode==='forecast'?'60分先予測 ':'実況解析 ')+nowcastStamp(frame.validtime)+' · タイル取得中…');
  window.setTimeout(()=>{
   if(renderToken!==nowcastRenderToken||finished)return;
   const quality='雨雲 '+overlayLoaded+'/9 · 地図 '+baseLoaded+'/9';
@@ -457,7 +457,7 @@ async function renderNowcast(force=false){
    const candidates=(Array.isArray(times)?times:[]).filter(frame=>frame?.basetime&&frame?.validtime&&Array.isArray(frame.elements)&&frame.elements.includes(element));
    if(isRain24){
     const latest=Math.max(...candidates.map(frame=>nowcastTimestampValue(frame.validtime)).filter(Number.isFinite)),byTime=new Map();
-    candidates.forEach(frame=>{const valid=nowcastTimestampValue(frame.validtime),base=nowcastTimestampValue(frame.basetime),minute=String(frame.validtime).replace(/[^0-9]/g,'').slice(10,12);if(!Number.isFinite(valid)||valid>latest||(minute!=='00'&&minute!=='30'))return;const previous=byTime.get(frame.validtime);if(!previous||base>nowcastTimestampValue(previous.basetime))byTime.set(frame.validtime,frame)});
+    candidates.forEach(frame=>{const valid=nowcastTimestampValue(frame.validtime),base=nowcastTimestampValue(frame.basetime),minute=String(frame.validtime).replace(/[^0-9]/g,'').slice(10,12);if(!Number.isFinite(valid)||valid>latest||valid>base||(minute!=='00'&&minute!=='30'))return;const previous=byTime.get(frame.validtime);if(!previous||base>nowcastTimestampValue(previous.basetime))byTime.set(frame.validtime,frame)});
     available=[...byTime.values()].sort((a,b)=>nowcastTimestampValue(a.validtime)-nowcastTimestampValue(b.validtime)).slice(-24);
    }else{
     const forecastRows=candidates.filter(frame=>nowcastTimestampValue(frame.validtime)>nowcastTimestampValue(frame.basetime));
