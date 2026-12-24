@@ -106,6 +106,10 @@ class DashboardBrowserSmoke(unittest.TestCase):
     def test_google_style_weather_card_interactions(self) -> None:
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
         self.page.wait_for_selector("#weatherGoogleCard", timeout=20000)
+        for target in ("#weatherGoogleCard", "#weatherNowcastPanel", "#weatherDailyPanel", "#weatherHourlyPanel", "#weatherDetailPanel", "#weatherModelPanel", "#weatherSourcePanel"):
+            self.assertEqual(self.page.locator(f'.weather-section-nav a[href="{target}"]').count(), 1, target)
+            self.assertEqual(self.page.locator(target).count(), 1, target)
+        self.assertTrue(self.page.locator(".weather-section-nav").is_visible())
         self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
         daily = self.page.locator("#weatherDaily button[data-weather-date]")
         self.assertGreaterEqual(daily.count(), 3, "weekly forecast cards are missing")
