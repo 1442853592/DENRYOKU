@@ -217,7 +217,10 @@ def parse_jma(payload, preferred_weather_area=None, preferred_temperature_area=N
                     date = str(moment)[:10]
                     row = by_date.setdefault(date, {"date": date})
                     values = as_list(area.get("pops"))
-                    row["pop"] = finite(values[index]) if index < len(values) else None
+                    value = finite(values[index]) if index < len(values) else None
+                    if value is not None:
+                        previous = finite(row.get("pop"))
+                        row["pop"] = max(previous, value) if previous is not None else value
             for min_key, max_key in (("tempsMin", "tempsMax"), ("temps", "temps")):
                 if min_key in area or max_key in area:
                     mins, maxs = as_list(area.get(min_key)), as_list(area.get(max_key))
@@ -678,6 +681,7 @@ def self_test():
     assert parsed["status"] == "ok" and parsed["daily"][0]["weather"] == "晴れ"
     assert parsed["daily"][0]["jmaArea"] == "東京地方" and parsed["daily"][0]["pop"] == 10
     assert parsed["daily"][0]["pop"] == 10 and parsed["daily"][0]["temperature"] == 12
+    assert parsed["daily"][1]["pop"] == 60, "JMA daily POP must retain the maximum time-slot probability"
     seven_day_hourly_sample = {
         "current": {"temperature_2m": 10},
         "hourly": {
