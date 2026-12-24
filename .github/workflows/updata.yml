@@ -21,6 +21,9 @@ on:
       - "index.html"
       - "site-clarity.css"
       - "site-quality-monitor.js"
+      - "site-readability.js"
+      - "site-readability.css"
+      - "site-accessibility.js"
       - "advanced-monitor.js"
       - "advanced-monitor.css"
       - "tepcon-widget.js"
@@ -90,6 +93,8 @@ jobs:
         run: |
           node --check site-quality-monitor.js
           node --check weather-center.js
+          node --check site-readability.js
+          node --check site-accessibility.js
           python - <<'PY'
           import re
           from pathlib import Path
