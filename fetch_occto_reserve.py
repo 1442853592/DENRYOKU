@@ -327,6 +327,19 @@ def record_datetime(record: dict[str, Any]) -> datetime:
     return datetime.strptime(record["ts"], "%Y-%m-%d %H:%M")
 
 
+def query_date_range(today: datetime.date, *, day_after: bool) -> tuple[datetime.date, datetime.date]:
+    """Return the exact OCCTO download interval for the planning horizon.
+
+    Type 02 is requested for today and tomorrow so a newly published or
+    corrected next-day schedule is picked up on the next five-minute run.
+    Type 05 is requested only for the day after tomorrow.
+    """
+    if day_after:
+        target = today + timedelta(days=2)
+        return target, target
+    return today, today + timedelta(days=1)
+
+
 def select_active_interval(records: list[dict[str, Any]], now: datetime) -> str:
     """Select the 30-minute interval containing now (its end-time label).
 
@@ -606,9 +619,9 @@ def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict
 
     now = now or datetime.now(JST)
     today = now.astimezone(JST).date()
-    # Request no more than 31 calendar days in one official CSV download.
-    date_from = today - timedelta(days=28 if is_day_after else 29)
-    date_to = today + timedelta(days=2 if is_day_after else 1)
+    # Keep each download focused on the live planning horizon.
+    # 02: today through tomorrow; 05: day after tomorrow only.
+    date_from, date_to = query_date_range(today, day_after=is_day_after)
     start_dt = datetime(date_from.year, date_from.month, date_from.day)
     end_dt = datetime(date_to.year, date_to.month, date_to.day)
     csv_text, metadata = fetch_raw_csv(
@@ -766,8 +779,8 @@ def self_test() -> None:
         interval_rows, datetime(2026, 12, 24, 23, 46, tzinfo=JST)
     ) == "2026-12-24 24:00"
 
-    # The currently active 05 horizon can move from tomorrow to the next
-    # future date at the OCCTO planning publication cutoff.
+    # Type 05 is fetched for the exact day-after-tomorrow date, while type 02
+    # spans today and tomorrow so later next-day revisions are captured.
     base_day = datetime.strptime("2026-12-22", "%Y-%m-%d").date()
     assert select_target_date(
         [{"targetDate": "2026-12-21"}, {"targetDate": "2026-12-23"}],
@@ -782,7 +795,18 @@ def self_test() -> None:
         [{"targetDate": "2026-12-22"}, {"targetDate": "2026-12-23"}],
         base_day, day_after=False
     ) == "2026-12-22"
-    print("[OK] OCCTO CSV parser self-test passed (02 / 05 layouts and dynamic target date)")
+
+    # 02 requests both today and tomorrow; 05 requests only the +2 day.
+    query_today = datetime.strptime("2026-12-24", "%Y-%m-%d").date()
+    assert query_date_range(query_today, day_after=False) == (
+        datetime.strptime("2026-12-24", "%Y-%m-%d").date(),
+        datetime.strptime("2026-12-25", "%Y-%m-%d").date(),
+    )
+    assert query_date_range(query_today, day_after=True) == (
+        datetime.strptime("2026-12-26", "%Y-%m-%d").date(),
+        datetime.strptime("2026-12-26", "%Y-%m-%d").date(),
+    )
+    print("[OK] OCCTO CSV parser self-test passed (02 / 05 layouts, target date and download range)")
     archive_self_test()
 
 

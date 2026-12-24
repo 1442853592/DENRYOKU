@@ -666,6 +666,14 @@ jobs:
           date_to = payload.get("queryDateTo", "").replace("/", "-")
           if not today or not date_from or not date_to:
               raise SystemExit("OCCTOの対象日・取得期間情報がありません")
+          from datetime import date, timedelta
+          expected_from = date.fromisoformat(today)
+          expected_to = expected_from + timedelta(days=1)
+          if date_from != expected_from.isoformat() or date_to != expected_to.isoformat():
+              raise SystemExit(
+                  f"当日・翌日(02)の取得期間が不正です: {date_from}〜{date_to} / "
+                  f"期待={expected_from.isoformat()}〜{expected_to.isoformat()}"
+              )
           if (date_to_obj := __import__("datetime").date.fromisoformat(date_to)) < __import__("datetime").date.fromisoformat(date_from):
               raise SystemExit("OCCTOの取得期間が逆転しています")
           if (date_to_obj - __import__("datetime").date.fromisoformat(date_from)).days > 30:
@@ -879,6 +887,13 @@ jobs:
           target = payload.get("defaultTargetDate")
           if not target:
               raise SystemExit("翌々日データの対象日がありません")
+          target_from = str(payload.get("queryDateFrom", "")).replace("/", "-")
+          target_to = str(payload.get("queryDateTo", "")).replace("/", "-")
+          if target_from != target or target_to != target:
+              raise SystemExit(
+                  f"翌々日(05)は対象日だけを指定する必要があります: "
+                  f"{target_from}〜{target_to} / 対象={target}"
+              )
           expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
           expected_times = {
               f"{hour:02d}:{minute:02d}"
