@@ -283,7 +283,7 @@ function initTepconAi(){
   busy=true;send.disabled=true;input.disabled=true;
   addMessage('user',text);
   var thinking=addMessage('assistant','うーん…データを確認しながら考えているよ。','is-loading');
-  var priorHistory=chatHistory.slice(-8);
+  var priorHistory=chatHistory.slice(-6).map(function(item){return {role:item.role,content:String(item.content||'').slice(0,650)}});
   chatHistory.push({role:'user',content:text});
   try{
    if(!latestSnapshot)await refresh();
@@ -299,7 +299,7 @@ function initTepconAi(){
    thinking.remove();
    addMessage('assistant',payload.reply);
    chatHistory.push({role:'assistant',content:payload.reply});
-   chatHistory=chatHistory.slice(-8);
+   chatHistory=chatHistory.slice(-6);
    bubble.textContent=payload.reply.slice(0,150);
    card.dataset.mood='happy';
    card.dataset.gesture=pickGesture();

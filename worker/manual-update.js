@@ -83,7 +83,7 @@ async function verifyPassword(password, credentialText) {
 }
 
 
-const CHAT_MAX_BODY_BYTES = 14000;
+const CHAT_MAX_BODY_BYTES = 65536; // Allow full screen-linked context; sanitize before model submission.
 const CHAT_MODEL = '@cf/google/gemma-4-26b-a4b-it';
 
 function chatString(value, maxLength) {
@@ -311,9 +311,9 @@ async function handleTepconChat(request, env, cors) {
   }
 
   const history = (Array.isArray(body.history) ? body.history : [])
-    .slice(-8)
+    .slice(-6)
     .filter((item) => item && (item.role === 'user' || item.role === 'assistant') && typeof item.content === 'string')
-    .map((item) => ({ role: item.role, content: item.content.slice(0, 900) }));
+    .map((item) => ({ role: item.role, content: item.content.slice(0, 650) }));
 
   const context = cleanTepconContext(body.data);
   const systemPrompt = [
