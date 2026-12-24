@@ -399,3 +399,75 @@
  #weather .weather-day{transition:none}
  #weather .weather-day:hover{transform:none}
 }
+
+
+/* PGM_WEATHER_COMPACT_20261224 — denser layout without sacrificing readability. */
+#weather .weather-head{gap:14px;margin-bottom:8px;padding:13px 16px;border-radius:13px}
+#weather .weather-head-copy h2{font-size:21px;margin:2px 0 4px}
+#weather .weather-head-copy p{font-size:10px;line-height:1.45}
+#weather .weather-head-controls{gap:6px}
+#weather .weather-head-controls select,#weather .weather-head-controls button{min-height:35px;padding:5px 9px}
+#weather .weather-summary-strip{gap:6px;margin:7px 0 9px}
+#weather .weather-summary-strip>div{padding:7px 10px;border-radius:8px}
+#weather .weather-alert-panel{margin-bottom:8px;padding:8px 11px}
+#weather .weather-google-card{margin-bottom:8px;padding:12px 14px;border-radius:13px}
+#weather .weather-google-card-head{margin-bottom:9px;padding-bottom:8px}
+#weather .weather-google-card-head h3{font-size:16px}
+#weather .weather-google-current{gap:8px;padding:11px 13px;border-radius:11px}
+#weather .weather-google-main{grid-template-columns:minmax(0,1fr) 126px;min-height:96px;gap:12px}
+#weather .weather-current-temp strong{font-size:43px}
+#weather .weather-current-condition{font-size:14px}
+#weather .weather-scene-wrap,#weather .weather-current-scene{width:120px}
+#weather .weather-current-scene{height:82px}
+#weather .weather-current-meta{gap:5px}
+#weather .weather-current-metric{padding:6px 8px;border-radius:7px}
+#weather .weather-current-metric span{font-size:9px}
+#weather .weather-current-metric b{font-size:12px}
+#weather .weather-nowcast-panel{margin-top:8px;padding:10px;border-radius:11px}
+#weather .weather-nowcast-head{margin-bottom:7px}
+#weather .weather-forecast-grid{gap:8px;margin-top:9px}
+#weather .weather-forecast-section{padding:10px 12px;border-radius:11px}
+#weather .weather-forecast-section-head{margin-bottom:7px}
+#weather .weather-forecast-section-head h3{font-size:14px}
+#weather .weather-daily-list{gap:5px}
+#weather .weather-day{min-height:126px;gap:4px;padding:7px 4px;border-radius:8px}
+#weather .weather-day-icon{font-size:21px}
+#weather .weather-day-desc{min-height:2.2em;font-size:9px}
+#weather .weather-day-high,#weather .weather-day-low{font-size:11px!important}
+#weather .weather-day-pop,#weather .weather-day-rain{font-size:9px!important}
+#weather .weather-hourly-list{gap:6px;padding-bottom:7px}
+#weather .weather-hour{flex-basis:78px;min-height:119px;gap:5px;padding:8px 6px;border-radius:8px}
+#weather .weather-hour-icon{font-size:21px}
+#weather .weather-hour-temp{font-size:17px}
+#weather .weather-analysis-grid{gap:8px;margin-top:8px}
+#weather .weather-detail-panel,#weather .weather-analysis-grid>.weather-model-panel{padding:10px 12px;border-radius:11px}
+#weather .weather-detail-tabs{margin:7px 0}
+#weather .weather-detail-tabs button{min-height:32px;padding:5px 9px}
+#weather .weather-detail-graph{min-height:155px;padding:5px}
+#weather .weather-detail-stats{gap:5px}
+#weather .weather-detail-stat{gap:3px;padding:7px}
+#weather .weather-detail-stat b{font-size:13px}
+#weather .weather-model-grid{gap:6px}
+#weather .weather-model-card{gap:5px;padding:8px;border-radius:8px}
+#weather .weather-model-temp{font-size:18px}
+#weather .weather-source-panel{margin-bottom:8px;padding:11px;border-radius:11px}
+#weather .weather-source-grid{gap:6px}
+#weather .weather-source-card{gap:4px;padding:8px;border-radius:8px}
+#weather .weather-source-note,#weather .weather-footnote{margin-top:6px}
+@media(max-width:760px){
+ #weather .weather-head{padding:11px 12px}
+ #weather .weather-google-main{grid-template-columns:minmax(0,1fr) 104px;min-height:88px}
+ #weather .weather-scene-wrap,#weather .weather-current-scene{width:100px}
+ #weather .weather-current-scene{height:74px}
+ #weather .weather-current-temp strong{font-size:37px}
+ #weather .weather-day{min-width:78px;min-height:120px}
+}
+@media(max-width:520px){
+ #weather .weather-google-card{padding:10px}
+ #weather .weather-google-current{padding:9px}
+ #weather .weather-current-meta{gap:4px}
+ #weather .weather-current-metric{padding:6px}
+ #weather .weather-forecast-section,#weather .weather-detail-panel,#weather .weather-analysis-grid>.weather-model-panel{padding:9px}
+ #weather .weather-nowcast-panel{padding:8px}
+ #weather .weather-hour{flex-basis:74px;min-height:112px}
+}
