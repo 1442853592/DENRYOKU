@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v140';
+const VERSION='pgm-pwa-v141';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
