@@ -35,4 +35,4 @@ header .brand .mark .mark-node{fill:#d2f6d9}
 .update-status.success{border-color:rgba(93,201,137,.48);color:#baf0ca;background:rgba(20,77,45,.25)}
 .update-run-link{font-size:12px;color:#a8dfb4;text-decoration:none;border-bottom:1px solid rgba(168,223,180,.4);width:max-content;max-width:100%}
 .update-run-link[hidden]{display:none}
-@media(max-width:520px){.update-dialog form{padding:18px}.update-dialog-actions{display:grid;grid-template-columns:1fr}.update-dialog-actions button{width:100%;min-height:44px}}
+
