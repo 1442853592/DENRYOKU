@@ -33,6 +33,7 @@ on:
       - "weather-center.js"
       - "weather-center.css"
       - "desktop-optimization.css"
+      - "responsive-layout.css"
       - "self-recovery.js"
       - "manifest.webmanifest"
       - "service-worker.js"
@@ -233,9 +234,9 @@ jobs:
               raise SystemExit("インバランスの日付インデックスが生成されていません")
           if "imbalanceIndex?.availableDatesByArea" not in html:
               raise SystemExit("インバランスの日付選択がエリア別データに連動していません")
-          if "desktop-optimization.css" not in html or "self-recovery.js" not in html:
+          if "desktop-optimization.css" not in html or "responsive-layout.css" not in html or "self-recovery.js" not in html:
               raise SystemExit("PC用表示CSS／自動復旧スクリプトの読み込みがありません")
-          if not Path("desktop-optimization.css").is_file() or not Path("self-recovery.js").is_file():
+          if not Path("desktop-optimization.css").is_file() or not Path("responsive-layout.css").is_file() or not Path("self-recovery.js").is_file():
               raise SystemExit("PC用表示CSS／自動復旧スクリプトがありません")
           if "mobile-compat.css" in html or "mobile-optimized.css" in html:
               raise SystemExit("削除対象のモバイル専用CSS参照がHTMLに残っています")
@@ -290,8 +291,8 @@ jobs:
               raise SystemExit("広域予備率の固定列CSSがありません")
           if "quality-area-head" not in css_text:
               raise SystemExit("データ健全性の表示スタイルがありません")
-          if re.search(r"@media\s*[^{}]*max-width\s*:", css_text, flags=re.I):
-              raise SystemExit("テプコンCSSにモバイル幅専用のレイアウト分岐が残っています")
+          if re.search(r"(?:iphone|ipad|ipod|safe-area-inset|viewport-fit|apple-mobile-web-app)", css_text, flags=re.I):
+              raise SystemExit("テプコンCSSにiOS専用設定が残っています")
 
           Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
           advanced = Path("advanced-monitor.js")
