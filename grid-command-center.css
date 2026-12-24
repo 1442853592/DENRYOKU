@@ -532,3 +532,11 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  .pgm-history-value-row{align-items:flex-start;flex-direction:column}
  .pgm-history-value-row b{font-size:12px;line-height:1.6}
 }
+
+
+/* Reliable map-pin interaction: keep the interactive layer above the decorative map. */
+.pgm-map-plot{isolation:isolate}
+.pgm-map-plot>svg,.pgm-map-plot .pgm-map-landscape{pointer-events:none}
+.pgm-map-pins{z-index:6;pointer-events:none}
+.pgm-map-pins>.pgm-map-pin{z-index:7;pointer-events:auto;touch-action:manipulation;cursor:pointer}
+.pgm-map-pin:focus-visible{z-index:8;outline:3px solid var(--cc-accent);outline-offset:3px}
