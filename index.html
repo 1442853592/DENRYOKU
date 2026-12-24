@@ -3610,7 +3610,18 @@ $('mainTabs')?.addEventListener('click',event=>{
   x.classList.toggle('active',selected);
   x.setAttribute('aria-hidden',String(!selected));
  });
- if(['wide-reserve','imbalance','solar-sources'].includes(viewId))startSecondaryLoads(viewId);
+ if(['wide-reserve','imbalance','solar-sources'].includes(viewId)){
+  const loadTask=startSecondaryLoads(viewId);
+  if(viewId==='imbalance'){
+   bindImbalance();
+   // 直近の一括更新が完了済みで索引がない場合も、タブを開いた操作で再試行する。
+   if(!imbalanceIndex&&!loadTask)loadImbalance();
+   else if(imbalanceIndex&&(!imbalanceData||imbalanceData.month!==imbMonth(imbSelectedDate))){
+    loadImbalanceMonth(imbMonth(imbSelectedDate));
+   }
+   if(imbalanceIndex)renderImbalance();
+  }
+ }
  renderActiveView(viewId);
  if(viewId==='wide-reserve')scheduleOcctoHighlightAlignment();
 });
@@ -4586,7 +4597,7 @@ function startSecondaryLoads(viewId,force=false){
  if(secondaryRefreshPromise)return secondaryRefreshPromise;
  secondaryRefreshAt.all=now;
  secondaryRefreshPromise=(async()=>{
-  bindImbalance();loadImbalance();
+  bindImbalance();
   const jobs=[
    ['OCCTO 02/05',Promise.all([loadOcctoReserve(),refreshInactiveOcctoFeed()])],
    ['generation mix',loadGenerationMixDataset(true)],
