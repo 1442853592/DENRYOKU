@@ -116,7 +116,7 @@ async function load(force=false){
  if(busy&&promise)return promise;
  busy=true;$('weatherLoadStatus').textContent='取得中…';
  promise=(async()=>{
-  try{const r=await fetch('./weather.json',{cache:force?'no-store':'no-cache'});if(!r.ok)throw Error('weather.json HTTP '+r.status);const next=await r.json();if(next.schemaVersion!==1||!Array.isArray(next.regions))throw Error('気象データ形式が不正です');data=next;render();$('weatherLoadStatus').textContent='取得済み';return next}
+  try{const r=await fetch('./weather.json',{cache:force?'no-store':'no-cache'});if(!r.ok)throw Error('weather.json HTTP '+r.status);const next=await r.json();if(next.schemaVersion!==1||!Array.isArray(next.regions))throw Error('気象データ形式が不正です');data=next;window.PGM_WEATHER_DATA=next;render();window.dispatchEvent(new CustomEvent('pgm:weather-updated'));$('weatherLoadStatus').textContent='取得済み';return next}
   catch(error){$('weatherLoadStatus').textContent='取得エラー';if(!$('weatherSourceCards').children.length)$('weatherNow').textContent='気象データが未生成です。GitHub Actionsの気象データ取得処理を確認してください。';console.warn('[PGM weather]',error);return null}
   finally{busy=false;promise=null}
  })();return promise;
