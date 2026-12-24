@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-24 16:51:40 JST",
+  "updated": "2026-12-24 16:58:00 JST",
   "today": "2026-12-24",
   "tomorrow": "2026-12-25",
   "dayAfterTomorrow": "2026-12-26",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -101,25 +101,25 @@
     {
       "area": "東京",
       "sourceUrl": "https://www.tepco.co.jp/forecast/html/images/saiene_mitoshi_jukyu.csv",
-      "sourceUpdated": "2026-12-23 16:50",
+      "sourceUpdated": "2026-12-24 16:50",
       "available": true,
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
-        "2026-12-24": {
-          "status": "－",
-          "label": "抑制見込みなし",
-          "kind": "none"
-        },
         "2026-12-25": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
         },
         "2026-12-26": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-27": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
@@ -131,19 +131,19 @@
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-24",
+      "todayDate": "2026-12-25",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "tomorrowDate": "2026-12-25",
+      "tomorrowDate": "2026-12-26",
       "dayAfterTomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "dayAfterTomorrowDate": "2026-12-26"
+      "dayAfterTomorrowDate": "2026-12-27"
     },
     {
       "area": "中部",
@@ -153,8 +153,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -200,8 +200,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -246,8 +246,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "－",
@@ -293,8 +293,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-25": {
           "status": "－",
@@ -339,8 +339,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
         "2026-12-24": {
           "status": "当日指示予定",
@@ -385,20 +385,20 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-24T16:51:40+09:00",
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "fetchedAt": "2026-12-24T16:58:00+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {
-        "2026-12-24": {
-          "status": "－",
-          "label": "抑制見込みなし",
-          "kind": "none"
-        },
         "2026-12-25": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
         },
         "2026-12-26": {
+          "status": "－",
+          "label": "抑制見込みなし",
+          "kind": "none"
+        },
+        "2026-12-27": {
           "status": "－",
           "label": "抑制見込みなし",
           "kind": "none"
@@ -410,19 +410,19 @@
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "todayDate": "2026-12-24",
+      "todayDate": "2026-12-25",
       "tomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "tomorrowDate": "2026-12-25",
+      "tomorrowDate": "2026-12-26",
       "dayAfterTomorrow": {
         "status": "－",
         "label": "抑制見込みなし",
         "kind": "none"
       },
-      "dayAfterTomorrowDate": "2026-12-26"
+      "dayAfterTomorrowDate": "2026-12-27"
     },
     {
       "area": "沖縄",
@@ -433,7 +433,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式ページCookie取得 https://www.okiden.co.jp/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/denki/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/business-support/purchase/control/: HTTPError: HTTP Error ",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-24T16:51:40+09:00",
+      "lastAttemptAt": "2026-12-24T16:58:00+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
