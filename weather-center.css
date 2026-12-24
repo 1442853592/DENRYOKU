@@ -706,3 +706,11 @@ body.weather-radar-open{overflow:hidden}
 #weather .weather-google-copy{width:100%;max-width:none}
 #weather .weather-weather-flow--hero{margin-top:7px;margin-bottom:5px;font-size:clamp(24px,2.6vw,32px)}
 #weather .weather-current-condition{font-size:14px;line-height:1.45}
+
+
+/* Hard-disable legacy decorative weather artwork, including stale markup. */
+#weather .weather-scene-wrap,
+#weather .weather-current-scene,
+#weather .weather-scene-caption,
+#weather .weather-scene-layer{display:none!important}
+#weather .weather-google-main{grid-template-columns:minmax(0,1fr)!important;min-height:0!important}
