@@ -110,7 +110,6 @@
     const glint = makeMaterial(THREE, 0xffffff, 0.12, { emissive: 0x444444, emissiveIntensity: 0.22 });
     const noseMat = makeMaterial(THREE, 0xe98991, 0.3);
     const mouthMat = makeMaterial(THREE, 0x963d4c, 0.42);
-    const tongueMat = makeMaterial(THREE, 0xff8999, 0.42);
     const whiskerMat = makeMaterial(THREE, 0xb9c7bd, 0.72);
     const gold = makeMaterial(THREE, 0xffcb62, 0.32, { emissive: 0x422400, emissiveIntensity: 0.14 });
 
@@ -217,7 +216,6 @@
     const nose = addSphere(THREE, muzzle, noseMat, [0, -0.055, 0.765], [0.075, 0.052, 0.045], 32);
     addSphere(THREE, muzzle, glint, [-0.022, -0.035, 0.802], [0.018, 0.012, 0.008], 18);
     const mouth = addSmile(THREE, muzzle, mouthMat);
-    const tongue = addSphere(THREE, muzzle, tongueMat, [0, -0.385, 0.652], [0.052, 0.022, 0.012], 24);
     const whiskers = [];
     [-1, 1].forEach(function (side) {
       whiskers.push(addWhisker(THREE, muzzle, whiskerMat, side, 0));
@@ -238,7 +236,7 @@
 
     return {
       root: root, torso: torso, head: head, ears: ears, arms: arms, legs: legs,
-      eyes: eyes, eyeBaseX: eyeBaseX, brows: brows, mouth: mouth, tongue: tongue,
+      eyes: eyes, eyeBaseX: eyeBaseX, brows: brows, mouth: mouth,
       nose: nose, cheeks: cheeks, tail: tail, whiskers: whiskers, shadow: shadow
     };
   }
@@ -287,7 +285,6 @@
       eyeY: mood === 'surprised' ? 1.18 : 1,
       eyeLookX: 0,
       mouthY: mood === 'surprised' ? 1.28 : 0.95,
-      tongueY: 0.65,
       noseX: 0.008 * Math.sin(t * 8.0),
       cheekOpacity: /happy|excited|shy|playful/.test(mood) ? 0.78 : 0.42
     };
@@ -658,7 +655,6 @@
         if (mood === 'wink') rig.eyes[1].scale.y *= 0.18;
 
         rig.mouth.scale.y = poseState.mouthY;
-        rig.tongue.scale.y = poseState.tongueY + Math.max(0, poseState.mouthY - 1.1) * 0.2;
         rig.nose.position.x = poseState.noseX;
         rig.cheeks.forEach(function (cheek) {
           cheek.material.opacity = poseState.cheekOpacity;
