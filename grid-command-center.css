@@ -540,3 +540,21 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
 .pgm-map-pins{z-index:6;pointer-events:none}
 .pgm-map-pins>.pgm-map-pin{z-index:7;pointer-events:auto;touch-action:manipulation;cursor:pointer}
 .pgm-map-pin:focus-visible{z-index:8;outline:3px solid var(--cc-accent);outline-offset:3px}
+
+
+/* Stable map selection: the pin must never jump when its selected state changes. */
+#pgmMapPins>.pgm-map-pin,
+#pgmMapPins>.pgm-map-pin:hover,
+#pgmMapPins>.pgm-map-pin.is-selected,
+#pgmMapPins>.pgm-map-pin:active{
+ transform:translate(-50%,-50%)!important;
+ transition:border-color .14s ease,box-shadow .14s ease,background-color .14s ease,color .14s ease!important;
+}
+#pgmMapPins>.pgm-map-pin:active{filter:none!important}
+#pgmMapPins>.pgm-map-pin:hover,
+#pgmMapPins>.pgm-map-pin.is-selected{
+ box-shadow:0 0 0 2px rgba(111,222,225,.18),0 8px 18px rgba(0,0,0,.32)!important;
+}
+@media(prefers-reduced-motion:reduce){
+ #pgmMapPins>.pgm-map-pin{transition:none!important}
+}
