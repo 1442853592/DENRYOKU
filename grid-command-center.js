@@ -251,7 +251,7 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':slotRow?'good':'warn');
  $('pgmDetailReserveNote').textContent='エリア予備率＝エリア予備力 ÷ エリア需要 × 100。'+(widePct==null?'広域予備率はこのコマのOCCTOブロック値が未公表です':'広域予備率：OCCTO '+(wideReserve.blockNo==null?'広域ブロック':('第'+wideReserve.blockNo+'ブロック'))+'（'+wideReserve.areas.join('・')+'）');
  const fields=[hasDemand?'需要':'',hasSupply?'供給力':'',hasAreaReserve?'予備力':''].filter(Boolean).join('・');
- $('pgmDetailSource').textContent=(fields?'OCCTOエリア別需給：'+fields+'。':'このコマのOCCTOエリア別需給値はありません。')+(gen?' 発電実績：'+(gen.generationSourceName||gen.sourceName||'generation_mix.json')+' · 対象 '+(gen.ts||'時刻不明')+'。':'')+' 欠損項目は表示せず、推計値で補完しません。';
+ $('pgmDetailSource').textContent=(fields?'OCCTOエリア別需給：'+fields+'。':'このコマのOCCTOエリア別需給値はありません。')+(gen?' 発電実績：'+(gen.generationSourceName||gen.sourceName||'generation_mix.json')+' · 対象 '+(gen.ts||'時刻不明')+'。'+(gen.warning?' 取得経路：'+gen.warning+'。':''):'')+' 欠損項目は表示せず、推計値で補完しません。';
 }
 
 function renderBriefing(snapshot){
