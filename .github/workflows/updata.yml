@@ -144,7 +144,7 @@ jobs:
               "targetDate>latestPublishedDate",
               "endLabel>latestPublishedTime",
               "function slotRangeLabel(value)",
-              "format(start)+'〜'+format(end)",
+              "return String(Math.floor(start/60)).padStart(2,'0')+':'+String(start%60).padStart(2,'0')+'時コマ';",
               "slotRangeLabel(slot.time)",
               "escapeHtml(slotRangeLabel(t))",
               "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records),snap.occto.selectedAt||'')",
