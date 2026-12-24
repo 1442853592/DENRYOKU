@@ -266,6 +266,15 @@ function resetActiveView(){
  setToolbarStatus('このタブを初期配置に戻しました');
 }
 function findZone(target,view){
+ let node=target;
+ while(node&&node!==view){
+  if(node.dataset?.pgmLayoutBlockKey){
+   const owner=node.parentElement;
+   const ownerZone=owner&&zones.get(owner.dataset.pgmLayoutZoneKey);
+   if(ownerZone&&ownerZone.view===view)return ownerZone;
+  }
+  node=node.parentElement;
+ }
  const parent=target?.closest?.('[data-pgm-layout-zone-key]');
  if(!parent||viewOf(parent)!==view)return null;
  return zones.get(parent.dataset.pgmLayoutZoneKey)||null;
