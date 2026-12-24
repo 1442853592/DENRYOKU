@@ -138,6 +138,21 @@ jobs:
           for required in ["function fitForecastTrend(", "連続実績", "予測信頼度：", "function diagnoseRecovery(", "function runRecovery(", "function inspectRecoveryTarget(", "hooks.refreshAdvanced"]:
               if required not in advanced_js:
                   raise SystemExit(f"高度分析・自動復旧の必須処理がありません: {required}")
+          grid_js = Path("grid-command-center.js").read_text(encoding="utf-8")
+          for required in [
+              "function buildTimeline(occtoRows=[],occtoGenerationRows=[])",
+              "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records))",
+              "const endMinute=startMinute+30",
+              "endMinute===1440?'24:00'",
+              "OCCTO ユニット別発電実績公開システム",
+              "OCCTO未収録期間・未公表コマ・ユニット欠測",
+          ]:
+              if required not in grid_js:
+                  raise SystemExit(f"フライトレコーダーのOCCTO統一要件がありません: {required}")
+          if "generationHistoryRows(snap.generationMix)" in grid_js or "buildTimeline(safeArray(snap.power.records)" in grid_js:
+              raise SystemExit("フライトレコーダーに各社CSV／Data Hubの発電実績が混在しています")
+          if "occtoGeneration:{get:()=>occtoGenerationPayload}" not in html or "window.PGM_LOAD_OCCTO_GENERATION=loadOcctoGenerationDataset;" not in html:
+              raise SystemExit("OCCTO発電実績の共有データ参照がありません")
           if "window.PGM_RECOVERY_HOOKS={" not in html or "occto02:async" not in html or "occto05:async" not in html:
               raise SystemExit("復旧モジュールに取得元別の安全な再取得フックがありません")
           if "adv-forecast-table" not in Path("advanced-monitor.css").read_text(encoding="utf-8") or ".recovery-check-row" not in Path("advanced-monitor.css").read_text(encoding="utf-8"):
