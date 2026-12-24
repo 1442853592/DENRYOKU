@@ -229,7 +229,8 @@ function renderMetricGraph(){
  if(!host||!summary)return;
  host.replaceChildren();summary.replaceChildren();
  const rows=selectedHourlyRows(),metric=METRICS[selectedMetric]||METRICS.temperature;
- const valid=rows.map(row=>({row,value:Number(row[metric.key])})).filter(item=>Number.isFinite(item.value));
+ const plotted=rows.map((row,index)=>({row,index,value:Number(row[metric.key])}));
+ const valid=plotted.filter(item=>Number.isFinite(item.value));
  if(!valid.length){
   node(host,'div','weather-empty','この日時の'+metric.label+'データはありません。別の日を選ぶか、次回の気象データ更新を確認してください。');
   node(summary,'span','weather-detail-note','欠測値は補間していません。');return;
@@ -244,8 +245,18 @@ function renderMetricGraph(){
  else if(selectedMetric==='wind'){min=0;max=Math.max(5,Math.ceil(Math.max(max,...windGusts)*1.15/2)*2)}
  else{min=0;max=100}
  if(max<=min)max=min+1;
- const xAt=i=>left+(valid.length<=1?0:i/(valid.length-1))*width;
+ const xAt=i=>left+(rows.length<=1?0:i/(rows.length-1))*width;
  const yAt=v=>bottom-(v-min)/(max-min)*height;
+ const pathFor=key=>{
+  let path='',open=false;
+  rows.forEach((row,index)=>{
+   const value=Number(row[key]);
+   if(!Number.isFinite(value)){open=false;return}
+   path+=(open?'L':'M')+xAt(index).toFixed(1)+' '+yAt(value).toFixed(1)+' ';
+   open=true;
+  });
+  return path.trim();
+ };
  for(let tick=0;tick<=3;tick++){
   const y=top+height*tick/3;
   svgEl('line',{x1:left,y1:y,x2:right,y2:y,class:'weather-chart-gridline'},svg);
@@ -253,22 +264,20 @@ function renderMetricGraph(){
   const t=svgEl('text',{x:left-10,y:y+4,'text-anchor':'end',class:'weather-chart-axis'},svg);t.textContent=n(value,metric.digits);
  }
  if(selectedMetric==='precipitation'){
-  const barWidth=Math.max(7,Math.min(24,width/valid.length*.56));
-  valid.forEach((item,i)=>{
-   const x=xAt(i)-barWidth/2,y=yAt(item.value);
+  const barWidth=Math.max(7,Math.min(24,width/Math.max(1,rows.length)*.56));
+  valid.forEach(item=>{
+   const x=xAt(item.index)-barWidth/2,y=yAt(item.value);
    svgEl('rect',{x,y,width:barWidth,height:Math.max(1,bottom-y),rx:4,class:'weather-chart-bar'},svg);
   });
  }else{
-  const points=valid.map((item,i)=>(i?'L':'M')+xAt(i).toFixed(1)+' '+yAt(item.value).toFixed(1)).join(' ');
-  svgEl('path',{d:points,fill:'none',class:'weather-chart-line'},svg);
-  valid.forEach((item,i)=>svgEl('circle',{cx:xAt(i),cy:yAt(item.value),r:3.5,class:'weather-chart-point'},svg));
-  if(selectedMetric==='wind'&&windGusts.length===valid.length){
-   const gustPath=valid.map((item,i)=>(i?'L':'M')+xAt(i).toFixed(1)+' '+yAt(Number(item.row.wind_gusts_10m)).toFixed(1)).join(' ');
-   svgEl('path',{d:gustPath,fill:'none',class:'weather-chart-gust'},svg);
+  svgEl('path',{d:pathFor(metric.key),fill:'none',class:'weather-chart-line'},svg);
+  valid.forEach(item=>svgEl('circle',{cx:xAt(item.index),cy:yAt(item.value),r:3.5,class:'weather-chart-point'},svg));
+  if(selectedMetric==='wind'&&windGusts.length){
+   svgEl('path',{d:pathFor('wind_gusts_10m'),fill:'none',class:'weather-chart-gust'},svg);
   }
  }
- [0,Math.floor((valid.length-1)*.25),Math.floor((valid.length-1)*.5),Math.floor((valid.length-1)*.75),valid.length-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(index=>{
-  const t=svgEl('text',{x:xAt(index),y:195,'text-anchor':'middle',class:'weather-chart-axis'},svg);t.textContent=rowHour(valid[index].row);
+ [0,Math.floor((rows.length-1)*.25),Math.floor((rows.length-1)*.5),Math.floor((rows.length-1)*.75),rows.length-1].filter((v,i,a)=>a.indexOf(v)===i).forEach(index=>{
+  const t=svgEl('text',{x:xAt(index),y:195,'text-anchor':'middle',class:'weather-chart-axis'},svg);t.textContent=rowHour(rows[index]);
  });
  const stats=node(summary,'div','weather-detail-stats');
  if(selectedMetric==='precipitation'){
@@ -285,7 +294,7 @@ function renderMetricGraph(){
   [['予想最高',n(Math.max(...values),1)+'°C'],['予想最低',n(Math.min(...values),1)+'°C'],['予報コマ',valid.length+'時間']].forEach(([k,v])=>{const box=node(stats,'div','weather-detail-stat');node(box,'span','',k);node(box,'b','',v)});
  }
  const source=forecastModel();
- node(summary,'small','weather-detail-note',day(selectedForecastDate)+' · '+(source?.name||'時間別予報モデル')+' · 取得 '+stamp(source?.data?.checkedAt)+'。欠測時間は線でつないでいません。');
+ node(summary,'small','weather-detail-note',day(selectedForecastDate)+' · '+(source?.name||'時間別予報モデル')+' · 取得 '+stamp(source?.data?.checkedAt)+'。欠測時間は補間せず、空白のまま表示します。');
  document.querySelectorAll('[data-weather-metric]').forEach(button=>{
   const active=button.dataset.weatherMetric===selectedMetric;
   button.setAttribute('aria-pressed',String(active));
