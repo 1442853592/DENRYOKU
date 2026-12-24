@@ -1,0 +1,206 @@
+/* POWER GRID MONITOR — unified typography and UI polish.
+   Final presentation layer. Keeps existing IDs, data, calculations and behavior intact. */
+:root{
+  --pgm-type-body:15px;
+  --pgm-type-heading:15.5px;
+  --pgm-type-table:13.5px;
+  --pgm-type-meta:12px;
+  --pgm-type-control:13.5px;
+}
+html{ text-size-adjust:100%; -webkit-text-size-adjust:100%; }
+body[data-pgm-theme]{
+  font-family:Inter,"Noto Sans JP",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:var(--pgm-type-body);
+  line-height:1.68;
+  letter-spacing:.008em;
+  font-kerning:normal;
+  text-rendering:optimizeLegibility;
+}
+body[data-pgm-theme] :where(p,li,dd,dt,figcaption,blockquote){
+  font-size:inherit;
+  line-height:1.72;
+}
+body[data-pgm-theme] :where(h1,h2,h3,h4){
+  line-height:1.42;
+  text-wrap:pretty;
+}
+body[data-pgm-theme] :where(strong,b){font-weight:740}
+body[data-pgm-theme] :where(code,kbd,.mono,.num,.kpi-value,.adv-stat b,.adv-ops-card>b,.adv-forecast-card>b,.quality-chip b,#clock){
+  font-variant-numeric:tabular-nums lining-nums;
+  font-feature-settings:"tnum" 1,"lnum" 1;
+}
+
+/* Headings and reading hierarchy */
+body[data-pgm-theme] main>.heading:first-child h1{
+  font-size:clamp(24px,2.25vw,32px);
+  line-height:1.28;
+  letter-spacing:.005em;
+}
+body[data-pgm-theme] .heading:not(:first-child) h1,
+body[data-pgm-theme] #advanced-monitor .adv-head h1{
+  font-size:clamp(21px,1.9vw,27px);
+  line-height:1.35;
+}
+body[data-pgm-theme] .panel h2,
+body[data-pgm-theme] .adv-panel-head h2,
+body[data-pgm-theme] .imb-section-head h2,
+body[data-pgm-theme] .occto-section-heading h2{
+  font-size:var(--pgm-type-heading);
+  line-height:1.5;
+  letter-spacing:.012em;
+}
+body[data-pgm-theme] :where(.panel h3,.adv-panel h3,.weather-title,.section-title){
+  font-size:14px;
+  line-height:1.5;
+}
+body[data-pgm-theme] .brand b{font-size:15px;line-height:1.35}
+body[data-pgm-theme] .brand small{font-size:10.5px;line-height:1.45}
+body[data-pgm-theme] .eyebrow,
+body[data-pgm-theme] .adv-eyebrow{
+  font-size:11.5px;
+  line-height:1.45;
+  letter-spacing:.12em;
+}
+body[data-pgm-theme] :where(.sub,.small,.adv-hint,.adv-forecast-meta,.site-ai-meta,.site-command-context small,.site-command-search label){
+  font-size:var(--pgm-type-meta);
+  line-height:1.65;
+}
+body[data-pgm-theme] .kpi-label{font-size:12px;line-height:1.5;letter-spacing:.025em}
+body[data-pgm-theme] .kpi-value{font-size:clamp(25px,2.05vw,33px);line-height:1.2}
+body[data-pgm-theme] .kpi-foot{font-size:11.5px;line-height:1.55}
+body[data-pgm-theme] .quality-chip span,
+body[data-pgm-theme] .quality-area span{font-size:11.5px;line-height:1.5}
+
+/* Navigation and action controls */
+body[data-pgm-theme] #mainTabs .tab{
+  min-height:44px;
+  padding:10px 14px;
+  font-size:13px!important;
+  line-height:1.35;
+  font-weight:720;
+}
+body[data-pgm-theme] #advSubtabs .adv-subtab b{font-size:13px!important;line-height:1.4}
+body[data-pgm-theme] #advSubtabs .adv-subtab small{font-size:11.5px!important;line-height:1.45}
+body[data-pgm-theme] :where(button,.btn){
+  font-size:var(--pgm-type-control);
+  line-height:1.4;
+  font-weight:650;
+  letter-spacing:.005em;
+}
+body[data-pgm-theme] :where(select,input,textarea){
+  font-family:inherit;
+  font-size:14px;
+  line-height:1.45;
+}
+body[data-pgm-theme] :where(.fieldrow label,.adv-control label,.adv-control>span,.imb-control-label){
+  font-size:12.5px;
+  line-height:1.5;
+  font-weight:700;
+}
+body[data-pgm-theme] :where(.notice,.data-freshness-banner,.recovery-summary){
+  font-size:13px;
+  line-height:1.7;
+}
+body[data-pgm-theme] :where(.status,.pill,.badge,.tag){
+  font-size:11.5px;
+  line-height:1.4;
+  font-weight:720;
+}
+body[data-pgm-theme] .source{font-size:13px;line-height:1.6}
+body[data-pgm-theme] .source small{font-size:12px;line-height:1.6}
+body[data-pgm-theme] .alertrow{font-size:13px;line-height:1.6}
+body[data-pgm-theme] .legend,
+body[data-pgm-theme] .balance-area-key,
+body[data-pgm-theme] .adv-forecast-legend{
+  font-size:11.5px;
+  line-height:1.55;
+}
+
+/* Dense operational data remains compact, but readable */
+body[data-pgm-theme] table{
+  font-size:var(--pgm-type-table);
+  line-height:1.55;
+}
+body[data-pgm-theme] table thead th,
+body[data-pgm-theme] table th{
+  font-size:12.5px;
+  line-height:1.45;
+  font-weight:760;
+}
+body[data-pgm-theme] table td{
+  font-size:var(--pgm-type-table);
+  line-height:1.55;
+}
+body[data-pgm-theme] .adv-table th,
+body[data-pgm-theme] .adv-table td,
+body[data-pgm-theme] .imb-detail-table th,
+body[data-pgm-theme] .imb-detail-table td{
+  font-size:13px;
+}
+body[data-pgm-theme] .occto-history th{font-size:12px}
+body[data-pgm-theme] .occto-history td,
+body[data-pgm-theme] .occto-history td b{font-size:13px}
+body[data-pgm-theme] .occto-table-guide,
+body[data-pgm-theme] .occto-table-summary,
+body[data-pgm-theme] .imb-chart-meta,
+body[data-pgm-theme] .adv-subtab-description{
+  font-size:12.5px;
+  line-height:1.7;
+}
+
+/* Component polish: consistent spacing and restrained emphasis */
+body[data-pgm-theme] :where(.panel,.adv-panel,.imb-control-card,.imb-chart-panel,.imb-detail-panel,.occto-history-panel,.occto-area-panel,.admin-center-panel){
+  scroll-margin-top:calc(var(--pgm-header-height,74px) + 72px);
+}
+body[data-pgm-theme] .panel p{line-height:1.75}
+body[data-pgm-theme] :where(.panel,.adv-panel) :where(ul,ol){padding-inline-start:1.35em}
+body[data-pgm-theme] :where(.chart,.balance-combined-chart,.adv-chart-frame,.imb-chart-frame){border-radius:12px}
+body[data-pgm-theme] :where(button,.btn,select,input,textarea,a):focus-visible{
+  outline:2px solid var(--cyan);
+  outline-offset:3px;
+}
+body[data-pgm-theme] .site-command-context b{font-size:12px}
+body[data-pgm-theme] .site-command-tools>span{font-size:9px}
+body[data-pgm-theme] .site-floating-top small{font-size:8px}
+body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:12px;line-height:1.55}
+
+/* Tablet and phone: preserve density without shrinking Japanese text */
+@media(max-width:900px){
+  body[data-pgm-theme] .kpi-value{font-size:clamp(23px,3vw,30px)}
+  body[data-pgm-theme] .panel h2{font-size:15px}
+}
+@media(max-width:700px){
+  :root{
+    --pgm-type-body:14.5px;
+    --pgm-type-heading:14.5px;
+    --pgm-type-table:12.5px;
+    --pgm-type-meta:11.5px;
+    --pgm-type-control:13px;
+  }
+  body[data-pgm-theme]{line-height:1.66}
+  body[data-pgm-theme] main>.heading:first-child h1{font-size:21px;line-height:1.32}
+  body[data-pgm-theme] .heading:not(:first-child) h1,
+  body[data-pgm-theme] #advanced-monitor .adv-head h1{font-size:20px}
+  body[data-pgm-theme] .panel h2,
+  body[data-pgm-theme] .adv-panel-head h2{font-size:14.5px}
+  body[data-pgm-theme] .kpi-label{font-size:11.5px}
+  body[data-pgm-theme] .kpi-value{font-size:clamp(20px,5.25vw,25px)}
+  body[data-pgm-theme] .kpi-foot{font-size:11px}
+  body[data-pgm-theme] #mainTabs .tab{font-size:12.5px!important;min-height:42px;padding:9px 11px}
+  body[data-pgm-theme] .panel p{line-height:1.7}
+  body[data-pgm-theme] table th{font-size:11.5px}
+  body[data-pgm-theme] table td{font-size:12.5px}
+  body[data-pgm-theme] :where(select,input,textarea){font-size:16px;min-height:42px}
+  body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:11px;line-height:1.5}
+}
+@media(max-width:390px){
+  :root{--pgm-type-body:14px;--pgm-type-meta:11px}
+  body[data-pgm-theme] main>.heading:first-child h1{font-size:19px}
+  body[data-pgm-theme] .panel h2{font-size:14px}
+  body[data-pgm-theme] .kpi-value{font-size:19px}
+  body[data-pgm-theme] #mainTabs .tab{font-size:12px!important;padding-inline:9px}
+  body[data-pgm-theme] .tepcon-card .tepcon-speech{font-size:10.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-pgm-theme] :where(button,.btn,.panel){transition:none!important}
+}
