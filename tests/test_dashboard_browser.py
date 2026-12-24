@@ -219,7 +219,6 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
         # Resize width through the right edge and height through the bottom edge.
         first_card = self.page.locator("#overview .grid2 > .panel").first
-        initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
         x_handle = first_card.locator('[data-pgm-layout-resize="x"]')
         x_box = x_handle.bounding_box()
         self.page.mouse.move(x_box["x"] + x_box["width"] / 2, x_box["y"] + x_box["height"] / 2)
@@ -227,6 +226,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.mouse.move(x_box["x"] + x_box["width"] / 2 + 500,
                              x_box["y"] + x_box["height"] / 2, steps=6)
         self.page.mouse.up()
+        initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
         y_handle = first_card.locator('[data-pgm-layout-resize="y"]')
         y_box = y_handle.bounding_box()
         self.page.mouse.move(y_box["x"] + y_box["width"] / 2, y_box["y"] + y_box["height"] / 2)
