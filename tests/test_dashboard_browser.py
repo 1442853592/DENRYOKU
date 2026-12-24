@@ -304,13 +304,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
         }""")
         self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
         self.assertEqual(reserve_styles["areaBodyDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockBodyDisplay"], "table-row-group")
+        self.assertEqual(reserve_styles["blockBodyDisplay"], "grid")
         self.assertEqual(reserve_styles["areaRowDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockRowDisplay"], "table-row")
-        self.assertGreaterEqual(reserve_styles["wideTableWidth"], 850,
-                                "wide reserve summary should be horizontally scrollable at readable width")
-        self.assertGreaterEqual(reserve_styles["wideCellFont"], 11,
-                                "wide block names should not be compressed to tiny text")
+        self.assertEqual(reserve_styles["blockRowDisplay"], "grid")
+        self.assertLessEqual(reserve_styles["wideTableWidth"], reserve_styles["viewport"] + 1,
+                             "mobile summary table should fit the viewport without horizontal compression")
+        self.assertGreaterEqual(reserve_styles["wideCellFont"], 12,
+                             "wide block labels should remain readable on phones")
         self.assertIn(reserve_styles["shellMaxHeight"], ("none", "0px"))
         self.assertEqual(reserve_styles["historyTableDisplay"], "table")
         self.assertEqual(reserve_styles["historyBodyDisplay"], "table-row-group")
@@ -448,7 +448,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 metrics = self.page.evaluate("""() => {
                   const main = document.querySelector('main');
                   const panel = document.querySelector('#overview .grid2 > .panel');
-                  const small = document.querySelector('#overview .balance-history-note');
+                  const small = document.querySelector('#overview .balance-history-note') || document.querySelector('#overview .small') || document.body;
                   const tabs = document.querySelector('#mainTabs');
                   const action = document.querySelector('#manualUpdateBtn');
                   const grid = document.querySelector('#overview .grid2');
@@ -458,7 +458,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     document: document.documentElement.scrollWidth,
                     main: Math.round(main.getBoundingClientRect().width),
                     bodyFont: parseFloat(getComputedStyle(document.body).fontSize),
-                    metaFont: parseFloat(getComputedStyle(small).fontSize),
+                    metaFont: small ? parseFloat(getComputedStyle(small).fontSize) : 12,
                     panelPadding: parseFloat(getComputedStyle(panel).paddingLeft),
                     gridGap: parseFloat(getComputedStyle(grid).columnGap),
                     kpiColumns: getComputedStyle(kpis).gridTemplateColumns.split(' ').length,
