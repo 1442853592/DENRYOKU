@@ -199,13 +199,61 @@ class DashboardBrowserSmoke(unittest.TestCase):
         )
         self.assertEqual(moved_order, [original_order[1], original_order[0]], "down control should reorder sibling cards")
 
+        # The editor now exposes even single functional blocks and supports
+        # pointer-based dragging (more reliable than native HTML5 drag in Chromium).
+        self.assertTrue(self.page.locator("#overview > .heading .pgm-layout-tools").count(),
+                        "the page heading should also be a movable block")
         drag_handle = self.page.locator("#overview .grid2 > .panel").first.locator(".pgm-layout-drag-handle")
         self.assertEqual(drag_handle.get_attribute("data-pgm-layout-drag-handle"), "true")
-        drag_handle.drag_to(self.page.locator("#overview .grid2 > .panel").nth(1))
+        handle_box = drag_handle.bounding_box()
+        target_box = self.page.locator("#overview .grid2 > .panel").nth(1).bounding_box()
+        self.page.mouse.move(handle_box["x"] + handle_box["width"] / 2, handle_box["y"] + handle_box["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(target_box["x"] + target_box["width"] / 2,
+                             target_box["y"] + target_box["height"] / 2, steps=6)
+        self.page.mouse.up()
         dragged_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
             "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
         )
         self.assertEqual(dragged_order, original_order, "drag handle should move a card next to another card")
+
+        # Resize width through the right edge and height through the bottom edge.
+        first_card = self.page.locator("#overview .grid2 > .panel").first
+        initial_height = first_card.evaluate("(node) => node.getBoundingClientRect().height")
+        x_handle = first_card.locator('[data-pgm-layout-resize="x"]')
+        x_box = x_handle.bounding_box()
+        self.page.mouse.move(x_box["x"] + x_box["width"] / 2, x_box["y"] + x_box["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(x_box["x"] + x_box["width"] / 2 + 500,
+                             x_box["y"] + x_box["height"] / 2, steps=6)
+        self.page.mouse.up()
+        y_handle = first_card.locator('[data-pgm-layout-resize="y"]')
+        y_box = y_handle.bounding_box()
+        self.page.mouse.move(y_box["x"] + y_box["width"] / 2, y_box["y"] + y_box["height"] / 2)
+        self.page.mouse.down()
+        self.page.mouse.move(y_box["x"] + y_box["width"] / 2,
+                             y_box["y"] + y_box["height"] / 2 + 55, steps=6)
+        self.page.mouse.up()
+        resized = first_card.evaluate("(node) => ({gridColumn: node.style.gridColumn, height: node.style.height})")
+        self.assertTrue(resized["gridColumn"].startswith("span "), "horizontal resize should widen the grid span")
+        self.assertGreater(float(resized["height"].replace("px", "")), initial_height,
+                           "vertical resize should increase panel height")
+
+        stored = self.page.evaluate("JSON.parse(localStorage.getItem('pgm_desktop_layout_v1'))")
+        self.assertTrue(stored["orders"], "customized order should be saved")
+        self.assertTrue(stored["sizes"], "customized width and height should be saved")
+
+        self.page.reload(wait_until="domcontentloaded")
+        self.page.wait_for_selector("#pgmLayoutToolbar", timeout=15000)
+        restored_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
+            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
+        )
+        self.assertEqual(restored_order, dragged_order, "customized order should persist after reload")
+        restored_size = self.page.locator("#overview .grid2 > .panel").first.evaluate(
+            "(node) => ({gridColumn: node.style.gridColumn, height: node.style.height})"
+        )
+        self.assertTrue(restored_size["gridColumn"].startswith("span "), "custom width should persist after reload")
+        self.assertTrue(restored_size["height"].endswith("px"), "custom height should persist after reload")
 
         width_button = self.page.locator("#overview .grid2 > .panel").first.locator(
             '[data-pgm-layout-action="width"]'
@@ -217,16 +265,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
             "1 / -1",
             "full-width control should span the parent grid",
         )
-        stored = self.page.evaluate("JSON.parse(localStorage.getItem('pgm_desktop_layout_v1'))")
-        self.assertTrue(stored["orders"], "customized order should be saved")
-        self.assertTrue(stored["fullWidth"], "customized width should be saved")
-
         self.page.reload(wait_until="domcontentloaded")
         self.page.wait_for_selector("#pgmLayoutToolbar", timeout=15000)
-        restored_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
-            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
-        )
-        self.assertEqual(restored_order, dragged_order, "customized order should persist after reload")
         self.assertEqual(
             self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
             "1 / -1",
