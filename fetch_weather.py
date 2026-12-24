@@ -142,7 +142,34 @@ def as_list(value):
     return value if isinstance(value, list) else []
 
 
-def parse_jma(payload) -> dict:
+JMA_AREA_SELECTION = {
+    # Regional forecast area + representative observation station for each site.
+    "北海道": ("石狩地方", "札幌"),
+    "東北": ("東部", "仙台"),
+    "東京": ("東京地方", "東京"),
+    "中部": ("西部", "名古屋"),
+    "北陸": ("加賀", "金沢"),
+    "関西": ("大阪府", "大阪"),
+    "中国": ("南部", "広島"),
+    "四国": ("香川県", "高松"),
+    "九州": ("福岡地方", "福岡"),
+    "沖縄": ("本島中南部", "那覇"),
+}
+
+
+def choose_jma_area(areas, preferred_name=None):
+    candidates = [area for area in as_list(areas) if isinstance(area, dict)]
+    if not candidates:
+        return None
+    if preferred_name:
+        for area in candidates:
+            name = str((area.get("area") or {}).get("name") or "")
+            if name == preferred_name:
+                return area
+    return candidates[0]
+
+
+def parse_jma(payload, preferred_weather_area=None, preferred_temperature_area=None) -> dict:
     documents = as_list(payload)
     if not documents:
         raise ValueError("気象庁の予報JSONが空です")
@@ -160,9 +187,18 @@ def parse_jma(payload) -> dict:
         if not isinstance(item, dict):
             continue
         times = as_list(item.get("timeDefines"))
-        for area in as_list(item.get("areas")):
-            if not isinstance(area, dict):
-                continue
+        available_areas = as_list(item.get("areas"))
+        is_temperature_series = any(
+            isinstance(area, dict) and any(key in area for key in ("temps", "tempsMin", "tempsMax"))
+            for area in available_areas
+        )
+        selected_area = choose_jma_area(
+            available_areas,
+            preferred_temperature_area if is_temperature_series else preferred_weather_area,
+        )
+        if not isinstance(selected_area, dict):
+            continue
+        for area in [selected_area]:
             area_name = (area.get("area") or {}).get("name", "")
             if any(key in area for key in ("weatherCodes", "weathers")):
                 for index, moment in enumerate(times):
@@ -413,7 +449,14 @@ def fetch_jma(payload: dict, regions: dict[str, dict]):
         try:
             forecast_url = f"https://www.jma.go.jp/bosai/forecast/data/forecast/{config['jma']}.json"
             forecast = request_json(forecast_url)
-            parsed = parse_jma(forecast)
+            preferred_weather_area, preferred_temperature_area = JMA_AREA_SELECTION.get(
+                config["area"], (None, config["city"])
+            )
+            parsed = parse_jma(
+                forecast,
+                preferred_weather_area=preferred_weather_area,
+                preferred_temperature_area=preferred_temperature_area,
+            )
             try:
                 warning_url = f"https://www.jma.go.jp/bosai/warning/data/warning/{config['jma']}.json"
                 parsed["warning"] = parse_jma_warning(request_json(warning_url))
@@ -618,8 +661,18 @@ def self_test():
              "areas": [{"area": {"name": "東京", "code": "44132"}, "temps": ["12", "5"]}]},
         ],
     }]
-    parsed = parse_jma(jma_sample)
+    # A multi-area forecast must keep Tokyo's local forecast and never let Ogasawara overwrite it.
+    jma_sample[0]["timeSeries"][0]["areas"].append({
+        "area": {"name": "小笠原諸島", "code": "130040"},
+        "weatherCodes": ["201", "202"], "weathers": ["くもり", "雨"],
+        "winds": ["南風", "南東の風"]
+    })
+    jma_sample[0]["timeSeries"][1]["areas"].append({
+        "area": {"name": "小笠原諸島", "code": "130040"}, "pops": ["90", "90"]
+    })
+    parsed = parse_jma(jma_sample, preferred_weather_area="東京地方", preferred_temperature_area="東京")
     assert parsed["status"] == "ok" and parsed["daily"][0]["weather"] == "晴れ"
+    assert parsed["daily"][0]["jmaArea"] == "東京地方" and parsed["daily"][0]["pop"] == 10
     assert parsed["daily"][0]["pop"] == 10 and parsed["daily"][0]["temperature"] == 12
     met_sample = {"properties": {"timeseries": [{
         "time": "2026-12-24T12:00:00+09:00",
