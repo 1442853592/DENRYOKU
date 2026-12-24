@@ -185,10 +185,16 @@ function updateToolbar(){
  const label=tab?.dataset.defaultLabel||view?.id||'画面';
  const toggle=$('#pgmLayoutToggle');
  const reset=$('#pgmLayoutReset');
- if(toggle)toggle.textContent=editMode?'編集を終了':'レイアウト編集';
+ if(toggle){
+  toggle.textContent=editMode?'▣ 編集を終了':'▦ レイアウト編集';
+  toggle.setAttribute('aria-pressed',editMode?'true':'false');
+  toggle.classList.toggle('is-editing',editMode);
+ }
  if(reset)reset.hidden=!editMode;
+ toolbar.hidden=!editMode;
+ toolbar.setAttribute('aria-hidden',editMode?'false':'true');
  toolbar.dataset.activeView=view?.id||'';
- setToolbarStatus(editMode?label+'：'+count+'ブロックを移動・サイズ調整できます':'配置はこの端末に自動保存されます');
+ setToolbarStatus(label+'：'+count+'ブロックを移動・サイズ調整できます');
 }
 function makeButton(text,action,label){
  const button=document.createElement('button');
@@ -350,10 +356,12 @@ function installToolbar(){
  toolbar.id='pgmLayoutToolbar';toolbar.className='pgm-layout-toolbar';
  toolbar.setAttribute('aria-label','PC版レイアウト編集');
  toolbar.innerHTML=
-  '<div class="pgm-layout-brand"><span class="pgm-layout-brand-mark" aria-hidden="true">▦</span><div><b>レイアウトカスタマイズ</b><small id="pgmLayoutStatus">配置はこの端末に自動保存されます</small></div></div>'+
-  '<div class="pgm-layout-actions"><span class="pgm-layout-hint" id="pgmLayoutHint">⠿移動 ・ 右端＝横幅 ・ 下端＝高さ ・ 右下＝両方</span><button type="button" class="pgm-layout-reset" id="pgmLayoutReset" hidden>このタブを初期配置に戻す</button><button type="button" class="pgm-layout-toggle" id="pgmLayoutToggle">レイアウト編集</button></div>';
+  '<div class="pgm-layout-brand"><span class="pgm-layout-brand-mark" aria-hidden="true">▦</span><div><b>レイアウト編集中</b><small id="pgmLayoutStatus">配置はこの端末に自動保存されます</small></div></div>'+
+  '<div class="pgm-layout-actions"><span class="pgm-layout-hint" id="pgmLayoutHint">⠿移動 ・ 右端＝横幅 ・ 下端＝高さ ・ 右下＝両方</span><button type="button" class="pgm-layout-reset" id="pgmLayoutReset" hidden>このタブを初期配置に戻す</button></div>';
+ toolbar.hidden=true;toolbar.setAttribute('aria-hidden','true');
  tabs.after(toolbar);
- $('#pgmLayoutToggle').addEventListener('click',()=>setEditMode(!editMode));
+ const entry=$('#pgmLayoutToggle');
+ if(entry)entry.addEventListener('click',()=>setEditMode(!editMode));
  $('#pgmLayoutReset').addEventListener('click',resetActiveView);
 }
 function handleToolClick(event){
