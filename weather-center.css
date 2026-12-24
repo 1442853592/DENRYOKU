@@ -471,3 +471,126 @@
  #weather .weather-nowcast-panel{padding:8px}
  #weather .weather-hour{flex-basis:74px;min-height:112px}
 }
+
+
+/* PGM_WEATHER_DENSE_READABLE_20261224 — compact hierarchy, readable forecast data. */
+#weather .weather-head{padding:10px 13px;margin-bottom:7px;border-radius:11px;gap:10px}
+#weather .weather-head-copy h2{font-size:19px;margin:1px 0 3px}
+#weather .weather-head-copy p{font-size:10px;line-height:1.4}
+#weather .weather-head-controls{gap:5px}
+#weather .weather-head-controls select,#weather .weather-head-controls button{min-height:33px;padding:4px 8px}
+#weather .weather-summary-strip{gap:5px;margin:6px 0 8px}
+#weather .weather-summary-strip>div{padding:6px 9px;border-radius:8px}
+#weather .weather-summary-strip span{font-size:10px}
+#weather .weather-summary-strip b{font-size:11px}
+#weather .weather-alert-panel{margin-bottom:7px;padding:7px 10px}
+#weather .weather-google-card{margin-bottom:8px;padding:10px 12px;border-radius:12px}
+#weather .weather-google-card-head{margin-bottom:8px;padding-bottom:7px}
+#weather .weather-google-card-head h3{font-size:16px}
+#weather .weather-google-card-head p{font-size:10px}
+#weather .weather-google-current{gap:7px;padding:9px 11px;border-radius:10px}
+#weather .weather-google-main{grid-template-columns:minmax(0,1fr) 106px;min-height:82px;gap:8px}
+#weather .weather-location-line{font-size:11px}
+#weather .weather-current-label{font-size:10px}
+#weather .weather-current-temp strong{font-size:38px}
+#weather .weather-current-condition{font-size:13px;margin-top:2px}
+#weather .weather-current-feels{font-size:10px}
+#weather .weather-scene-wrap,#weather .weather-current-scene{width:100px}
+#weather .weather-current-scene{height:70px;border-radius:9px}
+#weather .weather-scene-caption{font-size:9px;min-height:13px}
+#weather .weather-current-meta{gap:4px}
+#weather .weather-current-metric{padding:5px 7px;border-radius:7px}
+#weather .weather-current-metric span{font-size:9px}
+#weather .weather-current-metric b{font-size:12px}
+#weather .weather-current-source{font-size:9px;margin-top:0}
+#weather .weather-forecast-grid{gap:7px;margin-top:8px}
+#weather .weather-forecast-section{padding:9px 11px;border-radius:10px}
+#weather .weather-forecast-section-head{margin-bottom:6px}
+#weather .weather-forecast-section-head h3{font-size:14px}
+#weather .weather-forecast-section-head p{font-size:10px}
+#weather .weather-forecast-section-head>small{font-size:10px}
+#weather .weather-daily-list{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;overflow:visible;padding:1px 0 3px}
+#weather .weather-day{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto auto minmax(25px,auto) auto auto;justify-items:center;align-items:center;gap:3px;min-width:0;min-height:0;width:auto;padding:7px 4px;border-radius:8px}
+#weather .weather-day-name{grid-column:1/-1;grid-row:1;font-size:11px!important}
+#weather .weather-day-icon{grid-column:1/-1;grid-row:2;font-size:23px}
+#weather .weather-day-desc{grid-column:1/-1;grid-row:3;min-height:25px;font-size:10px!important;line-height:1.25}
+#weather .weather-day-high{grid-column:1;grid-row:4;justify-self:end;font-size:12px!important}
+#weather .weather-day-low{grid-column:2;grid-row:4;justify-self:start;font-size:12px!important}
+#weather .weather-day-pop{grid-column:1;grid-row:5;font-size:10px!important;color:#c0d8e5!important}
+#weather .weather-day-rain{grid-column:2;grid-row:5;font-size:10px!important;color:#9fd8f4!important}
+#weather .weather-hourly-list{gap:5px;padding:2px 1px 6px}
+#weather .weather-hour{flex-basis:76px;min-height:112px;gap:5px;padding:7px 5px;border-radius:8px}
+#weather .weather-hour-time{font-size:10px}
+#weather .weather-hour-icon{font-size:21px}
+#weather .weather-hour-temp{font-size:17px}
+#weather .weather-hour-pop,#weather .weather-hour-amount{font-size:10px}
+#weather .weather-analysis-grid{gap:7px;margin-top:8px}
+#weather .weather-detail-panel,#weather .weather-analysis-grid>.weather-model-panel{padding:9px 11px;border-radius:10px}
+#weather .weather-detail-tabs{gap:4px;margin:6px 0}
+#weather .weather-detail-tabs button{min-height:30px;padding:4px 8px;font-size:11px}
+#weather .weather-detail-graph{min-height:145px;padding:4px}
+#weather .weather-detail-stats{gap:4px}
+#weather .weather-detail-stat{padding:6px;gap:2px}
+#weather .weather-detail-stat span{font-size:10px}
+#weather .weather-detail-stat b{font-size:13px}
+#weather .weather-model-grid{gap:5px}
+#weather .weather-model-card{gap:4px;padding:7px;border-radius:8px}
+#weather .weather-model-name{font-size:10px}
+#weather .weather-model-temp{font-size:17px}
+#weather .weather-model-range{font-size:9px}
+#weather .weather-source-panel{margin-bottom:7px;padding:10px;border-radius:10px}
+#weather .weather-source-grid{gap:5px}
+#weather .weather-source-card{gap:3px;padding:7px;border-radius:8px}
+#weather .weather-source-top>b{font-size:10px}
+#weather .weather-source-role,#weather .weather-source-meta,#weather .weather-source-message{font-size:9px;line-height:1.4}
+
+/* Radar is now a small inset with status beside it, not a full-width map block. */
+#weather .weather-nowcast-panel{display:grid;grid-template-columns:minmax(0,1fr) 174px;gap:6px 12px;margin-top:7px;padding:9px 11px;border-radius:10px}
+#weather .weather-nowcast-head{grid-column:1/-1;align-items:center;margin:0}
+#weather .weather-nowcast-head h3{font-size:14px}
+#weather .weather-nowcast-head p{font-size:10px}
+#weather .weather-nowcast-modes button{min-width:0;min-height:29px;padding:4px 8px;font-size:10px}
+#weather .weather-nowcast-map{grid-column:2;grid-row:2 / span 2;justify-self:end;width:164px;height:164px;min-height:0;aspect-ratio:1;margin:0;border-radius:8px}
+#weather .weather-nowcast-grid{position:relative;top:auto;left:auto;width:100%;max-width:164px;height:auto;aspect-ratio:1;transform:none}
+#weather .weather-nowcast-footer{grid-column:1;grid-row:2;align-self:center;align-items:flex-start;flex-direction:column;justify-content:center;gap:4px;margin:0;padding:0}
+#weather .weather-nowcast-footer span{font-size:10px}
+#weather .weather-nowcast-footer small{font-size:9px;line-height:1.4}
+#weather .weather-nowcast-attribution{grid-column:1;grid-row:3;margin:0;font-size:9px;line-height:1.35}
+@media(max-width:1000px){
+ #weather .weather-daily-list{grid-template-columns:repeat(7,minmax(100px,1fr));overflow-x:auto;padding-bottom:5px}
+ #weather .weather-day{min-width:100px}
+}
+@media(max-width:700px){
+ #weather .weather-head{padding:9px 10px}
+ #weather .weather-google-main{grid-template-columns:minmax(0,1fr) 94px;min-height:76px}
+ #weather .weather-scene-wrap,#weather .weather-current-scene{width:90px}
+ #weather .weather-current-scene{height:66px}
+ #weather .weather-current-temp strong{font-size:35px}
+ #weather .weather-current-meta{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #weather .weather-nowcast-panel{grid-template-columns:minmax(0,1fr) 140px;padding:8px;gap:5px 8px}
+ #weather .weather-nowcast-map{width:132px;height:132px}
+ #weather .weather-nowcast-grid{max-width:132px}
+ #weather .weather-nowcast-head{align-items:flex-start;flex-direction:row}
+ #weather .weather-nowcast-actions{width:auto;justify-content:flex-end}
+ #weather .weather-nowcast-footer{flex-direction:column}
+ #weather .weather-forecast-section,#weather .weather-detail-panel,#weather .weather-analysis-grid>.weather-model-panel{padding:8px}
+}
+@media(max-width:440px){
+ #weather .weather-summary-strip>div{padding:6px 7px}
+ #weather .weather-google-card{padding:8px}
+ #weather .weather-google-main{grid-template-columns:minmax(0,1fr) 78px;gap:5px}
+ #weather .weather-scene-wrap,#weather .weather-current-scene{width:76px}
+ #weather .weather-current-scene{height:60px}
+ #weather .weather-current-temp strong{font-size:32px}
+ #weather .weather-current-meta{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #weather .weather-nowcast-panel{grid-template-columns:minmax(0,1fr) 112px}
+ #weather .weather-nowcast-map{width:104px;height:104px}
+ #weather .weather-nowcast-grid{max-width:104px}
+ #weather .weather-nowcast-head h3{font-size:13px}
+ #weather .weather-nowcast-head p{font-size:9px}
+ #weather .weather-nowcast-modes button{padding:4px 6px}
+ #weather .weather-nowcast-footer span{font-size:9px}
+ #weather .weather-nowcast-footer small{font-size:8px}
+ #weather .weather-nowcast-attribution{font-size:8px}
+ #weather .weather-day{min-width:96px}
+}
