@@ -1,10 +1,10 @@
 'use strict';
-const VERSION='pgm-pwa-v73';
+const VERSION='pgm-pwa-v74';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 
-// Offline datasets cached on demand: data.json, generation_mix.json, occto_generation.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
+// Offline datasets cached on demand: dashboard feeds, monthly price files and OCCTO per-day reserve archives.
 
 // Cache the exact versioned assets requested by index.html.
 // Large datasets are cached on demand by the data strategies below.
@@ -39,6 +39,7 @@ const SHELL_FILES=[
 ];
 const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
+const OCCTO_DAILY_DATA=/^occto_reserve_history\/(?:index|[0-9]{4}-[0-9]{2}-[0-9]{2})[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
 self.addEventListener('install',event=>{
  event.waitUntil(caches.open(SHELL_CACHE)
@@ -83,7 +84,7 @@ self.addEventListener('fetch',event=>{
   event.respondWith(networkFirst(request,SHELL_CACHE,()=>true).catch(async()=>await caches.match(new URL('index.html',BASE).href)));
   return;
  }
- if(SMALL_DATA.test(relative)||MONTHLY_DATA.test(relative)){
+ if(SMALL_DATA.test(relative)||MONTHLY_DATA.test(relative)||OCCTO_DAILY_DATA.test(relative)){
   event.respondWith(networkFirst(request,DATA_CACHE,response=>{
    const length=Number(response.headers.get('content-length')||0);return !length||length<2500000;
   }).catch(()=>new Response(JSON.stringify({offline:true,error:'このデータはまだ端末に保存されていません。オンライン時に再読み込みしてください。'}),{status:503,headers:{'Content-Type':'application/json; charset=utf-8'}})));

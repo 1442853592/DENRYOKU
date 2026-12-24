@@ -276,6 +276,8 @@ jobs:
           if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
               raise SystemExit("PWA アイコンが manifest にありません")
           sw = Path("service-worker.js").read_text(encoding="utf-8")
+          if "occto_reserve_history" not in sw or "OCCTO_DAILY_DATA.test(relative)" not in sw:
+              raise SystemExit("OCCTO日別アーカイブのService Workerキャッシュ経路がありません")
           for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "tepcon-3d.js", "data.json", "generation_mix.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
@@ -719,6 +721,47 @@ jobs:
               print("OCCTOの公表データが更新されています。")
           PY
           fi
+
+      - name: Validate OCCTO daily history archive
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          current = json.loads(Path("occto_reserve.json").read_text(encoding="utf-8"))
+          day = str(current.get("selectedAt", "")).split(" ")[0]
+          archive_path = Path("occto_reserve_history") / f"{day}.json"
+          index_path = Path("occto_reserve_history/index.json")
+          if not archive_path.is_file() or not index_path.is_file():
+              raise SystemExit(f"{day}: 日別OCCTOアーカイブまたはindexがありません")
+          archive = json.loads(archive_path.read_text(encoding="utf-8"))
+          index = json.loads(index_path.read_text(encoding="utf-8"))
+          source = archive.get("sources", {}).get("02", {})
+          rows = source.get("records", [])
+          if archive.get("date") != day or source.get("dataType") != "02":
+              raise SystemExit(f"{day}: 日別アーカイブの日付または種別が不正です")
+          if day not in index.get("dates", []):
+              raise SystemExit(f"{day}: 日別アーカイブindexに対象日がありません")
+
+          expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          expected_times = {
+              f"{hour:02d}:{minute:02d}"
+              for hour in range(24) for minute in (0, 30)
+          }
+          expected_times.discard("00:00")
+          expected_times.add("24:00")
+          by_time = {}
+          for row in rows:
+              if row.get("targetDate") != day:
+                  raise SystemExit("日別アーカイブに別の日付のレコードが混在しています")
+              by_time.setdefault(row.get("time"), set()).add(row.get("area"))
+          if set(by_time) != expected_times:
+              raise SystemExit(f"{day}: 48コマが揃っていません")
+          for slot, areas in by_time.items():
+              if not expected_areas.issubset(areas) or not areas.issubset(expected_areas | {"沖縄"}):
+                  raise SystemExit(f"{day} {slot}: エリア構成が不正です: {sorted(areas)}")
+          print(f"OCCTO日別アーカイブ検証OK: {day} / {len(by_time)}コマ / 最大10エリア / 累積{index.get('dateCount', 0)}日")
+          PY
 
       - name: Validate OCCTO flight recorder time alignment
         run: |

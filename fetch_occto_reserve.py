@@ -7,6 +7,7 @@ import io
 import json
 import re
 import sys
+import tempfile
 import zipfile
 from datetime import datetime, timedelta, timezone
 from email.message import Message
@@ -342,6 +343,261 @@ def select_active_interval(records: list[dict[str, Any]], now: datetime) -> str:
     return min(records, key=record_datetime)["ts"]
 
 
+
+
+ARCHIVE_DIR = Path("occto_reserve_history")
+ARCHIVE_INDEX = "index.json"
+
+
+def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    """Write one archive file atomically so interrupted runs cannot truncate it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temp_name = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=path.parent, delete=False
+        ) as handle:
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.write("\n")
+            temp_name = handle.name
+        Path(temp_name).replace(path)
+    except Exception:
+        if temp_name:
+            Path(temp_name).unlink(missing_ok=True)
+        raise
+
+
+def archive_daily_records(
+    records: list[dict[str, Any]],
+    data_type: str,
+    metadata: dict[str, Any],
+    out_dir: Path = ARCHIVE_DIR,
+) -> dict[str, int]:
+    """Keep one JSON per target date; replace that source's full daily snapshot.
+
+    Type 02 and type 05 are stored separately within each date file so an update
+    from one horizon never overwrites the other. All-area CSV rows are retained,
+    including Okinawa, while the dashboard's existing nine-area feed stays intact.
+    """
+    if data_type not in {"02", "05"}:
+        raise ValueError(f"未対応のアーカイブ情報種別です: {data_type}")
+
+    grouped: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    for row in records:
+        if not isinstance(row, dict):
+            continue
+        day = str(row.get("targetDate", "")).strip()
+        area = str(row.get("area", "")).strip()
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+        except ValueError:
+            continue
+        if area not in ALL_AREAS:
+            continue
+        time_label = str(row.get("time", "")).strip()
+        if not re.fullmatch(r"(?:[01]\d|2[0-4]):(?:00|30)", time_label):
+            continue
+        grouped.setdefault(day, {})[(time_label, area)] = dict(row)
+
+    if not grouped:
+        raise RuntimeError("日別アーカイブに保存できるOCCTOレコードがありません")
+
+    fetched_at = str(metadata.get("updated") or datetime.now(JST).isoformat(timespec="seconds"))
+    changed_days = 0
+    total_records = 0
+    day_summaries: dict[str, dict[str, Any]] = {}
+
+    for day, keyed_rows in sorted(grouped.items()):
+        day_rows = sorted(
+            keyed_rows.values(),
+            key=lambda row: (
+                str(row.get("time", "")),
+                ALL_AREAS.index(str(row.get("area", ""))),
+            ),
+        )
+        path = out_dir / f"{day}.json"
+        old_archive: dict[str, Any] = {}
+        if path.is_file():
+            old_archive = json.loads(path.read_text(encoding="utf-8"))
+            if not isinstance(old_archive, dict):
+                raise ValueError(f"{path}: JSONの最上位がオブジェクトではありません")
+
+        sources = old_archive.get("sources", {})
+        if not isinstance(sources, dict):
+            sources = {}
+        previous_source = sources.get(data_type, {})
+        if not isinstance(previous_source, dict):
+            previous_source = {}
+
+        source_snapshot = {
+            "dataType": data_type,
+            "dataTypeName": metadata.get("dataTypeName"),
+            "sourceDataUpdated": metadata.get("sourceDataUpdated"),
+            "sourcePageTitle": metadata.get("sourcePageTitle"),
+            "sourcePageUrl": metadata.get("sourcePageUrl"),
+            "downloadPageTitle": metadata.get("downloadPageTitle"),
+            "downloadPageUrl": metadata.get("downloadPageUrl"),
+            "downloadedFileName": metadata.get("downloadedFileName"),
+            "requestUrl": metadata.get("requestUrl"),
+            "queryDateFrom": metadata.get("queryDateFrom"),
+            "queryDateTo": metadata.get("queryDateTo"),
+            "updated": fetched_at,
+            "records": day_rows,
+        }
+
+        # Avoid a new commit every five minutes when the official publication
+        # has not changed. A changed same-date feed replaces the complete set.
+        source_changed = (
+            previous_source.get("records") != day_rows
+            or previous_source.get("sourceDataUpdated") != source_snapshot["sourceDataUpdated"]
+            or previous_source.get("dataTypeName") != source_snapshot["dataTypeName"]
+        )
+        if source_changed or data_type not in sources:
+            sources[data_type] = source_snapshot
+            archive_updated = max(
+                [str(item.get("updated", "")) for item in sources.values() if isinstance(item, dict)]
+                + [fetched_at]
+            )
+            archive_payload = {
+                "schemaVersion": 1,
+                "date": day,
+                "updated": archive_updated,
+                "sources": sources,
+                "dataTypes": sorted(sources.keys()),
+            }
+            write_json_atomic(path, archive_payload)
+            changed_days += 1
+        else:
+            archive_payload = old_archive
+
+        total_records += sum(
+            len(item.get("records", []))
+            for item in archive_payload.get("sources", {}).values()
+            if isinstance(item, dict) and isinstance(item.get("records"), list)
+        )
+        source_summaries = {}
+        for code, snapshot in archive_payload.get("sources", {}).items():
+            if not isinstance(snapshot, dict):
+                continue
+            snapshot_rows = snapshot.get("records", [])
+            if not isinstance(snapshot_rows, list):
+                snapshot_rows = []
+            source_summaries[str(code)] = {
+                "records": len(snapshot_rows),
+                "areas": sorted({
+                    str(row.get("area")) for row in snapshot_rows
+                    if isinstance(row, dict) and row.get("area")
+                }),
+                "intervals": len({
+                    str(row.get("time")) for row in snapshot_rows
+                    if isinstance(row, dict) and row.get("time")
+                }),
+                "sourceDataUpdated": snapshot.get("sourceDataUpdated"),
+            }
+        day_summaries[day] = {
+            "file": f"{day}.json",
+            "updated": archive_payload.get("updated", fetched_at),
+            "dataTypes": sorted(source_summaries.keys()),
+            "sources": source_summaries,
+        }
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    index_path = out_dir / ARCHIVE_INDEX
+    old_index: dict[str, Any] = {}
+    if index_path.is_file():
+        old_index = json.loads(index_path.read_text(encoding="utf-8"))
+        if not isinstance(old_index, dict):
+            raise ValueError(f"{index_path}: JSONの最上位がオブジェクトではありません")
+    old_days = old_index.get("days", {})
+    days = dict(old_days) if isinstance(old_days, dict) else {}
+    days.update(day_summaries)
+    index_payload = {
+        "schemaVersion": 1,
+        "updated": fetched_at,
+        "dateCount": len(days),
+        "dates": sorted(days.keys()),
+        "days": days,
+    }
+    index_changed = (
+        old_index.get("dates") != index_payload["dates"]
+        or old_index.get("days") != index_payload["days"]
+    )
+    if index_changed or not index_path.is_file():
+        write_json_atomic(index_path, index_payload)
+
+    return {
+        "changed_days": changed_days,
+        "dates": len(days),
+        "records": total_records,
+        "index_updated": int(index_changed or not index_path.is_file()),
+    }
+
+
+def archive_self_test() -> None:
+    with tempfile.TemporaryDirectory() as temporary:
+        out_dir = Path(temporary) / "history"
+        rows_02 = [
+            {
+                "targetDate": "2026-12-24", "time": "00:30", "area": "東京",
+                "blockNo": 3, "wide_reserve_rate": 15.4,
+            },
+            {
+                "targetDate": "2026-12-24", "time": "00:30", "area": "沖縄",
+                "blockNo": 5, "wide_reserve_rate": 60.1,
+            },
+        ]
+        metadata_02 = {
+            "updated": "2026-12-24T15:30:00+09:00",
+            "sourceDataUpdated": "2026-12-24T15:28+09:00",
+            "dataTypeName": "広域予備率ブロック情報（翌日・当日）",
+        }
+        first = archive_daily_records(rows_02, "02", metadata_02, out_dir)
+        assert first["changed_days"] == 1
+        path = out_dir / "2026-12-24.json"
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert len(saved["sources"]["02"]["records"]) == 2
+        assert any(row["area"] == "沖縄" for row in saved["sources"]["02"]["records"])
+
+        rows_05 = [dict(row, wide_reserve_rate=16.0) for row in rows_02]
+        metadata_05 = {
+            "updated": "2026-12-24T15:35:00+09:00",
+            "sourceDataUpdated": "2026-12-24T15:34+09:00",
+            "dataTypeName": "広域予備率ブロック情報（翌々日）",
+        }
+        archive_daily_records(rows_05, "05", metadata_05, out_dir)
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert set(saved["sources"]) == {"02", "05"}
+        assert saved["sources"]["02"]["records"][0]["wide_reserve_rate"] == 15.4
+
+        # A corrected same-day 02 snapshot replaces its old rows without duplicates.
+        corrected = [dict(rows_02[0], wide_reserve_rate=18.2), rows_02[1]]
+        result = archive_daily_records(
+            corrected, "02",
+            dict(metadata_02, updated="2026-12-24T15:40:00+09:00",
+                 sourceDataUpdated="2026-12-24T15:39+09:00"),
+            out_dir,
+        )
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        assert len(saved["sources"]["02"]["records"]) == 2
+        assert saved["sources"]["02"]["records"][0]["wide_reserve_rate"] == 18.2
+        assert saved["sources"]["05"]["records"][0]["wide_reserve_rate"] == 16.0
+        assert result["changed_days"] == 1
+
+        # Re-reading the identical official snapshot must not create a new write.
+        repeated = archive_daily_records(
+            corrected, "02",
+            dict(metadata_02, updated="2026-12-24T15:45:00+09:00",
+                 sourceDataUpdated="2026-12-24T15:39+09:00"),
+            out_dir,
+        )
+        assert repeated["changed_days"] == 0
+        index = json.loads((out_dir / ARCHIVE_INDEX).read_text(encoding="utf-8"))
+        assert index["dates"] == ["2026-12-24"]
+        assert index["days"]["2026-12-24"]["sources"]["02"]["records"] == 2
+    print("[OK] OCCTO daily archive self-test (date split / replace / dual data types / Okinawa)")
+
+
+
 def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict[str, Any]:
     if data_type not in {item[0] for item in DATA_TYPES.values()}:
         raise ValueError(f"未対応のOCCTO情報種別です: {data_type}")
@@ -450,6 +706,7 @@ def build_payload(now: datetime | None = None, *, data_type: str = "02") -> dict
         "blocks": blocks,
         "areas": area_rates,
         "records": [row for row in day_records if row["area"] != "沖縄"],
+        "_archiveRecords": day_records,
     }
 
 
@@ -526,6 +783,7 @@ def self_test() -> None:
         base_day, day_after=False
     ) == "2026-12-22"
     print("[OK] OCCTO CSV parser self-test passed (02 / 05 layouts and dynamic target date)")
+    archive_self_test()
 
 
 def main() -> int:
@@ -555,6 +813,29 @@ def main() -> int:
         print(f"[ERROR] OCCTO広域予備率の取得に失敗しました: {exc}", file=sys.stderr)
         return 1
 
+    archive_records = payload.pop("_archiveRecords", [])
+    try:
+        archive_result = archive_daily_records(
+            archive_records,
+            data_type,
+            {
+                "updated": payload.get("updated"),
+                "sourceDataUpdated": payload.get("sourceDataUpdated"),
+                "sourcePageTitle": payload.get("sourcePageTitle"),
+                "sourcePageUrl": payload.get("sourcePageUrl"),
+                "downloadPageTitle": payload.get("downloadPageTitle"),
+                "downloadPageUrl": payload.get("downloadPageUrl"),
+                "downloadedFileName": payload.get("downloadedFileName"),
+                "requestUrl": payload.get("requestUrl"),
+                "queryDateFrom": payload.get("queryDateFrom"),
+                "queryDateTo": payload.get("queryDateTo"),
+                "dataTypeName": payload.get("dataTypeName"),
+            },
+        )
+    except Exception as exc:
+        print(f"[ERROR] OCCTO日別アーカイブを更新できません: {exc}", file=sys.stderr)
+        return 1
+
     temp = output_path.with_suffix(".json.tmp")
     temp.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
     temp.replace(output_path)
@@ -564,6 +845,7 @@ def main() -> int:
         f"sourceUpdated={payload['sourceDataUpdated']}"
     )
     print(f"[FILE] {output_path}: {payload['downloadedFileName']} ({payload['downloadedFileNameSource']})")
+    print(f"[ARCHIVE] {archive_result['changed_days']}日分更新 / 累積 {archive_result['dates']}日 / {archive_result['records']}件 / {ARCHIVE_DIR}")
     print(f"[COLUMNS] {' | '.join(payload['csvColumns'])}")
     print(f"[PAGE] {payload['sourcePageTitle']} -> {payload['downloadPageTitle']}")
     return 0
