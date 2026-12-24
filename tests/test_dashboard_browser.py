@@ -308,6 +308,43 @@ class DashboardBrowserSmoke(unittest.TestCase):
         entry.click()
         self.assertFalse(navigation_editor.is_visible())
 
+    def test_occto_wide_reserve_panel_is_confined_to_its_own_tab(self) -> None:
+        for viewport in ({"width": 390, "height": 844}, {"width": 1366, "height": 900}):
+            self.page.set_viewport_size(viewport)
+            for view_id in ("imbalance", "advanced-monitor"):
+                self.page.locator(f'#mainTabs .tab[data-view="{view_id}"]').click()
+                self.page.wait_for_function(
+                    "viewId => document.querySelector('#' + viewId)?.classList.contains('active')",
+                    arg=view_id,
+                    timeout=5000,
+                )
+                state = self.page.evaluate("""(viewId) => {
+                    const target = document.getElementById(viewId);
+                    const panel = document.getElementById('occtoReservePanel');
+                    const wide = document.getElementById('wide-reserve');
+                    return {
+                        activeViews: [...document.querySelectorAll('.view.active')].map(node => node.id),
+                        panelOwner: panel?.closest('.view')?.id || null,
+                        panelInWideReserve: !!wide && !!panel && wide.contains(panel),
+                        panelInsideTarget: !!target && !!panel && target.contains(panel),
+                        summaryInsideTarget: !!target && !!target.querySelector('.occto-block-summary'),
+                    };
+                }""", view_id)
+                self.assertEqual(state["activeViews"], [view_id])
+                self.assertEqual(state["panelOwner"], "wide-reserve")
+                self.assertTrue(state["panelInWideReserve"])
+                self.assertFalse(state["panelInsideTarget"])
+                self.assertFalse(state["summaryInsideTarget"])
+
+        self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
+        self.page.wait_for_function(
+            "() => document.querySelector('#wide-reserve')?.classList.contains('active')",
+            timeout=5000,
+        )
+        self.assertTrue(self.page.locator("#wide-reserve #occtoReservePanel").count() == 1)
+        self.assertEqual(self.page.locator("#imbalance #occtoReservePanel").count(), 0)
+        self.assertEqual(self.page.locator("#advanced-monitor #occtoReservePanel").count(), 0)
+
     def test_mobile_tab_selection_stays_on_requested_view(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         imbalance = self.page.locator('#mainTabs .tab[data-view="imbalance"]')

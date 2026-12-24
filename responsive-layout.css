@@ -904,3 +904,21 @@ body.pgm-layout-editing #siteFloatingTop{
  body[data-pgm-theme] .view .panel{padding:8px!important}
  body[data-pgm-theme] #mainTabs .tab{padding-inline:8px!important}
 }
+
+
+/* PGM_VIEW_OWNERSHIP_GUARD_20261225
+   A top-level tab is the only owner of its content. OCCTO wide-area reserve
+   details are confined to the dedicated wide-reserve view on every device. */
+body[data-pgm-theme] .view:not(.active){
+ display:none!important;
+ visibility:hidden!important;
+}
+body[data-pgm-theme] .view.active{
+ display:block!important;
+ visibility:visible!important;
+}
+body[data-pgm-theme] #imbalance :is(#occtoReservePanel,.occto-block-summary,.occto-history-panel,.occto-area-panel),
+body[data-pgm-theme] #advanced-monitor :is(#occtoReservePanel,.occto-block-summary,.occto-history-panel,.occto-area-panel){
+ display:none!important;
+ visibility:hidden!important;
+}

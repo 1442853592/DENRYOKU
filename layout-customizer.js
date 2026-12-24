@@ -44,6 +44,38 @@ function saveState(){
 }
 function activeView(){return $('.view.active')}
 function viewOf(node){return node?.closest('.view')||null}
+
+/* Keep OCCTO's wide-area reserve panel owned by its dedicated top-level tab.
+   This also repairs older local layouts that may have left the panel elsewhere. */
+let wideReserveOwnershipObserver=null;
+function normalizeWideReserveOwnership(){
+ const view=$('#wide-reserve');
+ const panel=$('#occtoReservePanel');
+ if(!view||!panel)return;
+ if(!view.contains(panel))view.prepend(panel);
+ ['.occto-block-summary','.occto-history-panel','.occto-area-panel'].forEach(selector=>{
+  $(selector).forEach(node=>{
+   if(!panel.contains(node))panel.appendChild(node);
+  });
+ });
+}
+function installWideReserveOwnershipGuard(){
+ normalizeWideReserveOwnership();
+ if(wideReserveOwnershipObserver||typeof MutationObserver==='undefined')return;
+ const observer=new MutationObserver(records=>{
+  const panel=$('#occtoReservePanel');
+  const movedOwnedNode=records.some(record=>[...record.removedNodes].some(node=>{
+   if(node.nodeType!==1)return false;
+   return node===panel||node.contains?.(panel)||
+    node.matches?.('.occto-block-summary,.occto-history-panel,.occto-area-panel')||
+    !!node.querySelector?.('.occto-block-summary,.occto-history-panel,.occto-area-panel');
+  }));
+  if(movedOwnedNode)normalizeWideReserveOwnership();
+ });
+ observer.observe(document.body,{childList:true,subtree:true});
+ wideReserveOwnershipObserver=observer;
+}
+
 function normalizedText(value){return String(value||'').replace(/\\s+/g,' ').trim().slice(0,60)}
 function signature(node){
  const classes=[...node.classList].filter(name=>!['active','hidden','selected','is-current'].includes(name)).sort().join('.');
@@ -492,6 +524,7 @@ function updateToolbarForTab(){
 }
 let lastViewportWidth=window.innerWidth;
 function init(){
+ installWideReserveOwnershipGuard();
  readState();
  collectLayout();
  restoreSavedLayout();
