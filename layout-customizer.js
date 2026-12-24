@@ -490,6 +490,7 @@ function handlePointerCancel(event){handlePointerUp(event)}
 function updateToolbarForTab(){
  if(toolbar)requestAnimationFrame(updateToolbar);
 }
+let lastViewportWidth=window.innerWidth;
 function init(){
  readState();
  collectLayout();
@@ -502,6 +503,12 @@ function init(){
  document.addEventListener('pointercancel',handlePointerCancel,true);
  $('#mainTabs')?.addEventListener('click',updateToolbarForTab);
  window.addEventListener('resize',()=>{
+  const nextWidth=window.innerWidth;
+  // A desktop editing session must not remain open after moving to a
+  // phone-sized viewport. Mobile navigation editing can still be opened
+  // explicitly with the layout entry button after this transition.
+  if(lastViewportWidth>900&&nextWidth<=900&&editMode)setEditMode(false);
+  lastViewportWidth=nextWidth;
   if(editMode)blocks.forEach(syncBlockTools);
  });
  updateToolbar();
