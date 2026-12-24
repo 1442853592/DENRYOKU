@@ -1,10 +1,10 @@
 'use strict';
-const VERSION='pgm-pwa-v57';
+const VERSION='pgm-pwa-v58';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 
-// Offline datasets cached on demand: data.json, generation_mix.json, solar_outlook.json, tepcon_snapshot.json and imbalance_index.json.
+// Offline datasets cached on demand: demand, generation-mix, OCCTO unit generation, outlook, snapshot and imbalance index.
 
 // Cache the exact versioned assets requested by index.html.
 // Large datasets are cached on demand by the data strategies below.
@@ -36,7 +36,7 @@ const SHELL_FILES=[
  'site-experience.js?v=20261223-experience2',
  'site-layout-lock.css?v=20261224-layout5'
 ];
-const SMALL_DATA=/^(data[.]json|generation_mix[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
+const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
 self.addEventListener('install',event=>{
