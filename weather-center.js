@@ -49,6 +49,7 @@ function day(v){return v?new Date(String(v)+'T12:00:00+09:00').toLocaleDateStrin
 function weatherCodeLabel(code){
  const c=Number(code);
  if(!Number.isFinite(c))return '天気予報';
+ if(c>=100&&c<1000){const group=Math.floor(c/100);return group===1?'晴れ':group===2?'くもり':group===3?'雨':group===4?'雪':'天気予報'}
  if(c===0)return '快晴';
  if(c===1)return 'おおむね晴れ';
  if(c===2)return '晴れ時々くもり';
@@ -69,6 +70,7 @@ function weatherGlyph(code,symbol){
  if(label.includes('fog')||label.includes('霧'))return '🌫️';
  if(label.includes('cloud')||label.includes('曇'))return '☁️';
  const c=Number(code);
+ if(Number.isFinite(c)&&c>=100&&c<1000){const group=Math.floor(c/100);return group===1?'🌤️':group===2?'☁️':group===3?'🌧️':group===4?'🌨️':'☀️'}
  if([95,96,99].includes(c))return '⛈️';
  if([71,73,75,77,85,86].includes(c))return '🌨️';
  if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(c))return '🌧️';
@@ -182,6 +184,8 @@ function renderNow(){
 function renderHourly(){
  const host=$('weatherHourly');host.replaceChildren();
  const rows=selectedHourlyRows();
+ const caption=$('weatherHourlyCaption');if(caption)caption.textContent=day(selectedForecastDate)+' · '+rows.length+'コマ';
+ const detailDate=$('weatherDetailDate');if(detailDate)detailDate.textContent=day(selectedForecastDate);
  if(!rows.length){node(host,'div','weather-empty','選択日の時間別予報がありません。モデルの時間別データが更新されると表示されます。');return}
  rows.forEach((r,index)=>{
   const icon=weatherGlyph(r.weather_code,r.symbol),card=node(host,'div','weather-hour');
