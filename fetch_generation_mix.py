@@ -37,9 +37,9 @@ def fetch_area(item):
     official_rows = None
     official_url = None
 
-    # Tokyo publishes a continuously refreshed official 30-minute fuel-mix CSV.
-    # Other areas remain on the consolidated source until an official,
-    # directly downloadable fuel-mix feed is verified and its schema supported.
+    # Tokyo and Hokkaido have verified official fuel-mix CSV endpoints.
+    # Other areas remain on the consolidated source until their official feeds
+    # can be downloaded and parsed without guessing at undocumented URLs.
     if area in {"東京", "北海道"}:
         now = datetime.now(JST)
         if area == "東京":
@@ -79,7 +79,7 @@ def fetch_area(item):
         official_latest = max(row["ts"] for row in official_rows)
         hub_latest = max(row["ts"] for row in hub_rows)
         if official_latest >= hub_latest:
-            return area, official_url, official_rows, "official", "東京電力公式CSVを使用", official_error
+            return area, official_url, official_rows, "official", f"{area}公式CSVを使用", official_error
         return area, hub_url, hub_rows, "hub-fallback", (
             f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、"
             "観測時刻が新しい集約CSVを採用"
