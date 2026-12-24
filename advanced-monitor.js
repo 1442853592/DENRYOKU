@@ -1716,6 +1716,107 @@ function initAdvancedSubtabs(){
   };
   const defaultOrder=['overview','alerts','analytics','lab','settings'];
   let active='overview',pointerDrag=null;
+  const collapsedStorageKey='pgm_advanced_collapsed_panels_v1';
+  let collapsedPanels=new Set();
+  try{
+   const saved=JSON.parse(localStorage.getItem(collapsedStorageKey)||'[]');
+   if(Array.isArray(saved))collapsedPanels=new Set(saved.filter(value=>typeof value==='string'));
+  }catch(_){}
+  let quickNav=$('advPanelQuickNav');
+  if(!quickNav){
+   quickNav=document.createElement('nav');
+   quickNav.id='advPanelQuickNav';
+   quickNav.className='adv-panel-quicknav';
+   quickNav.setAttribute('aria-label','この分類のパネルへ移動');
+   const description=$('advSubtabDescription');
+   if(description)description.insertAdjacentElement('afterend',quickNav);
+   else nav.insertAdjacentElement('afterend',quickNav);
+  }
+  const panelKey=panel=>panel.dataset.advPanel||'site-settings';
+  const groupPanels=name=>[...root.querySelectorAll('[data-adv-group]')].filter(panel=>
+   panel.dataset.advGroup===name&&(panel.hasAttribute('data-adv-panel')||panel.hasAttribute('data-adv-panel-settings'))
+  );
+  function saveCollapsedPanels(){
+   try{localStorage.setItem(collapsedStorageKey,JSON.stringify([...collapsedPanels].slice(0,100)))}catch(_){}
+  }
+  function syncPanelCollapse(panel,button){
+   const collapsed=collapsedPanels.has(panelKey(panel));
+   panel.classList.toggle('adv-collapsed',collapsed);
+   button.textContent=collapsed?'展開':'折りたたむ';
+   button.setAttribute('aria-expanded',String(!collapsed));
+   button.setAttribute('aria-label',(panel.querySelector('h2')?.textContent?.trim()||'パネル')+(collapsed?'を展開':'を折りたたむ'));
+  }
+  function bindPanelCollapse(){
+   ['overview','alerts','analytics','lab','settings'].flatMap(groupPanels).forEach(panel=>{
+    const header=panel.querySelector(':scope > .adv-panel-head, :scope > .quality-head');
+    if(!header)return;
+    let button=header.querySelector('.adv-panel-collapse');
+    if(!button){
+     button=document.createElement('button');
+     button.type='button';
+     button.className='adv-panel-collapse';
+     button.addEventListener('click',()=>{
+      const key=panelKey(panel);
+      if(collapsedPanels.has(key))collapsedPanels.delete(key);else collapsedPanels.add(key);
+      saveCollapsedPanels();
+      syncPanelCollapse(panel,button);
+     });
+     header.appendChild(button);
+    }
+    syncPanelCollapse(panel,button);
+    panel.tabIndex=-1;
+   });
+  }
+  function renderPanelQuickNav(name){
+   bindPanelCollapse();
+   const panels=groupPanels(name).filter(panel=>!panel.hidden&&!panel.classList.contains('adv-panel-hidden'));
+   quickNav.replaceChildren();
+   quickNav.hidden=!panels.length;
+   if(!panels.length)return;
+   const label=document.createElement('span');
+   label.className='adv-panel-quicknav-label';
+   label.textContent='この分類の項目';
+   quickNav.appendChild(label);
+   const list=document.createElement('div');
+   list.className='adv-panel-quicknav-list';
+   panels.forEach(panel=>{
+    const key=panelKey(panel);
+    const heading=panel.querySelector('h2')?.textContent?.replace(/\s+/g,' ').trim()||key;
+    if(!panel.id)panel.id='advPanel-'+key;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='adv-panel-jump';
+    button.dataset.advJump=panel.id;
+    button.textContent=heading.length>15?heading.slice(0,14)+'…':heading;
+    button.title='「'+heading+'」へ移動';
+    list.appendChild(button);
+   });
+   quickNav.appendChild(list);
+   const expand=document.createElement('button');
+   expand.type='button';
+   expand.className='adv-panel-expand-all';
+   expand.textContent='すべて展開';
+   expand.addEventListener('click',()=>{
+    panels.forEach(panel=>collapsedPanels.delete(panelKey(panel)));
+    saveCollapsedPanels();
+    bindPanelCollapse();
+   });
+   quickNav.appendChild(expand);
+  }
+  if(!quickNav.dataset.bound){
+   quickNav.dataset.bound='1';
+   quickNav.addEventListener('click',event=>{
+    const button=event.target.closest('[data-adv-jump]');
+    if(!button)return;
+    const panel=document.getElementById(button.dataset.advJump);
+    if(!panel)return;
+    collapsedPanels.delete(panelKey(panel));
+    saveCollapsedPanels();
+    bindPanelCollapse();
+    panel.scrollIntoView({behavior:settings.reducedMotion?'auto':'smooth',block:'start'});
+    panel.focus({preventScroll:true});
+   });
+  }
   let toolbar=$('advSubtabReorderToolbar');
   if(!toolbar){
    toolbar=document.createElement('div');
@@ -1805,6 +1906,7 @@ function initAdvancedSubtabs(){
    root.querySelectorAll('[data-adv-group]').forEach(panel=>panel.classList.toggle('adv-subtab-hidden',panel.dataset.advGroup!==name));
    const description=$('advSubtabDescription');
    if(description)description.textContent=descriptions[name];
+   renderPanelQuickNav(name);
   }
   function insertByPointer(pointX,pointY,target,dragged){
    if(!target||!dragged||target===dragged)return false;
