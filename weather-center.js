@@ -462,7 +462,12 @@ async function renderNowcast(force=false){
    }else{
     const forecastRows=candidates.filter(frame=>nowcastTimestampValue(frame.validtime)>nowcastTimestampValue(frame.basetime));
     const latestForecastBase=Math.max(...forecastRows.map(frame=>nowcastTimestampValue(frame.basetime)).filter(Number.isFinite)),byTime=new Map();
-    forecastRows.forEach(frame=>{const base=nowcastTimestampValue(frame.basetime),valid=nowcastTimestampValue(frame.validtime);if(!Number.isFinite(base)||!Number.isFinite(valid)||valid<=latestForecastBase||valid>latestForecastBase+15*60*60*1000)return;const previous=byTime.get(frame.validtime);if(!previous||base>nowcastTimestampValue(previous.basetime))byTime.set(frame.validtime,frame)});
+    forecastRows.forEach(frame=>{
+     const base=nowcastTimestampValue(frame.basetime),valid=nowcastTimestampValue(frame.validtime);
+     if(!Number.isFinite(base)||!Number.isFinite(valid)||valid<=latestForecastBase||valid>base+15*60*60*1000)return;
+     const previous=byTime.get(frame.validtime);
+     if(!previous||base>nowcastTimestampValue(previous.basetime))byTime.set(frame.validtime,frame);
+    });
     available=[...byTime.values()].sort((a,b)=>nowcastTimestampValue(a.validtime)-nowcastTimestampValue(b.validtime));
    }
   }else{
