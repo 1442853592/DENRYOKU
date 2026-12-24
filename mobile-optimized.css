@@ -612,3 +612,35 @@
     visibility: visible !important;
   }
 }
+
+
+/* PGM_MOBILE_ACTIVE_VIEW_RECOVERY_20261224
+   Keep selected top-level views and their contents visible on touch layouts.
+   This overrides legacy mobile isolation/compact rules without changing data. */
+@media (max-width: 900px) {
+  body[data-pgm-theme] .view.active {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 1px !important;
+    overflow: visible !important;
+    clip: auto !important;
+    clip-path: none !important;
+    content-visibility: visible !important;
+  }
+  body[data-pgm-theme] .view.active > * {
+    visibility: visible;
+  }
+  body[data-pgm-theme] .view:not(.active) {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  body[data-pgm-theme] #imbalance.view.active,
+  body[data-pgm-theme] #advanced-monitor.view.active {
+    display: block !important;
+    visibility: visible !important;
+    opacity: 1 !important;
+  }
+}
