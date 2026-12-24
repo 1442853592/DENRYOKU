@@ -8,6 +8,7 @@ on:
       - "fetch_official_power.py"
       - "fetch_generation_mix.py"
       - "grid-command-center.js"
+      - "grid-command-center.css"
       - "service-worker.js"
       - "official_daily_snapshots.json"
       - "fetch_power_history.py"
