@@ -1474,34 +1474,43 @@ async function runRecovery(){
 async function refreshAll(showMessage=true){
  if(refreshing)return;
  refreshing=true;
- $('advLastRefresh').textContent='データ確認中…';
- // メイン画面が取得済みのデータを共有し、大型JSONの二重ダウンロードを防ぐ。
- const shared=window.PGM_DATA||{};
- const fromDashboard=(value,path)=>value&&typeof value==='object'?Promise.resolve(value):fetchJson(path);
- const results=await Promise.allSettled([
-  fromDashboard(shared.power,'data.json'),
-  fromDashboard(shared.occto,'occto_reserve.json'),
-  fromDashboard(shared.solar,'solar_outlook.json'),
-  fromDashboard(shared.imbalanceIndex,'imbalance_index.json')
- ]);
- lastFetchResults=results;
- if(results[0].status==='fulfilled')powerPayload=results[0].value;
- if(results[1].status==='fulfilled')reservePayload=results[1].value;
- if(results[2].status==='fulfilled')solarPayload=results[2].value;
- if(results[3].status==='fulfilled')imbalanceIndex=results[3].value;
- const ym=Object.keys(imbalanceIndex?.months||{}).sort().pop();
- const sharedMonth=window.PGM_DATA?.imbalanceMonth;
- if(ym&&sharedMonth?.month===ym&&Array.isArray(sharedMonth.records))monthCache.set(ym,sharedMonth);
- if(ym)await loadImbalanceMonth(ym);
- await diagnoseRecovery({force:false});
- computeAndRenderAlerts();
- renderSourceHealth();renderRankings();renderForecast();renderOperationalPanels();renderCustomization();
- updateComparisonDefaults();
- await renderComparison();
- $('advLastRefresh').textContent='画面取得 '+new Date().toLocaleString('ja-JP',{hour12:false})+' / データ更新時刻は各公表元に準拠';
- if(showMessage&&results.every(x=>x.status==='rejected'))$('advLastRefresh').textContent+=' / 取得失敗';
- lastRefresh=Date.now();
- refreshing=false;
+ const status=$('advLastRefresh');
+ if(status)status.textContent='データ確認中…';
+ try{
+  // メイン画面が取得済みのデータを共有し、大型JSONの二重ダウンロードを防ぐ。
+  const shared=window.PGM_DATA||{};
+  const fromDashboard=(value,path)=>value&&typeof value==='object'?Promise.resolve(value):fetchJson(path);
+  const results=await Promise.allSettled([
+   fromDashboard(shared.power,'data.json'),
+   fromDashboard(shared.occto,'occto_reserve.json'),
+   fromDashboard(shared.solar,'solar_outlook.json'),
+   fromDashboard(shared.imbalanceIndex,'imbalance_index.json')
+  ]);
+  lastFetchResults=results;
+  if(results[0].status==='fulfilled')powerPayload=results[0].value;
+  if(results[1].status==='fulfilled')reservePayload=results[1].value;
+  if(results[2].status==='fulfilled')solarPayload=results[2].value;
+  if(results[3].status==='fulfilled')imbalanceIndex=results[3].value;
+  const ym=Object.keys(imbalanceIndex?.months||{}).sort().pop();
+  const sharedMonth=window.PGM_DATA?.imbalanceMonth;
+  if(ym&&sharedMonth?.month===ym&&Array.isArray(sharedMonth.records))monthCache.set(ym,sharedMonth);
+  if(ym)await loadImbalanceMonth(ym);
+  await diagnoseRecovery({force:false});
+  computeAndRenderAlerts();
+  renderSourceHealth();renderRankings();renderForecast();renderOperationalPanels();renderCustomization();
+  updateComparisonDefaults();
+  await renderComparison();
+  const failed=results.filter(result=>result.status==='rejected').length;
+  if(status)status.textContent='画面取得 '+new Date().toLocaleString('ja-JP',{hour12:false})+
+   ' / データ更新時刻は各公表元に準拠'+(failed?' / '+failed+'系統の取得失敗':'');
+  lastRefresh=Date.now();
+ }catch(error){
+  console.error('[PGM] advanced monitor render failed',error);
+  if(status)status.textContent='分析画面の更新に失敗：'+String(error?.message||error)+'（「分析データ更新」から再試行できます）';
+ }finally{
+  // 途中の描画処理で例外が出ても、次回の更新操作をロックしない。
+  refreshing=false;
+ }
 }
 window.PGM_RECOVERY_HOOKS=window.PGM_RECOVERY_HOOKS||{};
 window.PGM_RECOVERY_HOOKS.refreshAdvanced=()=>refreshAll(false);
@@ -1685,7 +1694,7 @@ function init(){
  const tabs=$('mainTabs');
  tabs?.addEventListener('click',event=>{
   const tab=event.target.closest('.tab[data-view="advanced-monitor"]');
-  if(tab&&!lastRefresh)refreshAll(false);
+  if(tab&&(!lastRefresh||Date.now()-lastRefresh>4*60*1000))refreshAll(false);
  });
  const isActive=()=>$('advanced-monitor')?.classList.contains('active')===true;
  setInterval(()=>{
