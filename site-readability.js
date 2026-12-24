@@ -3,7 +3,8 @@
   'use strict';
   const STORAGE_KEY = 'pgm_readability_preferences_v1';
   const SCALE_VALUES = ['standard', 'large', 'xlarge', 'xxlarge'];
-  const DEFAULTS = { fontScale: 'large', highContrast: false };
+  const systemPrefersReducedMotion = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) { return false; } };
+  const DEFAULTS = { fontScale: 'large', highContrast: false, reduceMotion: systemPrefersReducedMotion() };
 
   function readPreferences() {
     try {
@@ -12,7 +13,8 @@
       const saved = JSON.parse(raw);
       return {
         fontScale: SCALE_VALUES.includes(saved?.fontScale) ? saved.fontScale : DEFAULTS.fontScale,
-        highContrast: saved?.highContrast === true
+        highContrast: saved?.highContrast === true,
+        reduceMotion: typeof saved?.reduceMotion === 'boolean' ? saved.reduceMotion : DEFAULTS.reduceMotion
       };
     } catch (_) {
       return { ...DEFAULTS };
@@ -29,6 +31,7 @@
     const sizeButtons = [...document.querySelectorAll('[data-readability-size]')];
     const contrastButton = document.getElementById('readabilityContrast');
     const feedback = document.getElementById('readabilityFeedback');
+    const motionButton = document.getElementById('readabilityMotion');
     if (!root || !sizeButtons.length || !contrastButton) return;
 
     const preferences = readPreferences();
@@ -36,12 +39,18 @@
     function apply(message = '') {
       root.dataset.pgmFontScale = preferences.fontScale;
       root.dataset.pgmContrast = preferences.highContrast ? 'high' : 'normal';
+      document.documentElement.dataset.pgmMotion = preferences.reduceMotion ? 'reduced' : 'full';
+      root.dataset.pgmMotion = preferences.reduceMotion ? 'reduced' : 'full';
       sizeButtons.forEach((button) => {
         const selected = button.dataset.readabilitySize === preferences.fontScale;
         button.setAttribute('aria-pressed', String(selected));
       });
       contrastButton.setAttribute('aria-pressed', String(preferences.highContrast));
       contrastButton.textContent = preferences.highContrast ? '✓ 高コントラスト：ON' : '高コントラスト';
+      if (motionButton) {
+        motionButton.setAttribute('aria-pressed', String(preferences.reduceMotion));
+        motionButton.textContent = preferences.reduceMotion ? '✓ 動きを抑える：ON' : '動きを抑える';
+      }
       if (feedback) feedback.textContent = message;
     }
 
@@ -60,6 +69,12 @@
       preferences.highContrast = !preferences.highContrast;
       savePreferences(preferences);
       apply(preferences.highContrast ? '高コントラストを有効にしました' : '標準コントラストに戻しました');
+    });
+
+    motionButton?.addEventListener('click', () => {
+      preferences.reduceMotion = !preferences.reduceMotion;
+      savePreferences(preferences);
+      apply(preferences.reduceMotion ? '画面の動きを抑えます' : '画面の動きを通常に戻しました');
     });
 
     apply();
