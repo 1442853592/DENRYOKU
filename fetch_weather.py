@@ -77,6 +77,7 @@ DAILY = [
     "precipitation_probability_max", "precipitation_sum",
     "wind_speed_10m_max", "wind_gusts_10m_max",
 ]
+WEATHER_HOURLY_LIMIT = 168  # Seven full days for the interactive forecast card.
 
 
 def now_jst() -> datetime:
@@ -271,7 +272,7 @@ def parse_open_meteo(payload) -> dict:
     current_out = {key: current.get(key) for key in current_keys if key in current}
     hours = []
     times = as_list(hourly.get("time"))
-    for index, moment in enumerate(times[:24]):
+    for index, moment in enumerate(times[:WEATHER_HOURLY_LIMIT]):
         row = {"time": moment}
         for key in HOURLY:
             values = as_list(hourly.get(key))
@@ -677,6 +678,18 @@ def self_test():
     assert parsed["status"] == "ok" and parsed["daily"][0]["weather"] == "晴れ"
     assert parsed["daily"][0]["jmaArea"] == "東京地方" and parsed["daily"][0]["pop"] == 10
     assert parsed["daily"][0]["pop"] == 10 and parsed["daily"][0]["temperature"] == 12
+    seven_day_hourly_sample = {
+        "current": {"temperature_2m": 10},
+        "hourly": {
+            "time": [f"2026-12-24T{index:03d}" for index in range(WEATHER_HOURLY_LIMIT)],
+            **{key: list(range(WEATHER_HOURLY_LIMIT)) for key in HOURLY},
+        },
+        "daily": {"time": [f"2026-12-{24 + index:02d}" for index in range(7)]},
+    }
+    parsed_hourly = parse_open_meteo(seven_day_hourly_sample)
+    assert len(parsed_hourly["hourly"]) == WEATHER_HOURLY_LIMIT
+    assert parsed_hourly["hourly"][-1]["time"] == seven_day_hourly_sample["hourly"]["time"][-1]
+
     met_sample = {"properties": {"timeseries": [{
         "time": "2026-12-24T12:00:00+09:00",
         "data": {"instant": {"details": {"air_temperature": 10, "wind_speed": 2}},
