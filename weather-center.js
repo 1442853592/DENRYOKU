@@ -150,14 +150,6 @@ function selectedDay(){
  return rows.find(row=>row.date===selectedForecastDate)||rows.find(row=>row.date===jstToday())||rows[0]||null;
 }
 function selectedDayHourlyRows(){return (forecastModel()?.data?.hourly||[]).filter(row=>rowDate(row)===selectedForecastDate)}
-function conditionKind(code,text,symbol){
- const v=(String(text||'')+' '+String(symbol||'')).toLowerCase();
- if(/雷|thunder/.test(v))return 'thunder';if(/雪|みぞれ|snow|sleet/.test(v))return 'snow';if(/雨|霧雨|にわか|rain|drizzle|shower/.test(v))return 'rain';if(/霧|fog/.test(v))return 'fog';
- if(/くもり|曇|cloud|overcast/.test(v))return /晴|sun/.test(v)?'partly':'cloud';if(/晴|快晴|sun|clear/.test(v))return /雨|くもり|曇|cloud/.test(v)?'partly':'clear';
- const n=Number(code);if(Number.isFinite(n)){if(n>=100&&n<200)return 'clear';if(n>=200&&n<300)return 'cloud';if(n>=300&&n<400)return 'rain';if(n>=400&&n<500)return 'snow';if(n===0||n===1)return 'clear';if(n===2)return 'partly';if(n===3)return 'cloud';if(n===45||n===48)return 'fog';if([51,53,55,56,57,61,63,65,66,67,80,81,82].includes(n))return 'rain';if([71,73,75,77,85,86].includes(n))return 'snow';if([95,96,99].includes(n))return 'thunder'}
- return 'cloud';
-}
-function conditionName(kind){return ({clear:'晴れ',partly:'晴れ間',cloud:'くもり',rain:'雨',snow:'雪',fog:'霧',thunder:'雷雨'})[kind]||'天気予報'}
 function scenePlan(dayRow){
  const rows=selectedDayHourlyRows();
  if(rows.length){
@@ -550,6 +542,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('weatherNowcastModes').querySelectorAll('button[data-nowcast-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
   renderNowcast(true);
  });
- load(false);setInterval(()=>{if(document.visibilityState!=='hidden')load(false)},300000);
+ renderNowcast();load(false);setInterval(()=>{if(document.visibilityState!=='hidden')load(false)},300000);
 });
 })();
