@@ -552,7 +552,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
         payload = json.loads(body)
         self.assertLess(len(body.encode("utf-8")), 60 * 1024,
                         "Tepcon request must stay safely under the Worker 64 KiB body limit")
-        self.assertLessEqual(len(payload.get("history", []), 4))
+        self.assertLessEqual(len(payload.get("history", [])), 4,
+                             "only the recent turns should be included")
         data = payload.get("data", {})
         self.assertLessEqual(len(data.get("powerHistory", {}).get("records", [])), 144,
                              "history observations should be sampled before sending")
