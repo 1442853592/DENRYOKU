@@ -106,6 +106,21 @@ function cleanTepconContext(input) {
 
   return {
     snapshotStamp: chatString(source.sourceStamp, 80),
+    selectedArea: chatString(source.powerHistory && source.powerHistory.area || source.weather && source.weather.selectedArea, 20),
+    powerHistory: {
+      area: chatString(source.powerHistory && source.powerHistory.area, 20),
+      updatedAt: chatString(source.powerHistory && source.powerHistory.updatedAt, 40),
+      windowStart: chatString(source.powerHistory && source.powerHistory.windowStart, 20),
+      windowEnd: chatString(source.powerHistory && source.powerHistory.windowEnd, 20),
+      interval: chatString(source.powerHistory && source.powerHistory.interval, 120),
+      recordCount: chatNumber(source.powerHistory && source.powerHistory.recordCount),
+      records: (Array.isArray(source.powerHistory && source.powerHistory.records) ? source.powerHistory.records : []).slice(-336).map(row => ({
+        ts: chatString(row.ts, 40), area: chatString(row.area, 20),
+        demand: chatNumber(row.demand), solar: chatNumber(row.solar),
+        generation: chatNumber(row.generation), wind: chatNumber(row.wind),
+        sourceType: chatString(row.sourceType, 24)
+      }))
+    },
     power: {
       updated: chatString(power.updated, 80),
       records: (Array.isArray(power.records) ? power.records : []).reduce((latest, row) => {
@@ -217,14 +232,26 @@ function cleanWeatherContext(input) {
         precipitation: chatNumber(current.precipitation),
         rain: chatNumber(current.rain),
         weather_code: chatNumber(current.weather_code),
-        wind_speed_10m: chatNumber(current.wind_speed_10m)
+        wind_speed_10m: chatNumber(current.wind_speed_10m),
+        cloud_cover: chatNumber(current.cloud_cover),
+        shortwave_radiation: chatNumber(current.shortwave_radiation)
       },
-      hourly: (Array.isArray(model.hourly) ? model.hourly : []).slice(0, 12).map(row => ({
+      hourly: (Array.isArray(model.hourly) ? model.hourly : []).slice(0, 24).map(row => ({
         time: chatString(row.time, 40),
         temperature_2m: chatNumber(row.temperature_2m),
         precipitation_probability: chatNumber(row.precipitation_probability),
         precipitation: chatNumber(row.precipitation),
-        wind_speed_10m: chatNumber(row.wind_speed_10m)
+        wind_speed_10m: chatNumber(row.wind_speed_10m),
+        cloud_cover: chatNumber(row.cloud_cover),
+        cloud_cover_low: chatNumber(row.cloud_cover_low),
+        cloud_cover_mid: chatNumber(row.cloud_cover_mid),
+        cloud_cover_high: chatNumber(row.cloud_cover_high),
+        shortwave_radiation: chatNumber(row.shortwave_radiation),
+        direct_radiation: chatNumber(row.direct_radiation),
+        diffuse_radiation: chatNumber(row.diffuse_radiation),
+        direct_normal_irradiance: chatNumber(row.direct_normal_irradiance),
+        sunshine_duration: chatNumber(row.sunshine_duration),
+        is_day: chatNumber(row.is_day)
       })),
       daily: (Array.isArray(model.daily) ? model.daily : []).slice(0, 7).map(row => ({
         date: chatString(row.date, 20),
@@ -399,10 +426,12 @@ async function handleTepconChat(request, env, cors) {
     .map((item) => ({ role: item.role, content: item.content.slice(0, 650) }));
 
   const powerTerms = /(電力|需給|予備率|需要|供給力|供給|予備力|発電|エリア|広域|インバランス|太陽光|出力制御|再エネ|電源構成|電力市場|JEPX|OCCTO)/i;
-  const weatherTerms = /(気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
+  const weatherTerms = /(気象|天気|天候|気温|湿度|降水|雨|風速|日射|日照|雲量|予報|警報|台風|雪|weather)/i;
+  const forecastTerms = /(予測|予想|見通し|明日|あす|あした|翌日|翌々日|来週|将来|予報)/i;
   const shortFollowUp = question.length <= 72;
   const wantsPower = powerTerms.test(question) || (shortFollowUp && history.slice(-2).some(item => powerTerms.test(item.content)));
-  const wantsWeather = weatherTerms.test(question) || (shortFollowUp && history.slice(-2).some(item => weatherTerms.test(item.content)));
+  const wantsForecast = forecastTerms.test(question) || (shortFollowUp && history.slice(-2).some(item => forecastTerms.test(item.content)));
+  const wantsWeather = weatherTerms.test(question) || (wantsPower && wantsForecast) || (shortFollowUp && history.slice(-2).some(item => weatherTerms.test(item.content)));
   const context = wantsPower || wantsWeather ? cleanTepconContext(body.data) : null;
   if (context && !wantsPower) { context.power=null;context.occto=null;context.imbalanceIndex=null;context.month=null;context.solar=null; }
   if (context && !wantsWeather) context.weather=null;
@@ -423,6 +452,9 @@ async function handleTepconChat(request, env, cors) {
     '可能なら対象エリア・対象日・対象時刻・データ更新時刻を添え、対象時刻と取得・更新時刻、エリア単独の予備率と広域ブロック予備率を混同しないでください。',
     '全エリアの予備率を比較するときは低い順にし、値・対象時刻・対象日を示してください。数値がないエリアは順位付けせず、未取得と明記してください。',
     '需要・発電実績は供給力ではありません。発電実績と需要の差から予備率や供給余力を推定してはいけません。異なる対象時刻の指標を合成せず、データにない数値・原因・将来予測を作らないでください。',
+    '需要・太陽光の予測を求められた場合は、powerHistory.recordsの選択エリアの直近実績（時刻・需要・太陽光・総発電）とweather.openMeteo.modelsの今後24時間の気温・雲量・日射量を組み合わせて分析してください。powerHistoryの実績から同じ時刻帯の需要・太陽光の推移を比較し、曜日や日中・夜間の差を考慮してください。欠測は補完せず、データ数が少ない場合は数値予測を控えてください。',
+    'AIによる需要・太陽光の数値は公式予測ではなく「AI参考推計」です。データが十分なら一点の断定値ではなく幅（下限〜上限）を示し、使った実績期間・気象モデル・更新時刻・予測対象時刻・不確実性を記載してください。気温・日射・雲量がそろわない場合は、天候影響の評価を限定してください。太陽光実績がnullの時間・エリアはゼロとして扱わないでください。夜間のゼロはis_day=0など元データで確認できる場合のみ扱ってください。',
+    '需要予測では、気象条件の違いを考慮する場合も、過去の気象との対応データがないのに補正量を作らないでください。太陽光予測ではshortwave_radiation（W/m²）、cloud_cover（％）、日照、過去のsolar実績を重視し、発電出力を日射量から単純比例で断定しないでください。',
     '天気を質問されたらweather.selectedAreaの地点を回答対象にします。気象庁JMAの公式予報・警報を優先し、JMA警報は公表情報として扱います。警報を数値予報モデルから推定しません。各情報源の更新時刻と予報対象時刻、実測値と予報値を区別してください。Open-Meteoのjma_msm/ecmwf/gfs/iconは異なる数値予報モデルですが同一配信プラットフォーム経由です。モデル間の不一致は不確実性として示し、単純多数決で断定しないでください。',
     '分析結果は確認できた事実、そこから言えること、データ不足で判断できないことに分けて説明してください。独自評価は公式指標ではない参考評価と明記してください。',
     '運用上の対応を尋ねられた場合、監視データだけで指令・売買・需給調整の判断を断定せず、確認すべき公式情報と観点を示してください。',

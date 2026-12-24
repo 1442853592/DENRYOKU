@@ -318,6 +318,30 @@ function nowcastMinutes(frame){
  const delta=(nowcastTimestampValue(frame?.validtime)-nowcastTimestampValue(frame?.basetime))/60000;
  return Number.isFinite(delta)?Math.round(delta):0;
 }
+function nowcastCurrentValue(){
+ const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
+ const values={};parts.forEach(part=>{values[part.type]=part.value});
+ return Date.UTC(Number(values.year),Number(values.month)-1,Number(values.day),Number(values.hour),Number(values.minute),Number(values.second));
+}
+function nowcastIndexNearCurrent(frames,preferFuture=false){
+ if(!Array.isArray(frames)||!frames.length)return 0;
+ const now=nowcastCurrentValue();let previous=-1,future=-1,previousTime=-Infinity,futureTime=Infinity;
+ frames.forEach((frame,index)=>{
+  const time=nowcastTimestampValue(frame?.validtime);if(!Number.isFinite(time))return;
+  if(time<=now&&time>previousTime){previous=index;previousTime=time}
+  if(time>=now&&time<futureTime){future=index;futureTime=time}
+ });
+ return preferFuture?(future>=0?future:previous>=0?previous:frames.length-1):(previous>=0?previous:future>=0?future:frames.length-1);
+}
+function dedupeNowcastFrames(frames){
+ const latest=new Map();
+ (Array.isArray(frames)?frames:[]).forEach(frame=>{
+  if(!frame?.validtime||!frame?.basetime)return;
+  const prior=latest.get(frame.validtime);
+  if(!prior||nowcastTimestampValue(frame.basetime)>nowcastTimestampValue(prior.basetime))latest.set(frame.validtime,frame);
+ });
+ return [...latest.values()].sort((a,b)=>nowcastTimestampValue(a.validtime)-nowcastTimestampValue(b.validtime));
+}
 function nowcastFrameLabel(frame){
  if(!frame)return '時刻データなし';
  const minute=nowcastMinutes(frame);
@@ -473,10 +497,13 @@ async function renderNowcast(force=false){
   }else{
    const product=nowcastMode==='forecast'?'N2':'N1',response=await fetch('https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_'+product+'.json',{cache:'no-store'});
    if(!response.ok)throw new Error('気象庁ナウキャスト時刻データ HTTP '+response.status);
-   const times=await response.json();available=(Array.isArray(times)?times:[]).filter(frame=>frame?.basetime&&frame?.validtime&&Array.isArray(frame.elements)&&frame.elements.includes('hrpns')).slice().reverse();
+   const times=await response.json();available=dedupeNowcastFrames((Array.isArray(times)?times:[]).filter(frame=>frame?.basetime&&frame?.validtime&&Array.isArray(frame.elements)&&frame.elements.includes('hrpns')));
   }
   if(!available.length)throw new Error(isRain24?'24時間積算雨量の時刻データがありません':isShortterm?'今後の雨の予測時刻データがありません':'利用可能な高解像度降水ナウキャスト時刻がありません');
-  if(generation!==nowcastGeneration)return;nowcastFrames=available;nowcastFrameIndex=nowcastMode==='observed'||isRain24?nowcastFrames.length-1:0;nowcastLastKey=key;nowcastLastAt=Date.now();updateNowcastControls();drawNowcastFrame(nowcastFrameIndex,nowcastExpanded?nowcastZoom:9);
+  if(generation!==nowcastGeneration)return;
+  nowcastFrames=dedupeNowcastFrames(available);
+  nowcastFrameIndex=nowcastIndexNearCurrent(nowcastFrames,nowcastMode==='forecast'||isShortterm);
+  nowcastLastKey=key;nowcastLastAt=Date.now();updateNowcastControls();drawNowcastFrame(nowcastFrameIndex,nowcastExpanded?nowcastZoom:9);
  }catch(error){if(generation!==nowcastGeneration)return;host.replaceChildren();host.classList.add('is-fallback');node(host,'div','weather-nowcast-fallback','気象庁の雨雲画像を読み込めませんでした。公式ページで最新の降水分布を確認できます。');setNowcastStatus('気象庁の降水分布データに接続できません');nowcastLastKey='';console.warn('[PGM JMA nowcast]',error)}
 }
 
@@ -753,9 +780,13 @@ window.PGM_WEATHER_AI_CONTEXT=()=>{
   const current=m.current||{};
   models[id]={modelName:m.modelName,checkedAt:m.checkedAt,current:{
    temperature_2m:current.temperature_2m,apparent_temperature:current.apparent_temperature,relative_humidity_2m:current.relative_humidity_2m,
-   precipitation:current.precipitation,rain:current.rain,weather_code:current.weather_code,wind_speed_10m:current.wind_speed_10m
-  },hourly:(Array.isArray(m.hourly)?m.hourly:[]).slice(0,12).map(x=>({
-   time:x.time,temperature_2m:x.temperature_2m,precipitation_probability:x.precipitation_probability,precipitation:x.precipitation,rain:x.rain,wind_speed_10m:x.wind_speed_10m
+   precipitation:current.precipitation,rain:current.rain,weather_code:current.weather_code,wind_speed_10m:current.wind_speed_10m,
+   cloud_cover:current.cloud_cover,shortwave_radiation:current.shortwave_radiation
+  },hourly:(Array.isArray(m.hourly)?m.hourly:[]).slice(0,24).map(x=>({
+   time:x.time,temperature_2m:x.temperature_2m,precipitation_probability:x.precipitation_probability,precipitation:x.precipitation,rain:x.rain,wind_speed_10m:x.wind_speed_10m,
+   cloud_cover:x.cloud_cover,cloud_cover_low:x.cloud_cover_low,cloud_cover_mid:x.cloud_cover_mid,cloud_cover_high:x.cloud_cover_high,
+   shortwave_radiation:x.shortwave_radiation,direct_radiation:x.direct_radiation,diffuse_radiation:x.diffuse_radiation,
+   direct_normal_irradiance:x.direct_normal_irradiance,sunshine_duration:x.sunshine_duration,is_day:x.is_day
   })),daily:(Array.isArray(m.daily)?m.daily:[]).slice(0,7).map(x=>({
    date:x.date,temperature_2m_max:x.temperature_2m_max,temperature_2m_min:x.temperature_2m_min,precipitation_probability_max:x.precipitation_probability_max,precipitation_sum:x.precipitation_sum
   }))};

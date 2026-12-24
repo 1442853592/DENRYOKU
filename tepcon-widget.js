@@ -126,6 +126,28 @@ function ageLabel(v){var t=parseDate(v);if(!Number.isFinite(t))return '時刻不
 function fmt(v,d){var n=Number(v);return Number.isFinite(n)?n.toLocaleString('ja-JP',{minimumFractionDigits:d,maximumFractionDigits:d}):'—'}
 function periodLabel(p){var a=(Number(p)-1)*30,b=a+30;function f(n){return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')}return f(a)+'〜'+(b===1440?'24:00':f(b))}
 async function json(path){var r=await fetch(path,{cache:'no-cache'});if(!r.ok)throw Error(path);return r.json()}
+async function loadPowerHistoryForAi(area){
+ var today=jstDate(),parts=today.split('-').map(Number),dayStamp=Date.UTC(parts[0],parts[1]-1,parts[2]),cutoff=new Date(dayStamp-6*86400000).toISOString().slice(0,10);
+ var monthKeys=[];
+ for(var offset=0;offset<2;offset++){
+  var date=new Date(Date.UTC(parts[0],parts[1]-1-offset,1));
+  monthKeys.push(String(date.getUTCFullYear())+String(date.getUTCMonth()+1).padStart(2,'0'));
+ }
+ var payloads=await Promise.all(monthKeys.map(async function(month){try{return await json('power_history/'+month+'.json')}catch(_){return null}}));
+ var records=[];
+ payloads.forEach(function(payload){
+  if(!payload||!Array.isArray(payload.records))return;
+  payload.records.forEach(function(row){
+   if(!row||row.area!==area||typeof row.ts!=='string')return;
+   var day=row.ts.slice(0,10);if(day<cutoff||day>today)return;
+   records.push({ts:row.ts,area:area,demand:row.demand??null,solar:row.solar??null,generation:row.generation??null,wind:row.wind??null,sourceType:row.sourceType||null});
+  });
+ });
+ records.sort(function(a,b){return a.ts.localeCompare(b.ts)});
+ return {area:area,updatedAt:payloads.map(function(p){return p&&p.updated}).filter(Boolean).sort().slice(-1)[0]||null,
+  timezone:'Asia/Tokyo',windowStart:cutoff,windowEnd:today,interval:'source-published power records; timestamps are retained without resampling',
+  recordCount:records.length,records:records.slice(-336)};
+}
 function add(list,text,mood){list.push([text,mood])}
 function makeLive(power,occto,idx,solar,month){
  var out=[],today=jstDate(),now=new Date(),h=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(now);
@@ -222,7 +244,7 @@ function initTepconAi(){
   '<div class="tepcon-ai-header"><div><b>テプコンAI 分析センター</b><small>全国比較・需給リスク・データ品質・価格・再エネを分析</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
   '<div class="tepcon-ai-notice">電力以外の一般的な質問や雑談にも答えるよ。質問文と公開監視データの要約をCloudflare Workers AIへ送信します。最新のニュースや価格などはリアルタイム確認できない場合があるよ。パスワードなどの秘密情報は入力しないでね。</div>'+
   '<div class="tepcon-ai-messages" aria-live="polite" aria-relevant="additions text"></div>'+
-  '<div class="tepcon-ai-quick"><button type="button" data-question="全国9エリアの予備率を低い順に比較して、注意が必要なエリアと対象時刻を教えて">全国リスク比較</button><button type="button" data-question="東京エリアの最新需給を、予備率・需要・供給力・予備力に分けて解説して">東京の需給</button><button type="button" data-question="全国のデータ更新状況を確認して、古いデータ・未取得・取得失敗をエリア別に整理して">データ鮮度</button><button type="button" data-question="インバランス価格の最新掲載コマについて、不足側と余剰側の価格差と注意点を教えて">価格分析</button><button type="button" data-question="全国の太陽光出力制御見通しを当日・翌日・翌々日で比較して">太陽光見通し</button><button type="button" data-question="今の監視データから確認できる事実、注意点、データ不足で判断できないことを分けて総合分析して">総合レポート</button></div>'+
+  '<div class="tepcon-ai-quick"><button type="button" data-question="全国9エリアの予備率を低い順に比較して、注意が必要なエリアと対象時刻を教えて">全国リスク比較</button><button type="button" data-question="東京エリアの最新需給を、予備率・需要・供給力・予備力に分けて解説して">東京の需給</button><button type="button" data-question="全国のデータ更新状況を確認して、古いデータ・未取得・取得失敗をエリア別に整理して">データ鮮度</button><button type="button" data-question="インバランス価格の最新掲載コマについて、不足側と余剰側の価格差と注意点を教えて">価格分析</button><button type="button" data-question="全国の太陽光出力制御見通しを当日・翌日・翌々日で比較して">太陽光見通し</button><button type="button" data-question="選択エリアの明日の需要と太陽光発電出力を、直近7日実績と24時間の気象モデルから参考推計して。根拠・幅・不確実性も説明して">需要・太陽光予測</button><button type="button" data-question="今の監視データから確認できる事実、注意点、データ不足で判断できないことを分けて総合分析して">総合レポート</button></div>'+
   '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに何でも質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
   '<div class="tepcon-ai-foot">AIの回答は参考情報です。重要な判断は各社・OCCTOの公表情報を確認してね。</div>';
  document.body.appendChild(panel);
@@ -296,12 +318,18 @@ function initTepconAi(){
   chatHistory.push({role:'user',content:text});
   try{
     var siteTerms=/(電力|需給|予備率|需要|供給力|供給|予備力|発電|エリア|広域|インバランス|太陽光|出力制御|再エネ|電源構成|電力市場|JEPX|OCCTO|気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
-    var weatherTerms=/(気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
+    var weatherTerms=/(気象|天気|天候|気温|湿度|降水|雨|風速|日射|日照|雲量|予報|警報|台風|雪|weather)/i;
+    var forecastTerms=/(予測|予想|見通し|明日|あす|あした|翌日|翌々日|来週|将来|予報)/i;
     var shortFollowUp=text.length<=72;
     var wantsSiteData=siteTerms.test(text)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return siteTerms.test(item.content)}));
-    var wantsWeather=weatherTerms.test(text)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return weatherTerms.test(item.content)}));
+    var wantsForecast=forecastTerms.test(text)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return forecastTerms.test(item.content)}));
+    var wantsWeather=weatherTerms.test(text)||(wantsSiteData&&wantsForecast)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return weatherTerms.test(item.content)}));
     if(wantsSiteData&&!latestSnapshot)await refresh();
     var requestData=wantsSiteData?Object.assign({},latestSnapshot||{}):{};
+    var selectedArea=String(window.PGM_WEATHER_SELECTED_AREA||'東京');
+    if(wantsSiteData&&wantsForecast){
+     try{requestData.powerHistory=await loadPowerHistoryForAi(selectedArea)}catch(_){requestData.powerHistory={area:selectedArea,recordCount:0,records:[]}}
+    }
     if(wantsWeather&&typeof window.PGM_WEATHER_AI_CONTEXT==='function'){
      var weatherContext=window.PGM_WEATHER_AI_CONTEXT();if(weatherContext)requestData.weather=weatherContext;
     }

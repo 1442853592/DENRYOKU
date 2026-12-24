@@ -71,6 +71,9 @@ HOURLY = [
     "temperature_2m", "relative_humidity_2m", "apparent_temperature",
     "precipitation_probability", "precipitation", "rain", "showers",
     "weather_code", "wind_speed_10m", "wind_direction_10m", "wind_gusts_10m",
+    "cloud_cover", "cloud_cover_low", "cloud_cover_mid", "cloud_cover_high",
+    "shortwave_radiation", "direct_radiation", "diffuse_radiation",
+    "direct_normal_irradiance", "sunshine_duration", "is_day",
 ]
 DAILY = [
     "weather_code", "temperature_2m_max", "temperature_2m_min",
@@ -270,7 +273,7 @@ def parse_open_meteo(payload) -> dict:
     current_keys = (
         "temperature_2m", "relative_humidity_2m", "apparent_temperature",
         "precipitation", "rain", "weather_code", "wind_speed_10m",
-        "wind_direction_10m", "wind_gusts_10m",
+        "wind_direction_10m", "wind_gusts_10m", "cloud_cover", "shortwave_radiation",
     )
     current_out = {key: current.get(key) for key in current_keys if key in current}
     hours = []
@@ -493,7 +496,7 @@ def fetch_open_meteo(payload: dict, regions: dict[str, dict]):
     params = {
         "latitude": latitudes,
         "longitude": longitudes,
-        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m",
+        "current": "temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,rain,weather_code,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,shortwave_radiation",
         "hourly": ",".join(HOURLY),
         "daily": ",".join(DAILY),
         "timezone": "Asia/Tokyo",
@@ -693,6 +696,8 @@ def self_test():
     parsed_hourly = parse_open_meteo(seven_day_hourly_sample)
     assert len(parsed_hourly["hourly"]) == WEATHER_HOURLY_LIMIT
     assert parsed_hourly["hourly"][-1]["time"] == seven_day_hourly_sample["hourly"]["time"][-1]
+    assert parsed_hourly["hourly"][0]["shortwave_radiation"] == 0
+    assert parsed_hourly["hourly"][0]["cloud_cover"] == 0
 
     met_sample = {"properties": {"timeseries": [{
         "time": "2026-12-24T12:00:00+09:00",
