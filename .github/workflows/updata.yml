@@ -32,7 +32,7 @@ on:
       - "fetch_weather.py"
       - "weather-center.js"
       - "weather-center.css"
-      - "mobile-compat.css"
+      - "desktop-optimization.css"
       - "self-recovery.js"
       - "manifest.webmanifest"
       - "service-worker.js"
@@ -233,10 +233,14 @@ jobs:
               raise SystemExit("インバランスの日付インデックスが生成されていません")
           if "imbalanceIndex?.availableDatesByArea" not in html:
               raise SystemExit("インバランスの日付選択がエリア別データに連動していません")
-          if "mobile-compat.css" not in html or "self-recovery.js" not in html:
-              raise SystemExit("iPhone互換CSS／自動復旧スクリプトの読み込みがありません")
-          if not Path("mobile-compat.css").is_file() or not Path("self-recovery.js").is_file():
-              raise SystemExit("iPhone互換CSS／自動復旧スクリプトがありません")
+          if "desktop-optimization.css" not in html or "self-recovery.js" not in html:
+              raise SystemExit("PC用表示CSS／自動復旧スクリプトの読み込みがありません")
+          if not Path("desktop-optimization.css").is_file() or not Path("self-recovery.js").is_file():
+              raise SystemExit("PC用表示CSS／自動復旧スクリプトがありません")
+          if "mobile-compat.css" in html or "mobile-optimized.css" in html:
+              raise SystemExit("削除対象のモバイル専用CSS参照がHTMLに残っています")
+          if Path("mobile-compat.css").exists() or Path("mobile-optimized.css").exists():
+              raise SystemExit("削除対象のモバイル専用CSSファイルが残っています")
 
           # Guard the key control-room interactions against accidental regressions.
           timeline_start = html.find("function occtoHistoryTimeline(")
@@ -284,8 +288,10 @@ jobs:
           css_text = widget_css.read_text(encoding="utf-8")
           if ".occto-highlight-anchor" not in css_text or "left:var(--occto-area-column-width)" not in css_text:
               raise SystemExit("広域予備率の固定列CSSがありません")
-          if "quality-area-head" not in css_text or "@media(max-width:600px)" not in css_text:
-              raise SystemExit("データ健全性／スマホ向けCSSがありません")
+          if "quality-area-head" not in css_text:
+              raise SystemExit("データ健全性の表示スタイルがありません")
+          if re.search(r"@media\\s*[^{}]*max-width\\s*:", css_text, flags=re.I):
+              raise SystemExit("テプコンCSSにモバイル幅専用のレイアウト分岐が残っています")
 
           Path("/tmp/dashboard.js").write_text("\n".join(scripts), encoding="utf-8")
           advanced = Path("advanced-monitor.js")
