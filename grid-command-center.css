@@ -670,3 +670,10 @@ body.pgm-command-fullscreen .tepcon-card{display:none!important}
  #pgmMapPins>.pgm-map-pin .pgm-map-area-rate{font-size:6.4px!important}
  #pgmMapPins>.pgm-map-pin>strong{font-size:10px!important}
 }
+
+/* Flight Recorder area selector: compact, keyboard-accessible nine-area tabs. */
+.pgm-recorder-area-tabs{display:flex;align-items:center;gap:5px;margin:8px 0 7px;max-width:100%;overflow-x:auto;padding:2px 1px 5px;scrollbar-width:thin}
+.pgm-recorder-area-tab{flex:0 0 auto;min-height:29px;padding:5px 9px;border:1px solid var(--cc-line);border-radius:7px;background:var(--cc-bg);color:var(--cc-muted);font-size:9px;font-weight:800;white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s,color .15s}
+.pgm-recorder-area-tab:hover,.pgm-recorder-area-tab:focus-visible{border-color:var(--cc-accent);color:var(--cc-text);outline:none}
+.pgm-recorder-area-tab.is-active{border-color:var(--cc-accent);background:color-mix(in srgb,var(--cc-accent) 16%,var(--cc-panel));color:var(--cc-text);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc-accent) 18%,transparent)}
+@media(max-width:600px){.pgm-recorder-area-tabs{flex-wrap:nowrap}.pgm-recorder-area-tab{min-height:32px;padding:6px 10px;font-size:9px}}
