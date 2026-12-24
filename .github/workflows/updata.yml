@@ -136,8 +136,23 @@ jobs:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
-          if "balanceAreaCharts" in html or 'id="balanceChart"' not in html or 'id="balanceAreaLegend"' not in html or "#ff454f" not in html or "field==='generation'?[5,3]:[]" not in html or "BALANCE_COLORS[area]" not in html or ".balance-combined-chart{height:270px" not in html:
-              raise SystemExit("需要・発電実績の推移が1グラフの9エリア色分け／東京赤／需要実線・発電破線になっていません")
+          balance_chart_start = html.find("function drawBalance(){")
+          balance_chart_end = html.find("\\nfunction drawMix(){", balance_chart_start)
+          balance_chart = html[balance_chart_start:balance_chart_end]
+          if (
+              "需要・供給力の推移" not in html
+              or 'id="balanceChart"' not in html
+              or 'id="balanceAreaLegend"' not in html
+              or 'id="balanceSupplyToggle"' not in html
+              or 'id="balanceGenerationToggle"' in html
+              or "#ff454f" not in html
+              or "field==='supply'?[5,3]:[]" not in balance_chart
+              or "occtoAreaHistoryRows()" not in balance_chart
+              or "BALANCE_COLORS[area]" not in balance_chart
+              or ".balance-combined-chart{height:270px" not in html
+              or "発電実績データや各社CSVによる補完は混ぜません" not in html
+          ):
+              raise SystemExit("需要・供給力の推移がOCCTO 02の9エリア色分け／東京赤／需要実線・供給力破線になっていません")
           advanced_js = Path("advanced-monitor.js").read_text(encoding="utf-8")
           for required in ["function fitForecastTrend(", "連続実績", "予測信頼度：", "function diagnoseRecovery(", "function runRecovery(", "function inspectRecoveryTarget(", "hooks.refreshAdvanced"]:
               if required not in advanced_js:
@@ -148,9 +163,8 @@ jobs:
               if required not in reserve_source:
                   raise SystemExit(f"OCCTOの現在30分コマ選択ロジックがありません: {required}")
           for required in [
-              "function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt='')",
+              "function buildTimeline(occtoRows=[],occtoSelectedAt='')",
               "targetDate>latestPublishedDate",
-              "endLabel>latestPublishedTime",
               "function expectedCurrentSlot()",
               "Math.floor(minutes/30)*30+30",
               "const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;",
@@ -160,16 +174,23 @@ jobs:
               "13:46なら13:30〜14:00",
               "slotRangeLabel(slot.time)",
               "escapeHtml(slotRangeLabel(t))",
-              "buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records),snap.occto.selectedAt||'')",
-              "const endMinute=startMinute+30",
-              "endMinute===1440?'24:00'",
-              "OCCTO ユニット別発電実績公開システム",
-              "OCCTO未収録期間・未公表コマ・ユニット欠測",
+              "buildTimeline(safeArray(snap.occto.records),snap.occto.selectedAt||'')",
+              "OCCTO 02・エリア別需要／供給力／予備力",
+              "OCCTO 02コマ",
+              "電力需給フライトレコーダー",
           ]:
               if required not in grid_js:
-                  raise SystemExit(f"フライトレコーダーのOCCTO統一要件がありません: {required}")
-          if "generationHistoryRows(snap.generationMix)" in grid_js or "buildTimeline(safeArray(snap.power.records)" in grid_js:
-              raise SystemExit("フライトレコーダーに各社CSV／Data Hubの発電実績が混在しています")
+                  raise SystemExit(f"OCCTO 02フライトレコーダーの必須処理がありません: {required}")
+          recorder_start = grid_js.find("function drawHistory(){")
+          recorder_end = grid_js.find("\\nfunction renderTimeline(){", recorder_start)
+          recorder_draw = grid_js[recorder_start:recorder_end]
+          if (
+              "generationValues" in recorder_draw
+              or "pgmDetailGeneration" in grid_js
+              or "発電実績" in recorder_draw
+              or "buildTimeline(safeArray(snap.power.records)" in grid_js
+          ):
+              raise SystemExit("フライトレコーダーに発電実績系列が残っています")
           if "occtoGeneration:{get:()=>occtoGenerationPayload}" not in html or "window.PGM_LOAD_OCCTO_GENERATION=loadOcctoGenerationDataset;" not in html:
               raise SystemExit("OCCTO発電実績の共有データ参照がありません")
           if "window.PGM_RECOVERY_HOOKS={" not in html or "occto02:async" not in html or "occto05:async" not in html:
@@ -282,7 +303,7 @@ jobs:
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
-          for name in ("balanceRangeSelect", "balanceDemandToggle", "balanceGenerationToggle", "balanceChartTooltip", "overviewFreshness", "installAppBtn", "connectivityPill"):
+          for name in ("balanceRangeSelect", "balanceDemandToggle", "balanceSupplyToggle", "balanceChartTooltip", "overviewFreshness", "installAppBtn", "connectivityPill"):
               if f'id="{name}"' not in html:
                   raise SystemExit(f"画面要素 {name} がありません")
           if "1442853592/DENRYOKU/actions" in html:
