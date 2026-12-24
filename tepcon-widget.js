@@ -120,7 +120,18 @@ function endDrag(e){
 }
 bunny.addEventListener('pointerup',endDrag);bunny.addEventListener('pointercancel',endDrag);
 card.addEventListener('click',function(e){if(suppressClick){e.preventDefault();e.stopPropagation();suppressClick=false}},true);
-window.addEventListener('resize',function(){if(resizeFrame)return;resizeFrame=requestAnimationFrame(function(){resizeFrame=0;var l=limits();position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false)})});
+var wasMobile=innerWidth<=700;
+window.addEventListener('resize',function(){
+ if(resizeFrame)return;
+ resizeFrame=requestAnimationFrame(function(){
+  resizeFrame=0;
+  var mobile=innerWidth<=700,l=limits();
+  if(mobile&&!wasMobile&&yRatio!==null&&yRatio<.38){
+   position(12,l.maxY*.76,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
+  }else position((xRatio===null?.9:xRatio)*l.maxX,(yRatio===null?.15:yRatio)*l.maxY,false);
+  wasMobile=mobile;
+ });
+});
 function jstDate(){var p=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date()),o={};p.forEach(function(x){o[x.type]=x.value});return o.year+'-'+o.month+'-'+o.day}
 function parseDate(v){
  var s=String(v||'');if(!s)return NaN;
