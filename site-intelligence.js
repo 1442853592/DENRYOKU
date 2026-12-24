@@ -388,8 +388,8 @@ async function readAiStream(response,onChunk){
 async function analyze(overall){
  if(busy)return;
  const now=Date.now();
- if(now-lastRunAt<27000){
-  showStatus('AI分析は連続実行を避けるため、27秒以上間隔を空けてください。','warning');
+ if(now-lastRunAt<5000){
+  showStatus('AI分析の連続実行は5秒ほど間隔を空けてください。','warning');
   return;
  }
  const viewId=activeViewId(),analysisKey=responseKey(viewId),screen=readScreen(),context=buildContext(),insight=buildLocalInsight(viewId,context,screen);
