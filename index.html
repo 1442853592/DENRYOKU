@@ -2195,7 +2195,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="site-clarity.css?v=20261224-quality1">
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-recorderareas1">
 <link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
-<link rel="stylesheet" href="weather-center.css?v=20261224-refresh1">
+<link rel="stylesheet" href="weather-center.css?v=20261224-refresh2">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout5">
 <link rel="stylesheet" href="site-typography.css?v=20261224-type1">
 <link rel="stylesheet" href="site-readability.css?v=20261224-a11y4">
@@ -2300,6 +2300,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  <nav class="weather-section-nav" aria-label="天気タブ内のセクション">
   <a href="#weatherGoogleCard">現在の天気</a>
   <a href="#weatherNowcastPanel">雨雲レーダー</a>
+  <a href="#weatherRain24Panel">24時間の雨量</a>
   <a href="#weatherDailyPanel">週間予報</a>
   <a href="#weatherHourlyPanel">時間別予報</a>
   <a href="#weatherDetailPanel">気象グラフ</a>
@@ -2309,13 +2310,14 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  <div class="weather-alert-panel panel" id="weatherAlerts" aria-live="polite"><b>気象警報・注意報</b><p>気象庁の公式発表を確認しています。</p></div>
  <section class="panel weather-google-card" id="weatherGoogleCard" aria-label="現在の天気と週間予報">
   <div class="weather-google-card-head">
-   <div><span class="weather-kicker">WEATHER AT A GLANCE</span><h3>現在の天気</h3><p>選択地点の予報と、降水の動きを優先して表示します。</p></div>
+   <div><span class="weather-kicker">SELECTED DAY FORECAST</span><h3>選択日の天気・予報</h3><p>週間予報で日付を選ぶと、天気と24時間の降水見通しが切り替わります。</p></div>
    <span class="weather-source-badge" id="weatherNowSource">—</span>
   </div>
-  <div id="weatherNow" class="weather-now-content"><div class="weather-empty">天気データを取得しています。</div></div>
-  <section class="weather-nowcast-panel" id="weatherNowcastPanel" aria-label="気象庁 高解像度降水ナウキャスト">
+  <div class="weather-selected-layout">
+   <div id="weatherNow" class="weather-now-content"><div class="weather-empty">天気データを取得しています。</div></div>
+   <section class="weather-nowcast-panel" id="weatherNowcastPanel" aria-label="気象庁 高解像度降水ナウキャスト">
    <div class="weather-nowcast-head">
-    <div><span class="weather-kicker">JMA HIGH-RES PRECIPITATION NOWCAST</span><h3>雨雲の動き</h3><p>実況・短時間予測を5分刻みで確認</p></div>
+    <div><span class="weather-kicker">JMA HIGH-RES NOWCAST</span><h3>雨雲レーダー</h3><p>実況解析・最長60分先の短時間予測</p></div>
     <div class="weather-nowcast-actions">
      <div class="weather-nowcast-modes" id="weatherNowcastModes" role="group" aria-label="雨雲レーダー表示時刻">
       <button type="button" data-nowcast-mode="observed" aria-pressed="true">実況</button>
@@ -2340,7 +2342,18 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
    </div>
    <div class="weather-nowcast-footer"><span id="weatherNowcastStatus" aria-live="polite">最新データを確認中…</span><small>5分ごとの時刻を選択 · 250m格子（30分先まで）／1km格子（35〜60分先）</small></div>
    <p class="weather-nowcast-attribution">降水レイヤー：気象庁 高解像度降水ナウキャスト ／ 背景地図：国土地理院</p>
-  </section>
+    <section class="weather-rain24-panel" id="weatherRain24Panel" aria-label="選択日の24時間降水見通し">
+     <div class="weather-rain24-head">
+      <div><span class="weather-kicker">24-HOUR PRECIPITATION OUTLOOK</span><h4>選択日24時間の降水見通し</h4></div>
+      <small id="weatherRain24Meta">時間別予報を確認中</small>
+     </div>
+     <div class="weather-rain24-stats" id="weatherRain24Stats"></div>
+     <div class="weather-rain24-grid" id="weatherRain24Hours" aria-label="選択日の時間別降水量"></div>
+     <p class="weather-rain24-selected" id="weatherRain24Selected" aria-live="polite">時間帯を選択すると降水量と降水確率を表示します。</p>
+     <p class="weather-rain24-note">24時間のバーは数値予報モデルによる時間別降水量です。気象庁レーダー画像ではありません。欠測時間は補間しません。</p>
+    </section>
+   </section>
+  </div>
   <div class="weather-forecast-grid">
    <section class="weather-forecast-section weather-hourly-panel" id="weatherHourlyPanel">
     <div class="weather-forecast-section-head"><div><span class="weather-kicker">HOURLY FORECAST</span><h3>時間ごとの予報</h3><p>時刻・天気・気温・降水を一枚ずつ確認</p></div><small id="weatherHourlyCaption">選択日の時間別予報</small></div>
@@ -4876,7 +4889,7 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261224-ai-stream1"></script>
-<script src="weather-center.js?v=20261224-radar6"></script>
+<script src="weather-center.js?v=20261224-radar7"></script>
 <script src="advanced-monitor.js?v=20261224-trimtabs1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
