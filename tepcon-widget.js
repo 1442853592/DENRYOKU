@@ -139,13 +139,14 @@ async function loadPowerHistoryForAi(area){
   if(!payload||!Array.isArray(payload.records))return;
   payload.records.forEach(function(row){
    if(!row||row.area!==area||typeof row.ts!=='string')return;
-   var day=row.ts.slice(0,10);if(day<cutoff||day>today)return;
-   records.push({ts:row.ts,area:area,demand:row.demand??null,solar:row.solar??null,generation:row.generation??null,wind:row.wind??null,sourceType:row.sourceType||null});
+   var day=row.ts.slice(0,10),minute=(row.ts.match(/:(\d\d)$/)||[])[1];
+   if(day<cutoff||day>today||(minute!=='00'&&minute!=='30'))return;
+   records.push({ts:row.ts,area:area,demand:row.demand??null,solar:row.solar??null,generation:row.generation??null,wind:row.wind??null,measurementInterval:row.measurementInterval||null,sourceType:row.sourceType||null});
   });
  });
  records.sort(function(a,b){return a.ts.localeCompare(b.ts)});
  return {area:area,updatedAt:payloads.map(function(p){return p&&p.updated}).filter(Boolean).sort().slice(-1)[0]||null,
-  timezone:'Asia/Tokyo',windowStart:cutoff,windowEnd:today,interval:'source-published power records; timestamps are retained without resampling',
+  timezone:'Asia/Tokyo',windowStart:cutoff,windowEnd:today,interval:'Published observations only at :00 and :30 clock times. Five-minute source data is sampled at those actual timestamps; 30-minute and hourly rows remain at their published timestamps. No interpolation or synthetic averages.',
   recordCount:records.length,records:records.slice(-336)};
 }
 function add(list,text,mood){list.push([text,mood])}
