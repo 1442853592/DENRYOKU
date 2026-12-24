@@ -809,11 +809,24 @@ def parse_tohoku(today: date) -> dict[str, Any]:
         image_url = urllib.parse.urljoin(page_url, image_match.group(1)) if image_match else (
             "https://setsuden.nw.tohoku-epco.co.jp/common/demand/seigyo_mitoshi.gif"
         )
-        image_bytes = get_url(image_url, extra_headers={
+        image_headers = {
             "Referer": page_url,
             "Accept": "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-            "Cache-Control": "no-cache",
-        })
+            "Cache-Control": "no-cache, no-store, max-age=0",
+            "Pragma": "no-cache",
+        }
+        # The utility can update the GIF in place at the same URL. Add a
+        # timestamp query parameter so CDN/proxy caches do not keep an older
+        # two-day image after the forecast has rolled forward.
+        cache_token = datetime.now(JST).strftime("%Y%m%d%H%M%S")
+        separator = "&" if "?" in image_url else "?"
+        cache_busted_url = f"{image_url}{separator}_pgm_refresh={cache_token}"
+        try:
+            image_bytes = get_url(cache_busted_url, extra_headers=image_headers)
+            print(f"[SOURCE] 東北: 最新見通しGIFをキャッシュ回避して取得 ({cache_token})")
+        except Exception as cache_exc:
+            print(f"[WARN] 東北: キャッシュ回避URL失敗、通常URLへ再試行: {type(cache_exc).__name__}: {cache_exc}")
+            image_bytes = get_url(image_url, extra_headers=image_headers)
         # The region caption is HTML text below this dedicated forecast image.
         # Validate the official page and image identity, then OCR the whole image.
         import subprocess
