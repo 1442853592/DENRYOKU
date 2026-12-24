@@ -732,12 +732,11 @@ function renderSources(){
   if(p.message)node(card,'small','weather-source-message',p.message);
   const a=document.createElement('a');a.href=meta.url;a.target='_blank';a.rel='noopener noreferrer';a.textContent='情報源・API仕様 ↗';card.appendChild(a);host.appendChild(card);
  });
- $('weatherSourceNote').textContent='雨雲・降水分布は気象庁の高解像度降水ナウキャスト（実況・最長60分先）、降水短時間予報（最長15時間先）、過去24時間積算雨量レイヤーを切り替えて表示します。24時間積算雨量は取得できる30分刻みの画像のみ表示し、欠損時刻は補間しません。別枠の24時間見通しは数値予報モデルの時間別降水量です。Open-Meteoの4モデルは同一集約元のモデル比較です。Yahoo!気象情報APIはClient ID、ウェザーニュースWxTechはAPIキーが必要です。';
+ $('weatherSourceNote').textContent='気象庁の公式予報・警報と、数値予報モデルの時間別予報・週間予報を表示します。別枠の24時間降水見通しはモデルの時間別降水量を集約した参考値です。Open-Meteoの4モデルは同一集約元のモデル比較です。Yahoo!気象情報APIはClient ID、ウェザーニュースWxTechはAPIキーが必要です。';
 }
 function render(){
  if(!region()){$('weatherLoadStatus').textContent='選択地点のデータなし';return}
  renderSummary();renderNow();renderHourly();renderDaily();renderRain24Hours();renderMetricGraph();renderAlerts();renderModels();renderSources();
- renderNowcast();
  window.PGM_WEATHER_SELECTED_AREA=area;
 }
 async function load(force=false){
@@ -761,9 +760,7 @@ async function load(force=false){
  })();return promise;
 }
 function askWeather(){
- const frame=nowcastFrames[nowcastFrameIndex];
- const radarModeLabel=nowcastMode==='shortterm'?'気象庁「今後の雨」':nowcastMode==='rain24'?'過去24時間積算雨量':nowcastMode==='forecast'?'60分先予測':'実況解析';const radarContext=frame?' 雨雲レーダー選択：'+radarModeLabel+' '+nowcastStamp(frame.validtime)+'、表示ズーム '+(nowcastExpanded?nowcastZoom:9)+'、状態 '+($('weatherNowcastStatus')?.textContent||'確認中')+'。':' 雨雲レーダーの時刻は未取得。';
- const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、Open-Meteoの数値予報モデルとMET Norwayのうち実際にAI利用可能な情報源を比較して。各情報源の更新時刻と予報対象時刻を分け、実測値と予報値も区別して。'+radarContext+'雨雲画像の欠損や時刻ずれが疑われる場合は、画像データを勝手に補完したと断定せず、取得状態と公式ページでの再確認を案内して。';
+ const q=area+'の現在の天気と今日・明日の予報を教えて。気象庁の公式予報・警報を優先し、Open-Meteoの数値予報モデルとMET Norwayのうち実際にAI利用可能な情報源を比較して。各情報源の更新時刻と予報対象時刻を分け、実測値と予報値も区別して。降水確率・降水量の見通しも説明し、情報源が利用できない場合は推測で補わず明示して。';
  if(typeof window.PGM_ASK_TEPCON==='function')window.PGM_ASK_TEPCON(q);
  else if(typeof window.PGM_OPEN_TEPCON_AI==='function')window.PGM_OPEN_TEPCON_AI();
 }
@@ -826,31 +823,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   document.querySelectorAll('#weatherMetricTabs button[data-weather-metric]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
   renderMetricGraph();
  },true);
- $('weatherNowcastModes')?.addEventListener('click',event=>{
-  const button=event.target.closest('button[data-nowcast-mode]');
-  if(!button)return;
-  nowcastMode=['forecast','shortterm','rain24'].includes(button.dataset.nowcastMode)?button.dataset.nowcastMode:'observed';
-  stopNowcastPlayback();
-  $('weatherNowcastModes').querySelectorAll('button[data-nowcast-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
-  renderNowcast(true);
- });
- $('weatherNowcastPrev')?.addEventListener('click',()=>stepNowcast(-1));
- $('weatherNowcastNext')?.addEventListener('click',()=>stepNowcast(1));
- $('weatherNowcastTime')?.addEventListener('input',event=>{stopNowcastPlayback();drawNowcastFrame(Number(event.target.value))});
- $('weatherNowcastPlay')?.addEventListener('click',toggleNowcastPlayback);
- $('weatherNowcastRetry')?.addEventListener('click',()=>renderNowcast(true));
- $('weatherNowcastExpand')?.addEventListener('click',()=>setRadarExpanded(true));
- $('weatherNowcastMap')?.addEventListener('click',()=>setRadarExpanded(true));
- $('weatherNowcastMap')?.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();setRadarExpanded(true)}});
- $('weatherRadarClose')?.addEventListener('click',()=>setRadarExpanded(false));
- $('weatherRadarOverlay')?.addEventListener('click',()=>setRadarExpanded(false));
- $('weatherRadarZoomIn')?.addEventListener('click',()=>changeRadarZoom(1));
- $('weatherRadarZoomOut')?.addEventListener('click',()=>changeRadarZoom(-1));
- document.addEventListener('keydown',event=>{if(event.key==='Escape'&&nowcastExpanded)setRadarExpanded(false)});
- renderNowcast();load(false);
- // JMA high-resolution precipitation nowcast is refreshed independently from the 7-day model feed.
- setInterval(()=>{if(document.visibilityState==='visible')renderNowcast(true)},300000);
+
+ // Weather forecasts refresh independently of the temporarily paused radar feature.
+ load(false);
  setInterval(()=>{if(document.visibilityState!=='hidden')load(false)},300000);
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderNowcast(true)});
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')load(false)});
 });
 })();
