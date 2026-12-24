@@ -37,40 +37,55 @@ def fetch_area(item):
     official_rows = None
     official_url = None
 
-    # Tokyo and Hokkaido have verified official fuel-mix CSV endpoints.
-    # Other areas remain on the consolidated source until their official feeds
-    # can be downloaded and parsed without guessing at undocumented URLs.
-    if area in {"東京", "北海道", "四国"}:
-        now = datetime.now(JST)
-        if area == "東京":
-            official_url = (
-                "https://www.tepco.co.jp/forecast/html/images/"
-                f"eria_jukyu_{now:%Y%m}_03.csv"
-            )
-            official_referer = "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html"
-        elif area == "北海道":
-            official_url = (
-                "https://denkiyoho.hepco.co.jp/area/data/"
-                f"{now:%Y%m%d}_hokkaido_jukyu.csv"
-            )
-            official_referer = "https://denkiyoho.hepco.co.jp/supply_demand_results.html"
-        else:
-            official_url = (
-                "https://www.yonden.co.jp/nw/supply_demand/csv/"
-                f"eria_jukyu_{now:%Y%m}_08.csv"
-            )
-            official_referer = "https://www.yonden.co.jp/nw/supply_demand/"
+    # Candidate official fuel-mix feeds. Accept only rows where the parser
+    # identified the full fuel-specific generation total; demand-only exports
+    # must never be mistaken for a generation-mix data source.
+    now = datetime.now(JST)
+    official_candidates = []
+    if area == "東京":
+        official_candidates.append((
+            "https://www.tepco.co.jp/forecast/html/images/"
+            f"eria_jukyu_{now:%Y%m}_03.csv",
+            "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html",
+        ))
+    elif area == "北海道":
+        official_candidates.append((
+            "https://denkiyoho.hepco.co.jp/area/data/"
+            f"{now:%Y%m%d}_hokkaido_jukyu.csv",
+            "https://denkiyoho.hepco.co.jp/supply_demand_results.html",
+        ))
+    elif area == "四国":
+        official_candidates.append((
+            "https://www.yonden.co.jp/nw/supply_demand/csv/"
+            f"eria_jukyu_{now:%Y%m}_08.csv",
+            "https://www.yonden.co.jp/nw/supply_demand/",
+        ))
+    elif area == "東北":
+        for day in (now, now - timedelta(days=1)):
+            official_candidates.append((
+                "https://setsuden.nw.tohoku-epco.co.jp/common/demand/"
+                f"area_jisseki_{day:%Y%m%d}.csv",
+                "https://setsuden.nw.tohoku-epco.co.jp/area-d-g-info.html",
+            ))
+
+    official_errors = []
+    for candidate_url, referer in official_candidates:
         try:
-            raw = download(
-                official_url,
-                referer=official_referer,
-            )
+            raw = download(candidate_url, referer=referer)
             parsed = parse_feed(raw, area)
-            official_rows = [record for _stamp, record in parsed]
-            if not official_rows:
+            candidate_rows = [record for _stamp, record in parsed]
+            if not candidate_rows:
                 raise RuntimeError("official CSV has no parseable records")
+            if not any(row.get("generation") is not None for row in candidate_rows):
+                raise RuntimeError("official CSV does not expose a complete fuel-specific mix")
+            candidate_latest = max(row["ts"] for row in candidate_rows)
+            current_latest = max((row["ts"] for row in official_rows), default="")
+            if candidate_latest > current_latest:
+                official_url = candidate_url
+                official_rows = candidate_rows
         except Exception as exc:
-            official_error = f"{type(exc).__name__}: {exc}"
+            official_errors.append(f"{candidate_url}: {type(exc).__name__}: {exc}")
+    official_error = " / ".join(official_errors) if official_errors else None
 
     try:
         raw = download(hub_url)
@@ -184,6 +199,7 @@ def main():
                     "東京": "東京電力公式",
                     "北海道": "北海道電力ネットワーク公式",
                     "四国": "四国電力送配電公式",
+                    "東北": "東北電力ネットワーク公式",
                 }
                 source_name = (
                     official_names.get(area, "一般送配電事業者公式")
@@ -228,7 +244,7 @@ def main():
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
         "source": "hybrid: official TSO CSV + Japanese Electricity Market Data Hub fallback",
-        "sourceDescription": "北海道・東京・四国は各一般送配電事業者の公式燃料種別需給実績CSVを候補にし、集約CSVと観測時刻を比較して新しい方を採用。公式URL・CSV形式を自動取得で確認できていない他6エリアは集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
+        "sourceDescription": "北海道・東北・東京・四国の公式CSVを候補として照会し、燃料種別を完全に解析できる場合だけ集約CSVと観測時刻を比較して新しい方を採用。未対応エリアや公式CSVの取得・解析に失敗した場合は集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
         "unit": "万kW",
         "interval": "30分値",
         "areas": [x[0] for x in AREAS],
