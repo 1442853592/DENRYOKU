@@ -518,6 +518,22 @@ function initTepconAi(){
      if(!payload.reply)throw new Error(payload.message||'AI応答を読み取れませんでした');
      answer=String(payload.reply);thinking.classList.remove('is-loading');answerBody.textContent=answer;
     }
+    /* Some Workers return context-limit notices as HTTP 200 reply text; catch those too. */
+    if(isContextLimitError(200,answer)){
+     response=await fetch(chatUrl,{
+      method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
+      headers:{'Content-Type':'application/json'},body:buildEmergencyTepconRequest(text,priorHistory)
+     });
+     if(!response.ok)throw Error('会話内容を自動短縮して再試行しましたが、AIサービス側の上限に達しました。少し時間をおいて再送してください。');
+     if((response.headers.get('content-type')||'').toLowerCase().includes('text/event-stream')){
+      answer=await readAiStream(response,function(delta,full){answerBody.textContent=full;messagesEl.scrollTop=messagesEl.scrollHeight});
+     }else{
+      var retryPayload={};try{retryPayload=await response.json()}catch(_){}
+      answer=String(retryPayload.reply||retryPayload.message||'');
+     }
+     if(!answer||isContextLimitError(200,answer))throw Error('会話内容を自動短縮して再試行しましたが、AIサービス側の上限に達しました。少し時間をおいて再送してください。');
+     answerBody.textContent=answer;
+    }
     chatHistory.push({role:'assistant',content:answer});chatHistory=chatHistory.slice(-6);
     bubble.textContent=answer.slice(0,150);
    card.dataset.mood='happy';
