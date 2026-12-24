@@ -285,6 +285,11 @@ class DashboardBrowserSmoke(unittest.TestCase):
             "",
             "reset should remove custom full-width sizing",
         )
+        reset_size = self.page.locator("#overview .grid2 > .panel").first.evaluate(
+            "(node) => ({height: node.style.height, width: node.style.width})"
+        )
+        self.assertEqual(reset_size["height"], "", "reset should remove custom panel height")
+        self.assertEqual(reset_size["width"], "", "reset should remove custom panel width")
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.assertFalse(toolbar.is_visible(), "desktop layout editor should stay hidden on phones")
 
