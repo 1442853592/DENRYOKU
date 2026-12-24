@@ -62,7 +62,7 @@ function restorePosition(){
   xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);
   position(xRatio*l.maxX,yRatio*l.maxY,false);
  }else{
-  position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);
+  position(innerWidth-l.width-18,Math.min(l.maxY,Math.max(86,innerHeight*.68)),false);
   l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15;
  }
 }

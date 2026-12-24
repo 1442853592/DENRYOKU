@@ -57,7 +57,7 @@ body.pgm-layout-editing .pgm-layout-toolbar{display:grid}
 
 /* Two-axis resize grips: right edge = width, bottom edge = height, corner = both. */
 .pgm-layout-resize-handle{
- display:none;position:absolute;z-index:55;touch-action:none;user-select:none;
+ display:none;position:absolute;z-index:1000;pointer-events:auto!important;touch-action:none;user-select:none;
  background:rgba(105,201,224,.22);border:1px solid rgba(126,218,237,.65);
  box-shadow:0 0 0 2px rgba(5,16,28,.45);border-radius:6px;
 }
@@ -66,7 +66,7 @@ body.pgm-layout-editing .pgm-layout-toolbar{display:grid}
 .pgm-layout-resize-x{top:48px;right:0;bottom:24px;width:9px;min-height:32px;cursor:ew-resize}
 .pgm-layout-resize-y{left:18px;right:27px;bottom:0;height:9px;min-width:40px;cursor:ns-resize}
 .pgm-layout-resize-both{
- right:-5px;bottom:-5px;width:19px;height:19px;cursor:nwse-resize;
+ right:7px;bottom:7px;width:22px;height:22px;z-index:1001;pointer-events:auto!important;cursor:nwse-resize;
  border-radius:5px 2px 7px 2px;
  background:linear-gradient(135deg,transparent 0 38%,rgba(126,218,237,.9) 40% 47%,transparent 49% 60%,rgba(126,218,237,.9) 62% 69%,transparent 71%),rgba(7,26,42,.94);
 }
