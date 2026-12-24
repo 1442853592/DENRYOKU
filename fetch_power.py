@@ -151,14 +151,14 @@ def decode_csv(raw: bytes) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def download(url: str) -> str:
+def download(url: str, referer: str = SOURCE_PAGE) -> str:
     request = urllib.request.Request(
         url,
         headers={
             "User-Agent": USER_AGENT,
             "Accept": "text/csv,text/plain,*/*;q=0.8",
             "Accept-Language": "ja,en;q=0.8",
-            "Referer": SOURCE_PAGE,
+            "Referer": referer,
         },
     )
     with urllib.request.urlopen(request, timeout=60) as response:
