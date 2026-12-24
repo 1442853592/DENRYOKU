@@ -684,3 +684,6 @@ body.weather-radar-open{overflow:hidden}
 @media(prefers-reduced-motion:reduce){
  #weatherRadarModal .weather-radar-overlay{backdrop-filter:none}
 }
+
+/* Radar panel uses a two-column grid: compact status copy at left and map preview at right. */
+#weather .weather-nowcast-panel{display:grid;grid-template-columns:minmax(0,1fr) 174px;align-items:center;gap:7px 12px}
