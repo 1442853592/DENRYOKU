@@ -22,6 +22,7 @@ on:
       - "advanced-monitor.js"
       - "advanced-monitor.css"
       - "tepcon-widget.js"
+      - "tepcon-3d.js"
       - "tepcon-widget.css"
       - "mobile-compat.css"
       - "self-recovery.js"
@@ -242,6 +243,7 @@ jobs:
           node --check /tmp/dashboard.js
           if [[ -f /tmp/advanced-monitor.js ]]; then node --check /tmp/advanced-monitor.js; fi
           if [[ -f tepcon-widget.js ]]; then node --check tepcon-widget.js; fi
+          if [[ -f tepcon-3d.js ]]; then node --check tepcon-3d.js; fi
           if [[ -f advanced-monitor.js ]]; then node --check advanced-monitor.js; fi
           if [[ -f self-recovery.js ]]; then node --check self-recovery.js; fi
           if [[ -f manual-update.js ]]; then node --check manual-update.js; fi
@@ -262,7 +264,7 @@ jobs:
           if not any(icon.get("src") == "./icon.svg" and icon.get("sizes") == "any" for icon in manifest["icons"]):
               raise SystemExit("PWA アイコンが manifest にありません")
           sw = Path("service-worker.js").read_text(encoding="utf-8")
-          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "data.json", "generation_mix.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "tepcon-3d.js", "data.json", "generation_mix.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
