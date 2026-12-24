@@ -1,0 +1,101 @@
+"""Browser smoke tests for the POWER GRID MONITOR dashboard.
+
+Run from the repository root after starting a local HTTP server:
+  python -m playwright install chromium
+  python tests/test_dashboard_browser.py
+"""
+from __future__ import annotations
+
+import os
+import unittest
+from playwright.sync_api import sync_playwright
+
+
+BASE_URL = os.environ.get("PGM_BASE_URL", "http://127.0.0.1:8000/index.html")
+
+
+class DashboardBrowserSmoke(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.playwright = sync_playwright().start()
+        cls.browser = cls.playwright.chromium.launch(headless=True)
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.browser.close()
+        cls.playwright.stop()
+
+    def setUp(self) -> None:
+        self.page = self.browser.new_page(viewport={"width": 1440, "height": 1000})
+        self.page_errors: list[str] = []
+        self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
+        response = self.page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
+        self.assertIsNotNone(response, "dashboard navigation did not return a response")
+        self.assertEqual(response.status, 200, "dashboard did not return HTTP 200")
+        self.page.wait_for_selector("#mainTabs .tab[data-view]", timeout=30000)
+        self.page.wait_for_timeout(1200)
+
+    def tearDown(self) -> None:
+        self.page.close()
+
+    def test_main_tabs_are_accessible_and_switch_all_views(self) -> None:
+        tabs = self.page.locator("#mainTabs .tab[data-view]")
+        self.assertEqual(tabs.count(), 9, "the dashboard should expose nine main views")
+        self.assertEqual(self.page.locator('#mainTabs[role="tablist"]').count(), 1)
+        for index in range(tabs.count()):
+            tab = tabs.nth(index)
+            view_id = tab.get_attribute("data-view")
+            tab.click()
+            self.assertEqual(tab.get_attribute("aria-selected"), "true", view_id)
+            panel = self.page.locator("#" + view_id)
+            self.assertTrue(panel.evaluate("(node) => node.classList.contains('active')"), view_id)
+            self.assertEqual(panel.get_attribute("role"), "tabpanel")
+            self.assertEqual(panel.get_attribute("aria-hidden"), "false")
+
+    def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
+        first = self.page.locator('#mainTabs .tab[data-view="overview"]')
+        first.focus()
+        first.press("ArrowRight")
+        second = self.page.locator('#mainTabs .tab[data-view="wide-reserve"]')
+        self.assertEqual(second.get_attribute("aria-selected"), "true")
+        self.assertTrue(second.evaluate("(node) => document.activeElement === node"))
+        second.press("End")
+        last = self.page.locator('#mainTabs .tab[data-view="advanced-monitor"]')
+        self.assertEqual(last.get_attribute("aria-selected"), "true")
+
+    def test_readability_and_motion_preferences_persist(self) -> None:
+        maximum = self.page.locator('[data-readability-size="xxlarge"]')
+        maximum.click()
+        self.assertEqual(self.page.locator("body").get_attribute("data-pgm-font-scale"), "xxlarge")
+
+        contrast = self.page.locator("#readabilityContrast")
+        contrast.click()
+        self.assertEqual(contrast.get_attribute("aria-pressed"), "true")
+
+        motion = self.page.locator("#readabilityMotion")
+        motion.click()
+        self.assertEqual(motion.get_attribute("aria-pressed"), "true")
+        self.assertEqual(self.page.locator("html").get_attribute("data-pgm-motion"), "reduced")
+
+        self.page.reload(wait_until="domcontentloaded")
+        self.page.wait_for_selector("#readabilityMotion", timeout=15000)
+        self.assertEqual(self.page.locator("body").get_attribute("data-pgm-font-scale"), "xxlarge")
+        self.assertEqual(self.page.locator("#readabilityContrast").get_attribute("aria-pressed"), "true")
+        self.assertEqual(self.page.locator("#readabilityMotion").get_attribute("aria-pressed"), "true")
+
+    def test_national_map_area_pins_are_operable(self) -> None:
+        self.page.locator('#mainTabs .tab[data-view="overview"]').click()
+        self.page.wait_for_selector("#pgmCommandDeck", timeout=20000)
+        self.page.wait_for_selector('#pgmMapPins button.pgm-map-pin[data-area="東京"]', timeout=20000)
+        tokyo = self.page.locator('#pgmMapPins button.pgm-map-pin[data-area="東京"]')
+        tokyo.click()
+        self.assertEqual(tokyo.get_attribute("aria-pressed"), "true")
+        self.assertEqual(self.page.locator('#pgmCommandDeck button[data-recorder-area="東京"]').get_attribute("aria-pressed"), "true")
+
+    def test_no_uncaught_browser_exceptions(self) -> None:
+        self.page.wait_for_timeout(3500)
+        self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
