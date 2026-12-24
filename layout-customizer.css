@@ -118,3 +118,36 @@ body:not(.pgm-layout-editing) #tabReorderToolbar{display:none!important}
   flex:1 1 100%;font-size:10px;
  }
 }
+
+
+/* PGM_LAYOUT_TOOLBAR_NON_OVERLAPPING_GRID_20261224
+   Pin every editor control to its own fixed grid track so hit areas cannot overlap. */
+body.pgm-layout-editing .pgm-layout-tools{
+ display:grid!important;
+ grid-auto-flow:column!important;
+ grid-template-columns:30px 30px 30px 42px!important;
+ grid-auto-columns:max-content!important;
+ align-items:center!important;
+ justify-content:end!important;
+ gap:4px!important;
+ width:max-content!important;
+ max-width:calc(100% - 12px)!important;
+ min-width:0!important;
+ box-sizing:border-box!important;
+}
+body.pgm-layout-editing .pgm-layout-tools>.pgm-layout-tool{
+ display:inline-flex!important;
+ position:relative!important;
+ flex:0 0 auto!important;
+ width:30px!important;
+ min-width:30px!important;
+ max-width:30px!important;
+ height:30px!important;
+ min-height:30px!important;
+ padding:4px!important;
+ margin:0!important;
+ box-sizing:border-box!important;
+}
+body.pgm-layout-editing .pgm-layout-tools>[data-pgm-layout-action="width"]{
+ width:42px!important;min-width:42px!important;max-width:42px!important;
+}
