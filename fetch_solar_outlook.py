@@ -711,17 +711,21 @@ def parse_okinawa(today: date) -> dict[str, Any]:
     # configurations return different responses for the canonical path,
     # trailing-slash path, legacy page, or non-www redirect.
     candidates = [
+        # The public /denki/ route is also used by Okinawa Electric's denki-yohou pages.
+        "https://www.okiden.co.jp/denki/",
+        "https://okiden.co.jp/denki/",
+        "https://www.okiden.co.jp/denki/index.html",
         "https://www.okiden.co.jp/denki2/index.html",
         "https://www.okiden.co.jp/denki2/",
         "https://okiden.co.jp/denki2/index.html",
         "http://www.okiden.co.jp/denki2/index.html",
-        "https://www.okiden.co.jp/denki/index.html",
     ]
     errors: list[str] = []
     cookie_jar = http.cookiejar.CookieJar()
     opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookie_jar))
     landing_pages = [
         "https://www.okiden.co.jp/",
+        "https://www.okiden.co.jp/denki/",
         "https://www.okiden.co.jp/business-support/purchase/control/",
     ]
     landing_page = landing_pages[0]
