@@ -150,6 +150,8 @@ jobs:
               "endLabel>latestPublishedTime",
               "function expectedCurrentSlot()",
               "Math.floor(minutes/30)*30+30",
+              "const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;",
+              "if(!state.occtoManualSlot&&!dates.includes(today))dates.push(today)",
               "function slotRangeLabel(value)",
               "return slotClockLabel(end-30)+'〜'+slotClockLabel(end);",
               "13:46なら13:30〜14:00",
