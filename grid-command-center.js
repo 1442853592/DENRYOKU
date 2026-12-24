@@ -22,7 +22,39 @@ function jstDateKey(value){const match=text(value).match(/^(\d{4}-\d{2}-\d{2})/)
 function latestByArea(rows){const map=new Map(),today=todayJstKey();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts||jstDateKey(row.ts)!==today)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
 function latestAvailableByArea(rows){const map=new Map();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
 function generationHistoryRows(payload){const rows=new Map();[...safeArray(payload?.records48h),...safeArray(payload?.latestByArea)].forEach(row=>{if(row&&AREAS.includes(row.area)&&row.ts)rows.set(String(row.area)+'|'+String(row.ts),row)});return [...rows.values()].sort((a,b)=>String(a.ts).localeCompare(String(b.ts)))}
-function buildTimeline(rows,generationRows=[]){const map=new Map(),bucketFor=(stamp,area)=>{let group=map.get(stamp);if(!group){group=new Map();map.set(stamp,group)}let item=group.get(area);if(!item){item={area,ts:stamp};group.set(area,item)}return item};safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;const item=bucketFor(String(row.ts),row.area);Object.assign(item,row,{generation:null,solar:null,wind:null,solarCut:null,windCut:null})});safeArray(generationRows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;const item=bucketFor(String(row.ts),row.area);['generation','solar','wind','solarCut','windCut','thermal','hydro','nuclear','geothermal','biomass','other','tie'].forEach(key=>{item[key]=row[key]??null});item.generationSourceName=row.sourceName||'generation_mix.json';item.generationSourceUrl=row.sourceUrl||''});const points=[...map.keys()].sort();state.timeline=points;state.timelineMap=map;state.replayIndex=Math.max(0,Math.min(state.replayIndex,points.length-1));return points}
+function buildTimeline(rows,generationRows=[],occtoRows=[]){
+ const map=new Map(),bucketFor=(stamp,area)=>{
+  let group=map.get(stamp);if(!group){group=new Map();map.set(stamp,group)}
+  let item=group.get(area);if(!item){item={area,ts:stamp};group.set(area,item)}
+  return item;
+ };
+ safeArray(rows).forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.ts)return;
+  const item=bucketFor(String(row.ts),row.area);
+  Object.assign(item,row,{generation:null,solar:null,wind:null,solarCut:null,windCut:null});
+ });
+ safeArray(generationRows).forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.ts)return;
+  const item=bucketFor(String(row.ts),row.area);
+  ['generation','solar','wind','solarCut','windCut','thermal','hydro','nuclear','geothermal','biomass','other','tie'].forEach(key=>{item[key]=row[key]??null});
+  item.generationSourceName=row.sourceName||'generation_mix.json';item.generationSourceUrl=row.sourceUrl||'';
+ });
+ safeArray(occtoRows).forEach(row=>{
+  if(!row||!AREAS.includes(row.area)||!row.targetDate||!row.time)return;
+  const stamp=String(row.targetDate)+' '+String(row.time).padStart(5,'0'),item=bucketFor(stamp,row.area);
+  item.occtoDemand=row.area_demand_mw==null?null:Number(row.area_demand_mw)/10;
+  item.occtoSupply=row.area_supply_mw==null?null:Number(row.area_supply_mw)/10;
+  item.occtoReserve=row.area_reserve_mw==null?null:Number(row.area_reserve_mw)/10;
+  item.areaReserveRate=areaReservePercent(row);
+  item.wideReserveRate=row.wide_reserve_rate==null?null:Number(row.wide_reserve_rate);
+  item.blockNo=row.blockNo==null?null:Number(row.blockNo);
+  item.occtoSource='OCCTO・エリア別需給';
+ });
+ const points=[...map.keys()].sort();
+ state.timeline=points;state.timelineMap=map;
+ state.replayIndex=Math.max(0,Math.min(state.replayIndex,points.length-1));
+ return points;
+}
 function reserveSnapshot(occto,overrideStamp){
  const map=new Map(),records=safeArray(occto?.records);
  const put=(area,rawRate,meta={})=>{
@@ -75,6 +107,25 @@ function resolveOcctoSlot(snapshot){
  return {date,time,byArea:new Map(selected.map(r=>[r.area,r])),records:selected};
 }
 function areaReservePercent(row){const demand=Number(row?.area_demand_mw),reserve=Number(row?.area_reserve_mw);return row&&row.area_demand_mw!=null&&row.area_reserve_mw!=null&&Number.isFinite(demand)&&demand>0&&Number.isFinite(reserve)?reserve/demand*100:null}
+function publishOcctoAreaData(snapshot,slot){
+ const rows=safeArray(snapshot?.occto?.records).filter(row=>row&&AREAS.includes(row.area)&&row.targetDate&&row.time).map(row=>{
+  const ts=String(row.targetDate)+' '+String(row.time).padStart(5,'0');
+  const demand=row.area_demand_mw==null?null:Number(row.area_demand_mw)/10;
+  const supply=row.area_supply_mw==null?null:Number(row.area_supply_mw)/10;
+  const reserve=row.area_reserve_mw==null?null:Number(row.area_reserve_mw)/10;
+  const areaRate=areaReservePercent(row);
+  return {area:row.area,ts,targetDate:String(row.targetDate),time:String(row.time).padStart(5,'0'),demand,supply,reserve,areaReserveRate:areaRate,wideReserveRate:row.wide_reserve_rate==null?null:Number(row.wide_reserve_rate),blockNo:row.blockNo==null?null:Number(row.blockNo)};
+ });
+ const byArea={};
+ safeArray(slot?.records).forEach(row=>{
+  const value=rows.find(item=>item.area===row.area&&item.targetDate===String(slot.date)&&item.time===String(slot.time).padStart(5,'0'));
+  if(value)byArea[row.area]=value;
+ });
+ const payload={targetDate:slot?.date||'',time:slot?.time||'',sourceDataUpdated:snapshot?.occto?.sourceDataUpdated||snapshot?.occto?.updated||'',updatedAt:new Date().toISOString(),byArea};
+ window.PGM_OCCTO_AREA_SLOT=payload;
+ window.PGM_OCCTO_AREA_HISTORY={sourceDataUpdated:payload.sourceDataUpdated,updatedAt:payload.updatedAt,records:rows};
+ try{window.dispatchEvent(new CustomEvent('pgm:occto-slot-updated',{detail:payload}))}catch(_){}
+}
 function uniqueWideBlocks(reserveMap){
  const groups=new Map();
  [...reserveMap.values()].forEach(row=>{
@@ -131,6 +182,16 @@ function renderMap(snapshot){
   const aria=[area,pct==null?'':('広域予備率 '+fmt(pct,2)+'%'),...metrics].filter(Boolean).join('、');
   return '<button type="button" class="pgm-map-pin '+cls+(slotRow?'':' is-no-slot')+(area===state.selectedArea?' is-selected':'')+'" data-area="'+area+'" style="left:'+pos[0]+'%;top:'+pos[1]+'%" aria-label="'+escapeHtml(aria)+'"><span class="pgm-map-pin-top"><span class="pgm-map-area">'+area+'</span></span>'+percent+metricText+'</button>';
  }).join('');
+ host.querySelectorAll('button.pgm-map-pin[data-area]').forEach(button=>{
+  button.setAttribute('aria-pressed',String(button.dataset.area===state.selectedArea));
+  button.addEventListener('click',event=>{
+   event.preventDefault();event.stopPropagation();
+   const area=button.dataset.area;
+   if(!AREAS.includes(area))return;
+   state.selectedArea=area;
+   render(currentSnapshot());
+  });
+ });
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
@@ -140,12 +201,13 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  const gen=state.replay?(row&&row.generation!=null?row:null):snapshot.generationLatest.get(state.selectedArea);
  const hasDemand=!!(slotRow&&slotRow.area_demand_mw!=null),hasSupply=!!(slotRow&&slotRow.area_supply_mw!=null),hasAreaReserve=!!(slotRow&&slotRow.area_reserve_mw!=null);
  const generation=gen?.generation??null,solar=gen?.solar??null,wind=gen?.wind??null,renewable=solar!=null||wind!=null?(Number(solar)||0)+(Number(wind)||0):null;
- const ratio=generation>0&&renewable!=null?renewable/generation*100:null,wideReserve=reserveMap.get(state.selectedArea),widePct=wideReserve?.rate??null;
+ const ratio=generation>0&&renewable!=null?renewable/generation*100:null,wideReserve=reserveMap.get(state.selectedArea),widePct=wideReserve?.rate??null,areaPct=areaReservePercent(slotRow);
  $('pgmDetailArea').textContent=state.selectedArea;
  const setMetric=(id,value)=>{const el=$(id);if(!el)return;el.textContent=value==null?'':value;el.parentElement.style.display=value==null?'none':''};
  setMetric('pgmDetailDemand',hasDemand?fmt(Number(slotRow.area_demand_mw)/10,1)+' 万kW':null);
  setMetric('pgmDetailPublishedSupply',hasSupply?fmt(Number(slotRow.area_supply_mw)/10,1)+' 万kW':null);
  setMetric('pgmDetailAreaReserve',hasAreaReserve?fmt(Number(slotRow.area_reserve_mw)/10,1)+' 万kW':null);
+ setMetric('pgmDetailAreaReserveRate',areaPct==null?null:fmt(areaPct,2)+'%');
  setMetric('pgmDetailGeneration',generation!=null?fmt(generation,1)+' 万kW':null);
  setMetric('pgmDetailSolar',solar!=null?fmt(solar,1)+' 万kW':null);
  setMetric('pgmDetailRenewable',ratio==null?null:fmt(ratio,1)+'%');
@@ -153,7 +215,7 @@ function renderAreaDetail(snapshot,viewMap,reserveMap,priorAreas=new Set(),slotM
  $('pgmDetailTimestamp').textContent=(slot.date&&slot.time?'OCCTO '+slot.date+' '+slot.time:'OCCTOコマ未取得')+(gen?' / 発電 '+gen.ts:'');
  $('pgmDetailStatus').textContent=state.replay?'履歴再生':slotRow?'OCCTOコマデータ':'コマデータなし';
  $('pgmDetailStatus').className='pgm-cc-status '+(state.replay?'neutral':slotRow?'good':'warn');
- $('pgmDetailReserveNote').textContent=widePct==null?'この対象コマのOCCTO広域予備率が未公表です':'OCCTO広域予備率 · '+(wideReserve.blockNo==null?'広域ブロック':('第'+wideReserve.blockNo+'ブロック'))+'（'+wideReserve.areas.join('・')+'）';
+ $('pgmDetailReserveNote').textContent='エリア予備率＝エリア予備力 ÷ エリア需要 × 100。'+(widePct==null?'広域予備率はこのコマのOCCTOブロック値が未公表です':'広域予備率：OCCTO '+(wideReserve.blockNo==null?'広域ブロック':('第'+wideReserve.blockNo+'ブロック'))+'（'+wideReserve.areas.join('・')+'）');
  const fields=[hasDemand?'需要':'',hasSupply?'供給力':'',hasAreaReserve?'予備力':''].filter(Boolean).join('・');
  $('pgmDetailSource').textContent=(fields?'OCCTOエリア別需給：'+fields+'。':'このコマのOCCTOエリア別需給値はありません。')+(gen?' 発電実績：'+(gen.generationSourceName||gen.sourceName||'generation_mix.json')+' · 対象 '+(gen.ts||'時刻不明')+'。':'')+' 欠損項目は表示せず、推計値で補完しません。';
 }
@@ -181,32 +243,38 @@ function drawHistory(){
  const rect=canvas.getBoundingClientRect(),w=Math.max(260,rect.width),h=Math.max(120,rect.height),dpr=Math.min(window.devicePixelRatio||1,2);
  canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
  const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
- const aggregate=(stamp,key)=>{
-  const map=state.timelineMap.get(stamp)||new Map(),values=AREAS.map(area=>map.get(area)?.[key]);
-  return values.every(value=>value!=null&&Number.isFinite(Number(value)))?values.reduce((sum,value)=>sum+Number(value),0):null;
- };
- const demandValues=state.timeline.map(stamp=>aggregate(stamp,'demand'));
- const generationValues=state.timeline.map(stamp=>aggregate(stamp,'generation'));
- const valid=[...demandValues,...generationValues].filter(value=>value!=null&&Number.isFinite(value));
+ const area=state.selectedArea;
+ const valueAt=(stamp,key)=>{const row=state.timelineMap.get(stamp)?.get(area);const value=row?.[key];return value==null||value===''||!Number.isFinite(Number(value))?null:Number(value)};
+ const demandValues=state.timeline.map(stamp=>valueAt(stamp,'occtoDemand'));
+ const supplyValues=state.timeline.map(stamp=>valueAt(stamp,'occtoSupply'));
+ const reserveValues=state.timeline.map(stamp=>valueAt(stamp,'occtoReserve'));
+ const generationValues=state.timeline.map(stamp=>valueAt(stamp,'generation'));
+ const valid=[...demandValues,...supplyValues,...reserveValues,...generationValues].filter(value=>value!=null&&Number.isFinite(value));
  const idx=state.replay?state.replayIndex:state.timeline.length-1;
- $('pgmHistoryValue').textContent=(demandValues[idx]==null?'需要 —':'需要 '+fmt(demandValues[idx],1)+' 万kW')+' / '+(generationValues[idx]==null?'発電 —':'発電 '+fmt(generationValues[idx],1)+' 万kW');
+ const metric=(label,value)=>value==null?label+' —':label+' '+fmt(value,1);
+ const selectedRate=valueAt(state.timeline[idx]||'','areaReserveRate');
+ $('pgmHistoryAreaLabel').textContent=area+' · OCCTOエリア別コマ';
+ $('pgmHistoryValue').textContent=[metric('需要',demandValues[idx]),metric('供給力',supplyValues[idx]),metric('予備力',reserveValues[idx]),metric('発電',generationValues[idx]),selectedRate==null?'エリア予備率 —':'エリア予備率 '+fmt(selectedRate,2)+'%'].join(' / ');
  if(valid.length<2){
   ctx.fillStyle=getComputedStyle(state.root).getPropertyValue('--muted')||'#9aacbd';
-  ctx.fillText('9エリア同一時刻の需要・発電履歴が不足しています',12,30);return;
+  ctx.fillText(area+'のOCCTOエリア別需給履歴が不足しています',12,30);return;
  }
  const min=Math.min(0,...valid),max=Math.max(1,...valid),pad={l:12,r:12,t:12,b:20};
  const x=i=>pad.l+(w-pad.l-pad.r)*i/Math.max(1,state.timeline.length-1),y=v=>pad.t+(h-pad.t-pad.b)*(1-(v-min)/(max-min));
  ctx.strokeStyle='rgba(150,170,190,.18)';ctx.lineWidth=1;
  for(let n=0;n<4;n++){const yy=pad.t+(h-pad.t-pad.b)*n/3;ctx.beginPath();ctx.moveTo(pad.l,yy);ctx.lineTo(w-pad.r,yy);ctx.stroke()}
- const demandColor=getComputedStyle(state.root).getPropertyValue('--cyan').trim()||'#8ed8b4',generationColor='#f4c45e';
- const draw=(values,color,dash)=>{
+ const demandColor=getComputedStyle(state.root).getPropertyValue('--cyan').trim()||'#8ed8b4',supplyColor='#6da8ff',reserveColor='#f08ab5',generationColor='#f4c45e';
+ const draw=(values,color,dash,width=2.1)=>{
   ctx.beginPath();let started=false;
   values.forEach((value,index)=>{if(value==null||!Number.isFinite(value)){started=false;return}if(!started){ctx.moveTo(x(index),y(value));started=true}else ctx.lineTo(x(index),y(value))});
-  ctx.strokeStyle=color;ctx.lineWidth=2.2;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.stroke();ctx.setLineDash([]);
  };
- draw(demandValues,demandColor,[]);draw(generationValues,generationColor,[5,3]);
- [[demandValues[idx],demandColor],[generationValues[idx],generationColor]].forEach(([value,color])=>{
-  if(value==null)return;ctx.beginPath();ctx.arc(x(idx),y(value),4.2,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#07110d';ctx.lineWidth=2;ctx.stroke();
+ draw(demandValues,demandColor,[]);
+ draw(supplyValues,supplyColor,[7,3]);
+ draw(reserveValues,reserveColor,[2,3]);
+ draw(generationValues,generationColor,[5,3]);
+ [[demandValues[idx],demandColor],[supplyValues[idx],supplyColor],[reserveValues[idx],reserveColor],[generationValues[idx],generationColor]].forEach(([value,color])=>{
+  if(value==null)return;ctx.beginPath();ctx.arc(x(idx),y(value),3.8,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#07110d';ctx.lineWidth=1.5;ctx.stroke();
  });
  ctx.fillStyle=getComputedStyle(state.root).getPropertyValue('--muted')||'#9aacbd';ctx.font='10px system-ui';ctx.textAlign='left';ctx.fillText(shortStamp(state.timeline[0]||''),pad.l,h-4);ctx.textAlign='right';ctx.fillText(shortStamp(state.timeline[state.timeline.length-1]||''),w-pad.r,h-4);
 }
@@ -219,8 +287,9 @@ function renderTimeline(){
 function renderOcctoSlotPanel(snapshot){
  const host=$('pgmOcctoSlotPanel');if(!host)return;
  const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
+ const slot=resolveOcctoSlot(snapshot);publishOcctoAreaData(snapshot,slot);
  if(!dates.length){host.innerHTML='<div class="pgm-slot-empty">OCCTOのエリア需要・供給力・予備力データを取得できていません。</div>';return}
- const slot=resolveOcctoSlot(snapshot),dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
+ const dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
  const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
  const selected=dayRows.filter(r=>String(r.time).padStart(5,'0')===state.occtoTime),byArea=new Map(selected.map(r=>[r.area,r]));
  const toManKwh=v=>v==null||v===''||!Number.isFinite(Number(v))?null:Number(v)/10,value=v=>v==null?'—':fmt(v,1),coverage=AREAS.filter(a=>byArea.has(a)).length;
@@ -238,7 +307,7 @@ function render(snapshot){
  state.events=buildEvents(snapshot);renderMetrics(snapshot);renderMap(snapshot);renderOcctoSlotPanel(snapshot);renderBriefing(snapshot);renderRadar();renderTimeline();
  $('pgmCommandLastUpdated').textContent='最終照合 '+nowJst()+' JST';$('pgmCommandDeck').dataset.severity=state.events.some(x=>x.level==='critical')?'critical':state.events.some(x=>x.level==='warning')?'warning':'normal';
 }
-function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),before=state.occtoDate+'|'+state.occtoTime;resolveOcctoSlot(snap);const slotChanged=before!==state.occtoDate+'|'+state.occtoTime,sig=dataSignature({...snap.d,generationMix:snap.generationMix});if(sig===state.lastSignature&&!slotChanged)return;state.lastSignature=sig;buildTimeline(safeArray(snap.power.records),generationHistoryRows(snap.generationMix));render(snap)}
+function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),before=state.occtoDate+'|'+state.occtoTime;resolveOcctoSlot(snap);const slotChanged=before!==state.occtoDate+'|'+state.occtoTime,sig=dataSignature({...snap.d,generationMix:snap.generationMix});if(sig===state.lastSignature&&!slotChanged)return;state.lastSignature=sig;buildTimeline(safeArray(snap.power.records),generationHistoryRows(snap.generationMix),safeArray(snap.occto.records));render(snap)}
 function stopPlayback(){state.playing=false;if(state.timer){clearInterval(state.timer);state.timer=null}const btn=$('pgmReplayPlay');if(btn)btn.textContent='▶ 再生';const label=$('pgmReplayState');if(label)label.textContent=state.replay?'履歴を選択中':'最新表示'}
 function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.replay=true;state.playing=true;$('pgmReplayPlay').textContent='Ⅱ 停止';const tick=()=>{if(state.replayIndex>=state.timeline.length-1){stopPlayback();return}state.replayIndex++;render(currentSnapshot())};const speed=Number($('pgmReplaySpeed')?.value||1);state.timer=setInterval(tick,Math.max(180,900/speed));render(currentSnapshot())}
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
@@ -342,19 +411,18 @@ function mount(){
  '<div class="pgm-map-legend"><span><i class="good"></i>広域予備率 5%以上</span><span><i class="warn"></i>3〜5%未満</span><span><i class="bad"></i>3%未満・取得データ</span></div>',
  '<div class="pgm-map-foot"><span>日本列島の地理形状を縦横比を保って表示。各ノードはエリア代表点の概略位置です。表示値はOCCTOの同一対象コマのエリア別CSV値です。現在時刻以前の直近コマを自動選択し、欠損項目は表示しません。広域予備率はOCCTO公表のブロック値です。同じブロックに属するエリアには同じ値を表示します。</span><button type="button" id="pgmOpenReserve">広域予備率を開く ↗</button></div></section>',
  '<div class="pgm-cc-side"><section class="pgm-cc-panel pgm-area-detail"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AREA INSPECTOR</span><h3 id="pgmDetailArea">東京</h3></div><span class="pgm-cc-status neutral" id="pgmDetailStatus">未取得</span></div>',
- '<div class="pgm-detail-grid"><div><span>エリア需要</span><b id="pgmDetailDemand">—</b></div><div><span>エリア供給力</span><b id="pgmDetailPublishedSupply">—</b></div><div><span>エリア予備力</span><b id="pgmDetailAreaReserve">—</b></div><div><span>広域予備率（ブロック）</span><b id="pgmDetailReserve">—</b></div><div><span>発電実績</span><b id="pgmDetailGeneration">—</b></div><div><span>太陽光実績</span><b id="pgmDetailSolar">—</b></div><div><span>太陽光＋風力比率</span><b id="pgmDetailRenewable">—</b></div></div><div class="pgm-detail-source"><b>対象時刻</b><span id="pgmDetailTimestamp">—</span></div><div class="pgm-detail-source"><b>予備率の基準</b><span id="pgmDetailReserveNote">—</span></div><p id="pgmDetailSource" class="pgm-detail-note">発電実績と供給力を混同しません。</p><div class="pgm-cc-actions compact"><button type="button" id="pgmOpenArea">エリア需給を開く ↗</button><button type="button" id="pgmOpenSolar">再エネ・抑制を開く ↗</button></div></section>',
+ '<div class="pgm-detail-grid"><div><span>エリア需要</span><b id="pgmDetailDemand">—</b></div><div><span>エリア供給力</span><b id="pgmDetailPublishedSupply">—</b></div><div><span>エリア予備力</span><b id="pgmDetailAreaReserve">—</b></div><div><span>エリア予備率</span><b id="pgmDetailAreaReserveRate">—</b></div><div><span>広域予備率（ブロック）</span><b id="pgmDetailReserve">—</b></div><div><span>発電実績</span><b id="pgmDetailGeneration">—</b></div><div><span>太陽光実績</span><b id="pgmDetailSolar">—</b></div><div><span>太陽光＋風力比率</span><b id="pgmDetailRenewable">—</b></div></div><div class="pgm-detail-source"><b>対象時刻</b><span id="pgmDetailTimestamp">—</span></div><div class="pgm-detail-source"><b>予備率の基準</b><span id="pgmDetailReserveNote">—</span></div><p id="pgmDetailSource" class="pgm-detail-note">発電実績と供給力を混同しません。</p><div class="pgm-cc-actions compact"><button type="button" id="pgmOpenArea">エリア需給を開く ↗</button><button type="button" id="pgmOpenSolar">再エネ・抑制を開く ↗</button></div></section>',
  '<section class="pgm-cc-panel pgm-briefing-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">AI OPERATIONS BRIEFING</span><h3>AI運用ブリーフィング</h3></div><span class="pgm-cc-tag">根拠連動</span></div><div class="pgm-briefing-copy" id="pgmBriefingLocal">データ照合後に、全国の重要ポイントを整理します。</div><div class="pgm-briefing-meta" id="pgmBriefingMeta">ローカル自動照合待機中</div></section></div></div>',
  '<section class="pgm-cc-panel pgm-occto-slot-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">OCCTO · AREA BALANCE BY 30-MIN SLOT</span><h3>エリア別需要・供給力・予備力（コマ別）</h3><p>OCCTO公式CSVの各エリア値を、対象日・対象30分コマで完全一致させて表示</p></div><span class="pgm-cc-tag">9 AREAS / 30 MIN</span></div><div id="pgmOcctoSlotPanel"><div class="pgm-slot-empty">OCCTOデータを照合しています。</div></div></section>',
   '<div class="pgm-cc-lower-grid"><section class="pgm-cc-panel pgm-radar-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">ANOMALY & EVENT RADAR</span><h3>異常検知レーダー</h3><p>需給データの変化・予備率・価格・取得状態を監視</p></div><span class="pgm-cc-tag" id="pgmRadarCount">0 EVENTS</span></div>',
  '<div class="pgm-radar-layout"><div class="pgm-radar" aria-label="監視イベントの分布図"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="sweep"></i><span class="radar-center">PGM</span><div id="pgmRadarDots"></div></div><div class="pgm-radar-events"><div id="pgmRadarSummary" class="pgm-radar-summary"></div><ul id="pgmRadarList"><li class="pgm-event-empty">イベントを確認しています。</li></ul></div></div><div class="pgm-radar-note">監視ルール：広域予備率ブロック 3%未満=重大候補・5%未満=注意、価格 100円/kWh以上=重大候補・50円以上=注意、30分需要変化 ±15%以上=注意。公的な警報・系統運用判断ではありません。データ品質の注意と需給上の候補を区別しています。</div></section>',
  '<section class="pgm-cc-panel pgm-replay-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">POWER GRID FLIGHT RECORDER</span><h3>電力需給フライトレコーダー</h3><p>蓄積済みの需給実績を時間軸で再生します。</p></div><span class="pgm-cc-tag" id="pgmReplayState">最新表示</span></div>',
- '<div class="pgm-history-value-row"><span>全国需要・発電実績（各9エリア同時刻）</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="全国需要と発電実績の履歴推移" role="img"></canvas></div><div class="pgm-replay-note">実線：需要（data.json）／破線：発電実績（generation_mix.json）。取得元の対象時刻が異なる場合は同時点比較をせず、実データがある時刻だけを描画します。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
+ '<div class="pgm-history-value-row"><span id="pgmHistoryAreaLabel">東京 · OCCTOエリア別コマ</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="選択エリアの需要・供給力・予備力・発電実績の履歴推移" role="img"></canvas></div><div class="pgm-history-legend"><span><i class="demand"></i>需要</span><span><i class="supply"></i>供給力</span><span><i class="reserve"></i>予備力</span><span><i class="generation"></i>発電実績</span></div><div class="pgm-replay-note">選択中エリアのOCCTO公式30分コマ値（需要・供給力・予備力・エリア予備率）を再生します。発電実績はgeneration_mix.jsonの同時刻データがある場合のみ重ねます。欠損値は補完しません。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
  '<div class="pgm-replay-controls"><button type="button" id="pgmReplayBack">◀ 1コマ</button><button type="button" id="pgmReplayPlay" class="primary">▶ 再生</button><button type="button" id="pgmReplayNext">1コマ ▶</button><label>再生速度 <select id="pgmReplaySpeed"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label><button type="button" id="pgmReplayLive">● 最新に戻る</button></div><div class="pgm-replay-note">再生中は、選択時刻の9エリア需給を地図にも反映します。OCCTO予備率は日付・時刻が完全一致するデータがある場合だけ表示します。</div></section></div>',
  '<div class="pgm-cc-footer"><span>POWER GRID MONITOR · NATIONAL OPERATIONS</span><span id="pgmCommandLastUpdated">最終照合待機中</span><span id="pgmSyncStatus">追加データは「データ同期」から取得できます。</span></div><button type="button" class="pgm-screen-exit" id="pgmScreenExit">⤢ 通常画面へ戻る</button>'
  ].join('');
  overview.insertAdjacentElement('afterbegin',root);state.root=root;$('pgmCommandBoot')?.remove();
  root.addEventListener('click',event=>{
-  const pin=event.target.closest('[data-area]');if(pin){state.selectedArea=pin.dataset.area;render(currentSnapshot());return}
   if(event.target.closest('#pgmCommandSync'))syncData();
   if(event.target.closest('#pgmBriefingAI'))runAiBriefing();
   if(event.target.closest('#pgmScreenMode')){if(document.fullscreenElement||document.body.classList.contains('pgm-command-fallback'))exitScreenMode();else enterScreenMode()}
