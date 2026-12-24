@@ -1,0 +1,605 @@
+/* PGM MOBILE EXPERIENCE UNIFIED LAYER
+   Last-loaded responsive layer for phones and tablets.
+   Keeps data and features intact; improves hierarchy, touch and containment. */
+
+@media (max-width: 700px) {
+  html {
+    max-width: 100%;
+    overflow-x: clip;
+    scroll-padding-top: 64px;
+    -webkit-text-size-adjust: 100%;
+  }
+  body[data-pgm-theme] {
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: clip;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  body[data-pgm-theme] header {
+    min-height: 52px;
+    padding: 7px 10px;
+    gap: 7px;
+    z-index: 12;
+  }
+  body[data-pgm-theme] .brand { min-width: 0; gap: 8px; }
+  body[data-pgm-theme] .brand b {
+    font-size: 12px;
+    letter-spacing: .035em;
+    white-space: nowrap;
+  }
+  body[data-pgm-theme] .brand small {
+    font-size: 9px;
+    letter-spacing: .06em;
+    line-height: 1.25;
+  }
+  body[data-pgm-theme] .topright {
+    min-width: 0;
+    gap: 5px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  body[data-pgm-theme] .topright .pill {
+    padding: 3px 6px;
+    font-size: 9px;
+  }
+  body[data-pgm-theme] main {
+    width: 100%;
+    max-width: 100%;
+    padding: 8px 9px calc(24px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  body[data-pgm-theme] main > .heading:first-child {
+    align-items: flex-start;
+    gap: 8px;
+    margin-bottom: 7px !important;
+    padding: 9px 10px !important;
+  }
+  body[data-pgm-theme] main > .heading:first-child h1 {
+    font-size: var(--pgm-read-mobile-h1, 23px) !important;
+    line-height: 1.3 !important;
+    overflow-wrap: anywhere;
+  }
+  body[data-pgm-theme] .heading .sub,
+  body[data-pgm-theme] .heading .eyebrow {
+    line-height: 1.45;
+  }
+  body[data-pgm-theme] .heading .actions {
+    width: 100%;
+    gap: 6px;
+  }
+  body[data-pgm-theme] .heading .actions button {
+    min-height: 40px;
+    padding: 8px 9px;
+    font-size: 12px;
+  }
+
+  /* Main navigation: horizontal swipe, persistent active state and no page overflow. */
+  body[data-pgm-theme] #mainTabs.tabs {
+    position: sticky;
+    top: 52px;
+    z-index: 8;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    width: 100%;
+    max-width: 100%;
+    min-height: 48px;
+    gap: 5px;
+    margin: 0 0 8px !important;
+    padding: 5px 6px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+  body[data-pgm-theme] #mainTabs .tab {
+    flex: 0 0 auto;
+    min-width: max-content;
+    min-height: 42px;
+    padding: 7px 11px !important;
+    border-radius: 8px;
+    font-size: 13px !important;
+    line-height: 1.35;
+    scroll-snap-align: start;
+    touch-action: pan-x manipulation;
+  }
+  body[data-pgm-theme] #tabReorderToolbar,
+  body[data-pgm-theme] .readability-toolbar {
+    margin-block: 6px !important;
+    padding: 9px !important;
+    gap: 8px;
+  }
+  body[data-pgm-theme] .readability-options {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 7px;
+  }
+  body[data-pgm-theme] .readability-size-group {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+  body[data-pgm-theme] .readability-size-group button {
+    min-height: 44px;
+    font-size: 13px !important;
+    padding-inline: 5px;
+  }
+  body[data-pgm-theme] .readability-contrast,
+  body[data-pgm-theme] .readability-motion {
+    min-height: 42px;
+    font-size: 12px !important;
+  }
+
+  /* Shared spacing and text rules. User-selected accessibility scales stay active. */
+  body[data-pgm-theme] .view,
+  body[data-pgm-theme] .view > *,
+  body[data-pgm-theme] .view .panel,
+  body[data-pgm-theme] .view .adv-panel {
+    min-width: 0;
+    max-width: 100%;
+  }
+  body[data-pgm-theme] .view .panel {
+    padding: 11px !important;
+    margin-bottom: 7px !important;
+    border-radius: 10px;
+  }
+  body[data-pgm-theme] .view .panel h2,
+  body[data-pgm-theme] .view .adv-panel-head h2 {
+    line-height: 1.4 !important;
+    margin-bottom: 7px !important;
+  }
+  body[data-pgm-theme] .view :is(.small, .source small, .adv-hint, .adv-subtab-description) {
+    font-size: max(var(--pgm-read-meta, 13px), 12px) !important;
+    line-height: 1.6 !important;
+  }
+  body[data-pgm-theme] .view :is(p, li, label, .fieldrow label) {
+    overflow-wrap: anywhere;
+  }
+  body[data-pgm-theme] .view :is(button, .btn, select, input, textarea) {
+    min-height: 44px;
+    font-size: max(var(--pgm-read-button, 14px), 12px) !important;
+    line-height: 1.4;
+  }
+  body[data-pgm-theme] .view :is(input, select, textarea) {
+    font-size: max(var(--pgm-read-input, 15px), 16px) !important;
+  }
+  body[data-pgm-theme] .view :is(.grid2, .grid3, .adv-grid) {
+    min-width: 0;
+    gap: 8px !important;
+    margin-bottom: 8px;
+  }
+  body[data-pgm-theme] .view .grid2,
+  body[data-pgm-theme] .view .grid3 {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  body[data-pgm-theme] .view .kpis {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px !important;
+    margin: 0 0 8px !important;
+  }
+  body[data-pgm-theme] .view .kpis > .panel {
+    min-height: 86px;
+    padding: 10px !important;
+  }
+  body[data-pgm-theme] .view .kpi-label {
+    font-size: max(var(--pgm-read-label, 13px), 11.5px) !important;
+    line-height: 1.4 !important;
+  }
+  body[data-pgm-theme] .view .kpi-value {
+    font-size: var(--pgm-read-mobile-kpi, 24px) !important;
+    line-height: 1.2 !important;
+    overflow-wrap: anywhere;
+  }
+  body[data-pgm-theme] .view .kpi-foot { line-height: 1.4 !important; }
+  body[data-pgm-theme] .view :is(.table-scroll, .table-wrap, .table-container, .table-scroll-shell, .adv-table-wrap, .adv-forecast-table-wrap, .imb-table-wrap, .occto-scroll-shell, .occto-compact-summary-shell, .pgm-slot-table-wrap) {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+  body[data-pgm-theme] .view :is(.table-scroll, .table-wrap, .table-container, .table-scroll-shell, .adv-table-wrap, .adv-forecast-table-wrap, .imb-table-wrap, .occto-scroll-shell, .pgm-slot-table-wrap) table {
+    width: max-content;
+    min-width: 100%;
+  }
+  body[data-pgm-theme] .view :is(.source, .alertrow) {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  body[data-pgm-theme] .view .source > :last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  body[data-pgm-theme] .view :is(.chart, canvas, svg, img) { max-width: 100%; }
+  body[data-pgm-theme] .view :is(.legend, .imb-legend, .weather-legend) {
+    gap: 7px 10px;
+    flex-wrap: wrap;
+    line-height: 1.5;
+  }
+
+  /* Screen-linked AI rail: readable summary with buttons arranged for thumbs. */
+  body[data-pgm-theme] .site-ai-rail {
+    margin: 0 0 8px;
+    padding: 10px;
+    border-radius: 10px;
+  }
+  body[data-pgm-theme] .site-ai-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  body[data-pgm-theme] .site-ai-brand { flex: 1 1 100%; }
+  body[data-pgm-theme] .site-ai-brand b {
+    font-size: 11px;
+    letter-spacing: .1em;
+  }
+  body[data-pgm-theme] .site-ai-brand small { font-size: 10px; }
+  body[data-pgm-theme] .site-ai-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+    justify-content: stretch;
+  }
+  body[data-pgm-theme] .site-ai-live {
+    grid-column: 1 / -1;
+    font-size: 10px;
+    margin: 0;
+  }
+  body[data-pgm-theme] .site-ai-rail button {
+    min-height: 42px;
+    padding: 7px 8px;
+    font-size: 12px !important;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  body[data-pgm-theme] .site-ai-rail .site-ai-primary { grid-column: 1 / -1; }
+  body[data-pgm-theme] .site-ai-main { padding: 8px 1px 0; }
+  body[data-pgm-theme] .site-ai-eyebrow { font-size: 10px; }
+  body[data-pgm-theme] .site-ai-lead {
+    font-size: max(var(--pgm-read-meta, 13px), 13px) !important;
+    line-height: 1.55 !important;
+  }
+  body[data-pgm-theme] .site-ai-meta { font-size: max(var(--pgm-read-meta, 13px), 12px) !important; }
+  body[data-pgm-theme] .site-ai-details { margin-top: 8px; padding-top: 8px; }
+  body[data-pgm-theme] .site-ai-detail-grid { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+  body[data-pgm-theme] .site-ai-detail-grid section { padding: 9px; }
+  body[data-pgm-theme] .site-ai-detail-grid h3 { font-size: 12px; }
+  body[data-pgm-theme] .site-ai-detail-grid li { font-size: max(var(--pgm-read-meta, 13px), 12px) !important; }
+  body[data-pgm-theme] .site-ai-answer { font-size: max(var(--pgm-read-meta, 13px), 13px) !important; line-height: 1.65; }
+
+  /* Imbalance: stack filters, keep graph labels and the detailed table readable. */
+  body[data-pgm-theme] #imbalance .imb-page-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+  body[data-pgm-theme] #imbalance .imb-page-head h1 {
+    font-size: var(--pgm-read-mobile-h1, 23px) !important;
+  }
+  body[data-pgm-theme] #imbalance .imb-toolbar { padding: 11px !important; }
+  body[data-pgm-theme] #imbalance .imb-toolbar-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  body[data-pgm-theme] #imbalance .imb-control-card { padding: 10px; }
+  body[data-pgm-theme] #imbalance .imb-date-controls {
+    grid-template-columns: minmax(62px, .7fr) minmax(0, 1.6fr) minmax(62px, .7fr);
+    gap: 5px;
+  }
+  body[data-pgm-theme] #imbalance .imb-date-controls .btn {
+    min-width: 0;
+    padding-inline: 5px;
+    font-size: 11.5px !important;
+  }
+  body[data-pgm-theme] #imbalance .imb-control-label,
+  body[data-pgm-theme] #imbalance .imb-help {
+    font-size: max(var(--pgm-read-meta, 13px), 12px) !important;
+    line-height: 1.5 !important;
+  }
+  body[data-pgm-theme] #imbalance .imb-chart-frame { width: 100%; }
+  body[data-pgm-theme] #imbalance #imbChart {
+    height: clamp(270px, 76vw, 350px) !important;
+    max-width: 100%;
+    touch-action: pan-y;
+  }
+  body[data-pgm-theme] #imbalance .imb-section-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 7px;
+  }
+  body[data-pgm-theme] #imbalance .imb-range-controls { width: 100%; }
+  body[data-pgm-theme] #imbalance .imb-range-controls .btn { flex: 1 1 0; }
+  body[data-pgm-theme] #imbalance .imb-legend { gap: 7px 10px; }
+  body[data-pgm-theme] #imbalance .imb-legend > span {
+    font-size: max(var(--pgm-read-meta, 13px), 11px) !important;
+    line-height: 1.45;
+  }
+  body[data-pgm-theme] #imbalance .imb-table-wrap { max-height: 52vh; }
+  body[data-pgm-theme] #imbalance .imb-detail-table { min-width: 560px; }
+  body[data-pgm-theme] #imbalance .imb-detail-table th small { font-size: 11px !important; }
+
+  /* Wide-area reserve: the table remains a swipeable table, never a squeezed card. */
+  body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell {
+    max-width: 100%;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-block-summary table {
+    width: 860px !important;
+    min-width: 860px !important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-block-summary th,
+  body[data-pgm-theme] #wide-reserve .occto-block-summary td {
+    font-size: max(var(--pgm-read-table, 15px), 12px) !important;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-history th,
+  body[data-pgm-theme] #wide-reserve .occto-history td {
+    min-width: 64px;
+  }
+  body[data-pgm-theme] #wide-reserve .occto-table-guide,
+  body[data-pgm-theme] #wide-reserve .occto-table-summary {
+    font-size: max(var(--pgm-read-meta, 13px), 11.5px) !important;
+  }
+
+  /* Weather: forecast cards scroll within their own rail, with readable captions. */
+  body[data-pgm-theme] #weather .weather-daily-list {
+    display: flex !important;
+    width: 100%;
+    gap: 6px;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    padding: 3px 2px 9px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  body[data-pgm-theme] #weather .weather-day {
+    display: grid !important;
+    flex: 0 0 90px;
+    width: 90px;
+    min-width: 90px;
+    min-height: 138px !important;
+    padding: 8px 5px;
+    gap: 5px;
+    scroll-snap-align: start;
+  }
+  body[data-pgm-theme] #weather .weather-day-name,
+  body[data-pgm-theme] #weather .weather-day-high,
+  body[data-pgm-theme] #weather .weather-day-low {
+    font-size: max(var(--pgm-read-meta, 13px), 11px) !important;
+  }
+  body[data-pgm-theme] #weather .weather-day-desc {
+    font-size: max(var(--pgm-read-meta, 13px), 10.5px) !important;
+    line-height: 1.4;
+    white-space: normal;
+  }
+  body[data-pgm-theme] #weather .weather-day-pop,
+  body[data-pgm-theme] #weather .weather-day-rain {
+    font-size: max(var(--pgm-read-meta, 13px), 10.5px) !important;
+    line-height: 1.35;
+    white-space: pre-line;
+  }
+  body[data-pgm-theme] #weather .weather-hourly-list {
+    display: flex !important;
+    gap: 6px;
+    overflow-x: auto !important;
+    overflow-y: hidden;
+    padding: 3px 2px 9px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  body[data-pgm-theme] #weather .weather-hour {
+    flex: 0 0 74px;
+    width: 74px;
+    min-width: 74px;
+    min-height: 118px;
+    padding: 8px 5px;
+    gap: 6px;
+    scroll-snap-align: start;
+  }
+  body[data-pgm-theme] #weather .weather-hour :is(.weather-hour-time, .weather-hour-pop, .weather-hour-amount, .weather-hour-rainflag) {
+    font-size: max(var(--pgm-read-meta, 13px), 10.5px) !important;
+    line-height: 1.3;
+  }
+  body[data-pgm-theme] #weather .weather-section-nav {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 6px;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-pgm-theme] #weather .weather-section-nav a {
+    flex: 0 0 auto;
+    min-height: 40px;
+    white-space: nowrap;
+    font-size: 12px !important;
+  }
+  body[data-pgm-theme] #weather .weather-rain24-grid {
+    display: grid;
+    grid-template-columns: none;
+    grid-template-rows: repeat(2, 54px);
+    grid-auto-flow: column;
+    grid-auto-columns: 48px;
+    gap: 5px;
+    max-width: 100%;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-bottom: 8px;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  body[data-pgm-theme] #weather .weather-rain24-hour {
+    min-width: 48px;
+    min-height: 50px;
+    padding: 4px 3px;
+  }
+  body[data-pgm-theme] #weather .weather-rain24-time,
+  body[data-pgm-theme] #weather .weather-rain24-mm {
+    font-size: max(var(--pgm-read-meta, 13px), 9.5px) !important;
+    line-height: 1.15;
+  }
+  body[data-pgm-theme] #weather .weather-selected-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  body[data-pgm-theme] #weather .weather-nowcast-map-mount { max-width: 100%; }
+  body[data-pgm-theme] #weather .weather-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  body[data-pgm-theme] #weather .weather-source-grid { grid-template-columns: minmax(0, 1fr); }
+  body[data-pgm-theme] #weather .weather-forecast-section,
+  body[data-pgm-theme] #weather .weather-detail-panel,
+  body[data-pgm-theme] #weather .weather-model-panel,
+  body[data-pgm-theme] #weather .weather-source-panel { padding: 11px !important; }
+
+  /* Advanced monitoring: replace tiny seven-column summaries with two readable columns. */
+  body[data-pgm-theme] #advanced-monitor .adv-head {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-head h1 {
+    font-size: var(--pgm-read-mobile-h1, 23px) !important;
+    line-height: 1.3;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-head-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-head-actions button { flex: 1 1 auto; }
+  body[data-pgm-theme] #advanced-monitor .adv-overview {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-grid { grid-template-columns: minmax(0, 1fr); }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card { padding: 9px; }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card > span,
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card > em,
+  body[data-pgm-theme] #advanced-monitor .adv-ops-insight :is(b, span) {
+    font-size: max(var(--pgm-read-meta, 13px), 11.5px) !important;
+    line-height: 1.45;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card > b {
+    font-size: max(var(--pgm-read-mobile-kpi, 24px), 20px) !important;
+  }
+  body[data-pgm-theme] #advSubtabs.adv-subtabs {
+    position: relative;
+    top: auto;
+    display: flex;
+    gap: 6px;
+    max-width: 100%;
+    padding: 5px;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x proximity;
+  }
+  body[data-pgm-theme] #advSubtabs .adv-subtab {
+    flex: 0 0 138px;
+    min-height: 58px;
+    padding: 8px 9px;
+    scroll-snap-align: start;
+  }
+  body[data-pgm-theme] #advSubtabs .adv-subtab b { font-size: 12px !important; }
+  body[data-pgm-theme] #advSubtabs .adv-subtab small {
+    font-size: max(var(--pgm-read-meta, 13px), 10.5px) !important;
+    line-height: 1.35;
+    white-space: normal;
+  }
+  body[data-pgm-theme] #advPanelQuickNav.adv-panel-quicknav {
+    position: static !important;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0 0 8px;
+    padding: 7px;
+    backdrop-filter: none;
+  }
+  body[data-pgm-theme] .adv-panel-quicknav-label {
+    flex: 1 1 100%;
+    font-size: max(var(--pgm-read-meta, 13px), 11px) !important;
+  }
+  body[data-pgm-theme] .adv-panel-quicknav-list {
+    flex: 1 1 100%;
+    width: 100%;
+    padding-bottom: 4px;
+  }
+  body[data-pgm-theme] .adv-panel-jump,
+  body[data-pgm-theme] .adv-panel-expand-all,
+  body[data-pgm-theme] .adv-panel-collapse {
+    min-height: 38px;
+    padding: 7px 9px;
+    font-size: 11.5px !important;
+  }
+  body[data-pgm-theme] #advanced-monitor .adv-table-wrap { max-width: 100%; overflow-x: auto !important; }
+
+  /* Floating mascot and chat stay usable without blocking the dashboard. */
+  body[data-pgm-theme] .tepcon-card { max-width: 126px; }
+  body[data-pgm-theme] .tepcon-card .tepcon-speech {
+    max-width: 150px;
+    font-size: 10px !important;
+    line-height: 1.45;
+  }
+  body[data-pgm-theme] .tepcon-ai-panel {
+    width: min(calc(100vw - 20px), 440px);
+    max-width: calc(100vw - 20px);
+    max-height: min(72dvh, 620px);
+    min-height: min(360px, 55dvh);
+    inset-inline: 10px auto;
+  }
+}
+
+@media (max-width: 390px) {
+  body[data-pgm-theme] main { padding-inline: 7px !important; }
+  body[data-pgm-theme] #mainTabs .tab { padding-inline: 9px !important; }
+  body[data-pgm-theme] #weather .weather-day {
+    flex-basis: 86px;
+    width: 86px;
+    min-width: 86px;
+  }
+  body[data-pgm-theme] #weather .weather-hour {
+    flex-basis: 70px;
+    width: 70px;
+    min-width: 70px;
+  }
+  body[data-pgm-theme] #weather .weather-rain24-grid { grid-auto-columns: 46px; }
+}
+
+@media (min-width: 701px) and (max-width: 1024px) {
+  body[data-pgm-theme] main { padding: 14px 16px 32px; }
+  body[data-pgm-theme] .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  body[data-pgm-theme] .view .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  body[data-pgm-theme] #advanced-monitor .adv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card > span,
+  body[data-pgm-theme] #advanced-monitor .adv-ops-card > em { font-size: 11px; }
+  body[data-pgm-theme] #mainTabs .tab { min-height: 44px; }
+  body[data-pgm-theme] .site-ai-rail { padding: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-pgm-theme] #mainTabs,
+  body[data-pgm-theme] #advSubtabs,
+  body[data-pgm-theme] #weather .weather-daily-list,
+  body[data-pgm-theme] #weather .weather-hourly-list {
+    scroll-behavior: auto !important;
+    scroll-snap-type: none !important;
+  }
+  body[data-pgm-theme] .site-ai-rail *,
+  body[data-pgm-theme] #weather *,
+  body[data-pgm-theme] #advanced-monitor * {
+    animation-duration: .01ms !important;
+    transition-duration: .01ms !important;
+  }
+}

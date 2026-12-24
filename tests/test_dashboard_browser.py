@@ -751,6 +751,120 @@ class DashboardBrowserSmoke(unittest.TestCase):
                                             "desktop overview cards should use the available width")
 
 
+    def test_mobile_unified_experience_layer_keeps_controls_readable_and_contained(self) -> None:
+        # Phones and the mobile/tablet breakpoint: no page-level horizontal overflow.
+        for width in (360, 375, 390, 430, 700):
+            with self.subTest(viewport_width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                self.page.wait_for_timeout(100)
+                metrics = self.page.evaluate("""() => {
+                    const rail = document.querySelector('#siteIntelligence');
+                    const nav = document.querySelector('#mainTabs');
+                    const main = document.querySelector('main');
+                    const primary = document.querySelector('#siteAiAnalyze');
+                    const lead = document.querySelector('#siteAiLead');
+                    return {
+                        viewport: innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        main: main.getBoundingClientRect().width,
+                        nav: nav.getBoundingClientRect().width,
+                        navClient: nav.clientWidth,
+                        navScroll: nav.scrollWidth,
+                        railWidth: rail?.getBoundingClientRect().width || 0,
+                        railLeadFont: lead ? parseFloat(getComputedStyle(lead).fontSize) : 0,
+                        primaryHeight: primary ? primary.getBoundingClientRect().height : 0,
+                        tabHeight: nav.querySelector('.tab').getBoundingClientRect().height,
+                    };
+                }""")
+                self.assertLessEqual(metrics["document"], width + 1,
+                                     "mobile experience must not create page-level horizontal scrolling")
+                self.assertLessEqual(metrics["main"], width + 1)
+                self.assertLessEqual(metrics["nav"], width + 1)
+                self.assertLessEqual(metrics["railWidth"], width + 1)
+                self.assertGreaterEqual(metrics["railLeadFont"], 12)
+                self.assertGreaterEqual(metrics["primaryHeight"], 40)
+                self.assertGreaterEqual(metrics["tabHeight"], 40)
+                self.assertGreaterEqual(metrics["navScroll"], metrics["navClient"])
+
+        # Imbalance filters stack, and the canvas remains a useful landscape.
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.locator('#mainTabs .tab[data-view="imbalance"]').click()
+        self.page.wait_for_timeout(250)
+        imbalance = self.page.evaluate("""() => {
+            const grid = document.querySelector('#imbalance .imb-toolbar-grid');
+            const chart = document.querySelector('#imbalance #imbChart');
+            const detail = document.querySelector('#imbalance .imb-table-wrap');
+            const cells = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+            return {
+                columns: cells,
+                chartHeight: chart.getBoundingClientRect().height,
+                chartWidth: chart.getBoundingClientRect().width,
+                detailOverflow: getComputedStyle(detail).overflowX,
+                detailScroll: detail.scrollWidth,
+                detailWidth: detail.clientWidth,
+            };
+        }""")
+        self.assertEqual(imbalance["columns"], 1)
+        self.assertGreaterEqual(imbalance["chartHeight"], 260)
+        self.assertLessEqual(imbalance["chartHeight"], 370)
+        self.assertLessEqual(imbalance["chartWidth"], 390)
+        self.assertIn(imbalance["detailOverflow"], ("auto", "scroll"))
+        self.assertGreaterEqual(imbalance["detailScroll"], imbalance["detailWidth"])
+
+        # Daily and hourly forecasts use independent, touch-scrollable card rails.
+        self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+        self.page.wait_for_selector("#weatherDaily button[data-weather-date]", timeout=20000)
+        self.page.wait_for_selector("#weatherHourly .weather-hour", timeout=20000)
+        weather = self.page.evaluate("""() => {
+            const daily = document.querySelector('#weatherDaily');
+            const hourly = document.querySelector('#weatherHourly');
+            const day = daily.querySelector('.weather-day');
+            const hour = hourly.querySelector('.weather-hour');
+            const summary = document.querySelector('#weather .weather-summary-strip');
+            return {
+                dailyDisplay: getComputedStyle(daily).display,
+                dailyOverflow: getComputedStyle(daily).overflowX,
+                dayWidth: day.getBoundingClientRect().width,
+                dayMinHeight: parseFloat(getComputedStyle(day).minHeight),
+                dayCaption: parseFloat(getComputedStyle(day.querySelector('.weather-day-pop')).fontSize),
+                hourlyDisplay: getComputedStyle(hourly).display,
+                hourlyOverflow: getComputedStyle(hourly).overflowX,
+                hourWidth: hour.getBoundingClientRect().width,
+                hourCaption: parseFloat(getComputedStyle(hour.querySelector('.weather-hour-time')).fontSize),
+                summaryColumns: getComputedStyle(summary).gridTemplateColumns.split(' ').length,
+            };
+        }""")
+        self.assertEqual(weather["dailyDisplay"], "flex")
+        self.assertIn(weather["dailyOverflow"], ("auto", "scroll"))
+        self.assertGreaterEqual(weather["dayWidth"], 84)
+        self.assertGreaterEqual(weather["dayMinHeight"], 136)
+        self.assertGreaterEqual(weather["dayCaption"], 10)
+        self.assertEqual(weather["hourlyDisplay"], "flex")
+        self.assertIn(weather["hourlyOverflow"], ("auto", "scroll"))
+        self.assertGreaterEqual(weather["hourWidth"], 68)
+        self.assertGreaterEqual(weather["hourCaption"], 10)
+        self.assertEqual(weather["summaryColumns"], 2)
+
+        # Advanced monitoring gets readable two-column KPI cards and non-sticky quick navigation.
+        self.page.locator('#mainTabs .tab[data-view="advanced-monitor"]').click()
+        self.page.wait_for_timeout(300)
+        advanced = self.page.evaluate("""() => {
+            const cards = document.querySelector('#advanced-monitor .adv-ops-cards');
+            const subtabs = document.querySelector('#advSubtabs .adv-subtab');
+            const small = subtabs?.querySelector('small');
+            const quick = document.querySelector('#advPanelQuickNav');
+            return {
+                columns: cards ? getComputedStyle(cards).gridTemplateColumns.split(' ').length : 0,
+                subtabHeight: subtabs?.getBoundingClientRect().height || 0,
+                subtabCaption: small ? parseFloat(getComputedStyle(small).fontSize) : 0,
+                quickPosition: quick ? getComputedStyle(quick).position : 'none',
+            };
+        }""")
+        self.assertLessEqual(advanced["columns"], 2)
+        self.assertGreaterEqual(advanced["subtabHeight"], 52)
+        self.assertGreaterEqual(advanced["subtabCaption"], 10)
+        self.assertNotEqual(advanced["quickPosition"], "sticky")
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
