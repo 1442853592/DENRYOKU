@@ -62,8 +62,8 @@ body.pgm-layout-editing .pgm-layout-toolbar{display:flex}
 }
 .pgm-layout-editing .pgm-layout-resize-handle{display:block}
 .pgm-layout-resize-handle:hover{background:rgba(105,201,224,.55);border-color:#a8f0ff}
-.pgm-layout-resize-x{top:48px;right:-4px;bottom:24px;width:9px;min-height:32px;cursor:ew-resize}
-.pgm-layout-resize-y{left:18px;right:27px;bottom:-4px;height:9px;min-width:40px;cursor:ns-resize}
+.pgm-layout-resize-x{top:48px;right:0;bottom:24px;width:9px;min-height:32px;cursor:ew-resize}
+.pgm-layout-resize-y{left:18px;right:27px;bottom:0;height:9px;min-width:40px;cursor:ns-resize}
 .pgm-layout-resize-both{
  right:-5px;bottom:-5px;width:19px;height:19px;cursor:nwse-resize;
  border-radius:5px 2px 7px 2px;
