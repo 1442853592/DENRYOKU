@@ -434,8 +434,6 @@ function renderNow(){
  const flow=node(copy,'div','');renderWeatherFlow(flow,dayRow,dayInfo,'weather-weather-flow--hero');
  node(copy,'div','weather-current-condition',dayInfo.label);
  node(copy,'div','weather-current-feels',isToday?'体感 '+n(feels,1)+'°C':(plan.transition?plan.fromTime+' → '+(plan.toTime||''):'時間帯ごとの予報'));
- const sceneWrap=node(main,'div','weather-scene-wrap'),scene=node(sceneWrap,'div','weather-current-scene');renderWeatherScene(scene,plan,selectedForecastDate||today);
- node(sceneWrap,'div','weather-scene-caption',plan.transition?conditionName(plan.from)+' → '+conditionName(plan.to):conditionName(mainKind));
  const meta=node(root,'div','weather-current-meta');let metrics=[];
  if(isToday)metrics=[['最高 / 最低',n(dayRow.temperature_2m_max,0)+'° / '+n(dayRow.temperature_2m_min,0)+'°'],['湿度',n(humidity,0)+'%'],['風速',n(wind,1)+' m/s'],['降水確率',n(dayInfo.pop,0)+'%']];
  else{const temps=hourly.map(row=>Number(row.temperature_2m)).filter(Number.isFinite),average=temps.length?temps.reduce((sum,value)=>sum+value,0)/temps.length:null;metrics=[['平均気温',average===null?'—':n(average,1)+'°'],['降水確率',n(dayRow.precipitation_probability_max,0)+'%'],['予想雨量',n(dayInfo.rainTotal,1)+' mm'],['最大風速',n(dayRow.wind_speed_10m_max,1)+' m/s']]}
