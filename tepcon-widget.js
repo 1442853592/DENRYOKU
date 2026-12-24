@@ -318,6 +318,112 @@ function initTepconAi(){
   input.focus();
  }
  function closePanel(){panel.hidden=true;launcher.focus()}
+
+  function aiPick(source,keys){
+   var out={};
+   keys.forEach(function(key){if(source&&Object.prototype.hasOwnProperty.call(source,key))out[key]=source[key]});
+   return out;
+  }
+  function aiSampleRows(rows,limit){
+   var list=Array.isArray(rows)?rows:[];
+   if(list.length<=limit)return list.slice();
+   if(limit<=1)return list.slice(-1);
+   var out=[],last=-1;
+   for(var i=0;i<limit;i++){
+    var index=Math.round(i*(list.length-1)/(limit-1));
+    if(index!==last){out.push(list[index]);last=index}
+   }
+   return out;
+  }
+  function aiCompactWeather(source,modelLimit,hourLimit){
+   if(!source||typeof source!=='object')return null;
+   var region=Array.isArray(source.regions)?source.regions[0]:null;
+   if(!region)return aiPick(source,['updatedAt','selectedArea','forecastWindowStart','forecastHours','timezone','providers','notes']);
+   var inputs=region.sources||{},jma=inputs.jma||{},open=inputs.open_meteo||{},met=inputs.met_no||{};
+   var warning=jma.warning||jma.alert||{},models={};
+   Object.entries(open.models||{}).slice(0,modelLimit).forEach(function(entry){
+    var model=entry[1]||{},current=model.current||{};
+    models[entry[0]]={
+     modelName:model.modelName,checkedAt:model.checkedAt,
+     current:aiPick(current,['temperature_2m','apparent_temperature','relative_humidity_2m','precipitation','rain','weather_code','wind_speed_10m','cloud_cover']),
+     hourly:aiSampleRows(model.hourly,hourLimit).map(function(row){return aiPick(row,['time','temperature_2m','precipitation_probability','precipitation','rain','wind_speed_10m','cloud_cover','cloud_cover_low','cloud_cover_mid','cloud_cover_high','shortwave_radiation','direct_radiation','diffuse_radiation','direct_normal_irradiance','sunshine_duration','is_day'])}),
+     daily:(Array.isArray(model.daily)?model.daily:[]).slice(0,7).map(function(row){return aiPick(row,['date','temperature_2m_max','temperature_2m_min','precipitation_probability_max','precipitation_sum'])})
+    };
+   });
+   var metCurrent=met.current||{};
+   return {
+    updatedAt:source.updatedAt,selectedArea:source.selectedArea,forecastWindowStart:source.forecastWindowStart,
+    forecastHours:source.forecastHours,timezone:source.timezone,providers:source.providers||{},
+    regions:[{area:region.area,city:region.city,sources:{
+     jma:{status:jma.status,publishedAt:jma.publishedAt,
+      daily:(Array.isArray(jma.daily)?jma.daily:[]).slice(0,7).map(function(row){return aiPick(row,['date','weather','pop','temperature','minTemp','maxTemp'])}),
+      warning:{headline:warning.headline,activeCount:warning.activeCount,scope:warning.scope}},
+     open_meteo:{status:open.status,models:models},
+     met_no:{status:met.status,
+      current:aiPick(metCurrent,['temperature_2m','relative_humidity_2m','precipitation','wind_speed_10m']),
+      hourly:aiSampleRows(met.hourly,hourLimit).map(function(row){return aiPick(row,['time','temperature_2m','precipitation'])})}
+    }}],
+    notes:(Array.isArray(source.notes)?source.notes:[]).slice(0,4).map(function(item){return String(item).slice(0,180)})
+   };
+  }
+  function aiCompactSnapshot(source){
+   source=source&&typeof source==='object'?source:{};
+   var result={};
+   if(source.sourceStamp)result.sourceStamp=source.sourceStamp;
+   if(source.power){
+    var power=source.power;
+    result.power={updated:power.updated,
+     records:(Array.isArray(power.records)?power.records:[]).slice(-10).map(function(row){return aiPick(row,['area','ts','demand','supply','generation','solar','wind','hydro','thermal','nuclear','tie'])}),
+     areaStatus:(Array.isArray(power.areaStatus)?power.areaStatus:[]).slice(0,10).map(function(row){return aiPick(row,['area','latest','status','warning','fetchState'])})};
+   }
+   if(source.occto){
+    var occto=source.occto;
+    result.occto={updated:occto.updated,sourceDataUpdated:occto.sourceDataUpdated,selectedAt:occto.selectedAt,defaultTargetDate:occto.defaultTargetDate,
+     areas:(Array.isArray(occto.areas)?occto.areas:[]).slice(0,10).map(function(row){return aiPick(row,['area','targetDate','time','demandMW','supplyMW','reserveMW','reserveRate','blockReserveRate'])}),
+     blocks:(Array.isArray(occto.blocks)?occto.blocks:[]).slice(0,6).map(function(row){return aiPick(row,['label','ts','reserveRate','usageRate','blockDemandMW','blockSupplyMW','blockReserveMW'])})};
+   }
+   if(source.imbalanceIndex)result.imbalanceIndex=aiPick(source.imbalanceIndex,['updated']);
+   if(source.solar){
+    result.solar={updated:source.solar.updated,areas:(Array.isArray(source.solar.areas)?source.solar.areas:[]).slice(0,10).map(function(row){
+     return {area:row.area,sourceUpdated:row.sourceUpdated,fetchStatus:row.fetchStatus,
+      today:row.today&&row.today.label,tomorrow:row.tomorrow&&row.tomorrow.label,
+      dayAfterTomorrow:row.dayAfterTomorrow&&row.dayAfterTomorrow.label};
+    })};
+   }
+   if(source.month){
+    result.month={month:source.month.month,updated:source.month.updated,
+     records:(Array.isArray(source.month.records)?source.month.records:[]).slice(-10).map(function(row){return aiPick(row,['area','date','period','shortage','surplus'])})};
+   }
+   return result;
+  }
+  function buildTepconRequest(question,history,data,compactMode){
+   var modes=compactMode?
+    [{history:2,chars:220,records:48,models:1,hours:18},{history:1,chars:160,records:24,models:1,hours:12}]:
+    [{history:4,chars:420,records:144,models:3,hours:24},{history:4,chars:360,records:96,models:2,hours:24},{history:3,chars:300,records:72,models:2,hours:18}];
+   var lastBody='';
+   for(var m=0;m<modes.length;m++){
+    var mode=modes[m],payloadData=aiCompactSnapshot(data);
+    if(data&&data.powerHistory){
+     var original=Array.isArray(data.powerHistory.records)?data.powerHistory.records:[];
+     var sampled=aiSampleRows(original,mode.records);
+     payloadData.powerHistory={area:data.powerHistory.area,updatedAt:data.powerHistory.updatedAt,
+      windowStart:data.powerHistory.windowStart,windowEnd:data.powerHistory.windowEnd,
+      recordCount:data.powerHistory.recordCount,
+      interval:String(data.powerHistory.interval||'')+(sampled.length<original.length?' 送信サイズ調整のため元の実観測行を時系列から等間隔抽出。平均・補間はしていません。':''),
+      records:sampled.map(function(row){return aiPick(row,['ts','area','demand','solar','generation','wind','measurementInterval','sourceType'])})};
+    }
+    if(data&&data.weather)payloadData.weather=aiCompactWeather(data.weather,mode.models,mode.hours);
+    var safeHistory=(Array.isArray(history)?history:[]).slice(-mode.history).map(function(item){
+     return {role:item.role,content:String(item.content||'').slice(-mode.chars)};
+    });
+    lastBody=JSON.stringify({message:question,history:safeHistory,data:payloadData});
+    if(new Blob([lastBody]).size<=56*1024)return lastBody;
+   }
+   if(!compactMode)return buildTepconRequest(question,history,data,true);
+   if(new Blob([lastBody]).size>64*1024)throw Error('送信データを十分に小さくできなかったよ。質問を分けてもう一度試してね。');
+   return lastBody;
+  }
+
  async function readAiStream(response,onDelta){
   if(!response.body||typeof response.body.getReader!=='function')throw Error('AIストリームを読み取れませんでした');
   var reader=response.body.getReader(),decoder=new TextDecoder(),buffer='',answer='';
@@ -333,7 +439,7 @@ function initTepconAi(){
   busy=true;send.disabled=true;input.disabled=true;
   addMessage('user',text);
   var thinking=addMessage('assistant','うーん…データを確認しながら考えているよ。','is-loading');
-  var priorHistory=chatHistory.slice(-6).map(function(item){return {role:item.role,content:String(item.content||'').slice(0,650)}});
+  var priorHistory=chatHistory.slice(-4).map(function(item){return {role:item.role,content:String(item.content||'').slice(-420)}});
   chatHistory.push({role:'user',content:text});
   try{
     var siteTerms=/(電力|需給|予備率|需要|供給力|供給|予備力|発電|エリア|広域|インバランス|太陽光|出力制御|再エネ|電源構成|電力市場|JEPX|OCCTO|気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
@@ -353,10 +459,19 @@ function initTepconAi(){
      var weatherContext=window.PGM_WEATHER_AI_CONTEXT();if(weatherContext)requestData.weather=weatherContext;
     }
     var gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim();
-    var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
+    var chatUrl=gateway.replace(/\/$/,'')+'/tepcon-chat';
+    var requestBody=buildTepconRequest(text,priorHistory,requestData,false);
+    var response=await fetch(chatUrl,{
      method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
-     headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:priorHistory,data:requestData})
+     headers:{'Content-Type':'application/json'},body:requestBody
     });
+    if(response.status===413){
+     requestBody=buildTepconRequest(text,priorHistory,requestData,true);
+     response=await fetch(chatUrl,{
+      method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
+      headers:{'Content-Type':'application/json'},body:requestBody
+     });
+    }
     if(!response.ok){var errorPayload={};try{errorPayload=await response.json()}catch(_){}throw new Error(errorPayload.message||('AI応答エラー（HTTP '+response.status+'）'))}
     var answer='',answerBody=thinking.querySelector('.tepcon-ai-message-body');
     if((response.headers.get('content-type')||'').toLowerCase().includes('text/event-stream')){

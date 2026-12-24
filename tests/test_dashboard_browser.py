@@ -6,6 +6,7 @@ Run from the repository root after starting a local HTTP server:
 """
 from __future__ import annotations
 
+import json
 import os
 import unittest
 from playwright.sync_api import sync_playwright
@@ -487,6 +488,77 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(chat.is_visible(), "Tepcon AI chat should open on mobile")
         chat_width = chat.evaluate("(node) => node.getBoundingClientRect().width")
         self.assertLessEqual(chat_width, viewport - 12, "mobile AI chat should stay inside the screen")
+
+    def test_tepcon_ai_compacts_long_context_before_sending(self) -> None:
+        captured: dict[str, object] = {}
+
+        def mock_chat(route) -> None:
+            captured["body"] = route.request.post_data or ""
+            route.fulfill(
+                status=200,
+                content_type="application/json",
+                body='{"reply":"送信データを整理できたよ。"}',
+            )
+
+        self.page.route("**/tepcon-chat", mock_chat)
+        self.page.evaluate("""() => {
+          const models = {};
+          for (let m = 0; m < 4; m++) {
+            models['model_' + m] = {
+              modelName: 'Forecast model ' + m,
+              checkedAt: '2026-12-24T12:00:00+09:00',
+              current: {temperature_2m: 12, cloud_cover: 40, precipitation: 0, wind_speed_10m: 3},
+              hourly: Array.from({length: 24}, (_, i) => ({
+                time: '2026-12-25T' + String(i).padStart(2, '0') + ':00',
+                temperature_2m: 10 + i / 3, precipitation_probability: 25,
+                precipitation: 0.1, rain: 0, wind_speed_10m: 3, cloud_cover: 40,
+                cloud_cover_low: 20, cloud_cover_mid: 30, cloud_cover_high: 50,
+                shortwave_radiation: 200, direct_radiation: 120, diffuse_radiation: 80,
+                direct_normal_irradiance: 300, sunshine_duration: 2400, is_day: 1
+              })),
+              daily: Array.from({length: 7}, (_, i) => ({
+                date: '2026-12-' + String(25 + i).padStart(2, '0'),
+                temperature_2m_max: 15, temperature_2m_min: 5,
+                precipitation_probability_max: 30, precipitation_sum: 1
+              }))
+            };
+          }
+          window.PGM_WEATHER_AI_CONTEXT = () => ({
+            updatedAt: '2026-12-24T12:00:00+09:00', selectedArea: '東京',
+            forecastWindowStart: '2026-12-25T00:00', forecastHours: 24, timezone: 'Asia/Tokyo',
+            providers: {jma:{name:'JMA',status:'ok'},open_meteo:{name:'Open-Meteo',status:'ok'},met_no:{name:'MET Norway',status:'ok'}},
+            regions: [{
+              area:'東京',city:'東京',
+              sources:{
+                jma:{status:'ok',publishedAt:'2026-12-24T11:00:00+09:00',
+                  daily:Array.from({length:7},(_,i)=>({date:'2026-12-'+String(25+i).padStart(2,'0'),weather:'晴れ時々曇り',pop:20,temperature:12,minTemp:5,maxTemp:15})),
+                  warning:{headline:'警報なし',activeCount:0,items:Array.from({length:80},()=>({code:'00',status:'none'}))}},
+                open_meteo:{status:'ok',models},
+                met_no:{status:'ok',current:{temperature_2m:12,relative_humidity_2m:55,precipitation:0,wind_speed_10m:3},
+                  hourly:Array.from({length:24},(_,i)=>({time:'2026-12-25T'+String(i).padStart(2,'0')+':00',temperature_2m:12,precipitation:0}))}
+              }
+            }],
+            notes:Array.from({length:8},()=> '天気情報の参考メモ')
+          });
+        }""")
+        self.page.locator(".tepcon-ai-launch").click()
+        self.page.locator(".tepcon-ai-input").fill(
+            "東京の電力需給と明日の需要・太陽光の予測を、過去実績と天気予報から分析して"
+        )
+        self.page.locator(".tepcon-ai-send").click()
+        self.page.locator(".tepcon-ai-message.is-loading").wait_for(state="detached", timeout=20000)
+        self.assertIn("body", captured, "Tepcon should send a chat request")
+        body = str(captured["body"])
+        payload = json.loads(body)
+        self.assertLess(len(body.encode("utf-8")), 60 * 1024,
+                        "Tepcon request must stay safely under the Worker 64 KiB body limit")
+        self.assertLessEqual(len(payload.get("history", []), 4))
+        data = payload.get("data", {})
+        self.assertLessEqual(len(data.get("powerHistory", {}).get("records", [])), 144,
+                             "history observations should be sampled before sending")
+        regions = data.get("weather", {}).get("regions", [])
+        models = regions[0].get("sources", {}).get("open_meteo", {}).get("models", {}) if regions else {}
+        self.assertLessEqual(len(models), 3, "only the leading forecast models should be sent")
 
     def test_mobile_navigation_controls_and_type_scale_are_usable(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
