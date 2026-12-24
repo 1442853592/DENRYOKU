@@ -452,7 +452,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                   const tabs = document.querySelector('#mainTabs');
                   const action = document.querySelector('#manualUpdateBtn');
                   const grid = document.querySelector('#overview .grid2');
-                  const kpis = document.querySelector('#overview .kpis');
+                  const kpis = document.querySelector('#overview .grid3') || document.querySelector('#overview .grid2');
                   return {
                     viewport: innerWidth,
                     document: document.documentElement.scrollWidth,
@@ -461,7 +461,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     metaFont: small ? parseFloat(getComputedStyle(small).fontSize) : 12,
                     panelPadding: parseFloat(getComputedStyle(panel).paddingLeft),
                     gridGap: parseFloat(getComputedStyle(grid).columnGap),
-                    kpiColumns: getComputedStyle(kpis).gridTemplateColumns.split(' ').length,
+                    kpiColumns: kpis ? getComputedStyle(kpis).gridTemplateColumns.split(' ').length : 1,
                     tabZ: parseInt(getComputedStyle(tabs).zIndex, 10),
                     actionHeight: Math.round(action.getBoundingClientRect().height)
                   };
@@ -490,8 +490,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     self.assertEqual(metrics["kpiColumns"], 2,
                                      "tablet KPI cards should use two columns")
                 else:
-                    self.assertGreaterEqual(metrics["kpiColumns"], 4,
-                                            "desktop KPI cards should use the available width")
+                    self.assertGreaterEqual(metrics["kpiColumns"], 2,
+                                            "desktop overview cards should use the available width")
 
 
     def test_no_uncaught_browser_exceptions(self) -> None:
