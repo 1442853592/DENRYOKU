@@ -137,7 +137,7 @@ jobs:
           if "bindImbalance();loadImbalance();" not in html:
               raise SystemExit("インバランス画面の初期化処理がありません")
           balance_chart_start = html.find("function drawBalance(){")
-          balance_chart_end = html.find("\\nfunction drawMix(){", balance_chart_start)
+          balance_chart_end = html.find("\nfunction drawMix(){", balance_chart_start)
           balance_chart = html[balance_chart_start:balance_chart_end]
           if (
               "需要・供給力の推移" not in html
@@ -182,7 +182,7 @@ jobs:
               if required not in grid_js:
                   raise SystemExit(f"OCCTO 02フライトレコーダーの必須処理がありません: {required}")
           recorder_start = grid_js.find("function drawHistory(){")
-          recorder_end = grid_js.find("\\nfunction renderTimeline(){", recorder_start)
+          recorder_end = grid_js.find("\nfunction renderTimeline(){", recorder_start)
           recorder_draw = grid_js[recorder_start:recorder_end]
           if (
               "generationValues" in recorder_draw

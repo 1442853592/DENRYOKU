@@ -313,7 +313,7 @@ async function loadGenerationMix(){
 
 async function syncData(){
  if(state.syncing)return;state.syncing=true;const button=$('pgmCommandSync'),note=$('pgmSyncStatus');button.disabled=true;button.textContent='同期中…';note.textContent='需給・OCCTO・太陽光・価格の各データ取得を確認しています。';
- try{const hooks=window.PGM_RECOVERY_HOOKS||{},jobs=[];if(typeof hooks.power==='function')jobs.push(hooks.power());if(typeof hooks.occto02==='function')jobs.push(hooks.occto02());if(typeof hooks.solar==='function')jobs.push(hooks.solar());if(typeof hooks.imbalance==='function')jobs.push(hooks.imbalance());if(!jobs.length)throw new Error('既存のデータ取得フックが見つかりません');const results=await Promise.allSettled(jobs);const failed=results.filter(x=>x.status==='rejected');await Promise.all([loadGenerationMix(),loadOcctoGeneration()]);state.lastSignature='';refresh();note.textContent=failed.length?'一部未取得 '+failed.length+'件。各元タブの状態も確認してください。':'データ同期要求が完了しました。公表元の更新遅延はそのまま表示します。'}
+ try{const hooks=window.PGM_RECOVERY_HOOKS||{},jobs=[];if(typeof hooks.power==='function')jobs.push(hooks.power());if(typeof hooks.occto02==='function')jobs.push(hooks.occto02());if(typeof hooks.solar==='function')jobs.push(hooks.solar());if(typeof hooks.imbalance==='function')jobs.push(hooks.imbalance());if(!jobs.length)throw new Error('既存のデータ取得フックが見つかりません');const results=await Promise.allSettled(jobs);const failed=results.filter(x=>x.status==='rejected');await loadGenerationMix();state.lastSignature='';refresh();note.textContent=failed.length?'一部未取得 '+failed.length+'件。各元タブの状態も確認してください。':'データ同期要求が完了しました。公表元の更新遅延はそのまま表示します。'}
  catch(error){note.textContent='同期に失敗しました：'+error.message}
  finally{state.syncing=false;button.disabled=false;button.textContent='↻ データ同期'}
 }
