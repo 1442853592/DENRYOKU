@@ -30,17 +30,77 @@ def load_json(path: Path, fallback):
 
 def fetch_area(item):
     area, _english, filename = item
-    url = BASE_URL + filename
-    raw = download(url)
-    parsed = parse_feed(raw, area)
-    rows = [record for _stamp, record in parsed]
-    if not rows:
-        raise RuntimeError(f"{area}: generation CSV has no parseable records")
-    return area, url, rows
+    hub_url = BASE_URL + filename
+    hub_error = None
+    hub_rows = None
+    official_error = None
+    official_rows = None
+    official_url = None
+
+    # Tokyo publishes a continuously refreshed official 30-minute fuel-mix CSV.
+    # Other areas remain on the consolidated source until an official,
+    # directly downloadable fuel-mix feed is verified and its schema supported.
+    if area == "東京":
+        now = datetime.now(JST)
+        official_url = (
+            "https://www.tepco.co.jp/forecast/html/images/"
+            f"eria_jukyu_{now:%Y%m}_03.csv"
+        )
+        try:
+            raw = download(
+                official_url,
+                referer="https://www.tepco.co.jp/forecast/html/area_jukyu-j.html",
+            )
+            parsed = parse_feed(raw, area)
+            official_rows = [record for _stamp, record in parsed]
+            if not official_rows:
+                raise RuntimeError("official CSV has no parseable records")
+        except Exception as exc:
+            official_error = f"{type(exc).__name__}: {exc}"
+
+    try:
+        raw = download(hub_url)
+        parsed = parse_feed(raw, area)
+        hub_rows = [record for _stamp, record in parsed]
+        if not hub_rows:
+            raise RuntimeError("consolidated CSV has no parseable records")
+    except Exception as exc:
+        hub_error = f"{type(exc).__name__}: {exc}"
+
+    if official_rows and hub_rows:
+        official_latest = max(row["ts"] for row in official_rows)
+        hub_latest = max(row["ts"] for row in hub_rows)
+        if official_latest >= hub_latest:
+            return area, official_url, official_rows, "official", "東京電力公式CSVを使用", official_error
+        return area, hub_url, hub_rows, "hub-fallback", (
+            f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、"
+            "観測時刻が新しい集約CSVを採用"
+        ), official_error
+
+    if official_rows:
+        return area, official_url, official_rows, "official", (
+            "東京電力公式CSVを使用（比較用集約CSVを取得できず）"
+        ), hub_error
+
+    if hub_rows:
+        note = (
+            "公式燃料種別CSVの自動取得ルート未検証のため、集約CSVを使用"
+            if area != "東京"
+            else "東京電力公式CSVを取得・解析できず、集約CSVへフォールバック"
+        )
+        if official_error:
+            note += f"（公式取得エラー: {official_error}）"
+        return area, hub_url, hub_rows, "hub-fallback", note, official_error
+
+    raise RuntimeError(
+        f"{area}: official={official_error or 'not configured'}; "
+        f"hub={hub_error or 'not configured'}"
+    )
 
 
 def self_test():
     from fetch_power import parse_feed
+
     sample = """Date and Time,Area Demand (MW),Nuclear,Thermal (LNG),Thermal (Coal),Thermal (Oil),Thermal (Other),Hydroelectric,Geothermal,Biomass,Solar PV Output,Solar PV Curtailment,Wind Power Output,Wind Power Curtailment,Pumped Storage,Battery Storage,Interconnected Lines,Others,Total
 2026-12-24 00:00,1000,100,200,100,10,0,50,0,10,20,0,5,0,0,0,30,0,525
 """
@@ -51,7 +111,19 @@ def self_test():
     assert row["areaSupply"] == 52.5
     assert row["solar"] == 2.0 and row["demand"] == 100.0
     assert row["supply"] is None
-    print("[OK] generation mix parser self-test")
+
+    tepco_sample = """エリア需給実績（万kW）
+日付,時刻,エリア需要（万kW）,原子力,火力LNG,火力石炭,火力石油,火力その他,水力,地熱,バイオマス,太陽光発電,風力発電,揚水発電,蓄電池,連系線受電,その他,合計（万kW）
+2026/12/24,00:00,100,10,20,15,2,1,5,0,1,3,4,0,0,0,1,62
+"""
+    rows = parse_feed(tepco_sample, "東京")
+    assert len(rows) == 1
+    official = rows[0][1]
+    assert official["demand"] == 100.0
+    assert official["generation"] == 62.0
+    assert official["thermal"] == 38.0
+    assert official["solar"] == 3.0 and official["wind"] == 4.0
+    print("[OK] generation mix parser self-test (hub + TEPCO official)")
 
 
 def main():
@@ -77,7 +149,7 @@ def main():
     cutoff = now - timedelta(hours=48)
     for area, _english, _filename in AREAS:
         if area in fetched:
-            _area, url, rows = fetched[area]
+            _area, url, rows, source_type, source_warning, official_error = fetched[area]
             rows = sorted(rows, key=lambda x: x["ts"])
             usable = []
             for row in rows:
@@ -91,9 +163,35 @@ def main():
                     usable.append(row)
             if usable:
                 newest = usable[-1]
-                latest.append({**newest, "sourceUrl": url, "sourceName": "Japanese Electricity Market Data Hub（各エリア需給・電源別実績CSV）", "sourceUpdated": None, "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "recordKind": "generation-mix"})
-                window_records.extend({**row, "sourceUrl": url, "recordKind": "generation-mix"} for row in usable)
-                statuses.append({"area": area, "status": "ok" if newest["ts"][:10] == today else "stale", "latest": newest["ts"], "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "sourceUrl": url, "records48h": len(usable), "fetchError": None})
+                age_hours = max(0.0, (now - datetime.strptime(newest["ts"], "%Y-%m-%d %H:%M")).total_seconds() / 3600)
+                fresh = newest["ts"][:10] == today and age_hours <= 3
+                status = "ok" if fresh and source_type == "official" else ("fallback" if fresh else "stale")
+                source_name = (
+                    "東京電力公式・エリア需給実績CSV"
+                    if source_type == "official"
+                    else "Japanese Electricity Market Data Hub（公式未対応エリアの代替CSV）"
+                )
+                warning = source_warning if source_type != "official" else None
+                latest.append({
+                    **newest, "sourceUrl": url, "sourceName": source_name,
+                    "sourceType": source_type, "sourceUpdated": None,
+                    "dataTimestamp": newest["ts"],
+                    "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+                    "recordKind": "generation-mix", "warning": warning,
+                })
+                window_records.extend({
+                    **row, "sourceUrl": url, "sourceName": source_name,
+                    "sourceType": source_type, "recordKind": "generation-mix",
+                } for row in usable)
+                statuses.append({
+                    "area": area, "status": status, "fetchState": "success",
+                    "sourceType": source_type, "latest": newest["ts"],
+                    "dataTimestamp": newest["ts"],
+                    "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
+                    "sourceUrl": url, "sourceName": source_name,
+                    "records48h": len(usable), "warning": warning,
+                    "officialFetchError": official_error, "fetchError": None,
+                })
             else:
                 errors[area] = "No recent records within 48 hours"
         if area in errors:
@@ -109,13 +207,14 @@ def main():
     payload = {
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
-        "source": "https://japanesepower.org/downloadJapanesePowerMarketData.html",
-        "sourceDescription": "9エリアの30分需要・電源別発電実績。データ元一覧に掲載された地域別CSV。元データの観測時刻を維持し、エリアごとに最新コマを選択。",
+        "source": "hybrid: official TSO CSV + Japanese Electricity Market Data Hub fallback",
+        "sourceDescription": "東京は東京電力公式の30分電源別実績CSVを集約CSVと時刻比較して採用。公式の燃料種別CSVを自動取得・解析できることを確認できていない他8エリアは集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
         "unit": "万kW",
         "interval": "30分値",
         "areas": [x[0] for x in AREAS],
         "latestByArea": latest,
         "areaStatus": statuses,
+        "fallbackAreas": [row["area"] for row in statuses if row.get("sourceType") != "official"],
         "records48h": window_records,
         "errors": errors,
     }
