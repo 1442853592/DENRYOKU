@@ -2198,6 +2198,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="weather-center.css?v=20261224-weather1">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout5">
 <link rel="stylesheet" href="site-typography.css?v=20261224-type1">
+<link rel="stylesheet" href="site-readability.css?v=20261224-a11y1">
 </head>
 <body data-pgm-theme="true">
 <header><div class="brand"><div class="mark" role="img" aria-label="EIT 電力系統エンブレム">
@@ -2250,6 +2251,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </div>
   <span class="tab-reorder-hint" id="tabReorderHint" aria-live="polite">「配置を編集」からタブをつかんで移動</span>
 </div>
+
+<section class="readability-toolbar" aria-label="表示と読みやすさの設定">
+ <div class="readability-intro">
+  <b>読みやすさ設定</b>
+  <span>文字サイズやコントラストをお好みに調整できます</span>
+ </div>
+ <div class="readability-options">
+  <span class="readability-label" id="readabilitySizeLabel">文字サイズ</span>
+  <div class="readability-size-group" role="group" aria-labelledby="readabilitySizeLabel">
+   <button type="button" data-readability-size="standard" aria-pressed="true">標準</button>
+   <button type="button" data-readability-size="large" aria-pressed="false">大きく</button>
+   <button type="button" data-readability-size="xlarge" aria-pressed="false">特大</button>
+  </div>
+  <button type="button" class="readability-contrast" id="readabilityContrast" aria-pressed="false">高コントラスト</button>
+  <span class="readability-feedback" id="readabilityFeedback" role="status" aria-live="polite"></span>
+ </div>
+</section>
 <nav class="tabs" id="mainTabs">
 <button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="weather" data-default-label="天気">天気</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
 </nav>
@@ -4783,5 +4801,6 @@ window.addEventListener('resize',()=>{
 <script src="grid-command-center.js?v=20261224-recorderareas1"></script>
 <script src="site-experience.js?v=20261223-experience2"></script>
 <script src="site-quality-monitor.js?v=20261224-quality1"></script>
+<script src="site-readability.js?v=20261224-a11y1"></script>
 
 </body></html>
