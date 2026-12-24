@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#07111f"><meta name="description" content="全国9エリアの電力需給・広域予備率・インバランス価格・再エネ出力制御を横断監視するシステム"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#07111f"><meta name="description" content="全国9エリアの電力需給・広域予備率・インバランス価格・再エネ出力制御を横断監視するシステム"><link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>全国電力需給・総合監視システム（自動更新）</title>
 <style>
 :root{--bg:#07111f;--panel:#101e30;--panel2:#14263b;--line:#263b52;--muted:#8da3ba;--text:#e7f0fa;--cyan:#91bd9c;--green:#69c18f;--yellow:#f4c45e;--red:#ff6577;--blue:#6d9cff}
@@ -62,19 +62,9 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
 .solar-source-card .solar-outlook-item .good{color:var(--green);background:#123c35}
 .solar-source-card .solar-outlook-item .warn{color:var(--yellow);background:#40351d}
 .solar-source-card .solar-outlook-item .bad{color:var(--red);background:#421f2b}
-.solar-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.solar-source-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.solar-source-card h2{margin:2px 0}.solar-source-card h2 span{display:block;margin:4px 0 0;font-size:11px}.solar-source-card .btn{display:inline-block;text-decoration:none;color:var(--text);margin:5px 0}.solar-source-card p{margin:2px 0}@media(max-width:600px){.solar-source-grid{grid-template-columns:1fr}}\n@media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}.heading{align-items:start;flex-direction:column}header{padding:13px 16px}main{padding:18px 14px}.topright .hide{display:none}}
-@media(max-width:600px){
- main{padding:14px 10px 28px}
- header{padding:10px 12px}
- .brand{gap:8px}.mark{width:32px;height:32px}
- .heading h1{font-size:21px}
- .kpis{gap:8px}.panel{padding:12px}
- .kpi-value{font-size:22px}
- .occto-history td{min-width:70px;padding:8px 6px}
- .occto-history th:first-child,.occto-history td:first-child{min-width:76px}
- .source{align-items:flex-start;flex-direction:column}
-}
-@media(max-width:480px){.kpi-value{font-size:21px}.brand b{font-size:12px}.topright{gap:6px;font-size:10px}}
+.solar-source-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.solar-source-card{display:flex;flex-direction:column;align-items:flex-start;gap:5px}.solar-source-card h2{margin:2px 0}.solar-source-card h2 span{display:block;margin:4px 0 0;font-size:11px}.solar-source-card .btn{display:inline-block;text-decoration:none;color:var(--text);margin:5px 0}.solar-source-card p{margin:2px 0}\n
+
+
 
 /* Highlight the selected area in the imbalance detail table. */
 #imbDetailRows tr.imb-selected-row td{
@@ -87,59 +77,12 @@ footer{border-top:1px solid var(--line);padding:16px 26px;color:var(--muted);fon
  box-shadow:inset 3px 0 0 #36c5e8,inset 0 1px 0 #36c5e8,inset 0 -1px 0 #36c5e8;
 }
 
-/* iPhone / small-screen usability */
-html{ -webkit-text-size-adjust:100%; }
+/* Base usability */
+html{  }
 body{ overflow-x:hidden; }
 button,.btn,select,input{ min-height:40px; }
-@media(max-width:600px){
-  header{min-height:56px;gap:8px;position:sticky;top:0;padding:8px 10px}
-  .brand{min-width:0;gap:7px}
-  .brand b{font-size:11px;letter-spacing:.025em}
-  .brand small{font-size:8px;letter-spacing:.04em}
-  .mark{width:30px;height:30px;flex:0 0 30px;font-size:15px}
-  .topright{white-space:nowrap;gap:5px}
-  #clock{font-size:10px}
-  main{width:100%;padding:12px 9px 26px}
-  .heading{gap:10px;margin-bottom:12px}
-  .heading h1{font-size:19px;line-height:1.3}
-  .sub{font-size:11px}
-  .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:7px}
-  .actions button,.actions .btn{width:100%;min-height:44px;padding:10px 7px;font-size:12px;white-space:normal}
-  .actions #manualUpdateBtn{grid-column:1/-1;font-weight:700}
-  .notice{font-size:11px;line-height:1.65;padding:9px 10px}
-  .tabs{position:sticky;top:56px;z-index:3;background:#091625f5;padding-top:3px;margin:12px -9px 12px;padding-left:5px;padding-right:5px;scrollbar-width:thin;overscroll-behavior-x:contain}
-  .tab{flex:0 0 auto;padding:12px 11px;min-height:44px;font-size:12px}
-  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
-  .panel{min-width:0;padding:11px;border-radius:9px}
-  .panel h2{font-size:12px;line-height:1.5}
-  .kpi-label,.kpi-foot{font-size:10px}
-  .kpi-value{font-size:clamp(18px,5.5vw,23px);overflow-wrap:anywhere}
-  .grid2,.grid3{grid-template-columns:minmax(0,1fr);gap:9px}
-  .chart{height:190px;max-width:100%;overflow:hidden}
-  .legend{gap:8px;font-size:10px}
-  /* Keep wide data tables usable with a finger-driven horizontal scroll. */
-  table{display:block;width:100%;max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch;white-space:nowrap}
-  th,td{padding:8px 7px;font-size:11px}
-  .occto-history{width:max-content;max-width:none;overflow:visible}
-  .occto-history td{min-width:68px;padding:8px 5px}
-  .occto-history th:first-child,.occto-history td:first-child{min-width:72px}
-  .fieldrow{gap:7px}
-  .fieldrow select,.fieldrow input{max-width:100%;min-height:42px}
-  .source{gap:6px}
-  .source a,.solar-source-card .btn{min-height:42px;display:inline-flex;align-items:center}
-  .solar-source-grid{grid-template-columns:minmax(0,1fr)}
-  .solar-source-card{min-width:0}
-  .alertrow{align-items:flex-start}
-  footer{padding:14px 10px;font-size:9px}
-}
-@media(max-width:380px){
-  .brand small{display:none}
-  .brand b{font-size:10px}
-  .topright .pill{padding:4px 6px;font-size:9px}
-  .kpi-value{font-size:18px}
-  .actions{grid-template-columns:1fr}
-  .actions #manualUpdateBtn{grid-column:auto}
-}
+
+
 
 
 /* Additive data-quality overview; existing views and data remain unchanged. */
@@ -158,8 +101,8 @@ button,.btn,select,input{ min-height:40px; }
 .quality-area.good{border-color:#27634f;background:#102b2b}
 .quality-area.warn{border-color:#725c2b;background:#302919}
 .quality-area.bad{border-color:#7a2e3b;background:#321d29}
-@media(max-width:900px){.quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media(max-width:600px){.quality-head{align-items:flex-start}.quality-head .status{flex:none}.quality-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.quality-chip{min-width:0;padding:7px 8px}.quality-chip b{font-size:14px}.quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}.quality-area{padding:9px 4px}}
+
+
 
 
 /* ─────────────────────────────────────────────────────────────
@@ -475,31 +418,8 @@ footer{border-top-color:rgba(76,142,180,.24);background:rgba(4,12,23,.42);letter
 #imbDetailRows tr.imb-selected-row td:first-child{box-shadow:inset 3px 0 0 #55dcff,inset 0 1px 0 #55dcff,inset 0 -1px 0 #55dcff}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #75e6ff;outline-offset:3px}
 ::selection{background:#12617e;color:#fff}
-@media(max-width:900px){
- main>.heading:first-child{padding:17px}
- .tabs{top:66px}
- .quality-areas{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:600px){
- header{min-height:56px;background:rgba(4,12,24,.94)}
- header:after{width:38%}
- .brand b{font-size:10px;letter-spacing:.08em}
- .mark{width:30px;height:30px;border-radius:9px}
- #clock{font-size:10px}
- main>.heading:first-child{padding:14px 13px;border-radius:12px;margin-bottom:12px}
- main>.heading:first-child:after{right:-100px;top:-120px;width:220px;height:220px}
- main>.heading:first-child h1{font-size:22px}
- .tabs{top:56px;margin:10px -9px 12px;padding:5px;border-radius:0 0 10px 10px}
- .tab{padding:10px 10px;font-size:11px}
- .kpis>.panel{min-height:100px;padding:13px 11px}
- .kpi-label{font-size:9px}
- .kpi-value{font-size:clamp(19px,5.8vw,25px);margin:7px 0 4px}
- .panel{border-radius:10px}
- .panel h2{font-size:11px}
- .chart{padding:3px}
- button,.btn{border-radius:8px}
- .solar-outlook-item{padding:7px}
-}
+
+
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *,*:before,*:after{transition:none!important;animation:none!important}
@@ -654,15 +574,8 @@ footer{border-top-color:rgba(101,151,112,.28);background:rgba(4,17,11,.58)}
 #imbDetailRows tr.imb-selected-row td:first-child{box-shadow:inset 3px 0 0 #a4c9a2,inset 0 1px 0 #a4c9a2,inset 0 -1px 0 #a4c9a2}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #b7d5af;outline-offset:3px}
 ::selection{background:#225c3d;color:#fff}
-@media(max-width:900px){
- .hero-car-art{right:3%;width:55%;opacity:.22}
- main>.heading:first-child:after{right:-60px}
-}
-@media(max-width:600px){
- .hero-car-art{display:none}
- .mark:after{width:18px}
- main>.heading:first-child{background:linear-gradient(115deg,rgba(10,42,28,.98),rgba(6,21,14,.98))}
-}
+
+
 @media(prefers-reduced-motion:reduce){.hero-car-art{filter:none}}
 
 
@@ -893,16 +806,9 @@ footer{border-top-color:rgba(92,170,168,.3);background:rgba(4,17,27,.72)}
 #imbDetailRows tr.imb-selected-row td:first-child{box-shadow:inset 3px 0 0 #5ce5d6,inset 0 1px 0 #5ce5d6,inset 0 -1px 0 #5ce5d6}
 button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #5ce5d6;outline-offset:3px}
 ::selection{background:#176c5b;color:#fff}
-@media(max-width:900px){
- .hero-tech-art{right:-4%;width:58%;opacity:.58}
- main>.heading:first-child{min-height:185px}
-}
-@media(max-width:600px){
- .hero-tech-art{right:-26%;width:76%;opacity:.28}
- main>.heading:first-child{min-height:200px;background:linear-gradient(115deg,rgba(8,36,34,.99),rgba(7,24,34,.98))}
- .mark{border-radius:9px}
-}
-@media(max-width:420px){.hero-tech-art{opacity:.16}}
+
+
+
 @media(prefers-reduced-motion:reduce){
  .tech-orbit,.tech-core,.tech-pulse,.tech-scan{animation:none!important}
  html{scroll-behavior:auto}
@@ -935,20 +841,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{ou
 }
 .tepcon-card strong{font-size:14px;letter-spacing:.05em;color:#123d34}
 .tepcon-open{font-size:9px;color:#247b69;font-weight:750}
-@media(max-width:900px){
- .tepcon-card{right:12px;width:104px;min-height:120px}
- .tepcon-bunny{width:46px;height:46px;font-size:32px}
- .hero-tech-art{right:10%;width:46%;opacity:.45}
-}
-@media(max-width:600px){
- .tepcon-card{right:9px;top:auto;bottom:10px;transform:none;width:78px;min-height:88px;padding:6px 4px;border-radius:10px;gap:2px}
- .tepcon-card:hover{transform:translateY(-2px)}
- .tepcon-kicker{font-size:6px;letter-spacing:.07em}
- .tepcon-bunny{width:34px;height:34px;font-size:25px}
- .tepcon-card strong{font-size:11px}
- .tepcon-open{font-size:7px}
- main>.heading:first-child>div:first-child{max-width:calc(100% - 86px)}
-}
+
+
 @media(prefers-reduced-motion:reduce){.tepcon-card{transition:none}}
 
 
@@ -1145,34 +1039,9 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  background:none;font-size:16px;line-height:1;filter:none;
 }
 .tepcon-card strong{font-size:10px;letter-spacing:.04em;color:#d9f5e2}
-@media(max-width:900px){
- main>.heading:first-child{min-height:0}
- main>.heading:first-child>div:first-child{max-width:calc(100% - 100px)}
- .tepcon-card{right:12px;top:12px;width:auto;min-height:0;padding:5px 8px}
- .tepcon-bunny{width:auto;height:auto;font-size:15px}
-}
-@media(max-width:600px){
- main{padding-top:12px}
- main>.heading:first-child{
-  padding:18px 12px 12px;display:flex;flex-direction:column;align-items:stretch;gap:12px;
-  min-height:0;
- }
- main>.heading:first-child>div:first-child{max-width:100%;padding-right:0}
- main>.heading:first-child h1{font-size:20px;padding-right:84px}
- .actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%;gap:6px}
- .actions button,.actions .btn{width:100%;min-height:42px;padding:8px 6px;font-size:11px}
- .actions #manualUpdateBtn{grid-column:1/-1}
- .tepcon-card{top:12px;right:10px;bottom:auto;transform:none;width:auto;min-height:0;padding:5px 7px;gap:4px}
- .tepcon-card:hover{transform:none}
- .tepcon-bunny{width:auto;height:auto;font-size:14px}
- .tepcon-card strong{font-size:9px}
-}
-@media(max-width:380px){
- .brand small{display:none}
- .brand b{font-size:10px}
- .topright{gap:5px}
- .topright .pill{padding:4px 6px;font-size:9px}
-}
+
+
+
 @media(prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  *{transition-duration:.01ms!important;animation-duration:.01ms!important;animation-iteration-count:1!important}
@@ -1803,9 +1672,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  background:linear-gradient(145deg,#151b1d,#0c1113);
  box-shadow:inset 0 1px 0 rgba(255,255,255,.035);
 }
-#imbalance #imbChart{width:100%;height:430px;display:block;touch-action:pan-y}
-#imbalance .imb-legend{
- display:flex;gap:15px;align-items:center;flex-wrap:wrap;
+#imbalance #imbChart{width:100%;height:430px;display:block;gap:15px;align-items:center;flex-wrap:wrap;
  margin-top:10px;padding:0 3px;color:#c0cbc6;font-size:11px;
 }
 #imbalance .imb-legend>span{display:inline-flex;align-items:center;gap:6px}
@@ -1852,34 +1719,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 #imbalance #imbUpdated{grid-column:1/-1;color:#9eaca7}
 
 /* Touch and compact-screen layout */
-@media(max-width:900px){
- #imbalance .imb-toolbar-grid{grid-template-columns:1fr}
- #imbalance .imb-toggles{grid-template-columns:repeat(3,minmax(0,1fr))}
-}
-@media(max-width:600px){
- #imbalance .imb-page-head{align-items:flex-start;flex-direction:column;gap:8px;margin-bottom:10px}
- #imbalance .imb-page-head h1{font-size:21px}
- #imbalance .imb-toolbar{padding:11px;margin-bottom:10px}
- #imbalance .imb-toolbar-grid{gap:8px}
- #imbalance .imb-control-card{padding:10px}
- #imbalance .imb-date-controls{grid-template-columns:1fr minmax(120px,1.2fr) 1fr;gap:5px}
- #imbalance .imb-date-controls button{font-size:11px;padding:6px 7px}
- #imbalance .imb-toggles{grid-template-columns:1fr;gap:6px}
- #imbalance .imb-toggles .imb-check{min-height:36px}
- #imbalance .imb-chart-panel{padding:11px 9px;margin-bottom:10px}
- #imbalance .imb-section-head{align-items:flex-start;flex-direction:column;gap:9px}
- #imbalance .imb-range-controls{width:100%}
- #imbalance .imb-range-controls button{flex:1;font-size:11px}
- #imbalance .imb-chart-meta{align-items:flex-start;flex-direction:column;gap:4px}
- #imbalance #imbChart{height:360px}
- #imbalance .imb-legend{gap:8px 12px;font-size:10px}
- #imbalance .imb-detail-panel{padding:11px 9px}
- #imbalance .imb-detail-head{flex-direction:row;align-items:center}
- #imbalance .imb-detail-tag{font-size:9px}
- #imbalance .imb-table-wrap{max-height:330px}
- #imbalance .imb-footnote{grid-template-columns:1fr;gap:4px;font-size:10px}
- #imbalance .imb-footnote #imbUpdated{grid-column:auto}
-}
+
+
 
 
 /* Three-day utility curtailment outlook, including the published date per source. */
@@ -1913,12 +1754,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  font-size:11px;
  overflow-wrap:anywhere;
 }
-@media(max-width:600px){
- .solar-outlook-values{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
- .solar-outlook-item{min-height:82px;padding:7px 5px}
- .solar-outlook-item .small{font-size:9px}
- .solar-outlook-item .status{font-size:10px;padding:5px 3px}
-}
+
 
 
 /* User-controlled tab ordering */
@@ -1939,12 +1775,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .tab-move-controls button{width:25px;min-width:25px;height:27px;min-height:27px;padding:0;border:1px solid rgba(110,184,196,.35);border-radius:6px;background:rgba(11,34,47,.92);color:#bcecf1;font-size:13px;line-height:1;cursor:pointer}
 .tab-move-controls button:disabled{opacity:.25;cursor:default}
 .tab-move-controls button:not(:disabled):hover{background:rgba(26,95,108,.9);border-color:#57d4df}
-@media(max-width:600px){
- .tab-toolbar{justify-content:space-between;gap:6px;margin:8px 0 3px}
- .tab-reorder-hint{font-size:9px}
- .tab-move-controls{padding:0 2px}
- .tab-move-controls button{width:28px;min-width:28px;height:30px;min-height:30px}
-}
+
 
 
 /* Original CSS 3D mascot model: no official distributed artwork is modified. */
@@ -1977,8 +1808,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 @keyframes tepcon3d-flame{from{transform:scale(.88) rotate(-5deg)}to{transform:scale(1.08) rotate(6deg)}}
 @keyframes tepcon3d-spark{0%,100%{opacity:.2;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.15) rotate(20deg)}}
 .tepcon-card:hover .tepcon3d-model{filter:drop-shadow(0 4px 6px rgba(69,196,135,.35))}
-@media(max-width:900px){.tepcon-bunny{width:42px!important;height:46px!important;flex-basis:42px}.tepcon3d-stage{--tepcon-scale:.88;width:42px;height:46px}}
-@media(max-width:600px){.tepcon-card{gap:3px}.tepcon-bunny{width:35px!important;height:40px!important;flex-basis:35px}.tepcon3d-stage{--tepcon-scale:.74;width:35px;height:40px}}
+
+
 @media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-shadow,.tepcon3d-flame,.tepcon3d-spark{animation:none!important}}
 
 
@@ -1999,7 +1830,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 @keyframes tepcon-ear-left{0%,85%,100%{rotate:-13deg}92%{rotate:-23deg}}
 @keyframes tepcon-ear-right{0%,78%,100%{rotate:13deg}88%{rotate:22deg}}
 @keyframes tepcon-bubble-pop{0%{transform:scale(.94)}65%{transform:scale(1.04)}100%{transform:scale(1)}}
-@media(max-width:600px){.tepcon-speech{max-width:126px;min-width:100px;font-size:9px;padding:5px 7px;margin-bottom:3px}}
+
 @media(prefers-reduced-motion:reduce){.tepcon3d-model,.tepcon3d-head,.tepcon3d-mouth,.tepcon3d-ear-left,.tepcon3d-ear-right,.tepcon-speech{animation:none!important}}
 
 
@@ -2027,22 +1858,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 #imbalance .imb-footnote{min-width:0;overflow-wrap:anywhere}
 #imbalance .imb-detail-head{align-items:flex-start}
 #imbalance .imb-detail-tag{white-space:nowrap}
-@media(max-width:760px){
- #occtoWideCurrentSlot,#occtoCurrentSlot{flex:1 1 100%}
- #occtoWideHistorySummary,#occtoHistorySummary{flex:1 1 100%}
- #imbalance .imb-page-head{align-items:flex-start}
- #imbalance .imb-section-head{align-items:stretch}
- #imbalance .imb-range-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
- #imbalance .imb-range-controls button{white-space:normal;line-height:1.35}
- #imbalance .imb-chart-meta{align-items:flex-start}
- #imbalance .imb-chart-meta>span{display:block;width:100%}
-}
-@media(max-width:420px){
- #imbalance .imb-date-controls{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr)}
- #imbalance .imb-date-controls button{padding-inline:4px;font-size:10px}
- #imbalance .imb-detail-head{flex-direction:column;gap:7px}
- #imbalance .imb-detail-table{min-width:540px}
-}
+
+
 
 
 /* Dedicated day selector for the OCCTO wide-area reserve view. */
@@ -2061,16 +1878,12 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  box-shadow:0 0 0 1px rgba(85,220,255,.14),0 0 18px rgba(85,220,255,.16);
 }
 #occtoModeHint{flex:1 1 260px;line-height:1.55}
-@media(max-width:600px){
- #occtoPlanSwitcher{gap:7px;padding:9px}
- #occtoPlanSwitcher .occto-day-button{flex:1 1 28%;min-width:0;padding:9px 6px}
- #occtoModeHint{flex:1 1 100%}
-}
+
  
 /* The scroll shell owns horizontal movement; keep the table itself as a real wide table. */
 .occto-scroll-shell{
  width:100%;max-width:100%;overflow-x:auto;overflow-y:hidden;
- -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;
+ overscroll-behavior-x:contain;
  scrollbar-width:thin;
 }
 .occto-scroll-shell>.occto-history{
@@ -2083,7 +1896,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  text-align:left!important;font-weight:750;background:#202729!important;z-index:4!important;
 }
 .occto-history thead .occto-area-left-edge{top:0!important;z-index:7!important}
-@media(max-width:600px){.occto-history .occto-area-left-edge{min-width:76px!important;width:76px}}
+
 
 /* Character-only mascot: no visible name, label or speech bubble. */
 .tepcon-card{
@@ -2111,33 +1924,21 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .tepcon3d-ear-right{animation:tepcon-ear-right 3.4s ease-in-out infinite}
 @keyframes tepcon-hop{0%,100%{translate:0 0}45%,55%{translate:0 -7px}}
 @keyframes tepcon-blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.12)}}
-@media(max-width:900px){
- .tepcon-card{right:12px!important;width:82px!important;height:90px!important}
- .tepcon-bunny{width:74px!important;height:82px!important;flex-basis:74px!important}
- .tepcon3d-stage{transform:scale(1.43)}
-}
-@media(max-width:600px){
- .tepcon-card{right:9px!important;top:48%!important;width:76px!important;height:84px!important}
- .tepcon-bunny{width:68px!important;height:76px!important;flex-basis:68px!important}
- .tepcon3d-stage{transform:scale(1.3)}
- main>.heading:first-child h1{padding-right:94px!important}
-}
+
+
 @media(prefers-reduced-motion:reduce){
  .tepcon-bunny,.tepcon3d-model,.tepcon3d-eye,.tepcon3d-head,.tepcon3d-ear-left,.tepcon3d-ear-right{animation:none!important}
 }
 
 /* Touch-friendly free tab rearrangement on phones and tablets. */
-.tabs.reorder-mode .tab-item{touch-action:none;cursor:grab;user-select:none}
+.tabs.reorder-mode .tab-item{cursor:grab;user-select:none}
 .tabs.reorder-mode .tab-item.is-dragging{opacity:.42;cursor:grabbing}
 .tabs.reorder-mode{overscroll-behavior-x:contain}
 
 
 .occto-history .occto-slot-anchor{text-align:center!important;font-weight:750}
 .occto-history thead .occto-slot-anchor{text-align:center!important}
-@media(max-width:600px){
- .tepcon-card{top:45%!important}
- main>.heading:first-child h1{padding-right:96px!important}
-}
+
 
 /* Advanced monitor: recovery diagnostics panel */
 .recovery-panel{margin:0 0 14px;border-color:#40534b;background:linear-gradient(145deg,rgba(23,34,31,.96),rgba(13,20,22,.98))}
@@ -2174,34 +1975,26 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 .quality-source-link:hover{text-decoration:underline}
 #connectivityPill.offline{border-color:#7b4147;color:#ffb3b6;background:#421f2b}
 #connectivityPill.online{border-color:#27634f;color:#a9f0d8}
-@media(max-width:700px){
- .balance-controls{gap:6px}
- .balance-controls label{flex:1 1 100%}
- .balance-controls select{width:100%;min-height:40px}
- .balance-toggle{flex:1 1 auto}
- .balance-area-legend{grid-template-columns:repeat(3,minmax(0,1fr))}
- .balance-chart-tooltip{max-width:92%;font-size:9px}
- .data-freshness-banner{align-items:flex-start}
- .data-freshness-copy{width:100%}
-}
+
 </style>
-<link rel="stylesheet" href="advanced-monitor.css?v=20261224-panelaccess1">
-<link rel="stylesheet" href="tepcon-widget.css?v=20261224-rigged3d1">
-<link rel="stylesheet" href="mobile-compat.css">
-<link rel="stylesheet" href="manual-update.css">
-<link rel="stylesheet" href="site-theme.css?v=20261223-globaltheme1">
-<link rel="stylesheet" href="site-intelligence.css?v=20261223-ai3">
-<link rel="stylesheet" href="site-ui.css?v=20261223-ui3">
-<link rel="stylesheet" href="site-clarity.css?v=20261224-quality1">
-<link rel="stylesheet" href="grid-command-center.css?v=20261224-recorderareas1">
-<link rel="stylesheet" href="site-experience.css?v=20261223-experience3">
-<link rel="stylesheet" href="weather-center.css?v=20261224-refresh4">
-<link rel="stylesheet" href="site-layout-lock.css?v=20261224-layout5">
-<link rel="stylesheet" href="site-typography.css?v=20261224-type1">
-<link rel="stylesheet" href="site-readability.css?v=20261224-a11y4">
-<link rel="stylesheet" href="mobile-optimized.css?v=20261224-view-recovery1">
-<link rel="stylesheet" href="layout-customizer.css?v=20261224-layout6">
-<link rel="stylesheet" href="responsive-density.css?v=20261224-block-area-same-cards1">
+<link rel="stylesheet" href="advanced-monitor.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="tepcon-widget.css?v=20261224-pc-reset1">
+
+<link rel="stylesheet" href="manual-update.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-theme.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-intelligence.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-ui.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-clarity.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="grid-command-center.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-experience.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="weather-center.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-layout-lock.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-typography.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="site-readability.css?v=20261224-pc-reset1">
+
+<link rel="stylesheet" href="layout-customizer.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="responsive-density.css?v=20261224-pc-reset1">
+<link rel="stylesheet" href="desktop-optimization.css?v=20261224-pc-reset1">
 </head>
 <body data-pgm-theme="true">
 <a class="pgm-skip-link" href="#main-content">本文へスキップ</a>
@@ -2793,11 +2586,11 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div class="adv-global-presets" id="advGlobalPresets">
      <span>おすすめプリセット</span>
      <button type="button" class="ghost" data-global-preset="operations">運用監視向け</button>
-     <button type="button" class="ghost" data-global-preset="mobile">スマホ・軽量</button>
+     
      <button type="button" class="ghost" data-global-preset="analysis">詳細分析向け</button>
     </div>
     <div class="adv-setting-title" style="margin-top:15px">設定のバックアップ・復元</div>
-    <p class="adv-hint">タブ順・表示項目・テーマ・しきい値などをJSONで保存できます。別のPCやiPhoneで復元すると、設定を引き継げます。</p>
+    <p class="adv-hint">タブ順・表示項目・テーマ・しきい値などをJSONで保存できます。別のPCで復元すると、設定を引き継げます。</p>
     <div class="adv-action-row adv-backup-actions">
      <button class="primary" type="button" id="advExportSettings">設定をバックアップ</button>
      <button class="ghost" type="button" id="advImportSettings">バックアップから復元</button>
@@ -3830,7 +3623,6 @@ window.addEventListener('beforeinstallprompt',event=>{event.preventDefault();def
 async function installPwa(){
  if(window.matchMedia('(display-mode: standalone)').matches){alert('このシステムはすでにアプリとして起動しています。');return}
  if(deferredInstallPrompt){const promptEvent=deferredInstallPrompt;deferredInstallPrompt=null;await promptEvent.prompt();return}
- if(/iphone|ipad|ipod/i.test(navigator.userAgent)){alert('Safariの共有ボタンを押し、「ホーム画面に追加」を選択してください。追加後はホーム画面からアプリのように起動できます。');return}
  alert('ブラウザーのメニューから「アプリをインストール」または「ホーム画面に追加」を選択してください。');
 }
 function clock(){$('clock').textContent=new Intl.DateTimeFormat('ja-JP',{timeZone:'Asia/Tokyo',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).format(new Date())}clock();setInterval(clock,1000);
@@ -4857,9 +4649,9 @@ window.addEventListener('resize',()=>{
 
 </script>
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
-<script src="tepcon-widget.js?v=20261224-token-recovery2"></script>
+<script src="tepcon-widget.js?v=20261224-pc-reset1"></script>
 <script src="weather-center.js?v=20261224-noradar1"></script>
-<script src="advanced-monitor.js?v=20261224-startupguard1"></script>
+<script src="advanced-monitor.js?v=20261224-pc-reset1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
@@ -4868,10 +4660,10 @@ window.addEventListener('resize',()=>{
 <script src="site-intelligence.js?v=20261224-ai-stream1"></script>
 <script src="site-ui.js?v=20261223-ui3"></script>
 <script src="grid-command-center.js?v=20261224-recorderareas1"></script>
-<script src="site-experience.js?v=20261223-experience2"></script>
+<script src="site-experience.js?v=20261224-pc-reset1"></script>
 <script src="site-quality-monitor.js?v=20261224-quality3"></script>
 <script src="site-readability.js?v=20261224-a11y4"></script>
 <script src="site-accessibility.js?v=20261224-a11y1"></script>
-<script src="layout-customizer.js?v=20261224-layout6"></script>
+<script src="layout-customizer.js?v=20261224-pc-reset1"></script>
 
 </body></html>
