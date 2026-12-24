@@ -151,3 +151,11 @@ body.pgm-layout-editing .pgm-layout-tools>.pgm-layout-tool{
 body.pgm-layout-editing .pgm-layout-tools>[data-pgm-layout-action="width"]{
  width:42px!important;min-width:42px!important;max-width:42px!important;
 }
+
+
+/* Hidden controls must stay out of layout and hit testing despite editor button sizing. */
+body.pgm-layout-editing .pgm-layout-tools>.pgm-layout-tool[hidden]{
+ display:none!important;
+ visibility:hidden!important;
+ pointer-events:none!important;
+}
