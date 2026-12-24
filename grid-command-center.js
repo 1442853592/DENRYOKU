@@ -184,14 +184,19 @@ function renderMap(snapshot){
  }).join('');
  host.querySelectorAll('button.pgm-map-pin[data-area]').forEach(button=>{
   button.setAttribute('aria-pressed',String(button.dataset.area===state.selectedArea));
-  button.addEventListener('click',event=>{
-   event.preventDefault();event.stopPropagation();
-   const area=button.dataset.area;
-   if(!AREAS.includes(area))return;
-   state.selectedArea=area;
-   render(currentSnapshot());
-  });
  });
+ // Delegate from the stable map layer so rerenders, touch input and dynamically
+ // replaced pins all use one selection path.
+ host.onclick=event=>{
+  const button=event.target?.closest?.('button.pgm-map-pin[data-area]');
+  if(!button||!host.contains(button))return;
+  event.preventDefault();event.stopPropagation();
+  const area=button.getAttribute('data-area');
+  if(!AREAS.includes(area))return;
+  state.selectedArea=area;
+  renderAreaSelection();
+  render(currentSnapshot());
+ };
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
