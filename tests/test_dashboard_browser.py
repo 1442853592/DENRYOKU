@@ -109,6 +109,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
         wind = self.page.locator('#weatherMetricTabs button[data-weather-metric="wind"]')
         wind.click()
         self.assertEqual(wind.get_attribute("aria-pressed"), "true")
+        daily.nth(0).click()
+        self.assertEqual(daily.nth(0).get_attribute("aria-pressed"), "true")
         self.assertGreater(self.page.locator("#weatherHourly .weather-hour").count(), 0)
 
     def test_no_uncaught_browser_exceptions(self) -> None:
