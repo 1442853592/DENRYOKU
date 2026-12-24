@@ -231,8 +231,30 @@ const AREA_COORDINATES={
 let nowcastMode='observed',nowcastGeneration=0,nowcastLastKey='',nowcastLastAt=0;
 let nowcastFrames=[],nowcastFrameIndex=0,nowcastZoom=9,nowcastExpanded=false,nowcastPlayback=null,nowcastRenderToken=0;
 function nowcastStamp(value){
- const m=String(value||'').match(/^(\\d{4})(\\d{2})(\\d{2})(\\d{2})(\\d{2})/);
- return m?m[2]+'/'+m[3]+' '+m[4]+':'+m[5]:'時刻不明';
+ const raw=String(value??'').trim();
+ // JMA nowcast timestamps are YYYYMMDDHHmmss (14 digits, JST).
+ // Remove separators first so ISO-like variants are accepted as well.
+ const compact=raw.replace(/[^0-9]/g,'');
+ if(compact.length>=12){
+  const year=Number(compact.slice(0,4)),month=Number(compact.slice(4,6));
+  const date=Number(compact.slice(6,8)),hour=Number(compact.slice(8,10));
+  const minute=Number(compact.slice(10,12));
+  const check=new Date(Date.UTC(year,month-1,date,hour,minute));
+  if(month>=1&&month<=12&&date>=1&&date<=31&&hour<=23&&minute<=59&&
+     check.getUTCFullYear()===year&&check.getUTCMonth()===month-1&&
+     check.getUTCDate()===date&&check.getUTCHours()===hour&&check.getUTCMinutes()===minute){
+   return String(month).padStart(2,'0')+'/'+String(date).padStart(2,'0')+' '+
+    String(hour).padStart(2,'0')+':'+String(minute).padStart(2,'0');
+  }
+ }
+ const parsed=new Date(raw);
+ if(Number.isFinite(parsed.getTime())){
+  return new Intl.DateTimeFormat('ja-JP',{
+   timeZone:'Asia/Tokyo',month:'2-digit',day:'2-digit',
+   hour:'2-digit',minute:'2-digit',hourCycle:'h23'
+  }).format(parsed);
+ }
+ return '時刻不明';
 }
 function nowcastMinutes(frame){
  const a=String(frame?.basetime||''),b=String(frame?.validtime||'');
