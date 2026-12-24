@@ -2386,7 +2386,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     公表更新：<b id="occtoSourceUpdated">---</b>
     <span style="margin-left:12px">取得時刻：<b id="occtoFetchedAt">---</b></span>
   </div>
-  <h2>最新コマの広域ブロック別 広域予備率</h2>
+  <h2>広域ブロック別 広域予備率</h2>
+  <div class="small" id="occtoWideRowsTarget" style="margin:-2px 0 8px">時系列表のハイライト列と同期します。</div>
   <div style="overflow-x:auto">
     <table>
       <thead><tr><th>ブロックNo</th><th>構成エリア</th><th class="num">広域予備率</th><th class="num">ブロック需要</th><th class="num">ブロック供給力</th><th class="num">ブロック予備力</th></tr></thead>
@@ -4067,14 +4068,33 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const current=input?.value;
  const selected=current&&dateKeys.includes(current)?current:suggested;
  if(input)input.value=selected;
- let selectedData=data;
- if((data.records||[]).some(row=>row.targetDate===selected)){
-  try{selectedData=occtoMakeDateView(data,selected)}catch(error){selectedData=data}
- }
  const timeline=occtoHistoryTimeline(selected);
  renderOcctoHistory(data,timeline);
  renderOcctoWideHistory(data,timeline);
+ // The summary table must use the exact slot highlighted in the wide-area history.
+ const highlightedSlot=occtoMode==='next'&&timeline.selectedDate===timeline.todayKey
+  ?(timeline.slots.find(slot=>slot.endMinute===timeline.oneHourAheadEnd)||null):null;
+ let selectedData=data;
+ if(highlightedSlot){
+  const hasHighlightedData=(data.records||[]).some(row=>row.targetDate===highlightedSlot.targetDate&&String(row.time||'')===highlightedSlot.time);
+  if(hasHighlightedData){
+   try{selectedData=occtoMakeDateView(data,highlightedSlot.targetDate,highlightedSlot.time)}
+   catch(error){selectedData={...data,defaultTargetDate:highlightedSlot.targetDate,selectedAt:highlightedSlot.targetDate+' '+highlightedSlot.time,blocks:[],areas:[]}}
+  }else{
+   selectedData={...data,defaultTargetDate:highlightedSlot.targetDate,selectedAt:highlightedSlot.targetDate+' '+highlightedSlot.time,blocks:[],areas:[]};
+  }
+ }else if((data.records||[]).some(row=>row.targetDate===selected)){
+  try{selectedData=occtoMakeDateView(data,selected)}catch(error){selectedData=data}
+ }
  const blocks=selectedData.blocks||[],areas=selectedData.areas||[];
+ const wideRowsTarget=$('occtoWideRowsTarget');
+ if(wideRowsTarget){
+  if(highlightedSlot){
+   wideRowsTarget.textContent='対象コマ：'+highlightedSlot.targetDate+' '+occtoSlotLabel(highlightedSlot.endMinute)+'〜'+highlightedSlot.time+'（下段のハイライト列と同期）';
+  }else{
+   wideRowsTarget.textContent='対象時刻：'+(selectedData.selectedAt||'時刻不明')+'（この表示モードではハイライト列の指定なし）';
+  }
+ }
  $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画'))+' / '+(selectedData.selectedAt||data.selectedAt||'時刻不明');
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
@@ -4100,7 +4120,7 @@ function renderOcctoReserve(data=activeOcctoReserve()){
   return '<tr><td>'+escapeHtml(b.blockNo)+'</td><td>'+escapeHtml(name||b.label||'---')+'</td>'+
    '<td class="num"><b>'+(rate==null?'---':rate.toFixed(2)+'%')+'</b> <span class="status '+status[1]+'">'+status[0]+'</span></td>'+
    '<td class="num">'+fmtMW(b.blockDemandMW)+'</td><td class="num">'+fmtMW(b.blockSupplyMW)+'</td><td class="num">'+fmtMW(b.blockReserveMW)+'</td></tr>';
- }).join(''):'<tr><td colspan="6" class="small">広域ブロックデータがありません。</td></tr>';
+ }).join(''):'<tr><td colspan="6" class="small">'+(highlightedSlot?'ハイライト対象コマ（'+escapeHtml(highlightedSlot.targetDate)+' '+escapeHtml(occtoSlotLabel(highlightedSlot.endMinute))+'〜'+escapeHtml(highlightedSlot.time)+'）の広域ブロック値は未公表または未取得です。':'広域ブロックデータがありません。')+'</td></tr>';
 
  $('occtoAreaRows').innerHTML=areas.length?areas.map(a=>{
   const rate=a.reserveRate==null?null:Number(a.reserveRate);
@@ -4133,13 +4153,14 @@ async function fetchOcctoDataset(mode){
  if(!Array.isArray(payload.blocks)||!payload.blocks.length)throw new Error(file+' のブロック情報が空です');
  return payload;
 }
-function occtoMakeDateView(payload,targetDate){
+function occtoMakeDateView(payload,targetDate,preferredTimeOverride){
  const areaOrder=['北海道','東北','東京','中部','北陸','関西','中国','四国','九州'];
  const rows=(payload.records||[]).filter(row=>row.targetDate===targetDate&&areaOrder.includes(row.area));
  if(!rows.length)throw new Error('対象日 '+targetDate+' のデータがありません');
  const times=[...new Set(rows.map(row=>String(row.time||'')))].filter(Boolean).sort();
  if(!times.length)throw new Error('対象日の時刻データがありません');
- const preferredTime=targetDate===payload.defaultTargetDate&&payload.selectedAt?String(payload.selectedAt).split(' ').pop():'';
+ const requestedTime=String(preferredTimeOverride||'').trim();
+ const preferredTime=requestedTime||(targetDate===payload.defaultTargetDate&&payload.selectedAt?String(payload.selectedAt).split(' ').pop():'');
  const selectedTime=preferredTime&&times.includes(preferredTime)?preferredTime:times[0];
  const selectedRows=rows.filter(row=>row.time===selectedTime);
  const grouped=new Map(),areaMap=new Map();
