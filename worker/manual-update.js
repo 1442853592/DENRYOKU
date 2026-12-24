@@ -191,10 +191,113 @@ function cleanTepconContext(input) {
         tomorrow: chatString(row.tomorrow && row.tomorrow.label, 80),
         dayAfterTomorrow: chatString(row.dayAfterTomorrow && row.dayAfterTomorrow.label, 80)
       }))
-    }
+    },
+    weather: cleanWeatherContext(source.weather)
   };
 }
 
+
+function cleanWeatherContext(input) {
+  const weather = input && typeof input === 'object' ? input : {};
+  const region = Array.isArray(weather.regions) ? weather.regions[0] : null;
+  const sources = region && region.sources && typeof region.sources === 'object' ? region.sources : {};
+  const jma = sources.jma || {};
+  const om = sources.open_meteo || {};
+  const models = om.models && typeof om.models === 'object' ? om.models : {};
+  const cleanModels = {};
+  Object.entries(models).slice(0, 4).forEach(([key, model]) => {
+    const current = model && model.current || {};
+    cleanModels[key] = {
+      modelName: chatString(model.modelName, 80),
+      checkedAt: chatString(model.checkedAt, 40),
+      current: {
+        temperature_2m: chatNumber(current.temperature_2m),
+        apparent_temperature: chatNumber(current.apparent_temperature),
+        relative_humidity_2m: chatNumber(current.relative_humidity_2m),
+        precipitation: chatNumber(current.precipitation),
+        rain: chatNumber(current.rain),
+        weather_code: chatNumber(current.weather_code),
+        wind_speed_10m: chatNumber(current.wind_speed_10m)
+      },
+      hourly: (Array.isArray(model.hourly) ? model.hourly : []).slice(0, 5).map(row => ({
+        time: chatString(row.time, 40),
+        temperature_2m: chatNumber(row.temperature_2m),
+        precipitation_probability: chatNumber(row.precipitation_probability),
+        precipitation: chatNumber(row.precipitation),
+        wind_speed_10m: chatNumber(row.wind_speed_10m)
+      })),
+      daily: (Array.isArray(model.daily) ? model.daily : []).slice(0, 4).map(row => ({
+        date: chatString(row.date, 20),
+        temperature_2m_max: chatNumber(row.temperature_2m_max),
+        temperature_2m_min: chatNumber(row.temperature_2m_min),
+        precipitation_probability_max: chatNumber(row.precipitation_probability_max),
+        precipitation_sum: chatNumber(row.precipitation_sum)
+      }))
+    };
+  });
+  const met = sources.met_no || {};
+  const wn = sources.weathernews || {};
+  const yahoo = sources.yahoo || {};
+  const providers = weather.providers && typeof weather.providers === 'object' ? weather.providers : {};
+  return {
+    updatedAt: chatString(weather.updatedAt, 40),
+    selectedArea: chatString(weather.selectedArea, 20),
+    timezone: 'Asia/Tokyo',
+    providers: Object.fromEntries(Object.entries(providers).slice(0, 8).map(([key, row]) => [key, {
+      name: chatString(row.name, 80), status: chatString(row.status, 24),
+      checkedAt: chatString(row.checkedAt, 40), message: chatString(row.message, 180),
+      url: chatString(row.url, 180)
+    }])),
+    regions: region ? [{
+      area: chatString(region.area, 20), city: chatString(region.city, 30),
+      jma: {
+        status: chatString(jma.status, 20), publishedAt: chatString(jma.publishedAt, 40),
+        daily: (Array.isArray(jma.daily) ? jma.daily : []).slice(0, 4).map(row => ({
+          date: chatString(row.date, 20), weather: chatString(row.weather, 80),
+          pop: chatNumber(row.pop), temperature: chatNumber(row.temperature),
+          minTemp: chatNumber(row.minTemp), maxTemp: chatNumber(row.maxTemp)
+        })),
+        warning: {
+          headline: chatString(jma.warning && jma.warning.headline, 700),
+          activeCount: chatNumber(jma.warning && jma.warning.activeCount)
+        }
+      },
+      openMeteo: {status: chatString(om.status, 20), models: cleanModels},
+      metNo: {
+        status: chatString(met.status, 20),
+        current: {
+          temperature_2m: chatNumber(met.current && met.current.temperature_2m),
+          relative_humidity_2m: chatNumber(met.current && met.current.relative_humidity_2m),
+          precipitation: chatNumber(met.current && met.current.precipitation),
+          wind_speed_10m: chatNumber(met.current && met.current.wind_speed_10m)
+        },
+        hourly: (Array.isArray(met.hourly) ? met.hourly : []).slice(0, 4).map(row => ({
+          time: chatString(row.time, 40), temperature_2m: chatNumber(row.temperature_2m),
+          precipitation: chatNumber(row.precipitation)
+        }))
+      },
+      weathernews: {
+        status: chatString(wn.status, 20), checkedAt: chatString(wn.checkedAt, 40),
+        current: {
+          time: chatString(wn.current && wn.current.time, 40),
+          temperature: chatNumber(wn.current && wn.current.temperature),
+          feelsLike: chatNumber(wn.current && wn.current.feelsLike),
+          humidity: chatNumber(wn.current && wn.current.humidity),
+          precipitation: chatNumber(wn.current && wn.current.precipitation),
+          windSpeed: chatNumber(wn.current && wn.current.windSpeed)
+        }
+      },
+      yahoo: {
+        status: chatString(yahoo.status, 20), checkedAt: chatString(yahoo.checkedAt, 40),
+        rainNowcast: (Array.isArray(yahoo.rainNowcast) ? yahoo.rainNowcast : []).slice(0, 8).map(row => ({
+          type: chatString(row.type, 20), time: chatString(row.time, 40),
+          rainfall: chatNumber(row.rainfall)
+        }))
+      }
+    }] : [],
+    notes: (Array.isArray(weather.notes) ? weather.notes : []).slice(0, 5).map(item => chatString(item, 200))
+  };
+}
 
 async function handleAdminStatus(request, env, cors) {
   const declaredLength = Number(request.headers.get('Content-Length') || 0);
