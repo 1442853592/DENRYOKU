@@ -2185,7 +2185,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  .data-freshness-copy{width:100%}
 }
 </style>
-<link rel="stylesheet" href="advanced-monitor.css?v=20261223-tabtheme1">
+<link rel="stylesheet" href="advanced-monitor.css?v=20261224-panelaccess1">
 <link rel="stylesheet" href="tepcon-widget.css?v=20261224-rigged3d1">
 <link rel="stylesheet" href="mobile-compat.css">
 <link rel="stylesheet" href="manual-update.css">
@@ -2257,7 +2257,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <div class="grid2">
 <div class="panel"><h2>エリア別需給データ <span id="ovTime">LATEST</span></h2><div class="table-scroll"><table><thead><tr><th>エリア</th><th class="num">OCCTO需要</th><th class="num">供給力</th><th class="num">予備力</th><th class="num">エリア予備率</th><th class="num">広域予備率</th><th class="num">発電実績</th><th class="num">太陽光</th><th class="num">太陽光制御</th><th>データ時刻（需／発）</th></tr></thead><tbody id="reserveRows"><tr><td colspan="10" class="small">データ未取得</td></tr></tbody></table></div><div class="small" style="margin-top:9px">※需要・供給力・予備力・エリア予備率・広域予備率は「エリア別需要・供給力・予備力（コマ別）」と同一のOCCTO対象日・30分コマを使用。エリア予備率はエリア予備力 ÷ エリア需要 × 100。発電実績・太陽光・制御量はgeneration_mix.jsonの各エリア最新公表コマで、時刻が異なる場合は別時刻として表示します。</div></div>
-<div class="panel balance-history-panel"><h2>需要・発電実績の推移 <span>9エリア比較</span></h2><div class="small balance-history-note">需要はOCCTO「エリア別需要・供給力・予備力（コマ別）」の30分値、発電実績はOCCTO「ユニット別発電実績」の完全なエリア合計を優先します。未収録・欠測コマは従来の各社公式CSV／Data Hubを補完表示します。OCCTOの30分kWhを30分平均の万kWに換算。東京は赤色、需要は実線、発電実績は破線です。時刻・発電実績の取得元はツールチップで確認できます。推測による欠損補完は行いません。</div><div id="balanceSourceStatus" class="small balance-source-status">OCCTO発電実績データを確認中…</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24">直近24時間</option><option value="48" selected>直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceGenerationToggle" aria-pressed="true">発電実績</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="9エリアの需要と発電実績の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>発電実績（破線）</span></div></div>
+<div class="panel balance-history-panel"><h2>需要・供給力の推移 <span>OCCTO 02 · 9エリア</span></h2><div class="small balance-history-note">OCCTO「エリア別需要・供給力・予備力（コマ別）」の02データのみを使用し、9エリアの需要と供給力を同じ30分コマで比較します。単位は万kW（公表MWを10で除算）。東京は赤色、需要は実線、供給力は破線です。未公表・欠測コマは補間せず空欄にします。発電実績データや各社CSVによる補完は混ぜません。</div><div id="balanceSourceStatus" class="small balance-source-status">OCCTO 02の需給データを確認中…</div><div class="balance-controls" id="balanceChartControls"><label>表示期間 <select id="balanceRangeSelect"><option value="12">直近12時間</option><option value="24">直近24時間</option><option value="48" selected>直近48時間</option><option value="168">直近7日間</option></select></label><button type="button" class="balance-toggle" id="balanceDemandToggle" aria-pressed="true">需要</button><button type="button" class="balance-toggle" id="balanceSupplyToggle" aria-pressed="true">供給力</button><button type="button" class="balance-toggle" id="balanceShowAllAreas">全エリア</button><button type="button" class="balance-toggle" id="balanceClearAreas">選択解除</button></div><div class="chart balance-combined-chart balance-chart-wrap"><canvas id="balanceChart" aria-label="OCCTO 02による9エリアの需要と供給力の比較グラフ" role="img"></canvas><div id="balanceChartTooltip" class="balance-chart-tooltip" role="status" aria-live="polite" hidden></div></div><div id="balanceAreaLegend" class="balance-area-legend" aria-label="グラフに表示するエリア"></div><div class="legend balance-line-style-legend"><span><i class="balance-style-line"></i>需要（実線）</span><span><i class="balance-style-line dashed"></i>供給力（破線）</span></div></div>
 </div>
 <div class="grid3">
 <div class="panel"><h2>電源構成 <span>最新コマ</span></h2><div class="chart"><canvas id="mixChart"></canvas></div><div class="legend" id="mixLegend"></div></div>
@@ -2861,18 +2861,14 @@ async function loadGenerationMixDataset(force=false){
 }
 function updateBalanceSourceStatus(){
  const node=$('balanceSourceStatus');if(!node)return;
- const payload=occtoGenerationPayload;
- const valid=Array.isArray(payload?.records)?payload.records.filter(row=>row&&row.complete===true&&row.generation!=null):[];
- const latest=valid.map(row=>String(row.ts)).sort().pop()||'';
- const count=new Set(valid.map(row=>row.area)).size;
- if(payload?.status==='ok'&&valid.length){
-  node.textContent='発電実績：OCCTO優先 · 完全値 '+count+'/9エリア · 最新 '+latest+' · 未収録コマは既存データで補完';
+ const rows=occtoAreaHistoryRows();
+ const latest=rows.map(row=>String(row.ts||'')).filter(Boolean).sort().pop()||'';
+ const count=new Set(rows.map(row=>row.area).filter(Boolean)).size;
+ if(rows.length){
+  node.textContent='データ元：OCCTO 02 · '+count+'/9エリア · '+rows.length.toLocaleString('ja-JP')+'レコード · 最新 '+latest+' JST';
   node.className='small balance-source-status good';
- }else if(payload?.status==='stale'&&valid.length){
-  node.textContent='発電実績：OCCTO前回取得値を使用 · 最新 '+latest+' · '+(payload.warning||'再取得待ち');
-  node.className='small balance-source-status warn';
  }else{
-  node.textContent='発電実績：OCCTO取得データなし · 各社公式CSV／Data Hubの既存データを表示'+(payload?.warning?' · '+payload.warning:'');
+  node.textContent='OCCTO 02の時系列データを取得中です。未取得時に別データで補完しません。';
   node.className='small balance-source-status warn';
  }
 }
@@ -2885,7 +2881,6 @@ async function loadOcctoGenerationDataset(force=false){
   const payload=await response.json();
   if(payload?.schemaVersion!==1||!Array.isArray(payload.records))throw new Error('occto_generation.json schema invalid');
   occtoGenerationPayload=payload;occtoGenerationLoadedAt=Date.now();
-  updateBalanceSourceStatus();
   const activeView=document.querySelector('.view.active')?.id;
   if(activeView==='overview')drawBalance();
   try{window.dispatchEvent(new Event('pgm:data-updated'))}catch(error){}
@@ -2900,8 +2895,8 @@ function loadBalancePrefs(){
  try{
   const saved=JSON.parse(localStorage.getItem(BALANCE_PREF_KEY)||'null')||{};
   const validRanges=['12','24','48','168'];
-  return {range:validRanges.includes(String(saved.range))?String(saved.range):'48',areas:Array.isArray(saved.areas)?AREAS.filter(area=>saved.areas.includes(area)):AREAS.slice(),demand:saved.demand!==false,generation:saved.generation!==false};
- }catch(error){return {range:'48',areas:AREAS.slice(),demand:true,generation:true}}
+  return {range:validRanges.includes(String(saved.range))?String(saved.range):'48',areas:Array.isArray(saved.areas)?AREAS.filter(area=>saved.areas.includes(area)):AREAS.slice(),demand:saved.demand!==false,supply:saved.supply!==false};
+ }catch(error){return {range:'48',areas:AREAS.slice(),demand:true,supply:true}}
 }
 let balancePrefs=loadBalancePrefs(),balanceChartModel=null;
 function saveBalancePrefs(){try{localStorage.setItem(BALANCE_PREF_KEY,JSON.stringify(balancePrefs))}catch(error){}}
@@ -3290,7 +3285,7 @@ function renderOverview(){
  $('ovCurtailNote').textContent=known.length+'エリアの公開実績を集計。各エリアの最終データ時刻は異なる場合があります。';
  $('ovCurtailBadge').textContent=known.length?'公開実績':'未取得';
  $('ovCurtailBadge').className='status '+(known.length?'good':'warn');
- drawBalance();drawMix();renderOverviewFreshness();
+ updateBalanceSourceStatus();drawBalance();drawMix();renderOverviewFreshness();
 }
 
 function mapGenerationRows(){
@@ -3317,9 +3312,9 @@ function mapGenerationRows(){
 }
 function updateBalanceControlUI(){
  const range=$('balanceRangeSelect');if(range)range.value=balancePrefs.range;
- const demand=$('balanceDemandToggle'),generation=$('balanceGenerationToggle');
+ const demand=$('balanceDemandToggle'),supply=$('balanceSupplyToggle');
  if(demand){demand.setAttribute('aria-pressed',String(balancePrefs.demand));demand.classList.toggle('primary',balancePrefs.demand)}
- if(generation){generation.setAttribute('aria-pressed',String(balancePrefs.generation));generation.classList.toggle('primary',balancePrefs.generation)}
+ if(supply){supply.setAttribute('aria-pressed',String(balancePrefs.supply));supply.classList.toggle('primary',balancePrefs.supply)}
 }
 function setupBalanceControls(){
  const legend=$('balanceAreaLegend');
@@ -3332,7 +3327,7 @@ function setupBalanceControls(){
  const bind=(id,event,fn)=>{const node=$(id);if(node&&!node.dataset.bound){node.dataset.bound='1';node.addEventListener(event,fn)}};
  bind('balanceRangeSelect','change',event=>{balancePrefs.range=event.target.value;saveBalancePrefs();drawBalance()});
  bind('balanceDemandToggle','click',()=>{balancePrefs.demand=!balancePrefs.demand;saveBalancePrefs();drawBalance()});
- bind('balanceGenerationToggle','click',()=>{balancePrefs.generation=!balancePrefs.generation;saveBalancePrefs();drawBalance()});
+ bind('balanceSupplyToggle','click',()=>{balancePrefs.supply=!balancePrefs.supply;saveBalancePrefs();drawBalance()});
  bind('balanceShowAllAreas','click',()=>{balancePrefs.areas=AREAS.slice();saveBalancePrefs();drawBalance()});
  bind('balanceClearAreas','click',()=>{balancePrefs.areas=[];saveBalancePrefs();drawBalance()});
  const canvas=$('balanceChart');
@@ -3352,7 +3347,7 @@ function setupBalanceControls(){
     if(row.reserve!=null)values.push('<span>予備力 '+fmt(row.reserve,1)+' 万kW</span>');
     if(row.areaReserveRate!=null)values.push('<span>エリア予備率 '+fmt(row.areaReserveRate,2)+'%</span>');
     if(row.wideReserveRate!=null)values.push('<span>広域予備率 '+fmt(row.wideReserveRate,2)+'%</span>');
-    if(balancePrefs.generation&&row.generation!=null)values.push('<span>発電 '+fmt(row.generation,1)+' 万kW（'+escapeHtml(row.generationSourceLabel||'発電実績')+'）</span>');
+    if(balancePrefs.supply&&row.supply!=null)values.push('<span>OCCTO供給力 '+fmt(row.supply,1)+' 万kW</span>');
     if(values.length)rows.push('<div class="balance-tooltip-row"><b style="color:'+BALANCE_COLORS[area]+'">'+area+'</b>'+values.join('')+'</div>');
    });
    tip.innerHTML='<b>'+escapeHtml(stamp)+' JST</b>'+(rows.join('')||'このコマのデータはありません');tip.hidden=false;
@@ -3373,37 +3368,38 @@ function drawBalance(){
  }).join('');
  updateBalanceControlUI();
  const rangeHours=Math.max(12,Math.min(168,Number(balancePrefs.range||48)));
- const generationRows=mapGenerationRows(),occtoRows=occtoAreaHistoryRows(),slot=currentOcctoAreaSlot();
+ // This chart is intentionally sourced only from OCCTO 02 (area demand / supply / reserve).
+ const occtoRows=occtoAreaHistoryRows(),slot=currentOcctoAreaSlot();
  const slotCutoff=slot.targetDate&&slot.time?slot.targetDate+' '+String(slot.time).padStart(5,'0'):'';
- const demandStamps=occtoRows.length?occtoRows.map(row=>String(row.ts)):recordTimestampList;
- const allTimestamps=[...new Set([...demandStamps,...generationRows.map(row=>String(row.ts))].filter(stamp=>!slotCutoff||stamp<=slotCutoff))].sort();
+ const allTimestamps=[...new Set(occtoRows.map(row=>String(row.ts||'')).filter(stamp=>stamp&&(!slotCutoff||stamp<=slotCutoff)))].sort();
  const latestStamp=allTimestamps[allTimestamps.length-1]||'';
  const latestMs=Date.parse(latestStamp.replace(' ','T')+':00+09:00');
- const timestamps=Number.isFinite(latestMs)?allTimestamps.filter(stamp=>{const ms=Date.parse(String(stamp).replace(' ','T')+':00+09:00');return Number.isFinite(ms)&&ms>=latestMs-rangeHours*3600000}):allTimestamps.slice(-rangeHours*2);
+ const timestamps=Number.isFinite(latestMs)?allTimestamps.filter(stamp=>{
+  const ms=Date.parse(String(stamp).replace(' ','T')+':00+09:00');
+  return Number.isFinite(ms)&&ms>=latestMs-rangeHours*3600000;
+ }):allTimestamps.slice(-rangeHours*2);
  const ctx=canvas.getContext('2d'),width=canvas.clientWidth,height=canvas.clientHeight,d=Math.min(window.devicePixelRatio||1,2);
  if(width<2||height<2)return;
  canvas.width=Math.round(width*d);canvas.height=Math.round(height*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,width,height);
  const selectedAreas=AREAS.filter(area=>balancePrefs.areas.includes(area));
- const selectedFields=[...(balancePrefs.demand?['demand']:[]),...(balancePrefs.generation?['generation']:[])];
+ const selectedFields=[...(balancePrefs.demand?['demand']:[]),...(balancePrefs.supply?['supply']:[])];
  if(!timestamps.length||!selectedAreas.length||!selectedFields.length){
   balanceChartModel=null;
-  const msg=!timestamps.length?'需給実績データがありません':!selectedAreas.length?'表示するエリアを選択してください':'需要または発電実績を選択してください';
+  const msg=!timestamps.length?'OCCTO 02の時系列データがありません':!selectedAreas.length?'表示するエリアを選択してください':'需要または供給力を選択してください';
   ctx.fillStyle='#8da3ba';ctx.font='12px sans-serif';ctx.textAlign='center';ctx.fillText(msg,width/2,height/2);return;
  }
  const byArea=new Map(AREAS.map(area=>[area,new Map()]));
  selectedAreas.forEach(area=>{
   const areaMap=byArea.get(area);
-  if(occtoRows.length){
-   occtoRows.filter(row=>row.area===area&&timestamps.includes(String(row.ts))).forEach(row=>{
-    const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};
-    bucket.demand=row.demand;bucket.supply=row.supply;bucket.reserve=row.reserve;
-    bucket.areaReserveRate=row.areaReserveRate;bucket.wideReserveRate=row.wideReserveRate;
-    areaMap.set(stamp,bucket);
-   });
-  }else{
-   recordIndexByArea.get(area)?.forEach(row=>{const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};bucket.demand=row.demand;areaMap.set(stamp,bucket)});
-  }
-  generationRows.filter(row=>row.area===area&&timestamps.includes(String(row.ts))).forEach(row=>{const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};bucket.generation=row.generation;areaMap.set(stamp,bucket)});
+  occtoRows.filter(row=>row.area===area&&timestamps.includes(String(row.ts))).forEach(row=>{
+   const stamp=String(row.ts),bucket=areaMap.get(stamp)||{area,ts:stamp};
+   bucket.demand=row.demand;
+   bucket.supply=row.supply;
+   bucket.reserve=row.reserve;
+   bucket.areaReserveRate=row.areaReserveRate;
+   bucket.wideReserveRate=row.wideReserveRate;
+   areaMap.set(stamp,bucket);
+  });
  });
  const plotted=[];
  selectedAreas.forEach(area=>selectedFields.forEach(field=>byArea.get(area).forEach(row=>{
@@ -3426,7 +3422,7 @@ function drawBalance(){
     const raw=map.get(stamp)?.[field];if(raw==null||raw===''||!Number.isFinite(Number(raw))){started=false;return}
     const xx=x(i),yy=y(Number(raw));if(started)ctx.lineTo(xx,yy);else ctx.moveTo(xx,yy);started=true;
    });
-   ctx.strokeStyle=BALANCE_COLORS[area];ctx.lineWidth=area==='東京'?2.8:1.8;ctx.setLineDash(field==='generation'?[5,3]:[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
+   ctx.strokeStyle=BALANCE_COLORS[area];ctx.lineWidth=area==='東京'?2.8:1.8;ctx.setLineDash(field==='supply'?[5,3]:[]);ctx.lineJoin='round';ctx.lineCap='round';ctx.stroke();
   });
  });
  ctx.setLineDash([]);balanceChartModel={timestamps,byArea,left,right,top,bottom,plotWidth,plotHeight,width,height};
@@ -4791,6 +4787,7 @@ function refreshVisibleDashboard(){
 }
 setInterval(refreshVisibleDashboard,60*1000);
 window.addEventListener('pgm:occto-slot-updated',()=>{
+ updateBalanceSourceStatus();
  const activeView=document.querySelector('.view.active')?.id;
  if(activeView==='overview')renderOverview();
  else if(activeView==='area')renderArea();
@@ -4818,7 +4815,7 @@ window.addEventListener('resize',()=>{
 </script>
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261224-kawaii1"></script>
-<script src="advanced-monitor.js?v=20261224-drag2"></script>
+<script src="advanced-monitor.js?v=20261224-panelaccess1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
 <script src="manual-update-config.js?v=20261222-connection-fix"></script>
@@ -4826,7 +4823,7 @@ window.addEventListener('resize',()=>{
 <script src="manual-update.js?v=20261222-connection-fix"></script>
 <script src="site-intelligence.js?v=20261223-ai3"></script>
 <script src="site-ui.js?v=20261223-ui3"></script>
-<script src="grid-command-center.js?v=20261224-currentinterval2"></script>
+<script src="grid-command-center.js?v=20261224-occto02trend1"></script>
 <script src="site-experience.js?v=20261223-experience2"></script>
 <script src="site-quality-monitor.js?v=20261224-quality1"></script>
 
