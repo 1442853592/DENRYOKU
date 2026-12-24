@@ -103,6 +103,19 @@
     const imbalanceDates = safeArray(imbalance?.availableDates);
     const imbalanceState = !imbalance ? 'idle' : imbalanceDates.length ? 'good' : 'warn';
 
+    const weather = window.PGM_WEATHER_DATA || null;
+    const weatherProviders = Object.entries(weather?.providers || {});
+    const weatherActive = weatherProviders.filter(([, item]) =>
+      ['ok', 'partial', 'stale'].includes(String(item?.status || '').toLowerCase()));
+    const weatherErrors = weatherProviders.filter(([, item]) =>
+      String(item?.status || '').toLowerCase() === 'error');
+    const weatherUnconfigured = weatherProviders.filter(([, item]) =>
+      ['not_configured', 'contract_required'].includes(String(item?.status || '').toLowerCase()));
+    const weatherState = !weather ? 'idle' : weatherErrors.length ? 'bad'
+      : weatherUnconfigured.length ? 'warn' : weatherActive.length ? 'good' : 'warn';
+    const weatherPendingNames = weatherUnconfigured.map(([id, item]) => item?.name || id);
+
+
     const feeds = [
       feed('9エリア需給実績', powerState,
         power ? (powerErrors.length ? '取得エラー' : powerCaution.length || powerOk < 9 ? '一部要確認' : '取得正常') : '未読込',
@@ -155,6 +168,16 @@
           '「インバランス価格」タブを開くと取得します',
         imbalance?.updated, '月別データは選択時に読み込み'),
 
+      feed('気象データ・外部API', weatherState,
+        !weather ? '未読込' : weatherErrors.length ? '取得エラー'
+          : weatherUnconfigured.length ? '一部未接続' : '取得正常',
+        weather ? ('有効な情報源 ' + weatherActive.length + ' / ' + weatherProviders.length +
+          (weatherErrors.length ? ' ・エラー ' + weatherErrors.length : '') +
+          (weatherUnconfigured.length ? ' ・未設定／契約待ち ' + weatherUnconfigured.length : '')) :
+          'weather.json と気象データ取得処理を確認中',
+        weather?.updatedAt,
+        weatherPendingNames.length ? ('接続待ち：' + weatherPendingNames.join('・')) :
+          '気象庁・数値予報モデル・外部APIの状態を横断確認'),
       feed('ブラウザ実行診断', runtimeErrors.length ? 'bad' : 'good',
         runtimeErrors.length ? '例外 ' + runtimeErrors.length + '件' : '検出なし',
         runtimeErrors.length ? runtimeErrors[0].message : 'このページを開いてからのJavaScript例外・未処理Promise拒否',
@@ -252,6 +275,7 @@
     rememberRuntimeError(reason?.message || reason || '未処理Promise拒否');
   });
   window.addEventListener('pgm:data-updated', render);
+  window.addEventListener('pgm:weather-updated', render);
   window.addEventListener('pgm:occto-slot-updated', render);
   window.addEventListener('focus', render);
   document.addEventListener('visibilitychange', render);
