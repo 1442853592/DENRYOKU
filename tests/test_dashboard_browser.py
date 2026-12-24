@@ -281,6 +281,26 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.assertFalse(toolbar.is_visible(), "desktop layout editor should stay hidden on phones")
 
+    def test_mobile_screen_navigation_is_nested_in_layout_editor(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        entry = self.page.locator("#pgmLayoutToggle")
+        navigation_editor = self.page.locator("#tabReorderToolbar")
+        self.assertTrue(entry.is_visible(), "mobile users should be able to open navigation settings")
+        self.assertFalse(navigation_editor.is_visible(),
+                         "navigation settings should be hidden outside layout editing")
+        entry.click()
+        self.assertTrue(navigation_editor.is_visible(),
+                        "navigation settings should appear within the opened layout editor")
+        self.assertEqual(
+            navigation_editor.evaluate("(node) => node.parentElement.id"),
+            "pgmLayoutToolbar",
+        )
+        self.page.locator("#tabReorderToggle").click()
+        self.assertIn("reorder-mode", self.page.locator("#mainTabs").get_attribute("class"))
+        self.page.locator("#tabReorderToggle").click()
+        entry.click()
+        self.assertFalse(navigation_editor.is_visible())
+
     def test_mobile_occto_rows_and_weather_forecast_selectors_are_compact(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
