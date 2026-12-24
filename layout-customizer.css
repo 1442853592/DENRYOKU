@@ -91,3 +91,30 @@ body:not(.pgm-layout-editing) #tabReorderToolbar{display:none!important}
  .pgm-layout-toolbar{grid-template-columns:minmax(0,1fr)}
  .pgm-layout-toolbar .pgm-layout-actions{justify-content:flex-start}
 }
+
+
+/* Screen navigation stays editable on phones through the layout editor;
+   movable/resizable content panels remain a desktop-only feature. */
+@media(max-width:900px){
+ #pgmLayoutToggle{
+  display:inline-flex!important;align-items:center;justify-content:center;
+  min-height:34px!important;padding:6px 9px!important;font-size:11px!important;
+ }
+ body.pgm-layout-editing .pgm-layout-toolbar{
+  display:grid!important;grid-template-columns:minmax(0,1fr)!important;
+  gap:9px!important;padding:9px!important;margin:8px 0 12px!important;
+ }
+ body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar{
+  display:flex!important;grid-column:1/-1;flex-wrap:wrap;align-items:center;
+  gap:8px!important;margin:6px 0 0!important;padding:9px 0 0!important;
+ }
+ body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-title{
+  flex:1 1 180px;min-width:0;
+ }
+ body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-toolbar-actions{
+  flex:0 1 auto;flex-wrap:wrap;
+ }
+ body.pgm-layout-editing .pgm-layout-toolbar #tabReorderToolbar .tab-reorder-hint{
+  flex:1 1 100%;font-size:10px;
+ }
+}
