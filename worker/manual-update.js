@@ -236,14 +236,12 @@ function cleanWeatherContext(input) {
     };
   });
   const met = sources.met_no || {};
-  const wn = sources.weathernews || {};
-  const yahoo = sources.yahoo || {};
   const providers = weather.providers && typeof weather.providers === 'object' ? weather.providers : {};
   return {
     updatedAt: chatString(weather.updatedAt, 40),
     selectedArea: chatString(weather.selectedArea, 20),
     timezone: 'Asia/Tokyo',
-    providers: Object.fromEntries(Object.entries(providers).slice(0, 8).map(([key, row]) => [key, {
+    providers: Object.fromEntries(Object.entries(providers).filter(([key]) => ['jma', 'open_meteo', 'met_no'].includes(key)).slice(0, 8).map(([key, row]) => [key, {
       name: chatString(row.name, 80), status: chatString(row.status, 24),
       checkedAt: chatString(row.checkedAt, 40), message: chatString(row.message, 180),
       url: chatString(row.url, 180)
@@ -276,24 +274,6 @@ function cleanWeatherContext(input) {
           precipitation: chatNumber(row.precipitation)
         }))
       },
-      weathernews: {
-        status: chatString(wn.status, 20), checkedAt: chatString(wn.checkedAt, 40),
-        current: {
-          time: chatString(wn.current && wn.current.time, 40),
-          temperature: chatNumber(wn.current && wn.current.temperature),
-          feelsLike: chatNumber(wn.current && wn.current.feelsLike),
-          humidity: chatNumber(wn.current && wn.current.humidity),
-          precipitation: chatNumber(wn.current && wn.current.precipitation),
-          windSpeed: chatNumber(wn.current && wn.current.windSpeed)
-        }
-      },
-      yahoo: {
-        status: chatString(yahoo.status, 20), checkedAt: chatString(yahoo.checkedAt, 40),
-        rainNowcast: (Array.isArray(yahoo.rainNowcast) ? yahoo.rainNowcast : []).slice(0, 8).map(row => ({
-          type: chatString(row.type, 20), time: chatString(row.time, 40),
-          rainfall: chatNumber(row.rainfall)
-        }))
-      }
     }] : [],
     notes: (Array.isArray(weather.notes) ? weather.notes : []).slice(0, 5).map(item => chatString(item, 200))
   };
