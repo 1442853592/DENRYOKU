@@ -146,8 +146,21 @@ jobs:
           missing = [item for item in required_ids if f'id="{item}"' not in html]
           if missing:
               raise SystemExit(f"画面に必要な要素がありません: {missing}")
-          if "bindImbalance();loadImbalance();" not in html:
-              raise SystemExit("インバランス画面の初期化処理がありません")
+          # Imbalance initialization is intentionally lazy: opening the tab binds
+          # controls and schedules the index/month load through the secondary loader.
+          secondary_start = html.find("function startSecondaryLoads(viewId,force=false){")
+          secondary_end = html.find("\n// 画面を開いている間", secondary_start)
+          secondary_initializer = html[secondary_start:secondary_end]
+          if (
+              secondary_start < 0
+              or secondary_end < 0
+              or "bindImbalance();" not in secondary_initializer
+              or "['imbalance prices',loadImbalance()]" not in secondary_initializer
+              or "const loadTask=startSecondaryLoads(viewId);" not in html
+              or "if(viewId==='imbalance')" not in html
+              or "if(!imbalanceIndex&&!loadTask)loadImbalance();" not in html
+          ):
+              raise SystemExit("インバランス画面のタブ起動・遅延初期化処理がありません")
           balance_chart_start = html.find("function drawBalance(){")
           balance_chart_end = html.find("\nfunction drawMix(){", balance_chart_start)
           balance_chart = html[balance_chart_start:balance_chart_end]

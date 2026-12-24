@@ -680,7 +680,7 @@
    The mascot's transparent wrapper must never intercept dashboard controls.
    During layout editing, hide floating overlays so every editing handle stays reachable. */
 body[data-pgm-theme] .tepcon-card{
- z-index:24!important;
+ z-index:50!important;
  pointer-events:none!important;
 }
 body[data-pgm-theme] .tepcon-card .tepcon-speech,
