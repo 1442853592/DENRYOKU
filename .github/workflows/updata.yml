@@ -706,6 +706,7 @@ jobs:
           if (
               old.get("records") == new.get("records")
               and old.get("sourceDataUpdated") == new.get("sourceDataUpdated")
+              and old.get("selectedAt") == new.get("selectedAt")
           ):
               shutil.copy2(old_path, new_path)
               print("OCCTOの公表データに変更がないため、既存ファイルを維持します。")
