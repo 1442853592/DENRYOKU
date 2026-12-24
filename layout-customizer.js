@@ -3,21 +3,29 @@
 'use strict';
 const STORAGE_KEY='pgm_desktop_layout_v1';
 const BLOCK_SELECTOR=[
- '.panel','.grid2','.grid3','.grid4','.kpis','.adv-grid','.adv-overview','.adv-command-strip',
- '.weather-summary-strip','.weather-forecast-grid','.weather-analysis-grid','.weather-selected-layout',
- '.weather-forecast-section','.weather-nowcast-panel','.weather-now-content','.weather-source-panel',
- '.weather-alert-panel','.occto-history-panel','.imb-page-head','.imb-footnote','.solar-source-grid',
- '.imb-control-card','.adv-panel','.adv-stat','[data-adv-panel]'
+ // Main dashboard cards, groups and independent functional sections.
+ '.panel','.grid2','.grid3','.grid4','.kpis','.heading','.notice','section','article','[data-layout-block]',
+ '.tab-toolbar','.imb-toolbar','.occto-toolbar','.adv-grid','.adv-overview','.adv-command-strip',
+ '.adv-panel','.adv-stat','[data-adv-panel]','.admin-center-panel','.data-quality-panel','.recovery-panel',
+ '.balance-history-panel','.weather-summary-strip','.weather-forecast-grid','.weather-analysis-grid',
+ '.weather-selected-layout','.weather-forecast-section','.weather-nowcast-panel','.weather-now-content',
+ '.weather-source-panel','.weather-alert-panel','.weather-rain24-panel','.weather-daily-panel',
+ '.weather-hourly-panel','.weather-detail-panel','.weather-model-panel','.weather-model-panel-wide',
+ '.weather-source-grid','.weather-section-nav','.weather-google-card','.occto-history-panel',
+ '.occto-area-panel','.occto-wide-shell','.occto-area-shell','.imb-page-head','.imb-footnote',
+ '.imb-section-head','.imb-chart-panel','.imb-detail-panel','.imb-control-card','.imb-toolbar-grid',
+ '.solar-source-grid','.solar-source-card'
 ].join(',');
 const $=(selector,root=document)=>root.querySelector(selector);
 const $$=(selector,root=document)=>[...root.querySelectorAll(selector)];
-let toolbar=null,editMode=false,dragBlock=null,dragSourceParent=null,dragTarget=null;
-let state={version:1,orders:{},locations:{},fullWidth:{}};
+let toolbar=null,editMode=false,dragBlock=null,dragTarget=null,resizeState=null,pointerState=null;
+let state={version:2,orders:{},locations:{},fullWidth:{},sizes:{}};
 const zones=new Map();
 const blocks=new Map();
 const baseOrders=new Map();
 const baseLocations=new Map();
 const baseSpans=new Map();
+const baseStyles=new Map();
 let storageAvailable=true;
 
 function readState(){
@@ -25,8 +33,8 @@ function readState(){
   const raw=localStorage.getItem(STORAGE_KEY);
   if(!raw)return;
   const parsed=JSON.parse(raw);
-  if(parsed&&parsed.version===1){
-   state={version:1,orders:parsed.orders||{},locations:parsed.locations||{},fullWidth:parsed.fullWidth||{}};
+  if(parsed&&(parsed.version===1||parsed.version===2)){
+   state={version:2,orders:parsed.orders||{},locations:parsed.locations||{},fullWidth:parsed.fullWidth||{},sizes:parsed.sizes||{}};
   }
  }catch(_){storageAvailable=false}
 }
@@ -86,8 +94,29 @@ function applyOrder(zone,keys){
  replaceBlockSlots(zone.parent,ordered);
 }
 function applyFullWidth(block,on){
+ const key=block.dataset.pgmLayoutBlockKey;
  block.dataset.pgmLayoutFullWidth=on?'1':'0';
- block.style.gridColumn=on?'1 / -1':'';
+ if(on)block.style.gridColumn='1 / -1';
+ else{
+  const saved=state.sizes?.[key];
+  block.style.gridColumn=saved?.gridSpan>1?'span '+saved.gridSpan:(baseSpans.get(key)||'');
+ }
+}
+function applySavedSizes(){
+ Object.entries(state.sizes||{}).forEach(([key,size])=>{
+  const block=blocks.get(key);if(!block||!size)return;
+  if(Number.isFinite(size.gridSpan)&&getGridColumnCount(block.parentElement)>1){
+   block.style.gridColumn='span '+Math.max(1,Math.min(getGridColumnCount(block.parentElement),size.gridSpan));
+  }else if(Number.isFinite(size.widthPct)){
+   const pct=Math.max(25,Math.min(100,size.widthPct));
+   block.style.width=pct+'%';
+   if(getComputedStyle(block.parentElement).display.includes('flex'))block.style.flexBasis=pct+'%';
+  }
+  if(Number.isFinite(size.heightPx)){
+   block.style.height=Math.max(120,Math.min(1800,size.heightPx))+'px';
+   block.style.overflow='auto';
+  }
+ });
 }
 function getGridColumnCount(parent){
  if(!parent)return 1;
@@ -95,10 +124,10 @@ function getGridColumnCount(parent){
  if(style.display!=='grid'&&style.display!=='inline-grid')return 1;
  const value=style.gridTemplateColumns;
  if(!value||value==='none')return 1;
- return value.trim().split(/\\s+/).length;
+ return value.trim().split(/\s+/).length;
 }
 function collectLayout(){
- zones.clear();blocks.clear();baseOrders.clear();baseLocations.clear();baseSpans.clear();
+ zones.clear();blocks.clear();baseOrders.clear();baseLocations.clear();baseSpans.clear();baseStyles.clear();
  $$('.view').forEach(view=>{
   const candidates=$$(BLOCK_SELECTOR,view).filter(node=>viewOf(node)===view);
   candidates.forEach(node=>{
@@ -106,11 +135,13 @@ function collectLayout(){
    node.dataset.pgmLayoutBlockKey=key;
    blocks.set(key,node);
    baseSpans.set(key,node.style.gridColumn||'');
+   baseStyles.set(key,{width:node.style.width,height:node.style.height,flexBasis:node.style.flexBasis,
+    overflow:node.style.overflow,maxWidth:node.style.maxWidth,gridColumn:node.style.gridColumn});
   });
   const parents=[view,...$$('*',view)];
   parents.forEach(parent=>{
    const direct=[...parent.children].filter(isLayoutBlock);
-   if(direct.length<2)return;
+   if(direct.length<1)return;
    const key=zoneKey(parent,view);
    const zone={key,parent,view,baseOrder:direct.map(node=>node.dataset.pgmLayoutBlockKey)};
    zones.set(key,zone);
@@ -132,6 +163,7 @@ function restoreSavedLayout(){
   const order=state.orders[zone.key];
   if(Array.isArray(order))applyOrder(zone,order);
  });
+ applySavedSizes();
  Object.entries(state.fullWidth||{}).forEach(([key,on])=>{
   const block=blocks.get(key);if(block)applyFullWidth(block,!!on);
  });
@@ -191,17 +223,28 @@ function attachTools(block){
  const tools=document.createElement('div');
  tools.className='pgm-layout-tools';tools.setAttribute('role','group');tools.setAttribute('aria-label','ブロック配置操作');
  const grip=makeButton('⠿','drag','ドラッグして移動');
- grip.classList.add('pgm-layout-drag-handle');grip.dataset.pgmLayoutDragHandle='true';grip.draggable=true;
+ grip.classList.add('pgm-layout-drag-handle');grip.dataset.pgmLayoutDragHandle='true';grip.draggable=false;
  const up=makeButton('↑','up','ひとつ上へ移動');
  const down=makeButton('↓','down','ひとつ下へ移動');
  const width=makeButton('全幅','width','標準幅と全幅を切り替え');
  tools.append(grip,up,down,width);
  block.appendChild(tools);
+ const resizeX=document.createElement('span');resizeX.className='pgm-layout-resize-handle pgm-layout-resize-x';
+ resizeX.dataset.pgmLayoutResize='x';resizeX.setAttribute('role','separator');resizeX.setAttribute('aria-orientation','vertical');
+ resizeX.setAttribute('aria-label','右端をドラッグして横幅を変更');resizeX.title='右端をドラッグ：横幅';
+ const resizeY=document.createElement('span');resizeY.className='pgm-layout-resize-handle pgm-layout-resize-y';
+ resizeY.dataset.pgmLayoutResize='y';resizeY.setAttribute('role','separator');resizeY.setAttribute('aria-orientation','horizontal');
+ resizeY.setAttribute('aria-label','下端をドラッグして高さを変更');resizeY.title='下端をドラッグ：高さ';
+ const resizeBoth=document.createElement('span');resizeBoth.className='pgm-layout-resize-handle pgm-layout-resize-both';
+ resizeBoth.dataset.pgmLayoutResize='both';resizeBoth.setAttribute('role','separator');
+ resizeBoth.setAttribute('aria-label','右下をドラッグして幅と高さを変更');resizeBoth.title='右下をドラッグ：幅と高さ';
+ block.append(resizeX,resizeY,resizeBoth);
  syncBlockTools(block);
 }
 function removeTools(){
  blocks.forEach(block=>{
   directTools(block)?.remove();
+  block.querySelectorAll('.pgm-layout-resize-handle').forEach(node=>node.remove());
   block.classList.remove('pgm-layout-block','pgm-layout-panel','pgm-layout-dragging','pgm-layout-drop-before','pgm-layout-drop-after');
   block.draggable=false;
  });
@@ -246,15 +289,22 @@ function setEditMode(on){
 }
 function resetActiveView(){
  const view=activeView();if(!view)return;
- // Return every block to its original zone before restoring the original slot order.
+ // Return every block to its original zone and restore its original inline dimensions.
  blocks.forEach((block,key)=>{
   if(viewOf(block)!==view)return;
   const destination=zones.get(baseLocations.get(key));
   if(destination&&block.parentElement!==destination.parent)destination.parent.appendChild(block);
-  block.style.gridColumn=baseSpans.get(key)||'';
+  const original=baseStyles.get(key)||{};
+  block.style.width=original.width||'';
+  block.style.height=original.height||'';
+  block.style.flexBasis=original.flexBasis||'';
+  block.style.overflow=original.overflow||'';
+  block.style.maxWidth=original.maxWidth||'';
+  block.style.gridColumn=original.gridColumn||'';
   block.dataset.pgmLayoutFullWidth='0';
   delete state.fullWidth[key];
   delete state.locations[key];
+  delete state.sizes[key];
  });
  zones.forEach(zone=>{
   if(zone.view!==view)return;
@@ -301,7 +351,7 @@ function installToolbar(){
  toolbar.setAttribute('aria-label','PC版レイアウト編集');
  toolbar.innerHTML=
   '<div class="pgm-layout-brand"><span class="pgm-layout-brand-mark" aria-hidden="true">▦</span><div><b>レイアウトカスタマイズ</b><small id="pgmLayoutStatus">配置はこの端末に自動保存されます</small></div></div>'+
-  '<div class="pgm-layout-actions"><span class="pgm-layout-hint" id="pgmLayoutHint">編集モードでブロックを自由に配置できます</span><button type="button" class="pgm-layout-reset" id="pgmLayoutReset" hidden>このタブを初期配置に戻す</button><button type="button" class="pgm-layout-toggle" id="pgmLayoutToggle">レイアウト編集</button></div>';
+  '<div class="pgm-layout-actions"><span class="pgm-layout-hint" id="pgmLayoutHint">⠿移動 ・ 右端＝横幅 ・ 下端＝高さ ・ 右下＝両方</span><button type="button" class="pgm-layout-reset" id="pgmLayoutReset" hidden>このタブを初期配置に戻す</button><button type="button" class="pgm-layout-toggle" id="pgmLayoutToggle">レイアウト編集</button></div>';
  tabs.after(toolbar);
  $('#pgmLayoutToggle').addEventListener('click',()=>setEditMode(!editMode));
  $('#pgmLayoutReset').addEventListener('click',resetActiveView);
@@ -316,58 +366,109 @@ function handleToolClick(event){
  else if(button.dataset.pgmLayoutAction==='down')moveBlock(block,1);
  else if(button.dataset.pgmLayoutAction==='width')toggleFullWidth(block);
 }
-function handleDragStart(event){
- const handle=event.target.closest?.('[data-pgm-layout-drag-handle]');
- const block=handle?.closest('[data-pgm-layout-block-key]');
- if(!editMode||!block){event.preventDefault();return}
- dragBlock=block;dragSourceParent=block.parentElement;clearDropMarkers();
- block.classList.add('pgm-layout-dragging');
- if(event.dataTransfer){
-  event.dataTransfer.effectAllowed='move';
-  event.dataTransfer.setData('text/plain',block.dataset.pgmLayoutBlockKey);
-  try{event.dataTransfer.setDragImage(block,Math.min(60,block.offsetWidth/2),18)}catch(_){}
+function handlePointerDown(event){
+ if(!editMode||event.button!==0)return;
+ const resizeHandle=event.target.closest?.('[data-pgm-layout-resize]');
+ const dragHandle=event.target.closest?.('[data-pgm-layout-drag-handle]');
+ const block=(resizeHandle||dragHandle)?.closest('[data-pgm-layout-block-key]');
+ if(!block)return;
+ event.preventDefault();
+ event.stopPropagation();
+ if(resizeHandle){
+  const rect=block.getBoundingClientRect();
+  const parent=block.parentElement;
+  resizeState={block,mode:resizeHandle.dataset.pgmLayoutResize,pointerId:event.pointerId,
+   startX:event.clientX,startY:event.clientY,startWidth:rect.width,startHeight:rect.height,
+   parentWidth:parent?.clientWidth||rect.width,columns:getGridColumnCount(parent)};
+  block.classList.add('pgm-layout-resizing');
+  try{resizeHandle.setPointerCapture(event.pointerId)}catch(_){}
+  return;
  }
+ pointerState={block,pointerId:event.pointerId,startX:event.clientX,startY:event.clientY,moved:false};
+ dragBlock=block;clearDropMarkers();
+ try{dragHandle.setPointerCapture(event.pointerId)}catch(_){}
 }
-function handleDragOver(event){
- if(!editMode||!dragBlock)return;
- const view=viewOf(dragBlock),zone=findZone(event.target,view);
- if(!zone||zone.parent===dragBlock||dragBlock.contains(zone.parent))return;
- const target=directBlockUnder(event.target,zone.parent);
- if(target===dragBlock)return;
- event.preventDefault();
- if(event.dataTransfer)event.dataTransfer.dropEffect='move';
+function updateResize(event){
+ const current=resizeState;if(!current||current.pointerId!==event.pointerId)return;
+ const {block,mode,startX,startY,startWidth,startHeight,parentWidth,columns}=current;
+ const key=block.dataset.pgmLayoutBlockKey;
+ const size={...(state.sizes[key]||{})};
+ if(mode==='x'||mode==='both'){
+  const desired=Math.max(160,Math.min(Math.max(240,parentWidth),startWidth+event.clientX-startX));
+  if(columns>1){
+   const parent=block.parentElement,style=getComputedStyle(parent);
+   const gap=parseFloat(style.columnGap)||0;
+   const left=(parseFloat(style.paddingLeft)||0)+(parseFloat(style.paddingRight)||0);
+   const unit=Math.max(80,(parent.clientWidth-left-gap*(columns-1))/columns);
+   const span=Math.max(1,Math.min(columns,Math.round((desired+gap)/(unit+gap))));
+   block.style.gridColumn=span>1?'span '+span:(baseSpans.get(key)||'');
+   block.style.width='';block.style.flexBasis='';
+   size.gridSpan=span;delete size.widthPct;
+  }else{
+   const parentWidth=Math.max(1,block.parentElement?.clientWidth||parentWidth);
+   const pct=Math.max(25,Math.min(100,desired/parentWidth*100));
+   block.style.width=pct+'%';
+   if(getComputedStyle(block.parentElement).display.includes('flex'))block.style.flexBasis=pct+'%';
+   size.widthPct=Math.round(pct*10)/10;delete size.gridSpan;
+  }
+ }
+ if(mode==='y'||mode==='both'){
+  const height=Math.max(120,Math.min(1800,startHeight+event.clientY-startY));
+  block.style.height=Math.round(height)+'px';block.style.overflow='auto';
+  size.heightPx=Math.round(height);
+ }
+ state.sizes[key]=size;
+}
+function updateDragTarget(event){
+ if(!pointerState||!pointerState.moved||!dragBlock)return;
+ const view=viewOf(dragBlock);
+ const hit=document.elementFromPoint(event.clientX,event.clientY);
+ const zone=findZone(hit,view);
+ if(!zone||zone.parent===dragBlock||dragBlock.contains(zone.parent)){
+  clearDropMarkers();return;
+ }
+ const target=directBlockUnder(hit,zone.parent);
+ if(target===dragBlock){clearDropMarkers();return}
  clearDropMarkers();
- if(target){
-  const rect=target.getBoundingClientRect(),parentRect=zone.parent.getBoundingClientRect();
-  const horizontal=getComputedStyle(zone.parent).display.includes('grid')||getComputedStyle(zone.parent).flexDirection.startsWith('row')||rect.width<parentRect.width*.72;
-  const before=horizontal?event.clientX<rect.left+rect.width/2:event.clientY<rect.top+rect.height/2;
-  target.classList.add(before?'pgm-layout-drop-before':'pgm-layout-drop-after');
-  dragTarget={zone,target,before};
- }else dragTarget={zone,target:null,before:false};
-}
-function handleDrop(event){
- if(!editMode||!dragBlock)return;
- const view=viewOf(dragBlock),zone=findZone(event.target,view);
- if(!zone||zone.parent===dragBlock||dragBlock.contains(zone.parent))return;
- const target=directBlockUnder(event.target,zone.parent);
- if(target===dragBlock)return;
- event.preventDefault();
  if(target){
   const rect=target.getBoundingClientRect(),parentRect=zone.parent.getBoundingClientRect();
   const style=getComputedStyle(zone.parent);
   const horizontal=style.display.includes('grid')||style.flexDirection.startsWith('row')||rect.width<parentRect.width*.72;
   const before=horizontal?event.clientX<rect.left+rect.width/2:event.clientY<rect.top+rect.height/2;
-  zone.parent.insertBefore(dragBlock,before?target:target.nextSibling);
- }else zone.parent.appendChild(dragBlock);
- clearDropMarkers();
- dragBlock.classList.remove('pgm-layout-dragging');
- dragBlock=null;dragSourceParent=null;
- persistAfterDrop();
+  target.classList.add(before?'pgm-layout-drop-before':'pgm-layout-drop-after');
+  dragTarget={zone,target,before};
+ }else dragTarget={zone,target:null,before:false};
 }
-function handleDragEnd(){
- if(dragBlock)dragBlock.classList.remove('pgm-layout-dragging');
- dragBlock=null;dragSourceParent=null;clearDropMarkers();
+function handlePointerMove(event){
+ if(resizeState){updateResize(event);return}
+ if(!pointerState||pointerState.pointerId!==event.pointerId)return;
+ const dx=event.clientX-pointerState.startX,dy=event.clientY-pointerState.startY;
+ if(!pointerState.moved&&Math.hypot(dx,dy)<6)return;
+ pointerState.moved=true;
+ dragBlock.classList.add('pgm-layout-dragging');
+ updateDragTarget(event);
 }
+function handlePointerUp(event){
+ if(resizeState&&resizeState.pointerId===event.pointerId){
+  const block=resizeState.block;
+  block.classList.remove('pgm-layout-resizing');
+  resizeState=null;
+  persistCurrentLayout();
+  blocks.forEach(syncBlockTools);
+  return;
+ }
+ if(!pointerState||pointerState.pointerId!==event.pointerId)return;
+ const block=pointerState.block;
+ if(pointerState.moved&&dragTarget&&dragTarget.zone){
+  const {zone,target,before}=dragTarget;
+  if(target&&target!==block)zone.parent.insertBefore(block,before?target:target.nextSibling);
+  else if(!target)zone.parent.appendChild(block);
+  persistAfterDrop();
+ }
+ block.classList.remove('pgm-layout-dragging');
+ pointerState=null;dragBlock=null;clearDropMarkers();
+}
+function handlePointerCancel(event){handlePointerUp(event)}
 function updateToolbarForTab(){
  if(toolbar)requestAnimationFrame(updateToolbar);
 }
@@ -377,10 +478,10 @@ function init(){
  restoreSavedLayout();
  installToolbar();
  document.addEventListener('click',handleToolClick,true);
- document.addEventListener('dragstart',handleDragStart,true);
- document.addEventListener('dragover',handleDragOver);
- document.addEventListener('drop',handleDrop);
- document.addEventListener('dragend',handleDragEnd,true);
+ document.addEventListener('pointerdown',handlePointerDown,true);
+ document.addEventListener('pointermove',handlePointerMove,true);
+ document.addEventListener('pointerup',handlePointerUp,true);
+ document.addEventListener('pointercancel',handlePointerCancel,true);
  $('#mainTabs')?.addEventListener('click',updateToolbarForTab);
  window.addEventListener('resize',()=>{
   if(window.innerWidth<=900&&editMode)setEditMode(false);
