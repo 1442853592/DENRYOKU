@@ -2,7 +2,7 @@
 (() => {
   'use strict';
   const STORAGE_KEY = 'pgm_readability_preferences_v1';
-  const SCALE_VALUES = ['standard', 'large', 'xlarge'];
+  const SCALE_VALUES = ['standard', 'large', 'xlarge', 'xxlarge'];
   const DEFAULTS = { fontScale: 'standard', highContrast: false };
 
   function readPreferences() {
@@ -51,7 +51,7 @@
         if (!SCALE_VALUES.includes(next)) return;
         preferences.fontScale = next;
         savePreferences(preferences);
-        const labels = { standard: '標準サイズ', large: '大きめ', xlarge: '特大' };
+        const labels = { standard: '標準サイズ', large: '大きめ', xlarge: '特大', xxlarge: '最大サイズ' };
         apply(labels[next] + 'に設定しました');
       });
     });
