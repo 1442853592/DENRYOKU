@@ -794,8 +794,8 @@ def extract_tohoku_announcement_date(text: str, today: date) -> date | None:
     """Extract the publication date printed above Tohoku's forecast table."""
     normalized = unicodedata.normalize("NFKC", text or "")
     match = re.search(
-        r"(?:(20\\d{2})年)?\\s*(\\d{1,2})月\\s*(\\d{1,2})日"
-        r"\\s*\\d{1,2}時\\s*\\d{1,2}分?\\s*発表",
+        r"(?:(20\d{2})年)?\s*(\d{1,2})月\s*(\d{1,2})日"
+        r"\s*\d{1,2}時\s*\d{1,2}分?\s*発表",
         normalized,
     )
     if not match:
