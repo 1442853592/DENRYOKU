@@ -182,6 +182,64 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertGreater(self.page.locator("#weatherHourly .weather-hour").count(), 0)
 
 
+    def test_desktop_layout_customizer_reorders_resizes_and_persists(self) -> None:
+        toolbar = self.page.locator("#pgmLayoutToolbar")
+        self.assertTrue(toolbar.is_visible(), "desktop layout customization toolbar should be visible")
+        self.assertTrue(self.page.locator("#pgmLayoutToggle").is_visible())
+
+        cards = self.page.locator("#overview .grid2 > .panel")
+        self.assertEqual(cards.count(), 2, "overview should expose two movable cards in its first grid")
+        original_order = cards.evaluate_all("(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)")
+        self.page.locator("#pgmLayoutToggle").click()
+        self.assertEqual(self.page.locator("body").get_attribute("class").split().count("pgm-layout-editing"), 1)
+
+        cards.first.locator('[data-pgm-layout-action="down"]').click()
+        moved_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
+            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
+        )
+        self.assertEqual(moved_order, [original_order[1], original_order[0]], "down control should reorder sibling cards")
+
+        width_button = self.page.locator("#overview .grid2 > .panel").first.locator(
+            '[data-pgm-layout-action="width"]'
+        )
+        self.assertTrue(width_button.is_visible(), "grid cards should expose the full-width control")
+        width_button.click()
+        self.assertEqual(
+            self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
+            "1 / -1",
+            "full-width control should span the parent grid",
+        )
+        stored = self.page.evaluate("JSON.parse(localStorage.getItem('pgm_desktop_layout_v1'))")
+        self.assertTrue(stored["orders"], "customized order should be saved")
+        self.assertTrue(stored["fullWidth"], "customized width should be saved")
+
+        self.page.reload(wait_until="domcontentloaded")
+        self.page.wait_for_selector("#pgmLayoutToolbar", timeout=15000)
+        restored_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
+            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
+        )
+        self.assertEqual(restored_order, moved_order, "customized order should persist after reload")
+        self.assertEqual(
+            self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
+            "1 / -1",
+            "full-width setting should persist after reload",
+        )
+
+        self.page.locator("#mainTabs .tab[data-view='overview']").click()
+        self.page.locator("#pgmLayoutToggle").click()
+        self.page.locator("#pgmLayoutReset").click()
+        reset_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
+            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
+        )
+        self.assertEqual(reset_order, original_order, "reset should restore the original card order")
+        self.assertEqual(
+            self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
+            "",
+            "reset should remove custom full-width sizing",
+        )
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.assertFalse(toolbar.is_visible(), "desktop layout editor should stay hidden on phones")
+
     def test_mobile_layout_is_readable_and_fits_viewport(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.wait_for_timeout(350)
