@@ -1336,7 +1336,7 @@ def self_test() -> int:
         okinawa = parse_okinawa(today)
     assert len(calls) == 2
     assert okinawa["available"] is True
-    assert re.match(r"https://(?:www\\.)?okiden\\.co\\.jp/", okinawa["sourcePageUrl"])
+    assert re.match(r"https://(?:www\.)?okiden\.co\.jp/", okinawa["sourcePageUrl"])
 
     # Some utilities publish tomorrow as the first column before midnight.
     next_day_start = build_area_output(
