@@ -32,6 +32,34 @@
     return mesh;
   }
 
+  function addFurLayer(THREE, parent, center, radii, count, seed) {
+    const geometry = new THREE.ConeGeometry(0.0038, 0.032, 3, 1);
+    geometry.translate(0, 0.016, 0);
+    const material = makeMaterial(THREE, 0xfffefa, 0.86);
+    const hairs = new THREE.InstancedMesh(geometry, material, count);
+    const dummy = new THREE.Object3D();
+    const up = new THREE.Vector3(0, 1, 0);
+    let state = seed >>> 0;
+    function random() { state = (state * 1664525 + 1013904223) >>> 0; return state / 4294967296; }
+    for (let i = 0; i < count; i++) {
+      const z = random() * 2 - 1, angle = random() * Math.PI * 2;
+      const ring = Math.sqrt(1 - z * z);
+      const nx = ring * Math.cos(angle), ny = z, nz = ring * Math.sin(angle);
+      const normal = new THREE.Vector3(nx / radii[0], ny / radii[1], nz / radii[2]).normalize();
+      dummy.position.set(center[0] + nx * radii[0], center[1] + ny * radii[1], center[2] + nz * radii[2]);
+      dummy.quaternion.setFromUnitVectors(up, normal);
+      dummy.rotateY(random() * Math.PI * 2);
+      dummy.scale.set(0.75 + random() * 0.5, 0.6 + random() * 0.85, 0.75 + random() * 0.5);
+      dummy.updateMatrix();
+      hairs.setMatrixAt(i, dummy.matrix);
+    }
+    hairs.instanceMatrix.needsUpdate = true;
+    hairs.castShadow = true;
+    hairs.receiveShadow = true;
+    parent.add(hairs);
+    return hairs;
+  }
+
   function addSmile(THREE, parent, material) {
     const shape = new THREE.Shape();
     shape.moveTo(-0.225, 0.025);
@@ -75,9 +103,9 @@
     const pawPink = makeMaterial(THREE, 0xf3a2ad, 0.42, { clearcoat: 0.22 });
     const blush = makeMaterial(THREE, 0xf49ca8, 0.55, { transparent: true, opacity: 0.72, depthWrite: false });
     const dark = makeMaterial(THREE, 0x241a24, 0.16);
-    const iris = makeMaterial(THREE, 0x75453f, 0.18, { metalness: 0.02, clearcoat: 0.65, clearcoatRoughness: 0.12 });
+    const iris = makeMaterial(THREE, 0x168bd0, 0.16, { metalness: 0.025, clearcoat: 0.9, clearcoatRoughness: 0.08, emissive: 0x062b55, emissiveIntensity: 0.12 });
     const pupil = makeMaterial(THREE, 0x17131b, 0.08, { clearcoat: 0.9, clearcoatRoughness: 0.06 });
-    const eyeRim = makeMaterial(THREE, 0x4b3438, 0.25);
+    const eyeRim = makeMaterial(THREE, 0x302d3a, 0.22);
     const eyeSparkle = makeMaterial(THREE, 0xffffff, 0.06, { emissive: 0xffffff, emissiveIntensity: 0.18, clearcoat: 1 });
     const glint = makeMaterial(THREE, 0xffffff, 0.12, { emissive: 0x444444, emissiveIntensity: 0.22 });
     const noseMat = makeMaterial(THREE, 0xe98991, 0.3);
@@ -91,7 +119,8 @@
 
     const torso = new THREE.Group();
     root.add(torso);
-    addSphere(THREE, torso, fur, [0, 1.12, 0], [0.65, 0.77, 0.48], 44);
+    addSphere(THREE, torso, fur, [0, 1.02, 0], [0.72, 0.69, 0.53], 56);
+    addFurLayer(THREE, torso, [0, 1.02, 0], [0.718, 0.688, 0.528], 1250, 112);
     addSphere(THREE, torso, furShadow, [0, 1.49, 0.035], [0.44, 0.32, 0.40], 36);
 
     // A softly rounded energy emblem keeps Tepcon's identity without lettering.
@@ -140,9 +169,10 @@
     });
 
     const head = new THREE.Group();
-    head.position.set(0, 2.14, 0.07);
+    head.position.set(0, 2.22, 0.07);
     root.add(head);
-    addSphere(THREE, head, fur, [0, 0, 0], [0.82, 0.755, 0.69], 56);
+    addSphere(THREE, head, fur, [0, 0, 0], [0.91, 0.82, 0.73], 72);
+    addFurLayer(THREE, head, [0, 0, 0], [0.907, 0.817, 0.727], 2200, 225);
     // Soft cheek fluff adds a rounder silhouette without changing the familiar face.
     addSphere(THREE, head, fur, [-0.60, -0.19, 0.33], [0.19, 0.20, 0.20], 28);
     addSphere(THREE, head, fur, [0.60, -0.19, 0.33], [0.19, 0.20, 0.20], 28);
@@ -150,12 +180,13 @@
     const ears = [];
     [-1, 1].forEach(function (side) {
       const ear = new THREE.Group();
-      ear.position.set(side * 0.32, 0.57, -0.02);
+      ear.position.set(side * 0.36, 0.62, -0.035);
       ear.rotation.z = side * -0.13;
       ear.rotation.x = -0.035;
       head.add(ear);
-      addSphere(THREE, ear, fur, [0, 0.47, 0], [0.245, 0.74, 0.18], 40);
-      addSphere(THREE, ear, innerEar, [0, 0.48, 0.158], [0.145, 0.565, 0.035], 36);
+      addSphere(THREE, ear, fur, [0, 0.57, 0], [0.255, 0.88, 0.19], 56);
+      addFurLayer(THREE, ear, [0, 0.57, 0], [0.253, 0.875, 0.188], 300, 330 + side);
+      addSphere(THREE, ear, innerEar, [0, 0.58, 0.166], [0.158, 0.69, 0.036], 48);
       ears.push(ear);
     });
 
@@ -164,27 +195,27 @@
     const eyeBaseX = [];
     [-1, 1].forEach(function (side) {
       const eye = new THREE.Group();
-      eye.position.set(side * 0.30, 0.09, 0.602);
+      eye.position.set(side * 0.345, 0.075, 0.652);
       head.add(eye);
-      addSphere(THREE, eye, eyeRim, [0, 0, 0], [0.116, 0.181, 0.061], 48);
-      addSphere(THREE, eye, dark, [0, 0, 0.022], [0.105, 0.169, 0.057], 48);
-      addSphere(THREE, eye, iris, [0, -0.005, 0.066], [0.079, 0.126, 0.032], 48);
-      addSphere(THREE, eye, pupil, [0, 0.005, 0.089], [0.047, 0.092, 0.021], 40);
-      addSphere(THREE, eye, eyeSparkle, [-0.030, 0.066, 0.108], [0.030, 0.043, 0.014], 28);
-      addSphere(THREE, eye, eyeSparkle, [0.035, -0.045, 0.108], [0.015, 0.021, 0.009], 22);
-      addSphere(THREE, eye, eyeSparkle, [-0.048, -0.080, 0.096], [0.008, 0.010, 0.006], 16);
+      addSphere(THREE, eye, eyeRim, [0, 0, 0], [0.153, 0.205, 0.064], 56);
+      addSphere(THREE, eye, dark, [0, 0, 0.024], [0.140, 0.190, 0.061], 56);
+      addSphere(THREE, eye, iris, [0, -0.004, 0.071], [0.119, 0.157, 0.040], 56);
+      addSphere(THREE, eye, pupil, [0, 0.004, 0.101], [0.079, 0.119, 0.027], 48);
+      addSphere(THREE, eye, eyeSparkle, [-0.046, 0.083, 0.127], [0.039, 0.052, 0.016], 32);
+      addSphere(THREE, eye, eyeSparkle, [0.052, -0.050, 0.128], [0.020, 0.027, 0.011], 24);
+      addSphere(THREE, eye, eyeSparkle, [-0.065, -0.092, 0.112], [0.010, 0.013, 0.007], 18);
       eyes.push(eye);
-      eyeBaseX.push(side * 0.30);
+      eyeBaseX.push(side * 0.345);
       brows.push(addBrow(THREE, head, furShadow, side * 0.30, side));
     });
 
     const muzzle = new THREE.Group();
-    muzzle.position.set(0, -0.105, 0);
+    muzzle.position.set(0, -0.15, 0);
     head.add(muzzle);
     addSphere(THREE, muzzle, fur, [-0.11, -0.12, 0.59], [0.19, 0.14, 0.11], 32);
     addSphere(THREE, muzzle, fur, [0.11, -0.12, 0.59], [0.19, 0.14, 0.11], 32);
-    const nose = addSphere(THREE, muzzle, noseMat, [0, -0.075, 0.718], [0.083, 0.061, 0.052], 28);
-    addSphere(THREE, muzzle, glint, [-0.022, -0.052, 0.763], [0.018, 0.012, 0.008], 16);
+    const nose = addSphere(THREE, muzzle, noseMat, [0, -0.055, 0.765], [0.075, 0.052, 0.045], 32);
+    addSphere(THREE, muzzle, glint, [-0.022, -0.035, 0.802], [0.018, 0.012, 0.008], 18);
     const mouth = addSmile(THREE, muzzle, mouthMat);
     const tongue = addSphere(THREE, muzzle, tongueMat, [0, -0.435, 0.628], [0.12, 0.055, 0.026], 24);
     const whiskers = [];
@@ -519,7 +550,7 @@
         depth: true
       });
       // Render at high device-pixel density so the mascot stays crisp on Retina phones.
-      renderer.setPixelRatio(Math.min(Math.max(global.devicePixelRatio || 1, 2), 3));
+      renderer.setPixelRatio(Math.min(Math.max(global.devicePixelRatio || 1, 1.75), 2.5));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
       renderer.toneMappingExposure = 1.28;
@@ -529,8 +560,8 @@
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 60);
-      camera.position.set(0, 2.12, 7.55);
-      camera.lookAt(0, 1.78, 0);
+      camera.position.set(0, 2.24, 6.95);
+      camera.lookAt(0, 2.05, 0);
 
       scene.add(new THREE.HemisphereLight(0xfffdfb, 0xa8b8ac, 2.15));
       const key = new THREE.DirectionalLight(0xfff8f0, 3.05);
@@ -681,7 +712,7 @@
       }
       frame = global.requestAnimationFrame(render);
 
-      container.dataset.motion = 'highres-retina-anime-eyes-soft-shadows-52-gestures';
+      container.dataset.motion = 'reference-bunny-plush-fur-blue-eyes-retina-soft-shadows-52-gestures';
       card.dataset.character3d = 'ready';
       return true;
     }).catch(function (error) {
