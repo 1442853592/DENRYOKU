@@ -4082,10 +4082,15 @@ function renderOcctoReserve(data=activeOcctoReserve()){
  const sourceAge=sourceStamp&&!Number.isNaN(sourceStamp.getTime())?(Date.now()-sourceStamp.getTime())/60000:null;
  const stale=sourceAge!=null&&sourceAge>90;
  const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
- const futureTargets=occtoDates(data).filter(date=>date>todayKey);
- const expectedTarget=data.dataType==='05'?(futureTargets[futureTargets.length-1]||''):todayKey;
- const oldTarget=!occtoFallbackNotice&&!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
- $('occtoStatus').textContent=!blocks.length?'未取得':occtoFallbackNotice?'● 翌日（02）データ未掲載':oldTarget?'● 最新の対象日データ未公表（前回分）':stale?'● 公表更新が古い可能性':'● OCCTO取得済み';
+ const expectedTarget=data.dataType==='05'?shiftIsoDate(todayKey,2):todayKey;
+ const oldTarget=!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
+ const waitingDayAfter=data.dataType==='05'&&oldTarget;
+ const pendingNotice=waitingDayAfter
+  ?'● 翌々日 '+expectedTarget+' 未公表・前回値を表示'
+  :occtoFallbackNotice
+   ?(data.dataType==='05'?'● 翌々日データ更新待ち':'● 翌日（02）データ未掲載')
+   :oldTarget?'● 最新の対象日データ未公表（前回分）':'';
+ $('occtoStatus').textContent=!blocks.length?'未取得':pendingNotice|| (stale?'● 公表更新が古い可能性':'● OCCTO取得済み');
  $('occtoStatus').className='status '+(!blocks.length||stale||oldTarget||occtoFallbackNotice?'warn':'good');
 
  $('occtoWideRows').innerHTML=blocks.length?blocks.map(b=>{
@@ -4181,13 +4186,20 @@ async function loadOcctoReserve(){
     // 翌々日表示はjhSybt=05だけを使用し、02データで代替しない。
     const dayAfter=await fetchOcctoDataset('day-after');
     const today=occtoTodayKey();
-    const futureDates=occtoDates(dayAfter).filter(date=>date>today);
-    const target=futureDates[futureDates.length-1]||'';
-    if(!target)throw new Error('翌々日CSVに未到来の対象日がありません');
+    const expectedTarget=shiftIsoDate(today,2);
+    const publishedDates=occtoDates(dayAfter);
+    // 05は必ず「今日から2日後」を最優先する。未公表の間は、
+    // 前回取得済みの直近未来日を参考表示し、未公表であることを明示する。
+    const target=publishedDates.includes(expectedTarget)
+     ?expectedTarget
+     :publishedDates.filter(date=>date>today&&date<expectedTarget).sort().slice(-1)[0]||'';
+    if(!target)throw new Error('翌々日 '+expectedTarget+' は未公表です。前回取得済みデータもありません。');
     payload=occtoMakeDateView(dayAfter,target);
     occtoReserveDayAfter=dayAfter;
     occtoResolvedMode='day-after';
-    occtoFallbackNotice='';
+    occtoFallbackNotice=target===expectedTarget
+     ?''
+     :'翌々日 '+expectedTarget+' はまだ未公表です。前回取得済みの '+target+' を参考表示中。jhSybt=05を5分間隔で再取得します。';
    }else{
     // 当日・翌日表示はjhSybt=02のみ。05の翌々日データは混ぜない。
     payload=await fetchOcctoDataset('next');

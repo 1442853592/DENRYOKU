@@ -907,14 +907,23 @@ jobs:
               raise SystemExit("翌々日CSVの必要列が不足しています")
           target = payload.get("defaultTargetDate")
           if not target:
-              raise SystemExit("翌々日データの対象日がありません")
+              print("::warning::05の前回データに対象日がありません。次回の5分定期取得で再確認します。")
+              raise SystemExit(0)
+          from datetime import date, timedelta
+          from zoneinfo import ZoneInfo
+          today = datetime.now(ZoneInfo("Asia/Tokyo")).date()
+          expected_target = (today + timedelta(days=2)).isoformat()
           target_from = str(payload.get("queryDateFrom", "")).replace("/", "-")
           target_to = str(payload.get("queryDateTo", "")).replace("/", "-")
-          if target_from != target or target_to != target:
-              raise SystemExit(
-                  f"翌々日(05)は対象日だけを指定する必要があります: "
-                  f"{target_from}〜{target_to} / 対象={target}"
+          # 05がまだ未公表、または取得要求がHTML応答となった場合は
+          # fetcherが前回正常ファイルを保持する。これは失敗ではなく待機状態。
+          if target != expected_target or target_from != expected_target or target_to != expected_target:
+              print(
+                  f"::warning::翌々日 {expected_target} はまだ公表・取得されていません。"
+                  f"前回データ {target}（取得要求 {target_from}〜{target_to}）を保持し、"
+                  "次回の5分定期取得で再確認します。"
               )
+              raise SystemExit(0)
           expected_areas = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
           expected_times = {
               f"{hour:02d}:{minute:02d}"
