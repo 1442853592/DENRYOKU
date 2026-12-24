@@ -234,3 +234,64 @@ body[data-pgm-theme] .readability-size-group button{
 @media(prefers-reduced-motion:reduce){
   body[data-pgm-theme] table tbody tr{scroll-behavior:auto!important}
 }
+
+
+/* PGM_COMPONENT_READABILITY_FINAL_20261224 — apply selected reading scale to component-specific hard-coded labels. */
+body[data-pgm-theme]{
+  --pgm-read-component:14px;
+  --pgm-read-metric:22px;
+}
+body[data-pgm-theme][data-pgm-font-scale="large"]{
+  --pgm-read-component:15.5px;
+  --pgm-read-metric:25px;
+}
+body[data-pgm-theme][data-pgm-font-scale="xlarge"]{
+  --pgm-read-component:17px;
+  --pgm-read-metric:28px;
+}
+body[data-pgm-theme][data-pgm-font-scale="xxlarge"]{
+  --pgm-read-component:18.5px;
+  --pgm-read-metric:31px;
+}
+body[data-pgm-theme] :is(
+  .quality-feed-head h3,.quality-feed-head p,.quality-feed-updated,
+  .quality-feed-card-head b,.quality-feed-badge,.quality-feed-card p,.quality-feed-card small,
+  .weather-head-copy p,.weather-head-controls label,.weather-summary-strip span,
+  .weather-summary-strip b,.weather-alert-panel>b,.weather-alert-panel p,
+  .weather-alert-muted,.weather-alert-meta,.weather-panel-head>small,
+  .weather-kicker,.weather-source-badge,.weather-now-caption,.weather-now-source,
+  .weather-now-metric span,.weather-now-yahoo,.weather-model-name,
+  .weather-model-range,.weather-model-rain,.weather-model-time,
+  .weather-hour b,.weather-hour span,.weather-hour small,
+  .weather-day b,.weather-day-desc,.weather-day small,
+  .weather-source-top>b,.weather-status,.weather-source-kind,
+  .weather-source-role,.weather-source-meta,.weather-source-message,
+  .weather-source-card a,.weather-source-note,.weather-footnote,.weather-empty,
+  .tepcon-card .tepcon-speech,.site-ai-meta,.site-ai-footnote,
+  .site-command-context small,.site-command-search label
+){
+  font-size:var(--pgm-read-component)!important;
+  line-height:1.65!important;
+}
+body[data-pgm-theme] :is(
+  .weather-now-metric b,.weather-model-temp,.weather-hour strong,
+  .weather-day strong
+){
+  font-size:var(--pgm-read-metric)!important;
+  line-height:1.25!important;
+}
+body[data-pgm-theme] :is(.weather-head-controls button,.weather-source-card a){
+  min-height:44px;
+  display:inline-flex;
+  align-items:center;
+}
+body[data-pgm-theme] :is(.weather-source-card,.quality-feed-card){
+  padding:13px!important;
+}
+body[data-pgm-theme] :is(.weather-day,.weather-hour,.weather-now-metric){
+  padding-block:10px;
+}
+@media(max-width:700px){
+  body[data-pgm-theme] :is(.weather-source-card,.quality-feed-card){padding:12px!important}
+  body[data-pgm-theme] .weather-now-hero{font-size:clamp(44px,10vw,64px)!important}
+}
