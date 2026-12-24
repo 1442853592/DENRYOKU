@@ -228,7 +228,7 @@ function renderMap(snapshot){
  }
  renderAreaDetail(snapshot,viewMap,wideMap,new Set(),slotMap,slot);
  const slotValue=$('pgmMapSlotValue'),slotMode=$('pgmMapSlotMode');
- if(slotValue)slotValue.textContent=slot.date&&slot.time?(slot.date.replace(/^(\\d{4})-(\\d{2})-(\\d{2})$/,'$1/$2/$3')+' '+slot.time+' コマ'):'該当コマなし';
+ if(slotValue)slotValue.textContent=slot.date&&slot.time?(slot.date.replaceAll('-','/')+' '+slot.time+' コマ'):'該当コマなし';
  if(slotMode)slotMode.textContent=state.occtoManualSlot?'手動で選択中':'最新利用可能コマ';
  $('pgmMapTimestamp').textContent='OCCTO広域予備率・エリア別需給 · '+(slot.date&&slot.time?slot.date+' '+slot.time:'該当コマなし');
 }
