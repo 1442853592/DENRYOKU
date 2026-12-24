@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v138';
+const VERSION='pgm-pwa-v139';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -19,7 +19,7 @@ const SHELL_FILES=[
  'manual-update.css?v=20261224-pc-reset1',
  'site-theme.css?v=20261224-pc-reset1',
  'site-intelligence.css?v=20261224-pc-reset1',
- 'site-ui.css?v=20261224-pc-reset1',
+ 'site-ui.css?v=20261224-pc-reset2',
  'site-clarity.css?v=20261224-pc-reset1',
  'grid-command-center.css?v=20261224-pc-reset1',
  'site-experience.css?v=20261224-pc-reset1',
