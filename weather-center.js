@@ -458,7 +458,7 @@ async function renderNowcast(force=false){
    if(isRain24){
     const latest=Math.max(...candidates.map(frame=>nowcastTimestampValue(frame.validtime)).filter(Number.isFinite)),byTime=new Map();
     candidates.forEach(frame=>{const valid=nowcastTimestampValue(frame.validtime),base=nowcastTimestampValue(frame.basetime),minute=String(frame.validtime).replace(/[^0-9]/g,'').slice(10,12);if(!Number.isFinite(valid)||valid>latest||valid>base||(minute!=='00'&&minute!=='30'))return;const previous=byTime.get(frame.validtime);if(!previous||base>nowcastTimestampValue(previous.basetime))byTime.set(frame.validtime,frame)});
-    available=[...byTime.values()].sort((a,b)=>nowcastTimestampValue(a.validtime)-nowcastTimestampValue(b.validtime)).slice(-24);
+    available=[...byTime.values()].sort((a,b)=>nowcastTimestampValue(a.validtime)-nowcastTimestampValue(b.validtime)).slice(-48);
    }else{
     const forecastRows=candidates.filter(frame=>nowcastTimestampValue(frame.validtime)>nowcastTimestampValue(frame.basetime));
     const latestForecastBase=Math.max(...forecastRows.map(frame=>nowcastTimestampValue(frame.basetime)).filter(Number.isFinite)),byTime=new Map();
