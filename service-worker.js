@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v80';;
+const VERSION='pgm-pwa-v81';;
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -38,7 +38,8 @@ const SHELL_FILES=[
  'site-experience.css?v=20261223-experience3',
  'site-experience.js?v=20261223-experience2',
  'site-quality-monitor.js?v=20261224-quality1',
- 'site-layout-lock.css?v=20261224-layout5'
+ 'site-layout-lock.css?v=20261224-layout5',
+ 'site-typography.css?v=20261224-type1'
 ];
 const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
