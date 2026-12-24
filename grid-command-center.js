@@ -21,7 +21,7 @@ function todayJstKey(){return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/To
 function jstDateKey(value){const match=text(value).match(/^(\d{4}-\d{2}-\d{2})/);return match?match[1]:''}
 function latestByArea(rows){const map=new Map(),today=todayJstKey();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts||jstDateKey(row.ts)!==today)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
 function latestAvailableByArea(rows){const map=new Map();safeArray(rows).forEach(row=>{if(!row||!AREAS.includes(row.area)||!row.ts)return;const old=map.get(row.area);if(!old||String(row.ts)>String(old.ts))map.set(row.area,row)});return map}
-function buildTimeline(occtoRows=[],occtoGenerationRows=[]){
+function buildTimeline(occtoRows=[],occtoGenerationRows=[],occtoSelectedAt=''){
  const map=new Map(),bucketFor=(stamp,area)=>{
   let group=map.get(stamp);if(!group){group=new Map();map.set(stamp,group)}
   let item=group.get(area);if(!item){item={area,ts:stamp,generation:null,generationSourceName:'OCCTO ユニット別発電実績公開システム'};group.set(area,item)}
@@ -29,10 +29,14 @@ function buildTimeline(occtoRows=[],occtoGenerationRows=[]){
  };
  // The OCCTO area CSV reports 30-minute values at the interval end (00:30 ... 24:00).
  // This is the authoritative timeline for demand, supply capacity and reserves.
+ const latestPublished=String(occtoSelectedAt||'');
+ const latestPublishedDate=latestPublished.slice(0,10),latestPublishedTime=latestPublished.slice(11,16);
  safeArray(occtoRows).forEach(row=>{
   if(!row||!AREAS.includes(row.area)||!row.targetDate||!row.time)return;
-  const time=String(row.time).padStart(5,'0');
-  const stamp=String(row.targetDate)+' '+time;
+  const targetDate=String(row.targetDate),time=String(row.time).padStart(5,'0');
+  // The daily OCCTO CSV can include forecast slots after the latest published actual slot.
+  if(latestPublishedDate&&(targetDate>latestPublishedDate||(targetDate===latestPublishedDate&&latestPublishedTime&&time>latestPublishedTime)))return;
+  const stamp=targetDate+' '+time;
   const item=bucketFor(stamp,row.area);
   item.occtoDemand=row.area_demand_mw==null?null:Number(row.area_demand_mw)/10;
   item.occtoSupply=row.area_supply_mw==null?null:Number(row.area_supply_mw)/10;
@@ -49,11 +53,13 @@ function buildTimeline(occtoRows=[],occtoGenerationRows=[]){
   if(!row||!AREAS.includes(row.area)||!row.ts)return;
   const date=String(row.ts).slice(0,10),clock=String(row.ts).slice(11,16);
   const match=clock.match(/^(\d{2}):(\d{2})$/);
+  if(latestPublishedDate&&date>latestPublishedDate)return;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!match)return;
   const startMinute=Number(match[1])*60+Number(match[2]);
   if(!Number.isFinite(startMinute)||startMinute<0||startMinute>=1440||startMinute%30!==0)return;
   const endMinute=startMinute+30;
   const endLabel=endMinute===1440?'24:00':String(Math.floor(endMinute/60)).padStart(2,'0')+':'+String(endMinute%60).padStart(2,'0');
+  if(latestPublishedDate&&date===latestPublishedDate&&latestPublishedTime&&endLabel>latestPublishedTime)return;
   const item=bucketFor(date+' '+endLabel,row.area);
   item.generation=row.complete===true&&row.generation!=null&&Number.isFinite(Number(row.generation))?Number(row.generation):null;
   item.generationSourceName='OCCTO ユニット別発電実績公開システム';
@@ -356,7 +362,7 @@ function render(snapshot){
  state.events=buildEvents(snapshot);renderMetrics(snapshot);renderMap(snapshot);renderOcctoSlotPanel(snapshot);renderBriefing(snapshot);renderRadar();renderTimeline();
  $('pgmCommandLastUpdated').textContent='最終照合 '+nowJst()+' JST';$('pgmCommandDeck').dataset.severity=state.events.some(x=>x.level==='critical')?'critical':state.events.some(x=>x.level==='warning')?'warning':'normal';
 }
-function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),before=state.occtoDate+'|'+state.occtoTime;resolveOcctoSlot(snap);const slotChanged=before!==state.occtoDate+'|'+state.occtoTime,sig=dataSignature({...snap.d,occtoGeneration:snap.occtoGeneration,generationMix:snap.generationMix});if(sig===state.lastSignature&&!slotChanged)return;state.lastSignature=sig;buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records));render(snap)}
+function refresh(){if(!state.root||document.visibilityState==='hidden')return;const snap=currentSnapshot(),before=state.occtoDate+'|'+state.occtoTime;resolveOcctoSlot(snap);const slotChanged=before!==state.occtoDate+'|'+state.occtoTime,sig=dataSignature({...snap.d,occtoGeneration:snap.occtoGeneration,generationMix:snap.generationMix});if(sig===state.lastSignature&&!slotChanged)return;state.lastSignature=sig;buildTimeline(safeArray(snap.occto.records),safeArray(snap.occtoGeneration.records),snap.occto.selectedAt||'');render(snap)}
 function stopPlayback(){state.playing=false;if(state.timer){clearInterval(state.timer);state.timer=null}const btn=$('pgmReplayPlay');if(btn)btn.textContent='▶ 再生';const label=$('pgmReplayState');if(label)label.textContent=state.replay?'履歴を選択中':'最新表示'}
 function startPlayback(){if(state.timeline.length<2)return;stopPlayback();state.replay=true;state.playing=true;$('pgmReplayPlay').textContent='Ⅱ 停止';const tick=()=>{if(state.replayIndex>=state.timeline.length-1){stopPlayback();return}state.replayIndex++;render(currentSnapshot())};const speed=Number($('pgmReplaySpeed')?.value||1);state.timer=setInterval(tick,Math.max(180,900/speed));render(currentSnapshot())}
 function updateReplay(index){stopPlayback();state.replay=true;state.replayIndex=Math.max(0,Math.min(state.timeline.length-1,Number(index)||0));render(currentSnapshot())}
@@ -484,7 +490,7 @@ function mount(){
   '<div class="pgm-cc-lower-grid"><section class="pgm-cc-panel pgm-radar-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">ANOMALY & EVENT RADAR</span><h3>異常検知レーダー</h3><p>需給データの変化・予備率・価格・取得状態を監視</p></div><span class="pgm-cc-tag" id="pgmRadarCount">0 EVENTS</span></div>',
  '<div class="pgm-radar-layout"><div class="pgm-radar" aria-label="監視イベントの分布図"><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="sweep"></i><span class="radar-center">PGM</span><div id="pgmRadarDots"></div></div><div class="pgm-radar-events"><div id="pgmRadarSummary" class="pgm-radar-summary"></div><ul id="pgmRadarList"><li class="pgm-event-empty">イベントを確認しています。</li></ul></div></div><div class="pgm-radar-note">監視ルール：広域予備率ブロック 3%未満=重大候補・5%未満=注意、価格 100円/kWh以上=重大候補・50円以上=注意、30分需要変化 ±15%以上=注意。公的な警報・系統運用判断ではありません。データ品質の注意と需給上の候補を区別しています。</div></section>',
  '<section class="pgm-cc-panel pgm-replay-panel"><div class="pgm-cc-panel-head"><div><span class="pgm-cc-kicker">POWER GRID FLIGHT RECORDER</span><h3>電力需給フライトレコーダー</h3><p>蓄積済みの需給実績を時間軸で再生します。</p></div><span class="pgm-cc-tag" id="pgmReplayState">最新表示</span></div>',
- '<div class="pgm-history-value-row"><span id="pgmHistoryAreaLabel">東京 · OCCTOエリア別コマ</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="選択エリアの需要・供給力・予備力・発電実績の履歴推移" role="img"></canvas></div><div class="pgm-history-legend"><span><i class="demand"></i>需要</span><span><i class="supply"></i>供給力</span><span><i class="reserve"></i>予備力</span><span><i class="generation"></i>発電実績</span></div><div class="pgm-replay-note">需要・供給力・予備力・エリア予備率・広域予備率はOCCTO「エリア別需要・供給力・予備力」の公表値、発電実績はOCCTO「ユニット別発電実績」のみを使用します。発電量（kWh/30分）は30分平均の万kWに換算し、コマ終了時刻に整列します。OCCTO未収録期間・未公表コマ・ユニット欠測は「—」とし、各社CSVやData Hubで補完しません。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
+ '<div class="pgm-history-value-row"><span id="pgmHistoryAreaLabel">東京 · OCCTOエリア別コマ</span><b id="pgmHistoryValue">—</b></div><div class="pgm-history-chart"><canvas id="pgmHistoryCanvas" aria-label="選択エリアの需要・供給力・予備力・発電実績の履歴推移" role="img"></canvas></div><div class="pgm-history-legend"><span><i class="demand"></i>需要</span><span><i class="supply"></i>供給力</span><span><i class="reserve"></i>予備力</span><span><i class="generation"></i>発電実績</span></div><div class="pgm-replay-note">需要・供給力・予備力・エリア予備率・広域予備率はOCCTO「エリア別需要・供給力・予備力」の公表値、発電実績はOCCTO「ユニット別発電実績」のみを使用します。発電量（kWh/30分）は30分平均の万kWに換算し、コマ終了時刻に整列します。OCCTO未収録期間・未公表コマ・ユニット欠測は「—」とし、各社CSVやData Hubで補完しません。最新公表コマ（selectedAt）より先の当日予測コマも履歴から除外します。</div><div class="pgm-replay-time" id="pgmReplayTime">履歴データ確認中</div><input type="range" id="pgmReplaySlider" min="0" max="0" value="0" disabled aria-label="需給履歴の再生位置"><div class="pgm-replay-range" id="pgmReplayRange">履歴を読み込み中</div>',
  '<div class="pgm-replay-controls"><button type="button" id="pgmReplayBack">◀ 1コマ</button><button type="button" id="pgmReplayPlay" class="primary">▶ 再生</button><button type="button" id="pgmReplayNext">1コマ ▶</button><label>再生速度 <select id="pgmReplaySpeed"><option value=".5">0.5倍</option><option value="1" selected>1倍</option><option value="2">2倍</option><option value="4">4倍</option></select></label><button type="button" id="pgmReplayLive">● 最新に戻る</button></div><div class="pgm-replay-note">再生中は、選択時刻の9エリア需給を地図にも反映します。OCCTO予備率は日付・時刻が完全一致するデータがある場合だけ表示します。</div></section></div>',
  '<div class="pgm-cc-footer"><span>POWER GRID MONITOR · NATIONAL OPERATIONS</span><span id="pgmCommandLastUpdated">最終照合待機中</span><span id="pgmSyncStatus">追加データは「データ同期」から取得できます。</span></div><button type="button" class="pgm-screen-exit" id="pgmScreenExit">⤢ 通常画面へ戻る</button>'
  ].join('');
