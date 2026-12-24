@@ -199,6 +199,14 @@ class DashboardBrowserSmoke(unittest.TestCase):
         )
         self.assertEqual(moved_order, [original_order[1], original_order[0]], "down control should reorder sibling cards")
 
+        drag_handle = self.page.locator("#overview .grid2 > .panel").first.locator(".pgm-layout-drag-handle")
+        self.assertEqual(drag_handle.get_attribute("data-pgm-layout-drag-handle"), "true")
+        drag_handle.drag_to(self.page.locator("#overview .grid2 > .panel").nth(1))
+        dragged_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
+            "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
+        )
+        self.assertEqual(dragged_order, original_order, "drag handle should move a card next to another card")
+
         width_button = self.page.locator("#overview .grid2 > .panel").first.locator(
             '[data-pgm-layout-action="width"]'
         )
@@ -218,7 +226,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         restored_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
             "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
         )
-        self.assertEqual(restored_order, moved_order, "customized order should persist after reload")
+        self.assertEqual(restored_order, dragged_order, "customized order should persist after reload")
         self.assertEqual(
             self.page.locator("#overview .grid2 > .panel").first.evaluate("(node) => node.style.gridColumn"),
             "1 / -1",
