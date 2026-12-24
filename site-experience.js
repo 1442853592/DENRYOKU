@@ -1,4 +1,4 @@
-/* PGM Experience Runtime — measure sticky chrome for iOS and responsive navigation. */
+/* PGM Experience Runtime — measure sticky desktop navigation. */
 (() => {
 'use strict';
 const root=document.documentElement;
@@ -32,9 +32,7 @@ if(typeof ResizeObserver!=='undefined'){
  if(subtabs)observer.observe(subtabs);
 }
 window.addEventListener('resize',schedule,{passive:true});
-window.addEventListener('orientationchange',()=>setTimeout(schedule,80),{passive:true});
 window.addEventListener('pageshow',schedule,{passive:true});
-if(window.visualViewport)window.visualViewport.addEventListener('resize',schedule,{passive:true});
 if(tabs){
  tabs.addEventListener('click',event=>{
   const tab=event.target.closest('.tab[data-view]');
