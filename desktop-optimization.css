@@ -1,5 +1,5 @@
 /* PGM DESKTOP FOUNDATION — PC-first layout baseline.
-   Mobile-only layout layers have been removed. Data, charts and controls are unchanged. */
+   PC layout is the default; general responsive fallbacks are loaded separately. */
 :root{--pgm-desktop-max:1960px;--pgm-desktop-gap:14px;--pgm-desktop-panel-pad:17px}
 html{scroll-behavior:smooth;scroll-padding-top:calc(var(--pgm-header-height,72px) + var(--pgm-main-tabs-height,48px) + 16px)}
 body[data-pgm-theme]{font-size:var(--pgm-read-body,15.5px)!important;line-height:1.58!important;letter-spacing:.006em;overflow-x:auto}
@@ -14,7 +14,7 @@ body[data-pgm-theme] main>.heading:first-child{min-height:116px;padding:22px cla
 body[data-pgm-theme] main>.heading:first-child h1{font-size:clamp(26px,2vw,34px);line-height:1.25}
 body[data-pgm-theme] main>.heading:first-child .sub{font-size:13px;line-height:1.65}
 body[data-pgm-theme] .actions{gap:8px;align-items:center}
-body[data-pgm-theme] .actions button,body[data-pgm-theme] :where(button,.btn){min-height:38px;padding:8px 12px;font-size:13px!important;line-height:1.4}
+body[data-pgm-theme] .actions button,body[data-pgm-theme] :where(button,.btn){min-height:42px;padding:8px 12px;font-size:13px!important;line-height:1.4}
 body[data-pgm-theme] .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:var(--pgm-desktop-gap);margin-bottom:15px}
 body[data-pgm-theme] .kpis>.panel{min-height:112px;padding:15px 17px}
 body[data-pgm-theme] .kpi-label{font-size:var(--pgm-read-label,12px)!important;line-height:1.45}
