@@ -58,7 +58,13 @@ FUEL_MAP = {
     "地熱": "geothermal",
     "風力": "wind",
     "太陽光・太陽熱": "solar",
+    "太陽光太陽熱": "solar",
     "太陽光": "solar",
+    "バイオマス": "biomass",
+    "その他（不明含む）": "other",
+    "その他(不明含む)": "other",
+    "火力（その他）": "other",
+    "火力(その他)": "other",
     "その他": "other",
 }
 USER_AGENT = "Mozilla/5.0 (compatible; PowerGridMonitor/1.0)"
