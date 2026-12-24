@@ -7,16 +7,11 @@ if(!card||card.dataset.widgetReady==='1')return;
 if(card.parentElement!==document.body)document.body.appendChild(card);
 var bunny=card.querySelector('.tepcon-bunny'),bubble=card.querySelector('.tepcon-speech');
 if(!bunny||!bubble)return;
-/* Use the official TEPCO Tepcon artwork, hosted on TEPCO's official domain. */
-var officialArt=document.createElement('img');
-officialArt.className='tepcon-official-art';
-officialArt.src='./assets/tepcon-rabbit-3d.webp';
-officialArt.alt='テプコンのうさぎ';
-officialArt.loading='eager';
-officialArt.decoding='async';
-officialArt.draggable=false;
-bunny.replaceChildren(officialArt);
+/* Use the articulated WebGL model. The existing DOM character remains as a graceful offline fallback. */
 card.dataset.widgetReady='1';
+if(typeof window.PGM_INIT_TEPCON_3D==='function'){
+ window.PGM_INIT_TEPCON_3D(bunny,card);
+}
 var STORE='denryoku_tepcon_position_v2',messageIndex=0;
 var staticLines=[
  ['おはよう！今日も全国の電力需給をいっしょに見守ろうね！','happy'],
