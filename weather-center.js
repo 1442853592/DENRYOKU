@@ -595,8 +595,8 @@ function renderDaily(){
   node(button,'span','weather-day-desc',info.label);
   node(button,'strong','weather-day-high','↑ '+n(row.temperature_2m_max,0)+'°');
   node(button,'strong','weather-day-low','↓ '+n(row.temperature_2m_min,0)+'°');
-  node(button,'small','weather-day-pop','降水 '+n(info.pop,0)+'%');
-  node(button,'small','weather-day-rain','雨量 '+n(info.rainTotal,1)+' mm');
+  node(button,'small','weather-day-pop','降水\\n'+n(info.pop,0)+'%');
+  node(button,'small','weather-day-rain','雨量\\n'+n(info.rainTotal,1)+' mm');
   host.appendChild(button);
  });
  host.querySelectorAll('button[data-weather-date]').forEach(button=>button.addEventListener('click',()=>{
