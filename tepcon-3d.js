@@ -217,7 +217,7 @@
     const nose = addSphere(THREE, muzzle, noseMat, [0, -0.055, 0.765], [0.075, 0.052, 0.045], 32);
     addSphere(THREE, muzzle, glint, [-0.022, -0.035, 0.802], [0.018, 0.012, 0.008], 18);
     const mouth = addSmile(THREE, muzzle, mouthMat);
-    const tongue = addSphere(THREE, muzzle, tongueMat, [0, -0.435, 0.628], [0.12, 0.055, 0.026], 24);
+    const tongue = addSphere(THREE, muzzle, tongueMat, [0, -0.385, 0.652], [0.052, 0.022, 0.012], 24);
     const whiskers = [];
     [-1, 1].forEach(function (side) {
       whiskers.push(addWhisker(THREE, muzzle, whiskerMat, side, 0));
