@@ -41,23 +41,28 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
 
-      - name: Start local dashboard server
+      - name: Run browser interaction tests
         run: |
+          set -euo pipefail
           python -m http.server 8000 --bind 127.0.0.1 > /tmp/pgm-http.log 2>&1 &
-          echo $! > /tmp/pgm-http.pid
+          server_pid=$!
+          cleanup() { kill "$server_pid" 2>/dev/null || true; }
+          trap cleanup EXIT
+
+          ready=0
           for attempt in $(seq 1 20); do
             if curl --fail --silent http://127.0.0.1:8000/index.html > /dev/null; then
-              exit 0
+              ready=1
+              break
             fi
             sleep 1
           done
-          cat /tmp/pgm-http.log
-          exit 1
+          if [ "$ready" -ne 1 ]; then
+            cat /tmp/pgm-http.log
+            exit 1
+          fi
 
-      - name: Run browser interaction tests
-        env:
-          PGM_BASE_URL: http://127.0.0.1:8000/index.html
-        run: python tests/test_dashboard_browser.py
+          PGM_BASE_URL=http://127.0.0.1:8000/index.html python tests/test_dashboard_browser.py
 
       - name: Upload browser server log on failure
         if: failure()
