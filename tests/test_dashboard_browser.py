@@ -159,6 +159,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
         entry = self.page.locator("#pgmLayoutToggle")
         self.assertTrue(entry.is_visible(), "layout editor entry should sit beside the main action buttons")
         self.assertFalse(toolbar.is_visible(), "layout editing controls should be hidden during normal use")
+        self.assertFalse(self.page.locator("#tabReorderToolbar").is_visible(),
+                         "screen navigation editor should stay inside the closed layout editor")
+        self.assertEqual(
+            self.page.locator("#tabReorderToolbar").evaluate("(node) => node.parentElement.id"),
+            "pgmLayoutToolbar",
+            "screen navigation editor should be nested inside the layout editor",
+        )
         self.assertEqual(entry.get_attribute("aria-pressed"), "false")
 
         cards = self.page.locator("#overview .grid2 > .panel")
@@ -166,6 +173,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
         original_order = cards.evaluate_all("(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)")
         entry.click()
         self.assertTrue(toolbar.is_visible(), "editing toolbar should appear only after entering edit mode")
+        self.assertTrue(self.page.locator("#tabReorderToolbar").is_visible(),
+                        "screen navigation editor should appear inside the layout editor")
         self.assertEqual(entry.get_attribute("aria-pressed"), "true")
         self.assertEqual(self.page.locator("body").get_attribute("class").split().count("pgm-layout-editing"), 1)
 
