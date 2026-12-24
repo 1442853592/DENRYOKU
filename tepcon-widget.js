@@ -190,8 +190,10 @@ async function refresh(){
  if(document.visibilityState==='hidden')return;
  try{
   // キャラクター用の軽量スナップショットだけを取得。大型の履歴JSONは読み込まない。
-  var snapshot=await json('tepcon_snapshot.json');
+  var values=await Promise.all([json('tepcon_snapshot.json'),json('weather.json').catch(function(){return null})]);
+  var snapshot=values[0],weather=values[1];
   if(!snapshot||snapshot.schemaVersion!==1)throw Error('テプコン用データ形式が不正です');
+  snapshot.weather=weather&&weather.schemaVersion===1?weather:null;
   latestSnapshot=snapshot;
   // 小さな要約データなので5分ごとに再計算し、挨拶時刻やデータの経過時間も更新する。
   messages=makeLive(snapshot.power||{},snapshot.occto||{},snapshot.imbalanceIndex||{},snapshot.solar||{},snapshot.month||{});
@@ -287,11 +289,16 @@ function initTepconAi(){
   chatHistory.push({role:'user',content:text});
   try{
    if(!latestSnapshot)await refresh();
+   var requestData=Object.assign({},latestSnapshot||{});
+   if(typeof window.PGM_WEATHER_AI_CONTEXT==='function'){
+    var weatherContext=window.PGM_WEATHER_AI_CONTEXT();
+    if(weatherContext)requestData.weather=weatherContext;
+   }
    var gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim();
    var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
     method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
     headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:text,history:priorHistory,data:latestSnapshot||{}})
+    body:JSON.stringify({message:text,history:priorHistory,data:requestData})
    });
    var payload={};
    try{payload=await response.json()}catch(e){}
@@ -312,6 +319,8 @@ function initTepconAi(){
    busy=false;send.disabled=false;input.disabled=false;input.focus();messagesEl.scrollTop=messagesEl.scrollHeight;
   }
  }
+ window.PGM_ASK_TEPCON=function(question){if(panel.hidden)openPanel();ask(question)};
+ window.PGM_OPEN_TEPCON_AI=openPanel;
  launcher.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();if(panel.hidden)openPanel();else closePanel()});
  close.addEventListener('click',closePanel);
  form.addEventListener('submit',function(e){e.preventDefault();ask(input.value)});
