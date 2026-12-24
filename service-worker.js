@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v126';
+const VERSION='pgm-pwa-v127';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -44,7 +44,7 @@ const SHELL_FILES=[
  'mobile-optimized.css?v=20261224-mobile6',
  'layout-customizer.css?v=20261224-layout6',
  'layout-customizer.js?v=20261224-layout6',
- 'responsive-density.css?v=20261224-density3',
+ 'responsive-density.css?v=20261224-density4',
  'site-readability.js?v=20261224-a11y4',
  'site-accessibility.js?v=20261224-a11y1'
 ];
