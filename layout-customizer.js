@@ -206,8 +206,9 @@ function removeTools(){
   block.draggable=false;
  });
 }
+function isMovableBlock(block){return !!zones.get(block.parentElement?.dataset.pgmLayoutZoneKey)}
 function prepareTools(){
- blocks.forEach(block=>attachTools(block));
+ blocks.forEach(block=>{if(isMovableBlock(block))attachTools(block)});
  blocks.forEach(syncBlockTools);
 }
 function persistCurrentLayout(){
