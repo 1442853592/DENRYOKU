@@ -594,3 +594,93 @@
  #weather .weather-nowcast-attribution{font-size:8px}
  #weather .weather-day{min-width:96px}
 }
+
+
+/* PGM_WEATHER_RADAR_INTERACTIVE_20261224 — ordered weather symbols and native-resolution radar tiles. */
+#weather .weather-weather-flow{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:0;white-space:nowrap;line-height:1}
+#weather .weather-flow-icon{display:inline-flex;align-items:center;font-size:1em;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.16))}
+#weather .weather-flow-arrow{font-size:.64em;font-weight:900;color:#a9c8d8;opacity:.9}
+#weather .weather-weather-flow--hero{justify-content:flex-start;margin:5px 0 3px;font-size:clamp(22px,2.4vw,30px)}
+#weather .weather-weather-flow--daily{gap:2px;font-size:clamp(16px,1.4vw,21px)}
+#weather .weather-day-icon{display:flex;align-items:center;justify-content:center;width:100%;overflow:visible}
+#weather .weather-day-desc{max-width:100%;overflow-wrap:anywhere}
+#weather .weather-current-condition{margin-top:3px}
+
+/* Compact radar preview: map, diagnostics and frame timeline each have a defined place. */
+#weather .weather-nowcast-panel{grid-template-columns:minmax(0,1fr) 174px;align-items:center;gap:7px 12px;padding:9px 11px}
+#weather .weather-nowcast-head{grid-column:1/-1}
+#weather .weather-nowcast-actions{gap:6px}
+#weather .weather-nowcast-tool{min-height:30px;padding:5px 9px;border:1px solid rgba(144,190,212,.25);border-radius:7px;background:rgba(5,22,37,.5);color:#d8edf7;font-size:10px;font-weight:750;white-space:nowrap;cursor:pointer}
+#weather .weather-nowcast-tool:hover{border-color:#55b6d0;background:rgba(35,115,140,.2)}
+#weather .weather-nowcast-map-mount{grid-column:2;grid-row:2 / span 2;justify-self:end;width:164px;height:164px;min-width:0;overflow:hidden;border:1px solid rgba(148,191,211,.2);border-radius:9px;background:#0b1d2d}
+#weather .weather-nowcast-map{display:grid;width:100%;height:100%;min-height:0;margin:0;aspect-ratio:1;border:0;border-radius:0;overflow:hidden;cursor:zoom-in}
+#weather .weather-nowcast-grid{position:relative;top:auto;left:auto;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(0,1fr));width:100%;height:100%;max-width:none;aspect-ratio:1;transform:none;overflow:hidden}
+#weather .weather-nowcast-tile{width:100%;height:100%;aspect-ratio:auto}
+#weather .weather-nowcast-tile img{display:block;width:100%;height:100%;object-fit:fill;image-rendering:auto}
+#weather .weather-nowcast-base{opacity:1}
+#weather .weather-nowcast-overlay{opacity:1;mix-blend-mode:normal}
+#weather .weather-nowcast-timeline{display:grid;grid-template-columns:auto minmax(80px,1fr) auto auto auto;align-items:center;gap:6px;width:100%;padding:7px 8px;border:1px solid rgba(144,190,212,.14);border-radius:9px;background:rgba(5,21,35,.38)}
+#weather #weatherNowcastTimelineHome{grid-column:1/-1;min-width:0}
+#weather .weather-nowcast-timeline button{min-height:29px;padding:4px 8px;border:1px solid var(--wx-line);border-radius:7px;background:rgba(15,40,58,.9);color:#d8edf7;font-size:10px;font-weight:800;white-space:nowrap}
+#weather .weather-nowcast-timeline button:disabled{opacity:.35;cursor:not-allowed}
+#weather .weather-nowcast-timeline input[type=range]{width:100%;min-width:0;accent-color:#64bfd5}
+#weather .weather-nowcast-timeline output{min-width:84px;color:#e5f4fb;font-size:10px;font-weight:800;font-variant-numeric:tabular-nums;text-align:center;white-space:nowrap}
+#weather .weather-nowcast-footer{grid-column:1;grid-row:2;align-self:center;align-items:flex-start;flex-direction:column;gap:4px;margin:0;padding:0}
+#weather .weather-nowcast-footer small{font-size:9px;line-height:1.4}
+#weather .weather-nowcast-attribution{grid-column:1;grid-row:3;margin:0;font-size:9px;line-height:1.4}
+#weather .weather-nowcast-marker{width:15px;height:15px;border-width:2px;font-size:6px}
+
+/* Expandable, keyboard-accessible radar workspace. The actual 256px source tiles are never AI-painted or upscaled. */
+#weatherRadarModal[hidden]{display:none!important}
+#weatherRadarModal{position:fixed;inset:0;z-index:10050;display:grid;place-items:center;padding:2vh 2vw}
+#weatherRadarModal .weather-radar-overlay{position:absolute;inset:0;width:100%;height:100%;border:0;background:rgba(2,9,17,.84);backdrop-filter:blur(8px);cursor:default}
+#weatherRadarModal .weather-radar-modal-panel{position:relative;z-index:1;display:grid;gap:12px;width:min(96vw,1040px);max-height:96vh;overflow:auto;padding:clamp(12px,2vw,20px);border:1px solid rgba(130,190,215,.25);border-radius:16px;background:linear-gradient(145deg,#10283d,#091a2b);box-shadow:0 24px 80px rgba(0,0,0,.5)}
+#weatherRadarModal .weather-radar-modal-head{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#weatherRadarModal .weather-radar-modal-head h2{margin:3px 0;font-size:clamp(18px,2vw,23px);color:#edf8fc}
+#weatherRadarModal .weather-radar-modal-head p{margin:3px 0 0;color:#a9c4d2;font-size:11px}
+#weatherRadarModal .weather-radar-modal-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#weatherRadarModal .weather-radar-zoom{display:flex;align-items:center;gap:7px;padding:4px;border:1px solid rgba(144,190,212,.2);border-radius:9px;background:rgba(4,19,32,.55)}
+#weatherRadarModal .weather-radar-zoom button{width:32px;height:30px;border:1px solid rgba(144,190,212,.2);border-radius:6px;background:#17364d;color:#eff9fd;font-size:18px;cursor:pointer}
+#weatherRadarModal .weather-radar-zoom span{min-width:68px;color:#d9edf6;font-size:10px;font-weight:800;text-align:center}
+#weatherRadarModal .weather-radar-map-mount{display:grid;place-items:center;width:100%;min-height:0}
+#weatherRadarModal .weather-nowcast-map{width:min(78vw,780px);height:min(68vh,780px);min-height:320px;margin:0;aspect-ratio:1;border:1px solid rgba(144,190,212,.26);border-radius:12px;background:#0b1d2d;cursor:default}
+#weatherRadarModal .weather-nowcast-grid{width:100%;height:100%;max-width:780px;aspect-ratio:1}
+#weatherRadarModal .weather-nowcast-tile{width:100%;height:100%}
+#weatherRadarModal .weather-nowcast-tile img{object-fit:fill;image-rendering:auto}
+#weatherRadarModal .weather-nowcast-marker{width:22px;height:22px;font-size:8px;box-shadow:0 0 0 7px #ef5d6540}
+#weatherRadarModal .weather-radar-expanded-controls #weatherNowcastTimeline{max-width:780px;margin:0 auto}
+#weatherRadarModal .weather-radar-modal-status{max-width:780px;width:100%;margin:0 auto;color:#d4eaf5;font-size:11px;font-weight:750}
+#weatherRadarModal .weather-radar-note{max-width:780px;width:100%;margin:0 auto;color:#91aebe;font-size:10px;line-height:1.5}
+body.weather-radar-open{overflow:hidden}
+#weather .weather-nowcast-map:focus-visible,#weatherRadarModal button:focus-visible,#weatherRadarModal input:focus-visible{outline:2px solid #8de3f5;outline-offset:3px}
+@media(max-width:760px){
+ #weather .weather-nowcast-panel{grid-template-columns:minmax(0,1fr) 144px;padding:8px;gap:6px 8px}
+ #weather .weather-nowcast-map-mount{width:136px;height:136px}
+ #weather .weather-nowcast-timeline{grid-template-columns:auto minmax(50px,1fr) auto;gap:5px}
+ #weather .weather-nowcast-timeline output{grid-column:1/3;grid-row:2;justify-self:start;text-align:left}
+ #weather .weather-nowcast-timeline #weatherNowcastPlay{grid-column:3;grid-row:2}
+ #weather .weather-nowcast-actions{width:auto;justify-content:flex-end}
+ #weather .weather-nowcast-tool{font-size:9px;padding:4px 7px}
+ #weatherRadarModal{padding:1vh 1vw}
+ #weatherRadarModal .weather-radar-modal-panel{width:98vw;max-height:98vh;padding:10px;border-radius:12px}
+ #weatherRadarModal .weather-radar-modal-head{align-items:flex-start;flex-direction:column}
+ #weatherRadarModal .weather-radar-modal-tools{width:100%;justify-content:space-between}
+ #weatherRadarModal .weather-nowcast-map{width:min(92vw,720px);height:min(66vh,720px);min-height:260px}
+}
+@media(max-width:440px){
+ #weather .weather-nowcast-panel{grid-template-columns:minmax(0,1fr) 112px}
+ #weather .weather-nowcast-map-mount{width:106px;height:106px}
+ #weather .weather-nowcast-head{align-items:flex-start}
+ #weather .weather-nowcast-head p{max-width:180px}
+ #weather .weather-nowcast-actions>a{font-size:9px}
+ #weather .weather-nowcast-timeline{grid-template-columns:auto minmax(44px,1fr) auto;gap:4px;padding:6px}
+ #weather .weather-nowcast-timeline button{padding:3px 6px;font-size:9px}
+ #weather .weather-nowcast-timeline output{font-size:9px}
+ #weather .weather-weather-flow--daily{gap:1px;font-size:15px}
+ #weather .weather-flow-arrow{font-size:9px}
+ #weatherRadarModal .weather-nowcast-map{width:94vw;height:min(56vh,94vw);min-height:240px}
+ #weatherRadarModal .weather-radar-modal-head h2{font-size:17px}
+}
+@media(prefers-reduced-motion:reduce){
+ #weatherRadarModal .weather-radar-overlay{backdrop-filter:none}
+}
