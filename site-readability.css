@@ -119,3 +119,118 @@ body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td
 @media(prefers-reduced-motion:reduce){
   body[data-pgm-theme] .readability-size-group button,body[data-pgm-theme] .readability-contrast{transition:none!important}
 }
+
+/* PGM_TABLE_ACCESSIBILITY_FINAL_20261224
+   Scale every table cell's actual contents, including nested spans, labels and numbers.
+   Tables remain horizontally scrollable rather than shrinking text on narrow screens. */
+body[data-pgm-theme]{
+  --pgm-read-table:15px;
+  --pgm-read-th:14px;
+  --pgm-read-occto:15px;
+  --pgm-read-mobile-table:15px;
+}
+body[data-pgm-theme][data-pgm-font-scale="large"]{
+  --pgm-read-table:17px;
+  --pgm-read-th:16px;
+  --pgm-read-occto:17px;
+  --pgm-read-mobile-table:17px;
+}
+body[data-pgm-theme][data-pgm-font-scale="xlarge"]{
+  --pgm-read-table:19px;
+  --pgm-read-th:18px;
+  --pgm-read-occto:19px;
+  --pgm-read-mobile-table:19px;
+}
+body[data-pgm-theme][data-pgm-font-scale="xxlarge"]{
+  --pgm-read-body:22.5px;
+  --pgm-read-meta:18.2px;
+  --pgm-read-label:18.2px;
+  --pgm-read-h1:40px;
+  --pgm-read-heading:34px;
+  --pgm-read-h2:22.5px;
+  --pgm-read-h3:21px;
+  --pgm-read-kpi:42px;
+  --pgm-read-button:19.5px;
+  --pgm-read-input:21px;
+  --pgm-read-table:21px;
+  --pgm-read-th:20px;
+  --pgm-read-occto:21px;
+  --pgm-read-notice:20px;
+  --pgm-read-status:17px;
+  --pgm-read-mobile-h1:32px;
+  --pgm-read-mobile-kpi:34px;
+  --pgm-read-mobile-table:21px;
+}
+
+/* Native HTML tables and custom ARIA tables share the same size controls. */
+body[data-pgm-theme] :is(table, .adv-table, .adv-forecast-table, .imb-detail-table, .occto-history, .pgm-slot-table){
+  font-size:var(--pgm-read-table)!important;
+  line-height:1.6!important;
+}
+body[data-pgm-theme] :is(table td, .adv-table td, .adv-forecast-table td, .imb-detail-table td, .occto-history td, .pgm-slot-table td, [role="row"] [role="cell"]){
+  font-size:var(--pgm-read-table)!important;
+  line-height:1.65!important;
+  padding-block:11px!important;
+}
+body[data-pgm-theme] :is(table th, .adv-table th, .adv-forecast-table th, .imb-detail-table th, .occto-history th, .pgm-slot-table th, [role="row"] [role="columnheader"]){
+  font-size:var(--pgm-read-th)!important;
+  line-height:1.55!important;
+  padding-block:11px!important;
+}
+body[data-pgm-theme] :is(table td, table th, .adv-table td, .adv-table th, .adv-forecast-table td, .adv-forecast-table th, .imb-detail-table td, .imb-detail-table th, .occto-history td, .occto-history th, .pgm-slot-table td, .pgm-slot-table th) *{
+  font-size:inherit!important;
+  line-height:inherit!important;
+}
+body[data-pgm-theme] :is(table tbody tr, .adv-table tbody tr, .adv-forecast-table tbody tr, .imb-detail-table tbody tr, .occto-history tbody tr, .pgm-slot-table tbody tr){
+  min-height:46px;
+}
+body[data-pgm-theme] :is(.table-wrap, .table-scroll, .adv-table-wrap, .adv-forecast-table-wrap, .imb-table-wrap, .occto-scroll-shell, .pgm-slot-table-wrap){
+  max-width:100%;
+  overflow-x:auto;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+}
+body[data-pgm-theme] :is(.table-wrap, .table-scroll, .adv-table-wrap, .adv-forecast-table-wrap, .imb-table-wrap, .occto-scroll-shell, .pgm-slot-table-wrap) table{
+  min-width:100%;
+}
+body[data-pgm-theme] table tbody tr:nth-child(even) td{
+  background:color-mix(in srgb,var(--panel2) 46%,transparent);
+}
+body[data-pgm-theme] table tbody tr:hover td{
+  background:color-mix(in srgb,var(--cyan) 10%,var(--panel2));
+}
+body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:nth-child(even) td{
+  background:#13263b!important;
+}
+body[data-pgm-theme][data-pgm-contrast="high"] table tbody tr:hover td{
+  background:#1b3d55!important;
+}
+body[data-pgm-theme] .readability-intro span{
+  font-size:13px;
+  line-height:1.6;
+}
+body[data-pgm-theme] .readability-size-group button{
+  min-width:62px;
+  min-height:46px;
+  font-size:14px!important;
+}
+@media(max-width:700px){
+  body[data-pgm-theme]{
+    --pgm-read-mobile-table:var(--pgm-read-table);
+  }
+  body[data-pgm-theme] :is(table td, .adv-table td, .adv-forecast-table td, .imb-detail-table td, .occto-history td, .pgm-slot-table td){
+    font-size:var(--pgm-read-table)!important;
+    padding:10px 9px!important;
+  }
+  body[data-pgm-theme] :is(table th, .adv-table th, .adv-forecast-table th, .imb-detail-table th, .occto-history th, .pgm-slot-table th){
+    font-size:var(--pgm-read-th)!important;
+    padding:10px 9px!important;
+  }
+  body[data-pgm-theme] .readability-size-group button{
+    min-width:0;
+    padding-inline:8px;
+  }
+}
+@media(prefers-reduced-motion:reduce){
+  body[data-pgm-theme] table tbody tr{scroll-behavior:auto!important}
+}
