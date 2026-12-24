@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v83';;
+const VERSION='pgm-pwa-v84';;
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -21,7 +21,7 @@ const SHELL_FILES=[
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-powerunits1',
  'weather-center.css?v=20261224-weather1',
- 'weather-center.js?v=20261224-weather1',
+ 'weather-center.js?v=20261224-weather2',
  'mobile-compat.css',
  'self-recovery.js',
  'manual-update.css',
@@ -37,10 +37,10 @@ const SHELL_FILES=[
  'grid-command-center.js?v=20261224-recorderareas1',
  'site-experience.css?v=20261223-experience3',
  'site-experience.js?v=20261223-experience2',
- 'site-quality-monitor.js?v=20261224-quality1',
+ 'site-quality-monitor.js?v=20261224-quality2',
  'site-layout-lock.css?v=20261224-layout5',
  'site-typography.css?v=20261224-type1',
- 'site-readability.css?v=20261224-a11y2',
+ 'site-readability.css?v=20261224-a11y3',
  'site-readability.js?v=20261224-a11y2'
 ];
 const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
