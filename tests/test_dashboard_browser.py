@@ -234,7 +234,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(stored["sizes"], "customized width and height should be saved")
 
         self.page.reload(wait_until="domcontentloaded")
-        self.page.wait_for_selector("#pgmLayoutToolbar", timeout=15000)
+        self.page.wait_for_selector("#pgmLayoutToolbar", state="attached", timeout=15000)
         restored_order = self.page.locator("#overview .grid2 > .panel").evaluate_all(
             "(nodes) => nodes.map(node => node.dataset.pgmLayoutBlockKey)"
         )
