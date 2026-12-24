@@ -106,13 +106,12 @@ function resolveOcctoSlot(snapshot){
  const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
  const today=todayJstKey(),expected=expectedCurrentSlot(),publishedDate=String(snapshot.occto.selectedAt||'').slice(0,10);
  if(!dates.length){
-  const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:expected.date;
+  const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;
   const time=state.occtoManualSlot&&state.occtoTime?state.occtoTime:expected.time;
   if(!state.occtoManualSlot){state.occtoDate=date;state.occtoTime=time}
   return {date,time,byArea:new Map(),records:[],times:[],coverage:0,published:false};
  }
- const preferredDate=dates.includes(today)?today:(dates.includes(publishedDate)?publishedDate:dates[dates.length-1]);
- const date=state.occtoManualSlot&&dates.includes(state.occtoDate)?state.occtoDate:preferredDate;
+ const date=state.occtoManualSlot&&state.occtoDate?state.occtoDate:today;
  const dayRows=records.filter(r=>String(r.targetDate)===date);
  const times=[...new Set(dayRows.map(r=>String(r.time).padStart(5,'0')))].sort((a,b)=>slotMinutes(a)-slotMinutes(b));
  let time=state.occtoManualSlot&&times.includes(state.occtoTime)?state.occtoTime:'';
@@ -352,6 +351,7 @@ function renderTimeline(){
 function renderOcctoSlotPanel(snapshot){
  const host=$('pgmOcctoSlotPanel');if(!host)return;
  const records=safeArray(snapshot.occto.records).filter(r=>r&&AREAS.includes(r.area)&&r.targetDate&&r.time),dates=[...new Set(records.map(r=>String(r.targetDate)))].sort();
+ const today=todayJstKey();if(!state.occtoManualSlot&&!dates.includes(today))dates.push(today);dates.sort();
  const slot=resolveOcctoSlot(snapshot);publishOcctoAreaData(snapshot,slot);
  if(!dates.length){host.innerHTML='<div class="pgm-slot-empty">OCCTOのエリア需要・供給力・予備力データを取得できていません。</div>';return}
  const dayRows=records.filter(r=>String(r.targetDate)===state.occtoDate);
