@@ -681,7 +681,7 @@ def self_test():
     seven_day_hourly_sample = {
         "current": {"temperature_2m": 10},
         "hourly": {
-            "time": [f"2026-12-24T{index:03d}" for index in range(WEATHER_HOURLY_LIMIT)],
+            "time": [f"2026-12-{24 + index // 24:02d}T{index % 24:02d}:00" for index in range(WEATHER_HOURLY_LIMIT)],
             **{key: list(range(WEATHER_HOURLY_LIMIT)) for key in HOURLY},
         },
         "daily": {"time": [f"2026-12-{24 + index:02d}" for index in range(7)]},
