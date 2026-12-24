@@ -33,7 +33,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         # Keep radar frame controls deterministic; map image tiles remain live.
         def mock_nowcast_times(route) -> None:
             if "/rasrf/targetTimes.json" in route.request.url:
-                body = '[{"basetime":"20261224100000","validtime":"20261224110000","member":"immed","elements":["rasrf","rasrf24h"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf","rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf","rasrf24h"]}]'
+                body = '[{"basetime":"20261224100000","validtime":"20261224110000","member":"immed","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf24h"]}]'
             elif "/N2.json" in route.request.url:
                 body = '[{"basetime":"20261224100000","validtime":"20261224101000","elements":["hrpns"]},{"basetime":"20261224100000","validtime":"20261224100500","elements":["hrpns"]}]'
             else:
@@ -41,6 +41,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
             route.fulfill(status=200, content_type="application/json", body=body)
 
         self.page.route("https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_*.json", mock_nowcast_times)
+        self.page.route("https://www.jma.go.jp/bosai/jmatile/data/rasrf/targetTimes.json", mock_nowcast_times)
         response = self.page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
         self.assertIsNotNone(response, "dashboard navigation did not return a response")
         self.assertEqual(response.status, 200, "dashboard did not return HTTP 200")
