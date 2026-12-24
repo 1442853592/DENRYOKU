@@ -378,6 +378,13 @@ function screenPrompt(viewId,screen,insight,overall){
   '画面データ：'+visible
  ].join('\n').slice(0,980);
 }
+async function readAiStream(response,onChunk){
+ const reader=response.body?.getReader?.();if(!reader)throw new Error('AIストリームを読み取れませんでした');
+ const decoder=new TextDecoder();let buffer='',answer='';
+ function line(value){if(!value||!value.startsWith('data:'))return;const raw=value.slice(5).trim();if(!raw||raw==='[DONE]')return;try{const p=JSON.parse(raw);let d='';if(Array.isArray(p?.choices)&&p.choices[0]){const x=p.choices[0];d=x.delta?.content||x.message?.content||''}else if(typeof p?.response==='string')d=p.response;if(typeof d==='string'&&d){answer+=d;if(onChunk)onChunk(d,answer)}}catch(_){}}
+ while(true){const part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});const rows=buffer.split(/\r?\n/);buffer=rows.pop()||'';rows.forEach(line)}
+ buffer+=decoder.decode();if(buffer)line(buffer);return answer;
+}
 async function analyze(overall){
  if(busy)return;
  const now=Date.now();
@@ -406,20 +413,26 @@ async function analyze(overall){
   try{
    response=await fetch(gateway+'/tepcon-chat',{
     method:'POST',mode:'cors',credentials:'omit',cache:'no-store',signal:controller.signal,
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:prompt,history:[],data:context})
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({message:prompt,history:[],data:context})
    });
   }finally{clearTimeout(timeout)}
-  let payload={};try{payload=await response.json()}catch(_){}
-  if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー HTTP '+response.status));
-  if(responseKey(viewId)===analysisKey){
-   responseNode.textContent=payload.reply;
-   responseCache.set(analysisKey,payload.reply);
-   $('siteAiModel').textContent='モデル '+(payload.model||'Workers AI')+' · '+(overall?'全国横断 · ':'')+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
-   $('siteAiAnswerWrap').hidden=false;
+  if(!response.ok){let err={};try{err=await response.json()}catch(_){}throw new Error(err.message||('AI応答エラー HTTP '+response.status))}
+  let answer='',modelName='Workers AI';
+  if((response.headers.get('content-type')||'').toLowerCase().includes('text/event-stream')){
+   responseNode.textContent='';
+   answer=await readAiStream(response,(delta,full)=>{if(responseKey(viewId)===analysisKey)responseNode.textContent=full});
+   if(!answer)throw new Error('AIから回答本文を受信できませんでした');
+   modelName=response.headers.get('x-ai-model')||modelName;
   }else{
-   responseCache.set(analysisKey,payload.reply);
+   let payload={};try{payload=await response.json()}catch(_){}
+   if(!payload.reply)throw new Error(payload.message||'AI応答を読み取れませんでした');
+   answer=String(payload.reply);modelName=payload.model||modelName;
   }
+  if(responseKey(viewId)===analysisKey){
+   responseNode.textContent=answer;responseCache.set(analysisKey,answer);
+   $('siteAiModel').textContent='モデル '+modelName+' · '+(overall?'全国横断 · ':'')+new Date().toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'});
+   $('siteAiAnswerWrap').hidden=false;
+  }else{responseCache.set(analysisKey,answer)}
   shell.dataset.aiState='ready';
  }catch(error){
   const message=error?.name==='AbortError'?'AI応答がタイムアウトしました。通信状態を確認して再試行してください。':String(error?.message||error);
