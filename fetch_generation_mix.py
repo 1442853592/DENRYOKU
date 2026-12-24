@@ -79,7 +79,7 @@ def fetch_area(item):
             if not any(row.get("generation") is not None for row in candidate_rows):
                 raise RuntimeError("official CSV does not expose a complete fuel-specific mix")
             candidate_latest = max(row["ts"] for row in candidate_rows)
-            current_latest = max((row["ts"] for row in official_rows), default="")
+            current_latest = max((row["ts"] for row in (official_rows or [])), default="")
             if candidate_latest > current_latest:
                 official_url = candidate_url
                 official_rows = candidate_rows
