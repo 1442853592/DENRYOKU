@@ -598,3 +598,17 @@
  #wide-reserve .occto-block-summary table{width:860px!important;min-width:860px!important}
  #weather .weather-day{min-height:138px!important}
 }
+
+/* PGM_MOBILE_VIEW_ISOLATION_FIX_20261224
+   Prevent mobile presentation rules from exposing inactive top-level pages.
+   Tab state remains controlled by the main-tabs handler in index.html. */
+@media (max-width: 900px) {
+  body .view:not(.active) {
+    display: none !important;
+    visibility: hidden !important;
+  }
+  body .view.active {
+    display: block !important;
+    visibility: visible !important;
+  }
+}
