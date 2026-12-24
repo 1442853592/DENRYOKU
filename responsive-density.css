@@ -938,3 +938,104 @@ body[data-pgm-theme] #weather .weather-selected-layout #weatherNow{
   font-weight:800!important;line-height:1.4!important;text-align:left!important;
  }
 }
+
+
+/* PGM_MOBILE_WIDE_RESERVE_PC_TABLE_LAYOUT_20261224
+   Keep the same semantic table structure as desktop on phones.
+   Only each summary table scrolls; labels and values are never compressed into cards. */
+@media(max-width:760px){
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell{
+  display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:auto!important;max-height:none!important;margin:0 0 12px!important;padding:0!important;
+  overflow-x:auto!important;overflow-y:hidden!important;
+  -webkit-overflow-scrolling:touch!important;overscroll-behavior-x:contain!important;
+  touch-action:pan-x pan-y!important;scrollbar-width:thin!important;
+  scrollbar-color:rgba(116,184,207,.65) rgba(29,53,73,.48)!important;
+  border:1px solid var(--line)!important;border-radius:9px!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-block-summary>table{
+  display:table!important;table-layout:fixed!important;
+  width:767px!important;min-width:767px!important;max-width:none!important;
+  border-collapse:separate!important;border-spacing:0!important;
+  overflow:visible!important;white-space:normal!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-area-summary>table{
+  display:table!important;table-layout:fixed!important;
+  width:641px!important;min-width:641px!important;max-width:none!important;
+  border-collapse:separate!important;border-spacing:0!important;
+  overflow:visible!important;white-space:normal!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table>thead{
+  display:table-header-group!important;position:static!important;
+  width:auto!important;height:auto!important;padding:0!important;margin:0!important;
+  overflow:visible!important;clip:auto!important;clip-path:none!important;
+  white-space:normal!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table>tbody{
+  display:table-row-group!important;width:auto!important;min-width:0!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table>thead>tr,
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table>tbody>tr{
+  display:table-row!important;width:auto!important;min-width:0!important;
+  padding:0!important;margin:0!important;border:0!important;overflow:visible!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table th,
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table td{
+  display:table-cell!important;position:static!important;
+  min-width:0!important;max-width:none!important;
+  padding:10px 9px!important;border:0!important;border-bottom:1px solid var(--line)!important;
+  font-size:12px!important;line-height:1.4!important;letter-spacing:normal!important;
+  vertical-align:middle!important;text-align:center!important;
+  white-space:normal!important;overflow:visible!important;text-overflow:clip!important;
+  overflow-wrap:anywhere!important;word-break:normal!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table th{
+  color:var(--text)!important;background:var(--panel2,rgba(28,51,72,.96))!important;
+  font-size:11.5px!important;font-weight:750!important;
+  text-align:center!important;vertical-align:middle!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table td{
+  color:var(--text)!important;background:var(--panel,rgba(13,31,49,.82))!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table tbody tr:nth-child(even) td{
+  background:var(--panel2,rgba(20,39,57,.65))!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table tbody tr:last-child td{
+  border-bottom:0!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table td::before{
+  content:none!important;display:none!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table td b{
+  display:inline!important;font-size:13px!important;line-height:1.35!important;
+  font-weight:800!important;font-variant-numeric:tabular-nums!important;white-space:nowrap!important;
+ }
+ body[data-pgm-theme] #wide-reserve .occto-compact-summary-shell>table td .status{
+  display:inline-flex!important;align-items:center!important;justify-content:center!important;
+  min-height:0!important;margin:3px 0 0!important;padding:3px 6px!important;
+  font-size:10px!important;line-height:1.25!important;white-space:nowrap!important;
+ }
+ /* Column widths mirror the PC information hierarchy; swipe within the table frame. */
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(1),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(1){width:72px!important}
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(2),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(2){width:180px!important;text-align:left!important}
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(3),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(3){width:105px!important}
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(4),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(4){width:130px!important}
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(5),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(5){width:140px!important}
+ body[data-pgm-theme] #wide-reserve .occto-block-summary th:nth-child(6),
+ body[data-pgm-theme] #wide-reserve .occto-block-summary td:nth-child(6){width:140px!important}
+ body[data-pgm-theme] #wide-reserve .occto-area-summary th:nth-child(1),
+ body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(1){width:84px!important;text-align:left!important}
+ body[data-pgm-theme] #wide-reserve .occto-area-summary th:nth-child(2),
+ body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(2){width:112px!important}
+ body[data-pgm-theme] #wide-reserve .occto-area-summary th:nth-child(3),
+ body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(3){width:135px!important}
+ body[data-pgm-theme] #wide-reserve .occto-area-summary th:nth-child(4),
+ body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(4){width:155px!important}
+ body[data-pgm-theme] #wide-reserve .occto-area-summary th:nth-child(5),
+ body[data-pgm-theme] #wide-reserve .occto-area-summary td:nth-child(5){width:155px!important}
+}

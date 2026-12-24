@@ -325,24 +325,29 @@ class DashboardBrowserSmoke(unittest.TestCase):
             shellHeight: getComputedStyle(historyShell).height,
             historyTableDisplay: getComputedStyle(historyTable).display,
             historyBodyDisplay: getComputedStyle(historyTable.tBodies[0]).display,
+            wideHeadDisplay: getComputedStyle(document.querySelector('#wide-reserve .occto-block-summary thead')).display,
             wideBodyDisplay: getComputedStyle(blockBody).display,
             wideRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
             wideTableWidth: document.querySelector('#wide-reserve .occto-block-summary table').getBoundingClientRect().width,
-            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[0]).fontSize) : 0,
-            wideRowWidth: blockRow ? blockRow.getBoundingClientRect().width : 0
+            wideShellWidth: document.querySelector('#wide-reserve .occto-block-summary').clientWidth,
+            wideShellScrollWidth: document.querySelector('#wide-reserve .occto-block-summary').scrollWidth,
+            wideCellFont: blockRow ? parseFloat(getComputedStyle(blockRow.cells[2]).fontSize) : 0,
+            wideCellLabel: document.querySelector('#wide-reserve .occto-block-summary thead th:nth-child(3)').textContent.trim()
           };
         }""")
         self.assertLessEqual(reserve_styles["document"], reserve_styles["viewport"] + 1)
-        self.assertEqual(reserve_styles["areaBodyDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockBodyDisplay"], "grid")
-        self.assertEqual(reserve_styles["areaRowDisplay"], "grid")
-        self.assertEqual(reserve_styles["blockRowDisplay"], "grid")
-        self.assertLessEqual(reserve_styles["wideTableWidth"], reserve_styles["viewport"] + 1,
-                             "mobile summary table should fit the viewport without horizontal compression")
-        self.assertLessEqual(reserve_styles["wideRowWidth"], reserve_styles["viewport"] + 1,
-                             "wide-block summary cards must fit the viewport")
+        self.assertEqual(reserve_styles["areaBodyDisplay"], "table-row-group")
+        self.assertEqual(reserve_styles["blockBodyDisplay"], "table-row-group")
+        self.assertEqual(reserve_styles["areaRowDisplay"], "table-row")
+        self.assertEqual(reserve_styles["blockRowDisplay"], "table-row")
+        self.assertEqual(reserve_styles["wideHeadDisplay"], "table-header-group")
+        self.assertGreater(reserve_styles["wideTableWidth"], reserve_styles["wideShellWidth"],
+                           "mobile summary must retain PC-style columns inside a swipeable frame")
+        self.assertGreater(reserve_styles["wideShellScrollWidth"], reserve_styles["wideShellWidth"],
+                           "summary table must scroll inside its own frame")
+        self.assertEqual(reserve_styles["wideCellLabel"], "広域予備率")
         self.assertGreaterEqual(reserve_styles["wideCellFont"], 12,
-                             "wide block labels should remain readable on phones")
+                             "wide block values should remain readable on phones")
         self.assertIn(reserve_styles["shellMaxHeight"], ("none", "0px"))
         self.assertEqual(reserve_styles["historyTableDisplay"], "table")
         self.assertEqual(reserve_styles["historyBodyDisplay"], "table-row-group")
@@ -357,6 +362,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
               const blockTable = document.querySelector('#wide-reserve .occto-block-summary table');
               const blockRow = document.querySelector('#occtoWideRows tr');
               const blockShell = document.querySelector('#wide-reserve .occto-wide-shell');
+              const blockSummaryShell = document.querySelector('#wide-reserve .occto-block-summary');
               const blockHistory = blockShell.querySelector('.occto-history');
               const areaShell = document.querySelector('#wide-reserve .occto-area-shell');
               const areaHistory = areaShell.querySelector('.occto-history');
@@ -369,10 +375,14 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 panelWidth: panel.getBoundingClientRect().width,
                 panelScrollWidth: panel.scrollWidth,
                 blockTableWidth: blockTable.getBoundingClientRect().width,
+                blockSummaryWidth: blockSummaryShell.clientWidth,
+                blockSummaryScrollWidth: blockSummaryShell.scrollWidth,
+                blockHeadDisplay: getComputedStyle(blockTable.tHead).display,
+                blockBodyDisplay: getComputedStyle(blockTable.tBodies[0]).display,
+                blockRowDisplay: blockRow ? getComputedStyle(blockRow).display : '',
                 blockCellFont: cell ? parseFloat(getComputedStyle(cell).fontSize) : 0,
-                blockCellLabel: cell ? getComputedStyle(cell, '::before').content : '',
-                blockRowColumns: blockRow ? getComputedStyle(blockRow).gridTemplateColumns : '',
-                blockShellOverflow: getComputedStyle(blockShell).overflowX,
+                blockCellLabel: blockTable.tHead.rows[0].cells[2].textContent.trim(),
+                blockShellOverflow: getComputedStyle(blockSummaryShell).overflowX,
                 blockHistoryWidth: blockHistory.getBoundingClientRect().width,
                 blockShellClientWidth: blockShell.clientWidth,
                 areaHistoryWidth: areaHistory.getBoundingClientRect().width,
@@ -387,11 +397,16 @@ class DashboardBrowserSmoke(unittest.TestCase):
             self.assertLessEqual(mobile_metrics["rootWidth"], width + 1)
             self.assertLessEqual(mobile_metrics["panelScrollWidth"], mobile_metrics["panelWidth"] + 1,
                                  f"wide-reserve content must not clip beyond its panel at {width}px")
-            self.assertLessEqual(mobile_metrics["blockTableWidth"], mobile_metrics["panelWidth"] + 1,
-                                 "summary table must become full-width cards, not an 860px table")
+            self.assertGreater(mobile_metrics["blockTableWidth"], mobile_metrics["blockSummaryWidth"],
+                               "PC-style summary columns should remain intact on mobile")
+            self.assertGreater(mobile_metrics["blockSummaryScrollWidth"], mobile_metrics["blockSummaryWidth"],
+                               "only the summary table frame should scroll horizontally")
+            self.assertEqual(mobile_metrics["blockHeadDisplay"], "table-header-group")
+            self.assertEqual(mobile_metrics["blockBodyDisplay"], "table-row-group")
+            self.assertEqual(mobile_metrics["blockRowDisplay"], "table-row")
             self.assertGreaterEqual(mobile_metrics["blockCellFont"], 12,
                                     "summary values must remain readable")
-            self.assertIn("広域予備率", mobile_metrics["blockCellLabel"])
+            self.assertEqual(mobile_metrics["blockCellLabel"], "広域予備率")
             self.assertEqual(mobile_metrics["blockShellOverflow"], "auto")
             self.assertGreater(mobile_metrics["blockHistoryWidth"], mobile_metrics["blockShellClientWidth"],
                                "wide timeline should scroll inside its own shell")
