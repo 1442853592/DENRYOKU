@@ -505,9 +505,62 @@ body[data-pgm-theme] ::-webkit-scrollbar-thumb{border:2px solid var(--panel);bac
 body[data-pgm-theme] ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--cyan) 54%,var(--line))}
 
 /* Mobile: prioritize readable columns and generous controls */
-
-
-
+@media(max-width:900px){
+ body[data-pgm-theme] main{padding-left:14px;padding-right:14px}
+ body[data-pgm-theme] .grid2,
+ body[data-pgm-theme] .grid3{grid-template-columns:minmax(0,1fr)}
+ body[data-pgm-theme] #advSubtabs{top:116px}
+ body[data-pgm-theme] .adv-overview{gap:8px}
+}
+@media(max-width:700px){
+ html{scroll-padding-top:120px}
+ body[data-pgm-theme] header{min-height:56px;padding:8px 11px}
+ body[data-pgm-theme] .brand b{font-size:11px;letter-spacing:.015em}
+ body[data-pgm-theme] .brand small{font-size:8px}
+ body[data-pgm-theme] main{padding:12px 10px 36px}
+ body[data-pgm-theme] main>.heading:first-child{min-height:0;padding:16px 14px;margin-bottom:12px}
+ body[data-pgm-theme] main>.heading:first-child h1{font-size:21px;line-height:1.32}
+ body[data-pgm-theme] main>.heading:first-child .sub{font-size:12px}
+ body[data-pgm-theme] .heading h1{font-size:20px}
+ body[data-pgm-theme] #mainTabs.tabs{top:56px!important;margin:9px -2px 13px;padding:5px;gap:4px}
+ body[data-pgm-theme] #mainTabs .tab{min-height:44px;padding:9px 11px;font-size:12px}
+ body[data-pgm-theme] #advSubtabs{top:110px;position:relative}
+ body[data-pgm-theme] #advSubtabs .adv-subtab{min-height:50px;padding:8px 10px}
+ body[data-pgm-theme] .panel,
+ body[data-pgm-theme] .adv-panel,
+ body[data-pgm-theme] .imb-control-card,
+ body[data-pgm-theme] .imb-chart-panel,
+ body[data-pgm-theme] .imb-detail-panel{padding:12px;border-radius:11px}
+ body[data-pgm-theme] .panel h2,
+ body[data-pgm-theme] .adv-panel-head h2{font-size:14px}
+ body[data-pgm-theme] .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ body[data-pgm-theme] .kpis>.panel{min-height:102px;padding:12px 11px}
+ body[data-pgm-theme] .kpi-label{font-size:11px}
+ body[data-pgm-theme] .kpi-value{font-size:clamp(21px,6vw,28px)}
+ body[data-pgm-theme] .kpi-foot{font-size:10.5px}
+ body[data-pgm-theme] table{font-size:12px}
+ body[data-pgm-theme] table th{padding:10px 8px;font-size:11px}
+ body[data-pgm-theme] table td{padding:9px 8px;font-size:12px}
+ body[data-pgm-theme] .occto-history th,
+ body[data-pgm-theme] .occto-history td{min-width:74px;padding:9px 6px}
+ body[data-pgm-theme] .occto-history th:first-child,
+ body[data-pgm-theme] .occto-history td:first-child{min-width:82px}
+ body[data-pgm-theme] .adv-stat b,
+ body[data-pgm-theme] .adv-ops-card>b,
+ body[data-pgm-theme] .adv-forecast-card>b{font-size:21px}
+ body[data-pgm-theme] :where(button,.btn){min-height:44px;font-size:12px}
+ body[data-pgm-theme] :where(input:not([type="checkbox"]):not([type="radio"]),select,textarea){min-height:44px;font-size:16px}
+ body[data-pgm-theme] .site-ai-rail{padding:11px}
+ body[data-pgm-theme] .site-ai-lead{font-size:12px}
+ body[data-pgm-theme] .quality-summary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ body[data-pgm-theme] .quality-chip{min-width:0}
+}
+@media(max-width:390px){
+ body[data-pgm-theme] .kpis>.panel{padding:10px 9px}
+ body[data-pgm-theme] .kpi-value{font-size:20px}
+ body[data-pgm-theme] .kpi-label{font-size:10.5px}
+ body[data-pgm-theme] #mainTabs .tab{padding-inline:9px;font-size:11px}
+}
 @media(prefers-reduced-motion:reduce){
  body[data-pgm-theme] *,body[data-pgm-theme] *:before,body[data-pgm-theme] *:after{
   scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important;
@@ -566,5 +619,11 @@ body[data-pgm-theme] .quality-feed-card p{
 body[data-pgm-theme] .quality-feed-card small{
  display:block;color:var(--muted);font-size:9px;line-height:1.5;overflow-wrap:anywhere;
 }
-
-
+@media(max-width:900px){
+ body[data-pgm-theme] .quality-feed-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:600px){
+ body[data-pgm-theme] .quality-feed-head{align-items:flex-start;flex-direction:column;gap:4px}
+ body[data-pgm-theme] .quality-feed-grid{grid-template-columns:minmax(0,1fr);gap:7px}
+ body[data-pgm-theme] .quality-feed-card{padding:10px}
+}
