@@ -235,3 +235,26 @@
  body[data-pgm-theme] main>.heading:first-child h1{font-size:var(--pgm-read-mobile-h1)!important}
  body[data-pgm-theme] .kpi-value{font-size:var(--pgm-read-mobile-kpi)!important}
 }
+
+
+/* PGM_MOBILE_MASCOT_NON_BLOCKING_20261224 */
+@media(max-width:700px){
+ /* Keep the mascot visible and draggable without its transparent wrapper blocking controls. */
+ .tepcon-card{
+  z-index:24!important;
+  pointer-events:none!important;
+  width:88px!important;
+  max-width:88px!important;
+ }
+ .tepcon-card .tepcon-speech,
+ .tepcon-card .tepcon-bunny,
+ .tepcon-card .tepcon-ai-launch{pointer-events:auto!important}
+ .tepcon-card .tepcon-speech{
+  margin:0 0 2px!important;padding:5px 6px!important;
+  font-size:8px!important;line-height:1.3!important;
+ }
+ .tepcon-card .tepcon-bunny{
+  width:78px!important;height:86px!important;min-width:78px!important;min-height:86px!important;
+  flex:0 0 86px!important;transform:scale(.72)!important;transform-origin:top center!important;
+ }
+}

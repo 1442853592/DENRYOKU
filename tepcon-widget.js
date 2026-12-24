@@ -58,7 +58,14 @@ function position(px,py,persist){
 function restorePosition(){
  var saved=null;try{saved=JSON.parse(localStorage.getItem(STORE)||'null')}catch(e){}
  var l=limits();
- if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);position(xRatio*l.maxX,yRatio*l.maxY,false)}
+ if(saved&&Number.isFinite(saved.xRatio)&&Number.isFinite(saved.yRatio)){
+  xRatio=clamp(saved.xRatio,0,1);yRatio=clamp(saved.yRatio,0,1);
+  if(innerWidth<=700&&yRatio<.38){position(12,l.maxY*.76,true);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76}
+  else position(xRatio*l.maxX,yRatio*l.maxY,false);
+ }
+ else if(innerWidth<=700){
+  position(12,l.maxY*.76,false);l=limits();xRatio=l.maxX?x/l.maxX:0;yRatio=l.maxY?y/l.maxY:.76;
+ }
  else{position(innerWidth-l.width-18,Math.max(86,Math.min(140,innerHeight*.15)),false);l=limits();xRatio=l.maxX?x/l.maxX:1;yRatio=l.maxY?y/l.maxY:.15}
 }
 function showMessage(i){

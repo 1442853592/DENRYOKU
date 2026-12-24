@@ -219,6 +219,25 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertLessEqual(metrics["tabFont"], 14.5, "mobile navigation text should not inherit oversized desktop text")
         self.assertLessEqual(metrics["kpiFont"], 27, "mobile KPI figures should remain compact")
         self.assertLess(metrics["tabZ"], 10050, "sticky navigation must not cover full-screen dialogs")
+        mascot = self.page.locator(".tepcon-card")
+        self.assertTrue(mascot.count(), "the animated Tepcon mascot should remain available")
+        mascot_style = self.page.evaluate("""() => {
+          const card = document.querySelector('.tepcon-card');
+          const bunny = card.querySelector('.tepcon-bunny');
+          const speech = card.querySelector('.tepcon-speech');
+          const rect = card.getBoundingClientRect();
+          return {
+            y: rect.top,
+            height: window.innerHeight,
+            cardPointerEvents: getComputedStyle(card).pointerEvents,
+            bunnyPointerEvents: getComputedStyle(bunny).pointerEvents,
+            speechPointerEvents: getComputedStyle(speech).pointerEvents
+          };
+        }""")
+        self.assertEqual(mascot_style["cardPointerEvents"], "none", "empty mascot wrapper must not intercept taps")
+        self.assertEqual(mascot_style["bunnyPointerEvents"], "auto", "mascot must remain draggable")
+        self.assertEqual(mascot_style["speechPointerEvents"], "auto", "mascot speech bubble must remain tappable")
+        self.assertGreater(mascot_style["y"], mascot_style["height"] * 0.5, "mobile mascot should start in the lower screen area")
 
         # Exercise every main tab at phone width, including tabs outside the
         # initially visible horizontal portion of the rail.
