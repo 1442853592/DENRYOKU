@@ -62,7 +62,8 @@ function weatherCodeLabel(code){
  if([95,96,99].includes(c))return '雷雨';
  return '天気予報';
 }
-function weatherGlyph(code,symbol,precipitation=0,pop=0){
+function weatherGlyph(code,symbol,precipitation=0,pop=0,kindOverride=null){
+ if(kindOverride){const icons={clear:'☀️',partly:'🌤️',cloud:'☁️',rain:'🌧️',snow:'🌨️',fog:'🌫️',thunder:'⛈️'};if(icons[kindOverride])return icons[kindOverride]}
  const label=String(symbol||'').toLowerCase(),c=Number(code),amount=Number(precipitation),chance=Number(pop);
  if(label.includes('thunder')||label.includes('雷')||[95,96,99].includes(c))return '⛈️';
  if(label.includes('snow')||label.includes('sleet')||label.includes('雪')||[71,73,75,77,85,86].includes(c))return '🌨️';
@@ -87,8 +88,10 @@ function dailyWeatherInfo(row){
  const hours=(forecastModel()?.data?.hourly||[]).filter(item=>rowDate(item)===date);
  const rainByHours=hours.reduce((sum,item)=>sum+Math.max(0,Number(item.precipitation)||0),0);
  const rawDailyRain=row?.precipitation_sum;
- const rainTotal=rawDailyRain!==null&&rawDailyRain!==undefined&&rawDailyRain!==''&&Number.isFinite(Number(rawDailyRain))?Number(rawDailyRain):rainByHours;
- const rainHours=hours.filter(item=>hourlyWeatherKind(item)==='rain');
+ const dailyRain=rawDailyRain!==null&&rawDailyRain!==undefined&&rawDailyRain!==''&&Number.isFinite(Number(rawDailyRain))?Math.max(0,Number(rawDailyRain)):0;
+ // Daily totals can disagree with hourly model fields; never let a zero daily total hide a rainy hour.
+ const rainTotal=Math.max(dailyRain,rainByHours);
+ const rainHours=hours.filter(item=>hourlyWeatherKind(item)==='rain'||hourlyPrecipitation(item)>=0.05||Number(item.precipitation_probability)>=50);
  const rawPop=row?.precipitation_probability_max??row?.pop;
  const pop=rawPop===null||rawPop===undefined||rawPop===''?null:Number(rawPop);
  const label=String(row?.weather||weatherCodeLabel(row?.weather_code??row?.weatherCode)||'天気予報');
@@ -299,7 +302,7 @@ function renderHourly(){
   const amount=hourlyPrecipitation(r),pop=Number(r.precipitation_probability),kind=hourlyWeatherKind(r);
   const card=node(host,'article','weather-hour weather-hour--'+kind);
   node(card,'b','weather-hour-time',rowHour(r));
-  node(card,'span','weather-hour-icon',weatherGlyph(r.weather_code??r.weatherCode,r.symbol||r.weather,amount,pop));
+  node(card,'span','weather-hour-icon',weatherGlyph(r.weather_code??r.weatherCode,r.symbol||r.weather,amount,pop,kind));
   node(card,'strong','weather-hour-temp',n(r.temperature_2m,0)+'°');
   node(card,'span','weather-hour-pop','降水 '+n(pop,0)+'%');
   node(card,'small','weather-hour-amount','雨量 '+n(amount,1)+' mm');
@@ -319,7 +322,7 @@ function renderDaily(){
   button.type='button';button.dataset.weatherDate=row.date;
   button.setAttribute('aria-pressed',String(row.date===selectedForecastDate));
   node(button,'b','weather-day-name',index===0&&row.date===jstToday()?'今日':day(row.date));
-  node(button,'span','weather-day-icon',weatherGlyph(row.weather_code??row.weatherCode,row.weather,info.rainTotal,info.pop));
+  node(button,'span','weather-day-icon',weatherGlyph(row.weather_code??row.weatherCode,row.weather,info.rainTotal,info.pop,info.kind));
   node(button,'span','weather-day-desc',info.label);
   node(button,'strong','weather-day-high','↑ '+n(row.temperature_2m_max,0)+'°');
   node(button,'strong','weather-day-low','↓ '+n(row.temperature_2m_min,0)+'°');
@@ -419,13 +422,14 @@ function renderModels(){
   const card=document.createElement('article');card.className='weather-model-card';
   const d=m.daily?.find(item=>item.date===selectedForecastDate)||m.daily?.[0]||{};
   const hours=(m.hourly||[]).filter(item=>rowDate(item)===selectedForecastDate);
-  const hourlyRain=hours.reduce((sum,item)=>sum+Math.max(0,Number(item.precipitation)||0),0);
-  const rain=d.precipitation_sum!==null&&d.precipitation_sum!==undefined&&d.precipitation_sum!==''&&Number.isFinite(Number(d.precipitation_sum))?Number(d.precipitation_sum):hourlyRain;
+  const hourlyRain=hours.reduce((sum,item)=>sum+hourlyPrecipitation(item),0);
+  const dailyRain=d.precipitation_sum!==null&&d.precipitation_sum!==undefined&&d.precipitation_sum!==''&&Number.isFinite(Number(d.precipitation_sum))?Math.max(0,Number(d.precipitation_sum)):0;
+  const rain=Math.max(dailyRain,hourlyRain);
   const pop=d.precipitation_probability_max;
-  const kind=conditionKind(d.weather_code,'','',rain,pop);
+  const kind=hours.some(item=>hourlyWeatherKind(item)==='rain')?'rain':conditionKind(d.weather_code,'','',rain,pop);
   node(card,'b','weather-model-name',MODEL_LABELS[id]||m.modelName||id);
   const summary=node(card,'div','weather-model-summary');
-  node(summary,'span','weather-model-icon',weatherGlyph(d.weather_code,'',rain,pop));
+  node(summary,'span','weather-model-icon',weatherGlyph(d.weather_code,'',rain,pop,kind));
   node(summary,'strong','weather-model-temp',n(d.temperature_2m_max,0)+'° / '+n(d.temperature_2m_min,0)+'°');
   node(summary,'span','weather-model-condition',conditionName(kind));
   node(card,'span','weather-model-range','降水 '+n(pop,0)+'% · 雨量 '+n(rain,1)+' mm');
@@ -440,7 +444,7 @@ function renderModels(){
   const card=document.createElement('article');card.className='weather-model-card weather-model-independent';
   node(card,'b','weather-model-name','MET Norway');
   const summary=node(card,'div','weather-model-summary');
-  node(summary,'span','weather-model-icon',weatherGlyph(null,'',rain,pop));
+  node(summary,'span','weather-model-icon',weatherGlyph(null,'',rain,pop,kind));
   node(summary,'strong','weather-model-temp',rows.length?n(rows.reduce((sum,item)=>sum+Number(item.temperature_2m||0),0)/rows.length,0)+'°':'—');
   node(summary,'span','weather-model-condition',rows.length?conditionName(kind):'選択日の予報なし');
   node(card,'span','weather-model-range',rows.length?'降水 '+n(pop,0)+'% · 雨量 '+n(rain,1)+' mm':'短時間予報の対象外');
@@ -547,6 +551,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('weatherNowcastModes').querySelectorAll('button[data-nowcast-mode]').forEach(item=>item.setAttribute('aria-pressed',String(item===button)));
   renderNowcast(true);
  });
- renderNowcast();load(false);setInterval(()=>{if(document.visibilityState!=='hidden')load(false)},300000);
+ renderNowcast();load(false);
+ // JMA high-resolution precipitation nowcast is refreshed independently from the 7-day model feed.
+ setInterval(()=>{if(document.visibilityState==='visible')renderNowcast(true)},300000);
+ setInterval(()=>{if(document.visibilityState!=='hidden')load(false)},300000);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')renderNowcast(true)});
 });
 })();
