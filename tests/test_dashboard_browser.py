@@ -29,6 +29,16 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page = self.browser.new_page(viewport={"width": 1440, "height": 1000})
         self.page_errors: list[str] = []
         self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
+
+        # Keep radar frame controls deterministic; map image tiles remain live.
+        def mock_nowcast_times(route) -> None:
+            if "/N2.json" in route.request.url:
+                body = '[{"basetime":"20261224100000","validtime":"20261224101000","elements":["hrpns"]},{"basetime":"20261224100000","validtime":"20261224100500","elements":["hrpns"]}]'
+            else:
+                body = '[{"basetime":"20261224100000","validtime":"20261224100000","elements":["hrpns"]},{"basetime":"20261224095500","validtime":"20261224095500","elements":["hrpns"]}]'
+            route.fulfill(status=200, content_type="application/json", body=body)
+
+        self.page.route("https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_*.json", mock_nowcast_times)
         response = self.page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
         self.assertIsNotNone(response, "dashboard navigation did not return a response")
         self.assertEqual(response.status, 200, "dashboard did not return HTTP 200")
@@ -116,7 +126,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(self.page.locator("#weatherNowcastTime").is_visible())
         self.assertTrue(self.page.locator("#weatherNowcastTimeline").is_visible())
         self.assertTrue(self.page.locator("#weatherNowcastExpand").is_visible())
-        self.assertGreaterEqual(self.page.locator("#weatherNowcastTime").get_attribute("max"), "1")
+        self.assertGreaterEqual(int(self.page.locator("#weatherNowcastTime").get_attribute("max")), 1)
         self.page.locator("#weatherNowcastExpand").click()
         modal = self.page.locator("#weatherRadarModal")
         self.assertTrue(modal.is_visible(), "radar should open in an enlarged modal")
