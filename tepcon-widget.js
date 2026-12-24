@@ -277,6 +277,13 @@ function initTepconAi(){
   input.focus();
  }
  function closePanel(){panel.hidden=true;launcher.focus()}
+ async function readAiStream(response,onDelta){
+  if(!response.body||typeof response.body.getReader!=='function')throw Error('AIストリームを読み取れませんでした');
+  var reader=response.body.getReader(),decoder=new TextDecoder(),buffer='',answer='';
+  function line(value){if(!value||value.slice(0,5)!=='data:')return;var raw=value.slice(5).trim();if(!raw||raw==='[DONE]')return;try{var p=JSON.parse(raw),d='';if(p&&Array.isArray(p.choices)&&p.choices[0]){var x=p.choices[0];d=x.delta&&x.delta.content||x.message&&x.message.content||''}else if(p&&typeof p.response==='string')d=p.response;if(typeof d==='string'&&d){answer+=d;if(onDelta)onDelta(d,answer)}}catch(_){}}
+  while(true){var part=await reader.read();if(part.done)break;buffer+=decoder.decode(part.value,{stream:true});var rows=buffer.split(/\r?\n/);buffer=rows.pop()||'';rows.forEach(line)}
+  buffer+=decoder.decode();if(buffer)line(buffer);return answer;
+ }
  async function ask(question){
   if(busy)return;
   var text=String(question||'').trim();
@@ -288,26 +295,34 @@ function initTepconAi(){
   var priorHistory=chatHistory.slice(-6).map(function(item){return {role:item.role,content:String(item.content||'').slice(0,650)}});
   chatHistory.push({role:'user',content:text});
   try{
-   if(!latestSnapshot)await refresh();
-   var requestData=Object.assign({},latestSnapshot||{});
-   if(typeof window.PGM_WEATHER_AI_CONTEXT==='function'){
-    var weatherContext=window.PGM_WEATHER_AI_CONTEXT();
-    if(weatherContext)requestData.weather=weatherContext;
-   }
-   var gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim();
-   var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
-    method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({message:text,history:priorHistory,data:requestData})
-   });
-   var payload={};
-   try{payload=await response.json()}catch(e){}
-   if(!response.ok||!payload.reply)throw new Error(payload.message||('AI応答エラー（HTTP '+response.status+'）'));
-   thinking.remove();
-   addMessage('assistant',payload.reply);
-   chatHistory.push({role:'assistant',content:payload.reply});
-   chatHistory=chatHistory.slice(-6);
-   bubble.textContent=payload.reply.slice(0,150);
+    var siteTerms=/(電力|需給|予備率|需要|供給力|供給|予備力|発電|エリア|広域|インバランス|太陽光|出力制御|再エネ|電源構成|電力市場|JEPX|OCCTO|気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
+    var weatherTerms=/(気象|天気|天候|気温|湿度|降水|雨|風速|予報|警報|台風|雪|weather)/i;
+    var shortFollowUp=text.length<=72;
+    var wantsSiteData=siteTerms.test(text)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return siteTerms.test(item.content)}));
+    var wantsWeather=weatherTerms.test(text)||(shortFollowUp&&priorHistory.slice(-2).some(function(item){return weatherTerms.test(item.content)}));
+    if(wantsSiteData&&!latestSnapshot)await refresh();
+    var requestData=wantsSiteData?Object.assign({},latestSnapshot||{}):{};
+    if(wantsWeather&&typeof window.PGM_WEATHER_AI_CONTEXT==='function'){
+     var weatherContext=window.PGM_WEATHER_AI_CONTEXT();if(weatherContext)requestData.weather=weatherContext;
+    }
+    var gateway=String(window.PGM_UPDATE_GATEWAY_URL||'https://eit-manual-update.1442853592fan.workers.dev').trim();
+    var response=await fetch(gateway.replace(/\/$/,'')+'/tepcon-chat',{
+     method:'POST',mode:'cors',credentials:'omit',cache:'no-store',
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({message:text,history:priorHistory,data:requestData})
+    });
+    if(!response.ok){var errorPayload={};try{errorPayload=await response.json()}catch(_){}throw new Error(errorPayload.message||('AI応答エラー（HTTP '+response.status+'）'))}
+    var answer='',answerBody=thinking.querySelector('.tepcon-ai-message-body');
+    if((response.headers.get('content-type')||'').toLowerCase().includes('text/event-stream')){
+     thinking.classList.remove('is-loading');
+     answer=await readAiStream(response,function(delta,full){answerBody.textContent=full;messagesEl.scrollTop=messagesEl.scrollHeight});
+     if(!answer)throw Error('AIから回答本文を受信できませんでした');
+    }else{
+     var payload={};try{payload=await response.json()}catch(_){}
+     if(!payload.reply)throw new Error(payload.message||'AI応答を読み取れませんでした');
+     answer=String(payload.reply);thinking.classList.remove('is-loading');answerBody.textContent=answer;
+    }
+    chatHistory.push({role:'assistant',content:answer});chatHistory=chatHistory.slice(-6);
+    bubble.textContent=answer.slice(0,150);
    card.dataset.mood='happy';
    card.dataset.gesture=pickGesture();
    card.classList.remove('is-speaking');void bubble.offsetWidth;card.classList.add('is-speaking');
