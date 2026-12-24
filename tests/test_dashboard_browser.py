@@ -93,6 +93,24 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(self.page.locator('#pgmMapPins button.pgm-map-pin[data-area="東京"]').get_attribute("aria-pressed"), "false")
         self.assertEqual(self.page.locator('#pgmCommandDeck button[data-recorder-area="北海道"]').get_attribute("aria-pressed"), "true")
 
+    def test_google_style_weather_card_interactions(self) -> None:
+        self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+        self.page.wait_for_selector("#weatherGoogleCard", timeout=20000)
+        self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
+        daily = self.page.locator("#weatherDaily button[data-weather-date]")
+        self.assertGreaterEqual(daily.count(), 3, "weekly forecast cards are missing")
+        chosen = daily.nth(1)
+        chosen.click()
+        self.assertEqual(chosen.get_attribute("aria-pressed"), "true")
+        precipitation = self.page.locator('#weatherMetricTabs button[data-weather-metric="precipitation"]')
+        precipitation.click()
+        self.assertEqual(precipitation.get_attribute("aria-pressed"), "true")
+        self.assertTrue(self.page.locator("#weatherMetricGraph").is_visible())
+        wind = self.page.locator('#weatherMetricTabs button[data-weather-metric="wind"]')
+        wind.click()
+        self.assertEqual(wind.get_attribute("aria-pressed"), "true")
+        self.assertGreater(self.page.locator("#weatherHourly .weather-hour").count(), 0)
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
