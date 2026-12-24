@@ -2306,17 +2306,30 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   <div id="weatherNow" class="weather-now-content"><div class="weather-empty">天気データを取得しています。</div></div>
   <section class="weather-nowcast-panel" id="weatherNowcastPanel" aria-label="気象庁 高解像度降水ナウキャスト">
    <div class="weather-nowcast-head">
-    <div><span class="weather-kicker">JMA HIGH-RES PRECIPITATION NOWCAST</span><h3>雨雲の動き</h3><p>気象庁レーダーによる実況・短時間予測</p></div>
+    <div><span class="weather-kicker">JMA HIGH-RES PRECIPITATION NOWCAST</span><h3>雨雲の動き</h3><p>実況・短時間予測を5分刻みで確認</p></div>
     <div class="weather-nowcast-actions">
      <div class="weather-nowcast-modes" id="weatherNowcastModes" role="group" aria-label="雨雲レーダー表示時刻">
       <button type="button" data-nowcast-mode="observed" aria-pressed="true">実況</button>
-      <button type="button" data-nowcast-mode="forecast" aria-pressed="false">60分先</button>
+      <button type="button" data-nowcast-mode="forecast" aria-pressed="false">予測</button>
      </div>
+     <button type="button" id="weatherNowcastRetry" class="weather-nowcast-tool">↻ 更新</button>
+     <button type="button" id="weatherNowcastExpand" class="weather-nowcast-tool weather-nowcast-expand">拡大表示 ↗</button>
      <a href="https://www.jma.go.jp/bosai/nowc/" target="_blank" rel="noopener noreferrer">気象庁公式 ↗</a>
     </div>
    </div>
-   <div id="weatherNowcastMap" class="weather-nowcast-map"><div class="weather-nowcast-fallback">雨雲レーダーを読み込んでいます。</div></div>
-   <div class="weather-nowcast-footer"><span id="weatherNowcastStatus" aria-live="polite">最新データを確認中…</span><small>5分間隔更新 · 250m格子（30分先まで）／1km格子（60分先まで）</small></div>
+   <div id="weatherNowcastMapInlineMount" class="weather-nowcast-map-mount">
+    <div id="weatherNowcastMap" class="weather-nowcast-map" role="button" tabindex="0" aria-label="雨雲レーダーを拡大表示"><div class="weather-nowcast-fallback">雨雲レーダーを読み込んでいます。</div></div>
+   </div>
+   <div id="weatherNowcastTimelineHome">
+    <div id="weatherNowcastTimeline" class="weather-nowcast-timeline" aria-label="5分刻みの時刻調節">
+     <button type="button" id="weatherNowcastPrev" aria-label="5分前">−5分</button>
+     <input type="range" id="weatherNowcastTime" min="0" max="0" value="0" step="1" aria-label="雨雲レーダーの時刻">
+     <button type="button" id="weatherNowcastNext" aria-label="5分後">＋5分</button>
+     <output id="weatherNowcastTimeLabel" for="weatherNowcastTime">時刻取得中</output>
+     <button type="button" id="weatherNowcastPlay">▶ 再生</button>
+    </div>
+   </div>
+   <div class="weather-nowcast-footer"><span id="weatherNowcastStatus" aria-live="polite">最新データを確認中…</span><small>5分ごとの時刻を選択 · 250m格子（30分先まで）／1km格子（35〜60分先）</small></div>
    <p class="weather-nowcast-attribution">降水レイヤー：気象庁 高解像度降水ナウキャスト ／ 背景地図：国土地理院</p>
   </section>
   <div class="weather-forecast-grid">
@@ -2351,6 +2364,22 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  <section class="panel weather-source-panel"><div class="weather-panel-head"><div><span class="weather-kicker">SOURCE RELIABILITY / DATA STATUS</span><h3>情報源・信頼性・接続状態</h3></div><span class="weather-source-badge" id="weatherSourceCount">—</span></div><div id="weatherSourceCards" class="weather-source-grid"><div class="weather-empty">情報源を確認しています。</div></div><p class="weather-source-note" id="weatherSourceNote">公式発表、独立した数値予報モデル、API提供元を区別して表示します。</p></section>
  <p class="weather-footnote">注意：情報源ごとに対象時刻・予報期間が異なります。警報・注意報は気象庁の発表を優先し、予報モデルの値から警報を推定しません。API未接続の情報源は「未接続」と表示し、サイトのスクレイピングで補完しません。</p>
 </section>
+<div id="weatherRadarModal" class="weather-radar-modal" hidden>
+ <button type="button" class="weather-radar-overlay" id="weatherRadarOverlay" aria-label="拡大地図を閉じる"></button>
+ <section class="weather-radar-modal-panel" role="dialog" aria-modal="true" aria-labelledby="weatherRadarTitle">
+  <div class="weather-radar-modal-head">
+   <div><span class="weather-kicker">JMA HIGH-RESOLUTION NOWCAST</span><h2 id="weatherRadarTitle">雨雲レーダー拡大表示</h2><p>地図を拡大して、5分刻みで実況・予測を確認</p></div>
+   <div class="weather-radar-modal-tools">
+    <div class="weather-radar-zoom"><button type="button" id="weatherRadarZoomOut" aria-label="地図を縮小">−</button><span id="weatherRadarZoomLabel">ズーム 10</span><button type="button" id="weatherRadarZoomIn" aria-label="地図を拡大">＋</button></div>
+    <button type="button" id="weatherRadarClose" class="weather-nowcast-tool">閉じる ✕</button>
+   </div>
+  </div>
+  <div id="weatherNowcastExpandedMount" class="weather-radar-map-mount"></div>
+  <div id="weatherNowcastExpandedControls" class="weather-radar-expanded-controls"></div>
+  <p id="weatherNowcastModalStatus" class="weather-radar-modal-status" aria-live="polite">レーダー時刻を確認中…</p>
+  <p class="weather-radar-note">雨域データは気象庁の原データを表示します。欠損タイルは自動検知し、表示倍率の調整で再取得します。データ自体をAIで描き換えることはしません。</p>
+ </section>
+</div>
 <section class="view" id="area">
 <div class="panel"><div class="fieldrow"><h2 style="margin:0">エリア別需給実績</h2><select id="areaSelect"></select><select id="areaTime"></select></div>
 <table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table>
