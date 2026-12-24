@@ -32,7 +32,9 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
         # Keep radar frame controls deterministic; map image tiles remain live.
         def mock_nowcast_times(route) -> None:
-            if "/N2.json" in route.request.url:
+            if "/rasrf/targetTimes.json" in route.request.url:
+                body = '[{"basetime":"20261224100000","validtime":"20261224110000","member":"immed","elements":["rasrf","rasrf24h"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf","rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf","rasrf24h"]}]'
+            elif "/N2.json" in route.request.url:
                 body = '[{"basetime":"20261224100000","validtime":"20261224101000","elements":["hrpns"]},{"basetime":"20261224100000","validtime":"20261224100500","elements":["hrpns"]}]'
             else:
                 body = '[{"basetime":"20261224100000","validtime":"20261224100000","elements":["hrpns"]},{"basetime":"20261224095500","validtime":"20261224095500","elements":["hrpns"]}]'
@@ -127,14 +129,22 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(self.page.locator(".weather-selected-layout").is_visible())
         self.assertTrue(self.page.locator("#weatherRain24Panel").evaluate("(node) => node.previousElementSibling.classList.contains('weather-selected-layout')"))
         self.assertTrue(self.page.locator("#weatherNow").evaluate("(node) => node.parentElement.classList.contains('weather-selected-layout')"))
-        rain24 = self.page.locator("#weatherRain24Hours [data-rain24-hour]")
-        self.page.wait_for_function("() => document.querySelectorAll('#weatherRain24Hours [data-rain24-hour]').length >= 3")
-        self.assertEqual(rain24.count(), 24, "the selected day should expose all 24 hourly precipitation slots")
+        rain24 = self.page.locator("#weatherRain24Hours [data-rain24-slot]")
+        self.page.wait_for_function("() => document.querySelectorAll('#weatherRain24Hours [data-rain24-slot]').length >= 48")
+        self.assertEqual(rain24.count(), 48, "the selected day should expose 48 half-hour selection marks")
         selected_rain = self.page.locator("#weatherRain24Selected")
-        rain24.nth(2).click()
-        self.assertIn("時〜", selected_rain.text_content())
-        self.assertEqual(rain24.nth(2).get_attribute("aria-pressed"), "true")
-        self.assertEqual(self.page.locator("#weatherNowcastModes button").count(), 2)
+        rain24.nth(3).click()
+        self.assertIn("01:30選択", selected_rain.text_content())
+        self.assertEqual(rain24.nth(3).get_attribute("aria-pressed"), "true")
+        self.assertEqual(self.page.locator("#weatherNowcastModes button").count(), 4)
+        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="shortterm"]').click()
+        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf'")
+        self.assertIn("+1時間先", self.page.locator("#weatherNowcastTimeLabel").text_content())
+        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="rain24"]').click()
+        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf24h'")
+        self.assertIn("24時間雨量", self.page.locator("#weatherNowcastTimeLabel").text_content())
+        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="observed"]').click()
+        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'hrpns'")
         self.assertTrue(self.page.locator("#weatherNowcastTime").is_visible())
         self.assertTrue(self.page.locator("#weatherNowcastTimeline").is_visible())
         self.assertTrue(self.page.locator("#weatherNowcastExpand").is_visible())
