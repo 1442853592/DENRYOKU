@@ -26,6 +26,9 @@ on:
       - "tepcon-widget.js"
       - "tepcon-3d.js"
       - "tepcon-widget.css"
+      - "fetch_weather.py"
+      - "weather-center.js"
+      - "weather-center.css"
       - "mobile-compat.css"
       - "self-recovery.js"
       - "manifest.webmanifest"
@@ -81,10 +84,12 @@ jobs:
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
           python build_runtime_data.py --self-test
+          python fetch_weather.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
           node --check site-quality-monitor.js
+          node --check weather-center.js
           python - <<'PY'
           import re
           from pathlib import Path
@@ -128,6 +133,7 @@ jobs:
               "imbDetailRows", "occtoWideHistoryRows", "occtoHistoryRows", "qualityAreas", "qualitySummary", "qualityOverall",
               "advForecastConfidence", "advForecastSummary", "advForecastTable",
               "recoveryChecks", "recoveryCheck", "recoveryHistory",
+              "weatherArea", "weatherAlerts", "weatherNow", "weatherModelRows", "weatherHourly", "weatherDaily", "weatherSourceCards", "weatherLastUpdated",
               "advOpsCards", "advOpsInsights", "advAreaBalanceRows", "advCommandUpdated",
               "advPanelVisibility", "advPanelOrder", "advShowAllPanels", "advBasicPanels",
           ]
@@ -299,11 +305,11 @@ jobs:
           sw = Path("service-worker.js").read_text(encoding="utf-8")
           if "occto_reserve_history" not in sw or "OCCTO_DAILY_DATA.test(relative)" not in sw:
               raise SystemExit("OCCTO日別アーカイブのService Workerキャッシュ経路がありません")
-          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "tepcon-3d.js", "data.json", "generation_mix.json", "solar_outlook.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
+          for name in ("index.html", "advanced-monitor.js", "tepcon-widget.js", "weather-center.js", "weather-center.css", "tepcon-3d.js", "data.json", "generation_mix.json", "solar_outlook.json", "weather.json", "manual-update.css", "manual-update.js", "manual-update-config.js"):
               if name not in sw:
                   raise SystemExit(f"Service Worker に {name} がありません")
           html = Path("index.html").read_text(encoding="utf-8")
-          for name in ("balanceRangeSelect", "balanceDemandToggle", "balanceSupplyToggle", "balanceChartTooltip", "overviewFreshness", "installAppBtn", "connectivityPill"):
+          for name in ("balanceRangeSelect", "balanceDemandToggle", "balanceSupplyToggle", "balanceChartTooltip", "overviewFreshness", "installAppBtn", "connectivityPill", "weatherArea", "weatherAskAI"):
               if f'id="{name}"' not in html:
                   raise SystemExit(f"画面要素 {name} がありません")
           if "1442853592/DENRYOKU/actions" in html:
@@ -1006,6 +1012,27 @@ jobs:
           if not isinstance(payload.get("dayAfterTomorrow"), str):
               raise SystemExit("solar_outlook.json に dayAfterTomorrow がありません")
           print("太陽光出力制御見通しJSON検証OK: 10エリア・3日分")
+          PY
+
+      - name: Fetch and validate national weather feeds
+        env:
+          WEATHERNEWS_API_KEY: ${{ secrets.WEATHERNEWS_API_KEY }}
+          YAHOO_WEATHER_APP_ID: ${{ secrets.YAHOO_WEATHER_APP_ID }}
+        run: |
+          python fetch_weather.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          payload = json.loads(Path("weather.json").read_text(encoding="utf-8"))
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州", "沖縄"}
+          if payload.get("schemaVersion") != 1 or {row.get("area") for row in payload.get("regions", [])} != expected:
+              raise SystemExit("weather.json のスキーマまたは対象10地点が不正です")
+          if not {"jma", "open_meteo", "met_no", "weathernews", "yahoo", "jwa"}.issubset(set(payload.get("providers", {}))):
+              raise SystemExit("weather.json の情報源定義が不足しています")
+          for row in payload["regions"]:
+              if not isinstance(row.get("sources"), dict):
+                  raise SystemExit(f"{row.get('area')}: 気象情報源の構造が不正です")
+          print("気象データ検証OK: 10地点・6情報源候補")
           PY
 
       - name: Fetch official imbalance prices and basis data

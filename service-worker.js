@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v78';;
+const VERSION='pgm-pwa-v79';;
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -19,6 +19,8 @@ const SHELL_FILES=[
  'tepcon-widget.css?v=20261224-rigged3d1',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-kawaii1',
+ 'weather-center.css?v=20261224-weather1',
+ 'weather-center.js?v=20261224-weather1',
  'mobile-compat.css',
  'self-recovery.js',
  'manual-update.css',
@@ -37,7 +39,7 @@ const SHELL_FILES=[
  'site-quality-monitor.js?v=20261224-quality1',
  'site-layout-lock.css?v=20261224-layout5'
 ];
-const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json)$/;
+const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
 const OCCTO_DAILY_DATA=/^occto_reserve_history\/(?:index|[0-9]{4}-[0-9]{2}-[0-9]{2})[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
