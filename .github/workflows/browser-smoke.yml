@@ -1,0 +1,68 @@
+name: Dashboard browser smoke tests
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "*.js"
+      - "*.css"
+      - "service-worker.js"
+      - "tests/**"
+      - ".github/workflows/browser-smoke.yml"
+  workflow_dispatch:
+  schedule:
+    - cron: "17 18 * * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard-browser-smoke-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  chromium-smoke:
+    name: Chromium desktop interaction tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Start local dashboard server
+        run: |
+          python -m http.server 8000 --bind 127.0.0.1 > /tmp/pgm-http.log 2>&1 &
+          echo $! > /tmp/pgm-http.pid
+          for attempt in $(seq 1 20); do
+            if curl --fail --silent http://127.0.0.1:8000/index.html > /dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat /tmp/pgm-http.log
+          exit 1
+
+      - name: Run browser interaction tests
+        env:
+          PGM_BASE_URL: http://127.0.0.1:8000/index.html
+        run: python tests/test_dashboard_browser.py
+
+      - name: Upload browser server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dashboard-browser-smoke-log
+          path: /tmp/pgm-http.log
+          if-no-files-found: ignore
