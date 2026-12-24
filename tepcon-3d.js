@@ -19,8 +19,9 @@
   }
 
   function addSphere(THREE, parent, material, position, scale, segments) {
+    const detail = Math.max(48, segments || 48);
     const mesh = new THREE.Mesh(
-      new THREE.SphereGeometry(1, segments || 32, Math.max(16, (segments || 32) >> 1)),
+      new THREE.SphereGeometry(1, detail, Math.max(24, detail >> 1)),
       material
     );
     mesh.position.set(position[0], position[1], position[2]);
@@ -68,12 +69,16 @@
   }
 
   function buildModel(THREE, scene) {
-    const fur = makeMaterial(THREE, 0xfafbf8, 0.34);
-    const furShadow = makeMaterial(THREE, 0xe5ece6, 0.48);
-    const innerEar = makeMaterial(THREE, 0xf28a9a, 0.48);
-    const pawPink = makeMaterial(THREE, 0xf3a2ad, 0.5);
+    const fur = makeMaterial(THREE, 0xfffefa, 0.28, { clearcoat: 0.12, clearcoatRoughness: 0.72 });
+    const furShadow = makeMaterial(THREE, 0xe9eee9, 0.42);
+    const innerEar = makeMaterial(THREE, 0xf28a9a, 0.4, { clearcoat: 0.18 });
+    const pawPink = makeMaterial(THREE, 0xf3a2ad, 0.42, { clearcoat: 0.22 });
     const blush = makeMaterial(THREE, 0xf49ca8, 0.55, { transparent: true, opacity: 0.72, depthWrite: false });
-    const dark = makeMaterial(THREE, 0x26332e, 0.2);
+    const dark = makeMaterial(THREE, 0x241a24, 0.16);
+    const iris = makeMaterial(THREE, 0x75453f, 0.18, { metalness: 0.02, clearcoat: 0.65, clearcoatRoughness: 0.12 });
+    const pupil = makeMaterial(THREE, 0x17131b, 0.08, { clearcoat: 0.9, clearcoatRoughness: 0.06 });
+    const eyeRim = makeMaterial(THREE, 0x4b3438, 0.25);
+    const eyeSparkle = makeMaterial(THREE, 0xffffff, 0.06, { emissive: 0xffffff, emissiveIntensity: 0.18, clearcoat: 1 });
     const glint = makeMaterial(THREE, 0xffffff, 0.12, { emissive: 0x444444, emissiveIntensity: 0.22 });
     const noseMat = makeMaterial(THREE, 0xe98991, 0.3);
     const mouthMat = makeMaterial(THREE, 0x963d4c, 0.42);
@@ -161,9 +166,13 @@
       const eye = new THREE.Group();
       eye.position.set(side * 0.30, 0.09, 0.602);
       head.add(eye);
-      addSphere(THREE, eye, dark, [0, 0, 0], [0.096, 0.158, 0.061], 32);
-      addSphere(THREE, eye, glint, [-0.026, 0.063, 0.056], [0.032, 0.047, 0.022], 22);
-      addSphere(THREE, eye, glint, [0.027, -0.035, 0.057], [0.014, 0.019, 0.012], 18);
+      addSphere(THREE, eye, eyeRim, [0, 0, 0], [0.116, 0.181, 0.061], 48);
+      addSphere(THREE, eye, dark, [0, 0, 0.022], [0.105, 0.169, 0.057], 48);
+      addSphere(THREE, eye, iris, [0, -0.005, 0.066], [0.079, 0.126, 0.032], 48);
+      addSphere(THREE, eye, pupil, [0, 0.005, 0.089], [0.047, 0.092, 0.021], 40);
+      addSphere(THREE, eye, eyeSparkle, [-0.030, 0.066, 0.108], [0.030, 0.043, 0.014], 28);
+      addSphere(THREE, eye, eyeSparkle, [0.035, -0.045, 0.108], [0.015, 0.021, 0.009], 22);
+      addSphere(THREE, eye, eyeSparkle, [-0.048, -0.080, 0.096], [0.008, 0.010, 0.006], 16);
       eyes.push(eye);
       eyeBaseX.push(side * 0.30);
       brows.push(addBrow(THREE, head, furShadow, side * 0.30, side));
@@ -504,31 +513,45 @@
         canvas: canvas,
         alpha: true,
         antialias: true,
-        powerPreference: 'low-power',
-        premultipliedAlpha: true
+        powerPreference: 'high-performance',
+        premultipliedAlpha: true,
+        stencil: false,
+        depth: true
       });
-      renderer.setPixelRatio(Math.min(global.devicePixelRatio || 1, 1.65));
+      // Render at high device-pixel density so the mascot stays crisp on Retina phones.
+      renderer.setPixelRatio(Math.min(Math.max(global.devicePixelRatio || 1, 2), 3));
       renderer.outputColorSpace = THREE.SRGBColorSpace;
       renderer.toneMapping = THREE.ACESFilmicToneMapping;
-      renderer.toneMappingExposure = 1.22;
+      renderer.toneMappingExposure = 1.28;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
       renderer.setClearColor(0x000000, 0);
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(31, 1, 0.1, 60);
-      camera.position.set(0, 2.12, 8.15);
+      camera.position.set(0, 2.12, 7.55);
       camera.lookAt(0, 1.78, 0);
 
       scene.add(new THREE.HemisphereLight(0xfffdfb, 0xa8b8ac, 2.15));
-      const key = new THREE.DirectionalLight(0xfff8f0, 2.65);
+      const key = new THREE.DirectionalLight(0xfff8f0, 3.05);
       key.position.set(-3.8, 6.5, 5.5);
+      key.castShadow = true;
+      key.shadow.mapSize.set(1024, 1024);
+      key.shadow.camera.near = 0.5;
+      key.shadow.camera.far = 18;
+      key.shadow.camera.left = -4;
+      key.shadow.camera.right = 4;
+      key.shadow.camera.top = 5;
+      key.shadow.camera.bottom = -2;
+      key.shadow.bias = -0.00012;
       scene.add(key);
-      const fill = new THREE.DirectionalLight(0xd9f2ff, 0.82);
+      const fill = new THREE.DirectionalLight(0xe3edff, 1.05);
       fill.position.set(4.8, 3.4, 3.2);
       scene.add(fill);
-      const rim = new THREE.DirectionalLight(0xffffff, 1.28);
+      const rim = new THREE.DirectionalLight(0xffe9f0, 1.55);
       rim.position.set(1.2, 4.8, -4.5);
       scene.add(rim);
-      const soft = new THREE.PointLight(0xffd9d6, 0.34, 8);
+      const soft = new THREE.PointLight(0xffd9e8, 0.52, 8);
       soft.position.set(0, 2.2, 4.2);
       scene.add(soft);
 
@@ -658,7 +681,7 @@
       }
       frame = global.requestAnimationFrame(render);
 
-      container.dataset.motion = 'smooth-ears-eyes-face-paws-tail-45-gestures';
+      container.dataset.motion = 'highres-retina-anime-eyes-soft-shadows-52-gestures';
       card.dataset.character3d = 'ready';
       return true;
     }).catch(function (error) {
