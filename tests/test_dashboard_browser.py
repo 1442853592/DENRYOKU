@@ -30,18 +30,14 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page_errors: list[str] = []
         self.page.on("pageerror", lambda error: self.page_errors.append(str(error)))
 
-        # Keep radar frame controls deterministic; map image tiles remain live.
-        def mock_nowcast_times(route) -> None:
-            if "/rasrf/targetTimes.json" in route.request.url:
-                body = '[{"basetime":"20261224110000","validtime":"20261224120000","member":"immed","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261225010000","member":"none","elements":["rasrf"]},{"basetime":"20261224100000","validtime":"20261224100000","member":"none","elements":["rasrf24h"]},{"basetime":"20261224093000","validtime":"20261224093000","member":"none","elements":["rasrf24h"]}]'
-            elif "/N2.json" in route.request.url:
-                body = '[{"basetime":"20261224100000","validtime":"20261224101000","elements":["hrpns"]},{"basetime":"20261224100000","validtime":"20261224100500","elements":["hrpns"]}]'
-            else:
-                body = '[{"basetime":"20261224100000","validtime":"20261224100000","elements":["hrpns"]},{"basetime":"20261224095500","validtime":"20261224095500","elements":["hrpns"]}]'
-            route.fulfill(status=200, content_type="application/json", body=body)
-
-        self.page.route("https://www.jma.go.jp/bosai/jmatile/data/nowc/targetTimes_*.json", mock_nowcast_times)
-        self.page.route("https://www.jma.go.jp/bosai/jmatile/data/rasrf/targetTimes.json", mock_nowcast_times)
+        self.radar_requests: list[str] = []
+        self.page.on(
+            "request",
+            lambda request: self.radar_requests.append(request.url)
+            if "jmatile/data/nowc/targetTimes_" in request.url
+            or "jmatile/data/rasrf/targetTimes.json" in request.url
+            else None,
+        )
         response = self.page.goto(BASE_URL, wait_until="domcontentloaded", timeout=60000)
         self.assertIsNotNone(response, "dashboard navigation did not return a response")
         self.assertEqual(response.status, 200, "dashboard did not return HTTP 200")
@@ -109,11 +105,21 @@ class DashboardBrowserSmoke(unittest.TestCase):
     def test_google_style_weather_card_interactions(self) -> None:
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
         self.page.wait_for_selector("#weatherGoogleCard", timeout=20000)
-        for target in ("#weatherGoogleCard", "#weatherNowcastPanel", "#weatherDailyPanel", "#weatherHourlyPanel", "#weatherDetailPanel", "#weatherModelPanel", "#weatherSourcePanel"):
+        targets = (
+            "#weatherGoogleCard", "#weatherRain24Panel", "#weatherDailyPanel",
+            "#weatherHourlyPanel", "#weatherDetailPanel", "#weatherModelPanel",
+            "#weatherSourcePanel",
+        )
+        for target in targets:
             self.assertEqual(self.page.locator(f'.weather-section-nav a[href="{target}"]').count(), 1, target)
             self.assertEqual(self.page.locator(target).count(), 1, target)
-        self.assertTrue(self.page.locator(".weather-section-nav").is_visible())
+        self.assertEqual(self.page.locator("#weatherNowcastPanel").count(), 0,
+                         "rain radar panel should be temporarily removed")
+        self.assertEqual(self.page.locator("#weatherRadarModal").count(), 0,
+                         "rain radar expansion modal should be removed")
+        self.assertTrue(self.page.locator(".weather-selected-layout").is_visible())
         self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
+
         daily = self.page.locator("#weatherDaily button[data-weather-date]")
         self.assertGreaterEqual(daily.count(), 3, "weekly forecast cards are missing")
         chosen = daily.nth(1)
@@ -122,50 +128,19 @@ class DashboardBrowserSmoke(unittest.TestCase):
         selected_date = chosen.get_attribute("data-weather-date")
         hero = self.page.locator("#weatherNow .weather-google-current")
         self.assertEqual(hero.get_attribute("data-selected-date"), selected_date)
-        scene = self.page.locator("#weatherNow .weather-current-scene")
-        self.assertEqual(scene.count(), 0, "the decorative weather illustration should stay removed")
+        self.assertEqual(self.page.locator("#weatherNow .weather-current-scene").count(), 0)
         self.assertEqual(self.page.locator("#weatherNow .weather-current-metric").count(), 4)
-        self.assertTrue(self.page.locator("#weatherNowcastPanel").is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastMap").is_visible())
-        self.assertTrue(self.page.locator(".weather-selected-layout").is_visible())
-        self.assertTrue(self.page.locator("#weatherRain24Panel").evaluate("(node) => node.previousElementSibling.classList.contains('weather-selected-layout')"))
-        self.assertTrue(self.page.locator("#weatherNow").evaluate("(node) => node.parentElement.classList.contains('weather-selected-layout')"))
+
+        self.page.wait_for_function(
+            "() => document.querySelectorAll('#weatherRain24Hours [data-rain24-slot]').length >= 48"
+        )
         rain24 = self.page.locator("#weatherRain24Hours [data-rain24-slot]")
-        self.page.wait_for_function("() => document.querySelectorAll('#weatherRain24Hours [data-rain24-slot]').length >= 48")
         self.assertEqual(rain24.count(), 48, "the selected day should expose 48 half-hour selection marks")
         selected_rain = self.page.locator("#weatherRain24Selected")
         rain24.nth(3).click()
         self.assertIn("01:30選択", selected_rain.text_content())
         self.assertEqual(rain24.nth(3).get_attribute("aria-pressed"), "true")
-        self.assertEqual(self.page.locator("#weatherNowcastModes button").count(), 4)
-        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="shortterm"]').click()
-        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf'")
-        self.assertRegex(self.page.locator("#weatherNowcastTimeLabel").text_content(), r"\+\d+時間先")
-        self.assertGreaterEqual(int(self.page.locator("#weatherNowcastTime").get_attribute("max")), 1, "JMA older forecast cycle should extend the timeline")
-        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="rain24"]').click()
-        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'rasrf24h'")
-        self.assertIn("24時間雨量", self.page.locator("#weatherNowcastTimeLabel").text_content())
-        self.page.locator('#weatherNowcastModes button[data-nowcast-mode="observed"]').click()
-        self.page.wait_for_function("() => document.querySelector('#weatherNowcastMap .weather-nowcast-grid')?.dataset.overlayProduct === 'hrpns'")
-        self.assertTrue(self.page.locator("#weatherNowcastTime").is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastTimeline").is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastExpand").is_visible())
-        time_label = self.page.locator("#weatherNowcastTimeLabel")
-        self.page.wait_for_function("() => { const node = document.querySelector('#weatherNowcastTimeLabel'); return !!node && node.textContent.includes('12/24 10:00'); }")
-        self.assertNotIn("時刻不明", time_label.text_content())
-        self.assertTrue(any(value in time_label.text_content() for value in ("12/24 10:00", "12/24 09:55")))
-        self.assertGreaterEqual(int(self.page.locator("#weatherNowcastTime").get_attribute("max")), 1)
-        self.page.locator("#weatherNowcastExpand").click()
-        modal = self.page.locator("#weatherRadarModal")
-        self.assertTrue(modal.is_visible(), "radar should open in an enlarged modal")
-        self.assertTrue(self.page.locator("#weatherNowcastExpandedMount #weatherNowcastMap").is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastExpandedControls #weatherNowcastTimeline").is_visible())
-        self.page.locator("#weatherRadarZoomIn").click()
-        self.assertEqual(self.page.locator("#weatherNowcastMap").get_attribute("data-zoom"), "11")
-        self.page.locator("#weatherRadarClose").click()
-        self.assertFalse(modal.is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastMapInlineMount #weatherNowcastMap").is_visible())
-        self.assertTrue(self.page.locator("#weatherNowcastTimelineHome #weatherNowcastTimeline").is_visible())
+
         self.assertGreater(self.page.locator("#weatherDaily .weather-weather-flow").count(), 0)
         self.assertTrue(self.page.locator(".weather-forecast-grid").is_visible())
         self.assertTrue(self.page.locator(".weather-analysis-grid").is_visible())
@@ -177,10 +152,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         wind = self.page.locator('#weatherMetricTabs button[data-weather-metric="wind"]')
         wind.click()
         self.assertEqual(wind.get_attribute("aria-pressed"), "true")
-        daily.nth(0).click()
-        self.assertEqual(daily.nth(0).get_attribute("aria-pressed"), "true")
-        self.assertGreater(self.page.locator("#weatherHourly .weather-hour").count(), 0)
-
+        self.assertEqual(self.radar_requests, [], "weather forecasts must not call JMA radar tile-time APIs")
 
     def test_desktop_layout_customizer_reorders_resizes_and_persists(self) -> None:
         toolbar = self.page.locator("#pgmLayoutToolbar")
@@ -384,11 +356,14 @@ class DashboardBrowserSmoke(unittest.TestCase):
         doc_width = self.page.evaluate("document.documentElement.scrollWidth")
         self.assertLessEqual(doc_width, viewport + 1, "mobile page must not overflow horizontally")
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
-        self.page.wait_for_selector("#weatherNowcastMap", timeout=15000)
-        map_width = self.page.locator("#weatherNowcastMapInlineMount").evaluate("(node) => node.getBoundingClientRect().width")
-        panel_width = self.page.locator("#weatherNowcastPanel").evaluate("(node) => node.getBoundingClientRect().width")
-        self.assertGreater(map_width, 260, "mobile radar should use the available screen width")
-        self.assertLessEqual(panel_width, viewport + 1, "weather radar card should fit the mobile viewport")
+        self.page.wait_for_selector("#weatherGoogleCard", timeout=15000)
+        self.assertEqual(self.page.locator("#weatherNowcastPanel").count(), 0,
+                         "mobile weather tab should not contain the paused radar")
+        self.assertTrue(self.page.locator("#weatherDailyPanel").is_visible())
+        self.assertTrue(self.page.locator("#weatherHourlyPanel").is_visible())
+        weather_card_width = self.page.locator("#weatherGoogleCard").evaluate("(node) => node.getBoundingClientRect().width")
+        self.assertLessEqual(weather_card_width, viewport + 1, "mobile weather card should fit the viewport")
+        self.assertEqual(self.radar_requests, [], "mobile weather load must not fetch radar time indexes")
         self.page.locator('#mainTabs .tab[data-view="overview"]').click()
         self.page.locator(".tepcon-ai-launch").click()
         chat = self.page.locator(".tepcon-ai-panel")
@@ -451,22 +426,18 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(self.page.locator("body").get_attribute("data-pgm-font-scale"), "standard")
         self.assertEqual(standard.get_attribute("aria-pressed"), "true")
 
-        # Weather controls must sit above the map and respond to touch/click.
+        # Weather forecast controls remain available; the radar is intentionally paused.
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
-        self.page.wait_for_selector("#weatherNowcastMap", timeout=15000)
-        modes = self.page.locator('#weatherNowcastModes button[data-nowcast-mode="shortterm"]')
-        modes.click()
-        self.assertEqual(modes.get_attribute("aria-pressed"), "true")
-        previous = self.page.locator("#weatherNowcastPrev")
-        next_button = self.page.locator("#weatherNowcastNext")
-        self.assertTrue(previous.is_visible())
-        self.assertTrue(next_button.is_visible())
-        previous.click()
-        next_button.click()
-        self.page.locator("#weatherNowcastExpand").click()
-        self.assertTrue(self.page.locator("#weatherRadarModal").is_visible())
-        self.page.locator("#weatherRadarClose").click()
-        self.assertFalse(self.page.locator("#weatherRadarModal").is_visible())
+        self.page.wait_for_selector("#weatherDaily button[data-weather-date]", timeout=15000)
+        daily = self.page.locator("#weatherDaily button[data-weather-date]")
+        self.assertGreaterEqual(daily.count(), 3)
+        chosen = daily.nth(1)
+        chosen.click()
+        self.assertEqual(chosen.get_attribute("aria-pressed"), "true")
+        self.assertTrue(self.page.locator("#weatherHourly").is_visible())
+        self.assertEqual(self.page.locator("#weatherNowcastPanel").count(), 0)
+        self.assertEqual(self.page.locator("#weatherRadarModal").count(), 0)
+        self.assertEqual(self.radar_requests, [])
 
     def test_responsive_density_keeps_text_readable_and_spacing_compact(self) -> None:
         # Exercise desktop, tablet and common phone widths without reloading.
