@@ -1946,3 +1946,49 @@ body.weather-radar-open{overflow:hidden}
  #weather .weather-day{transition:none!important}
  #weather .weather-day:hover{transform:none!important}
 }
+
+
+/* PGM_DAILY_FORECAST_ICON_MATCH_HOURLY_CENTER_20261225
+   Center the complete daily weather glyph group exactly like each hourly icon. */
+#weather .weather-day{
+ justify-items:center!important;
+}
+#weather .weather-day-icon{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ justify-self:center!important;
+ align-self:center!important;
+ width:max-content!important;
+ min-width:0!important;
+ max-width:100%;
+ margin-inline:auto!important;
+ text-align:center!important;
+}
+#weather .weather-day-icon .weather-weather-flow--daily{
+ display:flex!important;
+ flex-direction:row!important;
+ flex-wrap:nowrap!important;
+ align-items:center!important;
+ justify-content:center!important;
+ justify-self:center!important;
+ width:max-content!important;
+ min-width:0!important;
+ max-width:100%;
+ margin-inline:auto!important;
+ text-align:center!important;
+ gap:5px;
+ white-space:nowrap;
+}
+#weather .weather-day-icon .weather-flow-icon,
+#weather .weather-day-icon .weather-flow-arrow{
+ display:inline-flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ flex:0 0 auto!important;
+ margin:0!important;
+ text-align:center!important;
+}
+@media(max-width:760px){
+ #weather .weather-day-icon .weather-weather-flow--daily{gap:4px}
+}
