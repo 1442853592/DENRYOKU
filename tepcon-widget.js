@@ -255,7 +255,7 @@ function initTepconAi(){
  panel.setAttribute('aria-label','テプコンAIチャット');
  panel.innerHTML=
   '<div class="tepcon-ai-header"><div><b>テプコンAI 分析センター</b><small>全国比較・需給リスク・データ品質・価格・再エネを分析</small></div><button type="button" class="tepcon-ai-close" aria-label="閉じる">×</button></div>'+
-  '<div class="tepcon-ai-notice">電力以外の一般的な質問や雑談にも答えるよ。質問文と公開監視データの要約をCloudflare Workers AIへ送信します。最新のニュースや価格などはリアルタイム確認できない場合があるよ。パスワードなどの秘密情報は入力しないでね。</div>'+
+  '<div class="tepcon-ai-notice">電力以外の一般的な質問や雑談にも答えるよ。質問文と公開監視データの要約をCloudflare Workers AIへ送信します。秘密情報は入力しないでね。</div>'+
   '<div class="tepcon-ai-messages" aria-live="polite" aria-relevant="additions text"></div>'+
   '<div class="tepcon-ai-quick"><button type="button" data-question="全国9エリアの予備率を低い順に比較して、注意が必要なエリアと対象時刻を教えて">全国リスク比較</button><button type="button" data-question="東京エリアの最新需給を、予備率・需要・供給力・予備力に分けて解説して">東京の需給</button><button type="button" data-question="全国のデータ更新状況を確認して、古いデータ・未取得・取得失敗をエリア別に整理して">データ鮮度</button><button type="button" data-question="インバランス価格の最新掲載コマについて、不足側と余剰側の価格差と注意点を教えて">価格分析</button><button type="button" data-question="全国の太陽光出力制御見通しを当日・翌日・翌々日で比較して">太陽光見通し</button><button type="button" data-question="選択エリアの明日の需要と太陽光発電出力を、直近7日実績と24時間の気象モデルから参考推計して。根拠・幅・不確実性も説明して">需要・太陽光予測</button><button type="button" data-question="今の監視データから確認できる事実、注意点、データ不足で判断できないことを分けて総合分析して">総合レポート</button></div>'+
   '<form class="tepcon-ai-form"><input class="tepcon-ai-input" type="text" maxlength="1000" autocomplete="off" placeholder="テプコンに何でも質問してね…" aria-label="テプコンへの質問"><button class="tepcon-ai-send" type="submit">送信</button></form>'+
@@ -270,11 +270,41 @@ function initTepconAi(){
  var chatHistory=[];
  var busy=false;
 
+ function isMobileChatLayout(){
+  return window.matchMedia('(max-width:700px)').matches||
+   (window.matchMedia('(pointer:coarse)').matches&&window.innerHeight<=520);
+ }
  function placePanel(){
   if(panel.hidden)return;
+  if(isMobileChatLayout()){
+   /* Keep the chat above the iOS keyboard using the visual viewport. */
+   var viewport=window.visualViewport;
+   var vLeft=viewport?viewport.offsetLeft:0;
+   var vTop=viewport?viewport.offsetTop:0;
+   var vWidth=viewport?viewport.width:window.innerWidth;
+   var vHeight=viewport?viewport.height:window.innerHeight;
+   var inset=Math.min(8,Math.max(5,Math.floor(Math.min(vWidth,vHeight)*.02)));
+   var width=Math.max(260,vWidth-inset*2);
+   var height=Math.max(240,vHeight-inset*2);
+   panel.style.setProperty('position','fixed','important');
+   panel.style.setProperty('left',(vLeft+inset)+'px','important');
+   panel.style.setProperty('right','auto','important');
+   panel.style.setProperty('top',(vTop+inset)+'px','important');
+   panel.style.setProperty('bottom','auto','important');
+   panel.style.setProperty('width',width+'px','important');
+   panel.style.setProperty('height',height+'px','important');
+   panel.style.setProperty('min-height','0px','important');
+   panel.style.setProperty('max-height','none','important');
+   panel.style.setProperty('max-width','none','important');
+   panel.style.setProperty('box-sizing','border-box','important');
+   return;
+  }
+  ['position','left','right','top','bottom','width','height','min-height','max-height','max-width','box-sizing'].forEach(function(name){
+   panel.style.removeProperty(name);
+  });
   var rect=card.getBoundingClientRect();
   var width=panel.offsetWidth||Math.min(360,innerWidth-24);
-  var height=panel.offsetHeight||Math.min(520,innerHeight-24);
+  var height=panel.offsetHeight||Math.min(540,innerHeight-24);
   var left=rect.left-width-12;
   if(left<12)left=Math.min(innerWidth-width-12,rect.right+12);
   left=clamp(left,12,Math.max(12,innerWidth-width-12));
@@ -305,7 +335,7 @@ function initTepconAi(){
   if(!messagesEl.children.length){
    addMessage('assistant','やっほー！テプコンAIだよ。東京を中心に、全国の需給・予備率・インバランス価格・太陽光出力制御について何でも聞いてね。データが古いときは、そのこともちゃんと伝えるよ！');
   }
-  input.focus();
+  if(!isMobileChatLayout())input.focus();
  }
  function closePanel(){panel.hidden=true;launcher.focus()}
 
@@ -534,7 +564,7 @@ function initTepconAi(){
    if(chatHistory.length&&chatHistory[chatHistory.length-1].role==='user')chatHistory.pop();
    addMessage('assistant',error&&error.message?error.message:'ごめんね、今はAIにつながらなかったよ。');
   }finally{
-   busy=false;send.disabled=false;input.disabled=false;input.focus();messagesEl.scrollTop=messagesEl.scrollHeight;
+   busy=false;send.disabled=false;input.disabled=false;if(!isMobileChatLayout())input.focus();messagesEl.scrollTop=messagesEl.scrollHeight;
   }
  }
  window.PGM_ASK_TEPCON=function(question){if(panel.hidden)openPanel();ask(question)};
@@ -548,6 +578,11 @@ function initTepconAi(){
  });
  window.addEventListener('resize',placePanel);
  window.addEventListener('scroll',placePanel,true);
+ if(window.visualViewport){
+  window.visualViewport.addEventListener('resize',placePanel);
+  window.visualViewport.addEventListener('scroll',placePanel);
+ }
+ window.addEventListener('orientationchange',function(){setTimeout(placePanel,120)});
 }
 
 initTepconAi();

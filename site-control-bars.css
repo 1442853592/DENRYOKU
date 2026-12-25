@@ -312,3 +312,97 @@ body[data-pgm-theme] .balance-controls .balance-toggle[aria-pressed="false"]{
  #pgmCommandDeck .pgm-recorder-area-tab,
  #weather .weather-section-nav a{transition:none!important}
 }
+
+
+/* PGM_CROSS_DEVICE_UI_FINISH_20261225
+   Final presentation layer: consistent spacing and robust small-screen chat. */
+body[data-pgm-theme] main,
+body[data-pgm-theme] .view,
+body[data-pgm-theme] .view.active,
+body[data-pgm-theme] .view .grid2,
+body[data-pgm-theme] .view .grid3,
+body[data-pgm-theme] .view .panel{min-width:0}
+body[data-pgm-theme] .view .grid2,
+body[data-pgm-theme] .view .grid3{align-items:stretch}
+body[data-pgm-theme] .view .grid2>*,
+body[data-pgm-theme] .view .grid3>*{min-width:0}
+body[data-pgm-theme] .view .panel{
+ border-radius:12px;
+ border-color:color-mix(in srgb,var(--line) 88%,var(--cyan) 12%);
+ box-shadow:0 5px 17px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.018);
+}
+body[data-pgm-theme] .view .panel>h2{line-height:1.45;text-wrap:pretty}
+body[data-pgm-theme] .view :is(button,.btn){touch-action:manipulation}
+body[data-pgm-theme] .view :is(input,select,textarea,button,.btn):focus-visible,
+body[data-pgm-theme] #mainTabs .tab:focus-visible{
+ outline:2px solid color-mix(in srgb,var(--cyan) 88%,white 12%);
+ outline-offset:2px;
+}
+body[data-pgm-theme] .view :is(.table-scroll,.table-wrap,.table-container,.table-scroll-shell,.adv-table-wrap,.occto-scroll-shell){
+ max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+}
+body[data-pgm-theme] .view table{font-variant-numeric:tabular-nums}
+@media(min-width:1025px){
+ body[data-pgm-theme] main{width:100%;max-width:1840px;padding:22px clamp(22px,2.1vw,40px) 46px}
+ body[data-pgm-theme] .view .grid2,
+ body[data-pgm-theme] .view .grid3{column-gap:13px;row-gap:12px}
+ body[data-pgm-theme] .view .panel{padding:clamp(14px,1.05vw,19px)}
+ body[data-pgm-theme] .view .panel>h2{font-size:14px;margin-bottom:11px}
+}
+@media(min-width:701px) and (max-width:1024px){
+ body[data-pgm-theme] main{padding:15px 16px 34px}
+ body[data-pgm-theme] .view .grid2,
+ body[data-pgm-theme] .view .grid3{gap:10px}
+ body[data-pgm-theme] .view .panel{padding:13px}
+}
+@media(max-width:700px){
+ body[data-pgm-theme] main{padding-bottom:24px}
+ body[data-pgm-theme] .view .panel{border-radius:11px}
+ body[data-pgm-theme] .view .panel>h2{font-size:14px;line-height:1.42;margin-bottom:9px}
+ body[data-pgm-theme] .view .grid2,
+ body[data-pgm-theme] .view .grid3{row-gap:8px}
+ body[data-pgm-theme] .view :is(.table-scroll,.table-wrap,.table-container,.table-scroll-shell,.adv-table-wrap,.occto-scroll-shell){scrollbar-width:thin}
+}
+.tepcon-ai-panel .tepcon-ai-messages{flex:1 1 0;min-height:0}
+@media(max-width:700px), (max-height:520px) and (pointer:coarse){
+ .tepcon-ai-panel{
+  position:fixed!important;inset:8px 8px auto!important;
+  width:calc(100vw - 16px)!important;height:calc(100dvh - 16px)!important;
+  min-height:0!important;max-height:none!important;max-width:none!important;
+  border-radius:14px!important;z-index:2147483646!important;
+ }
+ .tepcon-ai-header{flex:0 0 auto;min-height:46px;padding:8px 10px!important;gap:8px}
+ .tepcon-ai-header b{font-size:14px!important;line-height:1.3}
+ .tepcon-ai-header small{font-size:10px!important;line-height:1.3}
+ .tepcon-ai-close{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important}
+ .tepcon-ai-notice{flex:0 0 auto;max-height:42px;overflow:hidden;padding:6px 10px!important;font-size:10px!important;line-height:1.4!important}
+ .tepcon-ai-panel .tepcon-ai-messages{
+  flex:1 1 0!important;min-height:0!important;padding:9px!important;gap:8px!important;
+  overflow-y:auto!important;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;
+ }
+ .tepcon-ai-message{max-width:96%!important;padding:9px 10px!important;font-size:14px!important;line-height:1.6!important}
+ .tepcon-ai-message-name{font-size:11px!important}
+ .tepcon-ai-quick{
+  flex:0 0 auto;display:flex!important;flex-wrap:nowrap!important;gap:6px!important;
+  max-height:48px!important;overflow-x:auto!important;overflow-y:hidden!important;
+  padding:6px 9px!important;scrollbar-width:none;-webkit-overflow-scrolling:touch;
+  overscroll-behavior-x:contain;touch-action:pan-x;
+ }
+ .tepcon-ai-quick::-webkit-scrollbar{display:none}
+ .tepcon-ai-quick button{
+  flex:0 0 auto!important;width:auto!important;min-width:max-content!important;
+  min-height:34px!important;padding:6px 10px!important;font-size:11px!important;
+  line-height:1.2!important;white-space:nowrap!important;
+ }
+ .tepcon-ai-form{flex:0 0 auto;gap:7px!important;padding:8px 9px calc(8px + env(safe-area-inset-bottom,0px))!important}
+ .tepcon-ai-input{
+  min-width:0!important;min-height:46px!important;height:46px!important;
+  padding:8px 11px!important;font-size:16px!important;line-height:1.3!important;
+ }
+ .tepcon-ai-send{flex:0 0 66px;min-width:66px!important;min-height:46px!important;height:46px!important;font-size:13px!important}
+ .tepcon-ai-foot{flex:0 0 auto;max-height:28px;overflow:hidden;padding:0 9px 5px!important;font-size:9px!important;line-height:1.35!important}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-pgm-theme] .view .panel,
+ body[data-pgm-theme] .view :is(button,.btn){transition:none!important}
+}

@@ -556,6 +556,68 @@ class DashboardBrowserSmoke(unittest.TestCase):
         chat_width = chat.evaluate("(node) => node.getBoundingClientRect().width")
         self.assertLessEqual(chat_width, viewport - 12, "mobile AI chat should stay inside the screen")
 
+    def test_mobile_tepcon_chat_uses_full_viewport_without_forcing_keyboard(self) -> None:
+        for viewport in (
+            {"width": 390, "height": 844},
+            {"width": 360, "height": 740},
+            {"width": 430, "height": 932},
+        ):
+            with self.subTest(viewport=viewport):
+                self.page.set_viewport_size(viewport)
+                self.page.locator(".tepcon-ai-launch").click()
+                chat = self.page.locator(".tepcon-ai-panel")
+                self.assertTrue(chat.is_visible(), "Tepcon AI chat should open on a phone")
+                metrics = self.page.evaluate("""() => {
+                    const panel = document.querySelector('.tepcon-ai-panel');
+                    const messages = panel.querySelector('.tepcon-ai-messages');
+                    const quick = panel.querySelector('.tepcon-ai-quick');
+                    const input = panel.querySelector('.tepcon-ai-input');
+                    const form = panel.querySelector('.tepcon-ai-form');
+                    const r = panel.getBoundingClientRect();
+                    return {
+                        panelTop: r.top, panelBottom: r.bottom, panelHeight: r.height,
+                        messagesHeight: messages.getBoundingClientRect().height,
+                        quickWrap: getComputedStyle(quick).flexWrap,
+                        quickScroll: quick.scrollWidth, quickClient: quick.clientWidth,
+                        inputFont: parseFloat(getComputedStyle(input).fontSize),
+                        focusedInput: document.activeElement === input,
+                        formBottom: form.getBoundingClientRect().bottom,
+                        pageWidth: document.documentElement.scrollWidth,
+                        viewportWidth: innerWidth, viewportHeight: innerHeight
+                    };
+                }""")
+                self.assertLessEqual(metrics["panelTop"], 9, "phone chat should start near the top safe inset")
+                self.assertGreaterEqual(metrics["panelHeight"], viewport["height"] - 20,
+                                        "phone chat should use nearly the full visible screen")
+                self.assertGreater(metrics["messagesHeight"], viewport["height"] * 0.45,
+                                   "conversation history should receive most of the screen")
+                self.assertEqual(metrics["quickWrap"], "nowrap",
+                                 "suggested prompts should use a compact horizontal rail")
+                self.assertGreater(metrics["quickScroll"], metrics["quickClient"],
+                                   "all suggested prompts should remain reachable by horizontal swipe")
+                self.assertGreaterEqual(metrics["inputFont"], 16,
+                                        "iPhone input should avoid Safari auto-zoom")
+                self.assertFalse(metrics["focusedInput"],
+                                 "opening chat must not force the iPhone keyboard over the conversation")
+                self.assertLessEqual(metrics["formBottom"], viewport["height"] + 1)
+                self.assertLessEqual(metrics["pageWidth"], viewport["width"] + 1,
+                                     "chat overlay must not widen the dashboard")
+                chat.locator(".tepcon-ai-close").click()
+
+        # A smaller visual viewport simulates the space left above the iOS keyboard.
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.locator(".tepcon-ai-launch").click()
+        self.page.set_viewport_size({"width": 390, "height": 430})
+        self.page.wait_for_timeout(180)
+        keyboard_metrics = self.page.locator(".tepcon-ai-panel").evaluate(
+            "(node) => ({top: node.getBoundingClientRect().top, bottom: node.getBoundingClientRect().bottom, height: node.getBoundingClientRect().height})"
+        )
+        self.assertLessEqual(keyboard_metrics["top"], 9)
+        self.assertLessEqual(keyboard_metrics["bottom"], 431,
+                             "chat composer and close control must stay inside the reduced viewport")
+        self.assertGreaterEqual(keyboard_metrics["height"], 410,
+                                "chat should resize to the remaining visible height")
+
     def test_tepcon_ai_compacts_long_context_before_sending(self) -> None:
         captured: dict[str, object] = {}
 
