@@ -979,6 +979,112 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertGreater(curtailment["shellScrollWidth"], curtailment["shellWidth"])
         self.assertIn("スワイプ", curtailment["scrollHint"])
 
+    def test_mobile_occto_block_summary_alignment_for_02_and_05(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
+        self.page.wait_for_selector("#occtoWideRows", timeout=15000)
+
+        def inspect_block_table(mode_code: str) -> dict:
+            return self.page.evaluate("""(modeCode) => {
+                const shell = document.querySelector('#wide-reserve #occtoReservePanel .occto-block-summary');
+                const table = shell?.querySelector(':scope > table');
+                const head = table?.tHead?.rows?.[0];
+                const body = table?.tBodies?.[0];
+                const rows = body ? [...body.rows] : [];
+                const dataRows = rows.filter(row => row.cells.length === 6);
+                const firstDataRow = dataRows[0];
+                const headerCells = head ? [...head.cells] : [];
+                const rowAlignments = dataRows.map(row => [...row.cells].map((cell, index) => {
+                    const h = headerCells[index]?.getBoundingClientRect();
+                    const c = cell.getBoundingClientRect();
+                    return h ? {
+                        left: Math.abs(h.left - c.left),
+                        right: Math.abs(h.right - c.right),
+                        width: Math.abs(h.width - c.width),
+                    } : {left: 999, right: 999, width: 999};
+                }));
+                const styleOf = cell => {
+                    const style = getComputedStyle(cell);
+                    return {
+                        display: style.display,
+                        borderRightWidth: parseFloat(style.borderRightWidth),
+                        borderRightStyle: style.borderRightStyle,
+                        borderLeftWidth: parseFloat(style.borderLeftWidth),
+                        borderLeftStyle: style.borderLeftStyle,
+                    };
+                };
+                const headerStyle = headerCells[0] ? styleOf(headerCells[0]) : null;
+                const bodyStyle = firstDataRow?.cells?.[0] ? styleOf(firstDataRow.cells[0])
+                    : rows[0]?.cells?.[0] ? styleOf(rows[0].cells[0]) : null;
+                const bodyDisplays = rows.map(row => getComputedStyle(row).display);
+                const cellDisplays = rows.flatMap(row => [...row.cells].map(cell => getComputedStyle(cell).display));
+                const pseudoContents = rows.flatMap(row => [...row.cells].map(cell =>
+                    getComputedStyle(cell, '::before').content));
+                return {
+                    modeCode,
+                    actualModeCode: document.querySelector('#occtoDataCode')?.textContent.trim(),
+                    pressed: document.querySelector('#occtoModeDayAfter')?.getAttribute('aria-pressed'),
+                    viewport: innerWidth,
+                    pageWidth: document.documentElement.scrollWidth,
+                    shellWidth: shell?.clientWidth || 0,
+                    shellScrollWidth: shell?.scrollWidth || 0,
+                    tableWidth: table?.getBoundingClientRect().width || 0,
+                    tableDisplay: table ? getComputedStyle(table).display : '',
+                    headDisplay: head ? getComputedStyle(table.tHead).display : '',
+                    bodyDisplay: body ? getComputedStyle(body).display : '',
+                    headerCount: headerCells.length,
+                    rowDisplays: [...new Set(bodyDisplays)],
+                    cellDisplays: [...new Set(cellDisplays)],
+                    rowColumnCounts: rows.map(row => row.cells.length === 1 && row.cells[0].colSpan === 6
+                        ? 6 : row.cells.length),
+                    dataRowCount: dataRows.length,
+                    rowAlignments,
+                    headerStyle,
+                    bodyStyle,
+                    pseudoContents,
+                };
+            }""", mode_code)
+
+        for mode, button_id, code in (
+            ("当日・翌日", "occtoSelectTodayTomorrow", "02"),
+            ("翌々日", "occtoModeDayAfter", "05"),
+        ):
+            with self.subTest(mode=mode):
+                self.page.locator("#" + button_id).click()
+                self.page.wait_for_function(
+                    """code => document.querySelector('#occtoDataCode')?.textContent.trim().includes(code)""",
+                    arg=code,
+                    timeout=15000,
+                )
+                self.page.wait_for_timeout(250)
+                metrics = inspect_block_table(code)
+                self.assertEqual(metrics["actualModeCode"], "jhSybt=" + code,
+                                 f"{mode} must display its own OCCTO feed")
+                self.assertEqual(metrics["headerCount"], 6)
+                self.assertEqual(metrics["tableDisplay"], "table")
+                self.assertEqual(metrics["headDisplay"], "table-header-group")
+                self.assertEqual(metrics["bodyDisplay"], "table-row-group")
+                self.assertEqual(metrics["rowDisplays"], ["table-row"])
+                self.assertEqual(metrics["cellDisplays"], ["table-cell"])
+                self.assertGreaterEqual(metrics["tableWidth"], 850)
+                self.assertGreater(metrics["shellScrollWidth"], metrics["shellWidth"])
+                self.assertLessEqual(metrics["pageWidth"], metrics["viewport"] + 1)
+                self.assertIsNotNone(metrics["headerStyle"])
+                self.assertGreaterEqual(metrics["headerStyle"]["borderRightWidth"], 1)
+                self.assertEqual(metrics["headerStyle"]["borderRightStyle"], "solid")
+                self.assertIsNotNone(metrics["bodyStyle"])
+                self.assertGreaterEqual(metrics["bodyStyle"]["borderRightWidth"], 1)
+                self.assertEqual(metrics["bodyStyle"]["borderRightStyle"], "solid")
+                self.assertGreaterEqual(metrics["bodyStyle"]["borderLeftWidth"], 1)
+                self.assertEqual(metrics["bodyStyle"]["borderLeftStyle"], "solid")
+                self.assertTrue(all(content in ("none", "normal") for content in metrics["pseudoContents"]),
+                                "legacy mobile label prefixes must not be injected into table cells")
+                for row in metrics["rowAlignments"]:
+                    for cell in row:
+                        self.assertLessEqual(cell["left"], 1.1, "body column left edge must align with its header")
+                        self.assertLessEqual(cell["right"], 1.1, "body column right edge must align with its header")
+                        self.assertLessEqual(cell["width"], 1.1, "body cell width must match its header")
+
     def test_final_device_layout_bounds_across_pc_tablet_and_phone(self) -> None:
         # Verify the last-loaded layout layer at wide PC, laptop, tablet and phone sizes.
         for width in (1920, 1440, 1280, 1024, 900, 821, 820, 768, 701, 700, 430, 390, 360):
