@@ -844,3 +844,5 @@ body[data-pgm-theme] :is(button, .btn, a, input, select, textarea, [tabindex]):f
     max-width: none !important;
   }
 }
+
+/* Workspace tab alignment hotfix verification build: 2026-12-25. */
