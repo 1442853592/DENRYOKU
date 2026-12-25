@@ -894,6 +894,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     tableWidth: table.getBoundingClientRect().width,
                     headerColumns: spanCount(table.tHead.rows[0]),
                     rowColumns: rows.map(spanCount),
+                    rowLabels: rows.map(row => row.cells[0]?.textContent.trim() || ""),
                     expectedColumns,
                     emptyCells,
                     hiddenCells,
@@ -967,6 +968,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 self.assertEqual(result["rowDisplays"], ["table-row"])
                 self.assertEqual(result["cellDisplays"], ["table-cell"])
                 self.assertLessEqual(result["pageWidth"], 391)
+        self.assertEqual(len(curtailment["rowColumns"]), 9,
+                         "all nine areas must stay in the curtailment table even when a source has no data")
+        self.assertEqual(
+            set(curtailment["rowLabels"]),
+            {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"},
+            "no area may silently disappear from the mobile table",
+        )
         self.assertGreater(curtailment["tableWidth"], curtailment["shellWidth"])
         self.assertGreater(curtailment["shellScrollWidth"], curtailment["shellWidth"])
         self.assertIn("スワイプ", curtailment["scrollHint"])
