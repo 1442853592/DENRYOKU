@@ -96,6 +96,7 @@ jobs:
           node --check weather-center.js
           node --check site-readability.js
           node --check site-accessibility.js
+          node --check service-worker.js
           python - <<'PY'
           import re
           from pathlib import Path
