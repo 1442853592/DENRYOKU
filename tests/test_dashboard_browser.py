@@ -751,6 +751,60 @@ class DashboardBrowserSmoke(unittest.TestCase):
                                             "desktop overview cards should use the available width")
 
 
+
+    def test_tepcon_intelligence_actions_are_aligned_in_one_row(self) -> None:
+        buttons = self.page.locator("#siteIntelligence .site-ai-actions button")
+        self.assertEqual(buttons.count(), 3, "TEPCON Intelligence should expose exactly three actions")
+
+        for width in (360, 375, 390, 430, 700, 1280):
+            with self.subTest(viewport_width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                self.page.wait_for_timeout(120)
+                metrics = self.page.evaluate("""() => {
+                    const actions = document.querySelector('#siteIntelligence .site-ai-actions');
+                    const live = actions?.querySelector('.site-ai-live');
+                    const buttons = [...(actions?.querySelectorAll('button') || [])];
+                    const rect = node => {
+                        const r = node.getBoundingClientRect();
+                        return {left:r.left,right:r.right,top:r.top,width:r.width,height:r.height,
+                                scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};
+                    };
+                    return {
+                        viewport: innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        actions: actions ? rect(actions) : null,
+                        live: live ? rect(live) : null,
+                        buttons: buttons.map(rect),
+                        display: actions ? getComputedStyle(actions).display : ''
+                    };
+                }""")
+                self.assertLessEqual(metrics["document"], width + 1,
+                                     "AI controls must not create page-level horizontal scrolling")
+                self.assertIsNotNone(metrics["actions"])
+                self.assertEqual(len(metrics["buttons"]), 3)
+                tops = [item["top"] for item in metrics["buttons"]]
+                self.assertLessEqual(max(tops) - min(tops), 1.5,
+                                     "the three AI actions must share one horizontal row")
+                for item in metrics["buttons"]:
+                    self.assertGreater(item["width"], 35)
+                    self.assertLessEqual(item["right"], metrics["actions"]["right"] + 1)
+                    self.assertLessEqual(item["scrollWidth"], item["clientWidth"] + 2,
+                                         "AI action labels should fit without clipping")
+
+                if width <= 680:
+                    self.assertEqual(metrics["display"], "grid")
+                    self.assertLess(metrics["live"]["top"], min(tops),
+                                    "the live indicator should sit above the three action tabs")
+
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        details = self.page.locator("#siteAiDetails")
+        details.click()
+        self.assertEqual(details.get_attribute("aria-expanded"), "true")
+        self.assertTrue(self.page.locator("#siteAiDetailsPanel").is_visible())
+        details.click()
+        self.assertEqual(details.get_attribute("aria-expanded"), "false")
+        self.assertFalse(self.page.locator("#siteAiDetailsPanel").is_visible())
+
     def test_mobile_unified_experience_layer_keeps_controls_readable_and_contained(self) -> None:
         # Phones and the mobile/tablet breakpoint: no page-level horizontal overflow.
         for width in (360, 375, 390, 430, 700):
