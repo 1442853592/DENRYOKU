@@ -776,6 +776,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
                         tabHeight: nav.querySelector('.tab').getBoundingClientRect().height,
                     };
                 }""")
+                self.assertEqual(metrics["missing"], [],
+                                 f"required layout elements missing at {width}px: {metrics['missing']}")
                 self.assertLessEqual(metrics["document"], width + 1,
                                      "mobile experience must not create page-level horizontal scrolling")
                 self.assertLessEqual(metrics["main"], width + 1)
@@ -878,14 +880,19 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     const grid = document.querySelector('#overview .grid2');
                     const kpis = document.querySelector('.kpis');
                     const meta = document.querySelector('#overview .balance-history-note');
+                    const required = { main, header, nav, grid, kpis };
+                    const missing = Object.entries(required)
+                        .filter(([, element]) => !(element instanceof Element))
+                        .map(([name]) => name);
                     return {
+                        missing,
                         viewport: innerWidth,
                         document: document.documentElement.scrollWidth,
-                        main: main.getBoundingClientRect().width,
-                        header: header.getBoundingClientRect().width,
-                        nav: nav.getBoundingClientRect().width,
-                        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
-                        kpiColumns: getComputedStyle(kpis).gridTemplateColumns.split(' ').length,
+                        main: main ? main.getBoundingClientRect().width : 0,
+                        header: header ? header.getBoundingClientRect().width : 0,
+                        nav: nav ? nav.getBoundingClientRect().width : 0,
+                        gridColumns: grid ? getComputedStyle(grid).gridTemplateColumns.split(' ').length : 0,
+                        kpiColumns: kpis ? getComputedStyle(kpis).gridTemplateColumns.split(' ').length : 0,
                         metaFont: meta ? parseFloat(getComputedStyle(meta).fontSize) : 0,
                     };
                 }""")
