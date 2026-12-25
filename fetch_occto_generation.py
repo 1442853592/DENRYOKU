@@ -352,7 +352,7 @@ def run_self_test() -> None:
     # to fail or be silently omitted from the per-area generation total.
     biomass_row = ["10002", "東京", "試験バイオマス", "1号機", "バイオマス", "2026/12/20"]
     biomass_row += ["5000"] * 48 + ["240000", "2026/12/21 15:30:00"]
-    biomass_units = parse_rows("\\n".join([",".join(["発電所コード"] * 56), ",".join(biomass_row)]))
+    biomass_units = parse_rows("\n".join([",".join(["発電所コード"] * 56), ",".join(biomass_row)]))
     biomass_records = aggregate_units(biomass_units)
     assert biomass_records[0]["biomass"] == 1.0
     assert biomass_records[0]["generation"] == 1.0

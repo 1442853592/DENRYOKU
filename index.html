@@ -3397,8 +3397,8 @@ function renderAreaLatestGeneration(selectedArea){
   const state=status?.status|| (sourceType==='official'?'ok':sourceType==='hub-fallback'?'stale':'unknown');
   let label='状態不明',cls='warn';
   if(state==='ok'&&sourceType==='official'){label='公式取得';cls='good'}
+  else if(state==='stale'){label=sourceType==='hub-fallback'?'更新遅延・代替':'更新遅延';cls='warn'}
   else if(state==='fallback'||sourceType==='hub-fallback'){label='代替データ';cls='warn'}
-  else if(state==='stale'){label='更新遅延';cls='warn'}
   else if(state==='error'){label='取得エラー';cls='bad'}
   else if(state==='ok'){label='取得済';cls='good'}
   return {sourceType,state,label,cls};
