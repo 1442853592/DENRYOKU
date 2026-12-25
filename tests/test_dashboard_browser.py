@@ -123,11 +123,12 @@ class DashboardBrowserSmoke(unittest.TestCase):
             "(node) => getComputedStyle(node).flexDirection"
         )
         self.assertEqual(alert_layout, "row", "JMA alert heading and message should be arranged horizontally")
+        self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
+        self.page.wait_for_selector("#weatherDaily .weather-day-icon", timeout=30000)
         daily_icon_alignment = self.page.locator("#weatherDaily .weather-day-icon").first.evaluate(
             "(node) => getComputedStyle(node).justifyContent"
         )
         self.assertEqual(daily_icon_alignment, "center", "weekly forecast weather icons should be centered")
-        self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
 
         daily = self.page.locator("#weatherDaily button[data-weather-date]")
         self.assertGreaterEqual(daily.count(), 3, "weekly forecast cards are missing")
