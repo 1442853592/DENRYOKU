@@ -2166,7 +2166,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <section class="view" id="renewable" hidden>
 <div class="grid2"><div class="panel"><h2>再エネ出力制御サマリー</h2><div class="pgm-phone-table-shell pgm-phone-table--compact" role="region" aria-label="再エネ出力制御サマリーの表" tabindex="0"><table><thead><tr><th>項目</th><th class="num">実績</th><th class="num">単位</th></tr></thead><tbody id="renSummary"><tr><td colspan="3" class="small">データ未取得</td></tr></tbody></table></div><p class="small">制御率 =（制御量）÷（制御前想定発電量）× 100。分母は取込データの制御前想定値を使用します。</p></div><div class="panel"><h2>出力制御の要因分析</h2><div class="alertrow"><i class="alerticon"></i><div>需要の低下・昼間の需要谷</div></div><div class="alertrow"><i class="alerticon"></i><div>太陽光・風力の出力増加</div></div><div class="alertrow"><i class="alerticon"></i><div>火力最低出力・揚水・蓄電池の運用</div></div><div class="alertrow"><i class="alerticon"></i><div>地域間連系線の空容量・運用制約</div></div><p class="small">実際の制御理由はエリア・時間帯・運用条件ごとに確認し、単一要因と断定しない設計です。</p></div></div>
-<div class="panel"><h2>エリア別 制御実績 <span>最新コマ</span></h2><div class="pgm-phone-table-shell pgm-phone-table--wide" role="region" aria-label="エリア別制御実績の表。左右にスクロールして全項目を確認できます" tabindex="0"><table><thead><tr><th>エリア</th><th class="num">太陽光制御</th><th class="num">風力制御</th><th class="num">制御率</th><th>状態</th></tr></thead><tbody id="curtailRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody></table></div></div>
+<div class="panel"><h2>エリア別 制御実績 <span>最新コマ</span></h2><div class="pgm-phone-table-shell pgm-phone-table--wide" role="region" aria-label="エリア別制御実績の表。左右にスクロールして全項目を確認できます" tabindex="0"><table><thead><tr><th>エリア</th><th class="num">太陽光制御</th><th class="num">風力制御</th><th class="num">制御率</th><th>状態</th></tr></thead><tbody id="curtailRows"><tr><td colspan="5" class="small">データ確認中</td></tr></tbody></table></div><p class="small">9エリアを常に表示します。取得できないエリアは行を省略せず「未取得」と表示します。</p></div>
 </section>
 
 <section class="view" id="solar-sources" hidden>
@@ -3379,13 +3379,14 @@ function renderRenewable(){
   '<tr><td>風力 制御量</td><td class="num">'+fmt(wc)+'</td><td class="num">万kW</td></tr>'+
   '<tr><td>制御実施エリア数</td><td class="num">'+nArea+'</td><td class="num">エリア</td></tr>'
   :'<tr><td colspan="3" class="small">データ未取得</td></tr>';
- $('curtailRows').innerHTML=lat.length?AREAS.filter(a=>lat.some(r=>r.area===a)).map(a=>{
+ $('curtailRows').innerHTML=AREAS.map(a=>{
   const r=lat.filter(x=>x.area===a).slice(-1)[0];
+  if(!r)return '<tr><td>'+a+'</td><td class="num">---</td><td class="num">---</td><td class="num">---</td><td><span class="status warn">未取得</span></td></tr>';
   const s=r.solarCut||0,w=r.windCut||0;
   const rr=(r.solar||0)+s>0?s/((r.solar||0)+s)*100:0;
   const st=s+w>0?['実施','bad']:['なし','good'];
   return '<tr><td>'+a+'</td><td class="num">'+fmt(s)+'</td><td class="num">'+fmt(w)+'</td><td class="num">'+fmt(rr)+'%</td><td><span class="status '+st[1]+'">'+st[0]+'</span></td></tr>';
- }).join(''):'<tr><td colspan="5" class="small">データ未取得</td></tr>';
+ }).join('');
 }
 function renderAlerts(){
  const lat=atLatest(),out=[];
