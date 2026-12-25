@@ -166,3 +166,46 @@
 @media(max-width:340px){
  .site-ai-rail .site-ai-actions button{font-size:9px;padding-inline:2px}
 }
+
+
+/* PGM_TEPCON_INTELLIGENCE_TABLET_ROW_FIX_20261225
+   Keep the three actions aligned at tablet widths as well as phone widths.
+   This stylesheet loads with the Intelligence component, so the rule wins
+   over its earlier wrapping defaults. */
+@media (max-width: 760px) {
+  #siteIntelligence .site-ai-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0,1.28fr) minmax(0,1.14fr) minmax(64px,.72fr) !important;
+    grid-template-rows: auto auto !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 5px !important;
+  }
+  #siteIntelligence .site-ai-actions .site-ai-live {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    margin: 0 2px 1px !important;
+  }
+  #siteIntelligence .site-ai-actions #siteAiDetails { grid-column: 1 !important; grid-row: 2 !important; }
+  #siteIntelligence .site-ai-actions #siteAiAnalyze { grid-column: 2 !important; grid-row: 2 !important; }
+  #siteIntelligence .site-ai-actions #siteAiAnalyzeAll { grid-column: 3 !important; grid-row: 2 !important; }
+  #siteIntelligence .site-ai-actions button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 7px 3px !important;
+    font-size: clamp(8.5px,2.25vw,10px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+}
