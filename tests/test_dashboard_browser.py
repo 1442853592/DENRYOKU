@@ -205,6 +205,49 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(wind.get_attribute("aria-pressed"), "true")
         self.assertEqual(self.radar_requests, [], "weather forecasts must not call JMA radar tile-time APIs")
 
+    def test_weather_visual_refresh_layout_and_readability(self) -> None:
+        self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+        self.page.wait_for_selector("#weatherGoogleCard", timeout=20000)
+
+        desktop = self.page.locator("#weatherGoogleCard").evaluate("""card => {
+            const main = card.querySelector(".weather-google-main");
+            const metrics = card.querySelector(".weather-current-meta");
+            const nav = document.querySelector("#weather .weather-section-nav");
+            return {
+                mainColumns: getComputedStyle(main).gridTemplateColumns.trim().split(/\\s+/).length,
+                metricColumns: getComputedStyle(metrics).gridTemplateColumns.trim().split(/\\s+/).length,
+                navOverflow: getComputedStyle(nav).overflowX
+            };
+        }""")
+        self.assertEqual(desktop["mainColumns"], 1, "current weather hero should not reserve an empty illustration column")
+        self.assertEqual(desktop["metricColumns"], 4, "desktop weather metrics should remain in one readable row")
+        self.assertIn(desktop["navOverflow"], ("auto", "scroll"), "weather section navigation should remain horizontally accessible")
+
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        mobile = self.page.locator("#weather").evaluate("""root => {
+            const summary = root.querySelector(".weather-summary-strip");
+            const daily = root.querySelector("#weatherDaily");
+            const hourly = root.querySelector("#weatherHourly");
+            const rain = root.querySelector("#weatherRain24Hours");
+            const metrics = root.querySelector(".weather-current-meta");
+            return {
+                summaryColumns: getComputedStyle(summary).gridTemplateColumns.trim().split(/\\s+/).length,
+                dailyFlow: getComputedStyle(daily).gridAutoFlow,
+                hourlyDisplay: getComputedStyle(hourly).display,
+                hourlyOverflow: getComputedStyle(hourly).overflowX,
+                rainFlow: getComputedStyle(rain).gridAutoFlow,
+                rainOverflow: getComputedStyle(rain).overflowX,
+                metricColumns: getComputedStyle(metrics).gridTemplateColumns.trim().split(/\\s+/).length
+            };
+        }""")
+        self.assertEqual(mobile["summaryColumns"], 2, "mobile weather status cards should use two columns")
+        self.assertEqual(mobile["dailyFlow"], "column", "mobile weekly forecast should scroll horizontally")
+        self.assertEqual(mobile["hourlyDisplay"], "flex", "mobile hourly forecast should be a horizontal card rail")
+        self.assertIn(mobile["hourlyOverflow"], ("auto", "scroll"), "mobile hourly forecast should scroll horizontally")
+        self.assertEqual(mobile["rainFlow"], "column", "mobile rain timeline should remain horizontal")
+        self.assertIn(mobile["rainOverflow"], ("auto", "scroll"), "mobile rain timeline should scroll horizontally")
+        self.assertEqual(mobile["metricColumns"], 2, "mobile current-weather metrics should use a readable two-column grid")
+
     def test_desktop_layout_customizer_reorders_resizes_and_persists(self) -> None:
         toolbar = self.page.locator("#pgmLayoutToolbar")
         entry = self.page.locator("#pgmLayoutToggle")
