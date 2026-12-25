@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v160-phone-tables';
+const VERSION='pgm-pwa-v161-occto-block-grid';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -32,7 +32,7 @@ const SHELL_FILES=[
  'desktop-optimization.css?v=20261225-density2',
  'responsive-layout.css?v=20261225-view-hardguard1',
  'mobile-experience.css?v=20261225-mobile-final1',
- 'device-finish.css?v=20261225-phone-table-integrity2',
+ 'device-finish.css?v=20261225-occto-block-grid1',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-pc-reset2',
  'weather-center.js?v=20261224-noradar1',
