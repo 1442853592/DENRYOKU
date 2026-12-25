@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v161-occto-block-grid';
+const VERSION='pgm-pwa-v162-tepcon-intelligence-tabs';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -18,7 +18,7 @@ const SHELL_FILES=[
  'tepcon-widget.css?v=20261224-pc-responsive1',
  'manual-update.css?v=20261224-pc-responsive1',
  'site-theme.css?v=20261224-pc-responsive1',
- 'site-intelligence.css?v=20261224-pc-responsive1',
+ 'site-intelligence.css?v=20261225-ai-actions1',
  'site-ui.css?v=20261224-pc-responsive1',
  'site-clarity.css?v=20261224-pc-responsive1',
  'grid-command-center.css?v=20261224-pc-responsive1',
@@ -41,7 +41,7 @@ const SHELL_FILES=[
  'self-recovery.js',
  'manual-update-config.js?v=20261222-connection-fix',
  'manual-update.js?v=20261222-connection-fix',
- 'site-intelligence.js?v=20261224-ai-stream1',
+ 'site-intelligence.js?v=20261225-ai-actions1',
  'site-ui.js?v=20261223-ui3',
  'grid-command-center.js?v=20261224-recorderareas1',
  'site-experience.js?v=20261224-pc-reset1',
