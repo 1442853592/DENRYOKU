@@ -61,12 +61,28 @@ def fetch_area(item):
             "https://www.yonden.co.jp/nw/supply_demand/",
         ))
     elif area == "東北":
+        # Current official area-performance CSV (the former area_jisseki_*.csv
+        # route was obsolete and did not contain the realtime_jukyu headers).
         for day in (now, now - timedelta(days=1)):
             official_candidates.append((
                 "https://setsuden.nw.tohoku-epco.co.jp/common/demand/"
-                f"area_jisseki_{day:%Y%m%d}.csv",
-                "https://setsuden.nw.tohoku-epco.co.jp/area-d-g-info.html",
+                "realtime_jukyu/"
+                f"realtime_jukyu_{day:%Y%m%d}_02.csv",
+                "https://setsuden.nw.tohoku-epco.co.jp/realtime_jukyu.html",
             ))
+    elif area == "関西":
+        official_candidates.append((
+            "https://www.kansai-td.co.jp/interchange/denkiyoho/"
+            "area-performance/"
+            f"eria_jukyu_{now:%Y%m}_06.csv",
+            "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
+        ))
+    elif area == "中国":
+        official_candidates.append((
+            "https://www.energia.co.jp/nw/jukyuu/sys/"
+            f"eria_jukyu_{now:%Y%m}_07.csv",
+            "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
+        ))
 
     official_errors = []
     for candidate_url, referer in official_candidates:
@@ -114,7 +130,7 @@ def fetch_area(item):
     if hub_rows:
         note = (
             "公式燃料種別CSVの自動取得ルート未検証のため、集約CSVを使用"
-            if area not in {"東京", "北海道", "四国"}
+            if area not in {"東京", "北海道", "四国", "東北", "関西", "中国"}
             else f"{area}公式CSVを取得・解析できず、集約CSVへフォールバック"
         )
         if official_error:
@@ -140,6 +156,12 @@ def self_test():
     assert row["areaSupply"] == 52.5
     assert row["solar"] == 2.0 and row["demand"] == 100.0
     assert row["supply"] is None
+
+    # A blank fuel cell must not be silently treated as zero in a generation total.
+    incomplete_sample = sample.replace("1000,100,200", "1000,,200")
+    incomplete_rows = parse_feed(incomplete_sample, "北海道")
+    assert len(incomplete_rows) == 1
+    assert incomplete_rows[0][1]["generation"] is None
 
     tepco_sample = """エリア需給実績（万kW）
 日付,時刻,エリア需要（万kW）,原子力,火力LNG,火力石炭,火力石油,火力その他,水力,地熱,バイオマス,太陽光発電,風力発電,揚水発電,蓄電池,連系線受電,その他,合計（万kW）
@@ -200,6 +222,8 @@ def main():
                     "北海道": "北海道電力ネットワーク公式",
                     "四国": "四国電力送配電公式",
                     "東北": "東北電力ネットワーク公式",
+                    "関西": "関西電力送配電公式",
+                    "中国": "中国電力ネットワーク公式",
                 }
                 source_name = (
                     official_names.get(area, "一般送配電事業者公式")

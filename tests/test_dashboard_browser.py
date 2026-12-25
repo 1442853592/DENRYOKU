@@ -868,41 +868,44 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(details.text_content().strip(), "根拠・AI分析")
         self.assertFalse(self.page.locator("#siteAiDetailsPanel").is_visible())
 
-    def test_area_latest_generation_panel_keeps_occto_summary_rows_unchanged(self) -> None:
+    def test_area_supply_is_one_nine_area_matrix_and_tokyo_detail_remains(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.locator('#mainTabs .tab[data-view="area"]').click()
-        self.page.wait_for_selector("#areaDetail tr", timeout=20000)
+        self.page.wait_for_selector("#areaUnifiedTable tbody tr", timeout=20000)
         self.page.wait_for_function(
-            "() => document.querySelectorAll('#areaLatestGenerationRows tr').length === 9",
+            "() => document.querySelectorAll('#areaUnifiedTable thead th').length === 10",
             timeout=20000,
         )
 
-        fixed_labels = self.page.locator("#areaDetail tr td:first-child").all_text_contents()
+        fixed_labels = self.page.locator("#areaDetail tr th:first-child").all_text_contents()
         self.assertEqual(
             fixed_labels[:5],
             ["エリア需要", "供給力", "エリア予備力", "エリア予備率", "広域予備率（ブロック）"],
-            "the five OCCTO area demand / reserve rows must remain unchanged",
+            "the five original OCCTO area demand / reserve rows must remain unchanged",
         )
-        generation_rows = self.page.locator("#areaLatestGenerationRows tr")
-        self.assertEqual(generation_rows.count(), 9, "latest generation must retain all nine areas")
+        self.assertGreaterEqual(self.page.locator("#areaDetail tr").count(), 20)
+        self.assertEqual(self.page.locator("#areaUnifiedTable thead th").count(), 10)
+        self.assertFalse(self.page.locator("#areaLatestGenerationRows").count())
         self.assertTrue(self.page.locator("#areaGenerationMeta").is_visible())
         self.assertTrue(self.page.locator("#areaGenerationDetailRows tr").count() >= 5)
+        self.assertIn("東京", self.page.locator("#areaGenerationDetailTitle").text_content())
         self.assertIn("対象", self.page.locator("#areaGenerationDetailMeta").text_content())
 
-        # Selecting another area changes only the latest-generation detail panel;
-        # it must not alter the five original OCCTO summary item labels.
+        # The area selector controls only the lower fuel-detail panel; the
+        # unified nine-area table and its five fixed item labels remain stable.
         selector = self.page.locator("#areaSelect")
         options = selector.locator("option").evaluate_all("(nodes) => nodes.map(node => node.value)")
-        if len(options) > 1:
-            selector.select_option(options[1])
-            self.assertIn(options[1], self.page.locator("#areaGenerationDetailTitle").text_content())
-            fixed_after = self.page.locator("#areaDetail tr td:first-child").all_text_contents()
-            self.assertEqual(fixed_after[:5], fixed_labels[:5])
+        self.assertEqual(len(options), 9)
+        self.assertEqual(selector.input_value(), "東京")
+        selector.select_option("北海道")
+        self.assertIn("北海道", self.page.locator("#areaGenerationDetailTitle").text_content())
+        fixed_after = self.page.locator("#areaDetail tr th:first-child").all_text_contents()
+        self.assertEqual(fixed_after[:5], fixed_labels[:5])
 
         self.assertLessEqual(
             self.page.evaluate("document.documentElement.scrollWidth"),
             391,
-            "latest-generation tables must scroll internally rather than widen the phone page",
+            "the unified area table must scroll internally rather than widen the phone page",
         )
 
     def test_mobile_unified_experience_layer_keeps_controls_readable_and_contained(self) -> None:

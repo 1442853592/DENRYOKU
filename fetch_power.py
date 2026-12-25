@@ -366,10 +366,19 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             "wind", "other",
         )
         if all(columns.get(key) is not None for key in generation_keys):
-            local_parts = [max(row_value(row, columns[key]) or 0.0, 0.0) for key in generation_keys]
-            pumped_mw = row_value(row, columns["pumped"]) if columns.get("pumped") is not None else 0.0
-            battery_mw = row_value(row, columns["battery"]) if columns.get("battery") is not None else 0.0
-            generation = round((sum(local_parts) + max(pumped_mw or 0.0, 0.0) + max(battery_mw or 0.0, 0.0)) * factor, 3)
+            local_values = [row_value(row, columns[key]) for key in generation_keys]
+            pumped_value = row_value(row, columns["pumped"]) if columns.get("pumped") is not None else 0.0
+            battery_value = row_value(row, columns["battery"]) if columns.get("battery") is not None else 0.0
+            # A blank fuel cell is unknown, not zero. Publish a complete local
+            # generation total only when every required component is present.
+            optional_values_complete = (
+                (columns.get("pumped") is None or pumped_value is not None)
+                and (columns.get("battery") is None or battery_value is not None)
+            )
+            if all(value is not None and value >= 0 for value in local_values) and optional_values_complete:
+                generation = round((sum(local_values) + max(pumped_value or 0.0, 0.0) + max(battery_value or 0.0, 0.0)) * factor, 3)
+            else:
+                generation = None
         else:
             generation = None
 
