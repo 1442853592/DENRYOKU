@@ -776,8 +776,6 @@ class DashboardBrowserSmoke(unittest.TestCase):
                         tabHeight: nav.querySelector('.tab').getBoundingClientRect().height,
                     };
                 }""")
-                self.assertEqual(metrics["missing"], [],
-                                 f"required layout elements missing at {width}px: {metrics['missing']}")
                 self.assertLessEqual(metrics["document"], width + 1,
                                      "mobile experience must not create page-level horizontal scrolling")
                 self.assertLessEqual(metrics["main"], width + 1)
@@ -896,6 +894,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
                         metaFont: meta ? parseFloat(getComputedStyle(meta).fontSize) : 0,
                     };
                 }""")
+                self.assertEqual(metrics["missing"], [],
+                                 f"required layout elements missing at {width}px: {metrics['missing']}")
                 self.assertLessEqual(metrics["document"], width + 1,
                                      "the full page must not scroll horizontally")
                 self.assertLessEqual(metrics["main"], width + 1,
