@@ -1998,7 +1998,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="responsive-layout.css?v=20261225-view-hardguard1">
 <link rel="stylesheet" href="mobile-experience.css?v=20261225-mobile-final1">
 <link rel="stylesheet" href="device-finish.css?v=20261225-workspace-tabs-hotfix1">
-<link rel="stylesheet" href="site-control-bars.css?v=20261225-ui-polish1">
+<link rel="stylesheet" href="site-control-bars.css?v=20261225-area-generation1">
 </head>
 <body data-pgm-theme="true">
 <a class="pgm-skip-link" href="#main-content">本文へスキップ</a>
@@ -2163,6 +2163,23 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="panel"><div class="fieldrow"><h2 style="margin:0">エリア別需給実績</h2><select id="areaSelect"></select><select id="areaTime"></select></div>
 <div class="pgm-phone-table-shell pgm-phone-table--detail" role="region" aria-label="エリア別需給実績の表。左右にスクロールして全項目を確認できます" tabindex="0"><table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table></div>
 <p class="small">エリア別の需要・電源種別供給実績をコマ単位で表示します。</p></div>
+<div class="panel area-generation-panel">
+ <div class="area-generation-head">
+  <div><span class="area-generation-kicker">LATEST GENERATION / 9 AREAS</span><h2>各エリアの発電実績・最新公表コマ</h2>
+   <p id="areaGenerationMeta" class="area-generation-meta">generation_mix.json を読み込み中…</p>
+  </div>
+ </div>
+ <div class="pgm-phone-table-shell pgm-phone-table--wide area-generation-table-shell" role="region" aria-label="9エリアの最新発電実績。左右にスクロールして全項目を確認できます" tabindex="0">
+  <table class="area-generation-table"><thead><tr>
+   <th>エリア</th><th class="num">発電実績合計</th><th class="num">火力</th><th class="num">太陽光</th><th class="num">風力</th><th class="num">水力</th><th class="num">原子力</th><th>対象時刻（JST）</th><th>取得元・状態</th>
+  </tr></thead><tbody id="areaLatestGenerationRows"><tr><td colspan="9" class="small">発電実績データを確認中…</td></tr></tbody></table>
+ </div>
+ <div class="area-generation-detail-head"><h3 id="areaGenerationDetailTitle">選択エリアの電源別内訳</h3><span id="areaGenerationDetailMeta" class="small">最新公表コマ</span></div>
+ <div class="pgm-phone-table-shell pgm-phone-table--detail area-generation-detail-shell" role="region" aria-label="選択エリアの電源別発電実績の内訳" tabindex="0">
+  <table><thead><tr><th>電源・項目</th><th class="num">値</th><th>単位</th><th>データ状態</th></tr></thead><tbody id="areaGenerationDetailRows"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table>
+ </div>
+ <p class="area-generation-note small">発電実績は需要・供給力とは別の公表データです。対象時刻・取得時刻・取得元はエリアごとに異なります。欠測値は0として補わず、未公表・欠測のまま表示します。前日値などの代替データは状態を明示します。</p>
+</div>
 </section>
 
 <section class="view" id="renewable" hidden>
@@ -3336,7 +3353,7 @@ function renderArea(){
  });
  const areaRows=[...merged.values()].filter(row=>AREAS.includes(row.area));
  const areas=AREAS.filter(area=>areaRows.some(row=>row.area===area));
- if(!areas.length){sel.innerHTML='';tsel.innerHTML='';$('areaDetail').innerHTML='<tr><td colspan="4" class="small">データ未取得</td></tr>';return}
+ if(!areas.length){sel.innerHTML='';tsel.innerHTML='';$('areaDetail').innerHTML='<tr><td colspan="4" class="small">データ未取得</td></tr>';renderAreaLatestGeneration('');return}
  const previousArea=sel.value;
  sel.innerHTML=areas.map(area=>'<option value="'+area+'">'+area+'</option>').join('');
  sel.value=areas.includes(previousArea)?previousArea:areas[0];
@@ -3345,7 +3362,7 @@ function renderArea(){
  tsel.innerHTML=tsList.map(stamp=>'<option value="'+stamp+'">'+stamp+'</option>').join('');
  tsel.value=tsList.includes(previousTime)?previousTime:tsList[0];
  const r=areaRows.find(row=>row.area===sel.value&&row.ts===tsel.value);
- if(!r){$('areaDetail').innerHTML='<tr><td colspan="4" class="small">該当データなし</td></tr>';return}
+ if(!r){$('areaDetail').innerHTML='<tr><td colspan="4" class="small">該当データなし</td></tr>';renderAreaLatestGeneration(sel.value);return}
  const line=(label,value,unit,source)=>'<tr><td>'+label+'</td><td class="num">'+(value==null?'---':fmt(value))+'</td><td>'+unit+'</td><td>'+(value==null?'未提供':(source||'取得済'))+'</td></tr>';
  $('areaDetail').innerHTML=
   line('エリア需要',r.demand,'万kW',r.occtoSource||'data.json')+
@@ -3367,7 +3384,94 @@ function renderArea(){
   line('連系線',r.tie,'万kW','generation_mix.json')+
   line('需要データ時刻',r.demand==null?null:r.ts,'JST','data.json')+
   line('発電データ時刻',r.generation==null?null:r.ts,'JST','generation_mix.json');
+ renderAreaLatestGeneration(sel.value);
 }
+function renderAreaLatestGeneration(selectedArea){
+ const payload=generationMixPayload||window.PGM_DATA?.generationMix||{};
+ const latestRows=Array.isArray(payload.latestByArea)?payload.latestByArea:[];
+ const statusRows=Array.isArray(payload.areaStatus)?payload.areaStatus:[];
+ const statusByArea=new Map(statusRows.map(item=>[item.area,item]));
+ const value=(v)=>v==null||!Number.isFinite(Number(v))?'—':fmt(Number(v),1);
+ const statusInfo=(status,record)=>{
+  const sourceType=record?.sourceType||status?.sourceType||'unknown';
+  const state=status?.status|| (sourceType==='official'?'ok':sourceType==='hub-fallback'?'stale':'unknown');
+  let label='状態不明',cls='warn';
+  if(state==='ok'&&sourceType==='official'){label='公式取得';cls='good'}
+  else if(state==='fallback'||sourceType==='hub-fallback'){label='代替データ';cls='warn'}
+  else if(state==='stale'){label='更新遅延';cls='warn'}
+  else if(state==='error'){label='取得エラー';cls='bad'}
+  else if(state==='ok'){label='取得済';cls='good'}
+  return {sourceType,state,label,cls};
+ };
+ const sourceUrl=(record)=>{
+  const url=String(record?.sourceUrl||'');
+  return /^https:\/\//i.test(url)?url:'';
+ };
+ const esc=(v)=>escapeHtml(String(v??''));
+ const latestByArea=new Map(latestRows.filter(row=>row&&row.area).map(row=>[row.area,row]));
+ const available=AREAS.filter(area=>latestByArea.has(area)).length;
+ const updated=payload.updated?String(payload.updated).replace('T',' ').replace(/\+09:00$/,' JST'):'取得時刻不明';
+ const meta=$('areaGenerationMeta');
+ if(meta){
+  meta.textContent=payload.updated
+   ?'ファイル取得 '+updated+' ／ 最新値 '+available+'/9エリア。各エリアの対象コマ・鮮度・取得元を個別に表示しています。'
+   :'発電実績データ未取得。generation_mix.json の取得状態を確認してください。';
+ }
+ $('areaLatestGenerationRows').innerHTML=AREAS.map(area=>{
+  const record=latestByArea.get(area),status=statusByArea.get(area),info=statusInfo(status,record);
+  if(!record)return '<tr><td class="area">'+esc(area)+'</td><td colspan="8"><span class="status bad">未取得</span></td></tr>';
+  const url=sourceUrl(record);
+  const source=record.sourceName||'取得元不明';
+  const fetched=record.fetchedAt||status?.fetchedAt||payload.updated||'不明';
+  const timestamp=record.dataTimestamp||record.ts||'不明';
+  const timeStatus=status?.status==='stale'?'（前回公表値）':'';
+  const sourceLink=url?'<a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">公開元</a>':'公開元不明';
+  const statusPill='<span class="area-generation-status '+info.cls+'">'+esc(info.label)+'</span>';
+  const warning=record.warning||status?.warning||'';
+  const warningHtml=warning?'<small class="area-generation-warning" title="'+esc(warning)+'">'+esc(warning)+'</small>':'';
+  return '<tr>'+
+   '<td class="area">'+esc(area)+'</td>'+
+   '<td class="num">'+value(record.generation)+'</td>'+
+   '<td class="num">'+value(record.thermal)+'</td>'+
+   '<td class="num">'+value(record.solar)+'</td>'+
+   '<td class="num">'+value(record.wind)+'</td>'+
+   '<td class="num">'+value(record.hydro)+'</td>'+
+   '<td class="num">'+value(record.nuclear)+'</td>'+
+   '<td><b>'+esc(timestamp)+'</b><small class="area-generation-subline">'+esc(timeStatus)+'</small><small class="area-generation-subline">取得 '+esc(String(fetched).replace('T',' ').replace(/\+09:00$/,' JST'))+'</small></td>'+
+   '<td><div class="area-generation-source">'+statusPill+sourceLink+'</div><small class="area-generation-subline">'+esc(source)+'</small>'+warningHtml+'</td>'+
+  '</tr>';
+ }).join('');
+ const detail=latestByArea.get(selectedArea);
+ $('areaGenerationDetailTitle').textContent=(selectedArea||'選択エリア')+' の電源別内訳';
+ if(!detail){
+  $('areaGenerationDetailMeta').textContent='発電実績データなし';
+  $('areaGenerationDetailRows').innerHTML='<tr><td colspan="4" class="small">このエリアの発電実績は未取得です。</td></tr>';
+  return;
+ }
+ const detailStatus=statusByArea.get(selectedArea),detailInfo=statusInfo(detailStatus,detail);
+ const dataTime=detail.dataTimestamp||detail.ts||'時刻不明';
+ const fetchTime=detail.fetchedAt||detailStatus?.fetchedAt||payload.updated||'時刻不明';
+ $('areaGenerationDetailMeta').textContent='対象 '+dataTime+' JST ／ 取得 '+String(fetchTime).replace('T',' ').replace(/\+09:00$/,' JST')+' ／ '+detailInfo.label;
+ const fields=[
+  ['発電実績合計','generation'],['火力合計','thermal'],['火力（LNG）','thermalLNG'],
+  ['火力（石炭）','thermalCoal'],['火力（石油）','thermalOil'],['火力（その他）','thermalOther'],
+  ['水力','hydro'],['原子力','nuclear'],['地熱','geothermal'],['バイオマス','biomass'],
+  ['太陽光','solar'],['風力','wind'],['揚水','pumped'],['蓄電池','battery'],
+  ['その他','other'],['連系線（受電・送電）','tie'],['太陽光出力制御量','solarCut'],['風力出力制御量','windCut']
+ ];
+ const source=detail.sourceName||'取得元不明';
+ $('areaGenerationDetailRows').innerHTML=fields.map(([label,key])=>{
+  const raw=detail[key],missing=raw==null||!Number.isFinite(Number(raw));
+  return '<tr><td>'+esc(label)+'</td><td class="num">'+(missing?'—':value(raw))+'</td><td>万kW</td><td>'+(missing?'未公表・欠測':esc(source))+'</td></tr>';
+ }).join('')+
+ '<tr><td>対象時刻</td><td>'+esc(dataTime)+'</td><td>JST</td><td>発電実績の観測コマ</td></tr>'+
+ '<tr><td>取得元の状態</td><td colspan="2">'+esc(detailInfo.label)+'</td><td>'+esc(detailInfo.sourceType==='official'?'各社公式CSV':detailInfo.sourceType==='hub-fallback'?'集約CSVによる代替':'取得元確認中')+'</td></tr>';
+ if(detail.warning||detailStatus?.warning||Array.isArray(detail.sourceWarnings)&&detail.sourceWarnings.length){
+  const warnings=[detail.warning,detailStatus?.warning,...(detail.sourceWarnings||[])].filter(Boolean);
+  $('areaGenerationDetailMeta').textContent+=' ／ 注意: '+warnings.join(' / ');
+ }
+}
+
 function renderRenewable(){
  const lat=atCommonLatest();
  const sc=lat.reduce((s,r)=>s+(Number(r.solarCut)||0),0), wc=lat.reduce((s,r)=>s+(Number(r.windCut)||0),0);

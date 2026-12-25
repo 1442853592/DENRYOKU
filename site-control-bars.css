@@ -406,3 +406,36 @@ body[data-pgm-theme] .view table{font-variant-numeric:tabular-nums}
  body[data-pgm-theme] .view .panel,
  body[data-pgm-theme] .view :is(button,.btn){transition:none!important}
 }
+
+
+/* PGM_AREA_LATEST_GENERATION_20261225
+   Separate latest generation actuals from the fixed OCCTO demand / reserve rows. */
+.area-generation-panel{margin-top:12px}
+.area-generation-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:10px}
+.area-generation-kicker{display:block;color:var(--cyan);font-size:9px;font-weight:800;letter-spacing:.16em;margin-bottom:4px}
+.area-generation-head h2{margin:0 0 5px;font-size:15px;line-height:1.4}
+.area-generation-meta{margin:0;color:var(--muted);font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.area-generation-table-shell{max-width:100%;overflow-x:auto!important}
+.area-generation-table{min-width:980px}
+.area-generation-table td{vertical-align:middle}
+.area-generation-table .area-generation-source{display:flex;align-items:center;gap:7px;min-width:160px}
+.area-generation-table .area-generation-source a{color:var(--cyan);font-size:10px;font-weight:800;white-space:nowrap}
+.area-generation-status{display:inline-flex;align-items:center;border:1px solid currentColor;border-radius:999px;padding:3px 7px;font-size:9px;font-weight:800;white-space:nowrap}
+.area-generation-status.good{color:#8fe0b0;background:#123c35}
+.area-generation-status.warn{color:#ffd06a;background:#40351d}
+.area-generation-status.bad{color:#ff9aaa;background:#421f2b}
+.area-generation-subline,.area-generation-warning{display:block;max-width:300px;margin-top:3px;color:var(--muted);font-size:9px;line-height:1.4;white-space:normal;overflow-wrap:anywhere}
+.area-generation-warning{color:#ffd06a}
+.area-generation-detail-head{display:flex;align-items:baseline;justify-content:space-between;gap:9px;margin:14px 0 7px;padding-top:12px;border-top:1px solid var(--line)}
+.area-generation-detail-head h3{margin:0;font-size:13px}
+.area-generation-detail-shell{max-width:100%;overflow-x:auto!important}
+.area-generation-detail-shell table{min-width:560px}
+.area-generation-note{margin:9px 0 0;line-height:1.6}
+@media(max-width:700px){
+ .area-generation-panel{padding:10px!important;margin-top:9px}
+ .area-generation-head h2{font-size:14px}
+ .area-generation-meta{font-size:11px}
+ .area-generation-detail-head{align-items:flex-start;flex-direction:column;gap:3px}
+ .area-generation-table{min-width:940px}
+ .area-generation-table th,.area-generation-table td{padding:9px 7px}
+}

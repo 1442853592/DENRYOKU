@@ -42,7 +42,7 @@ AREAS = [
 ]
 FUEL_KEYS = (
     "nuclear", "hydro", "thermalCoal", "thermalGas", "thermalOil",
-    "geothermal", "wind", "solar", "other",
+    "geothermal", "wind", "solar", "biomass", "other",
 )
 FUEL_MAP = {
     "原子力": "nuclear",
@@ -347,6 +347,16 @@ def run_self_test() -> None:
     assert records[1]["generation"] is None
     assert records[1]["missingUnitCount"] == 1
     assert records[1]["generationKnownPartial"] == 0.0
+
+    # Biomass generation is a distinct fuel key and must not cause aggregation
+    # to fail or be silently omitted from the per-area generation total.
+    biomass_row = ["10002", "東京", "試験バイオマス", "1号機", "バイオマス", "2026/12/20"]
+    biomass_row += ["5000"] * 48 + ["240000", "2026/12/21 15:30:00"]
+    biomass_units = parse_rows("\\n".join([",".join(["発電所コード"] * 56), ",".join(biomass_row)]))
+    biomass_records = aggregate_units(biomass_units)
+    assert biomass_records[0]["biomass"] == 1.0
+    assert biomass_records[0]["generation"] == 1.0
+
     assert parse_datetime("2026/12/21 15:30:00") is not None
     print("[OK] OCCTO unit generation CSV parser / 48 slots / kWh-to-万kW / missing-data tests")
 

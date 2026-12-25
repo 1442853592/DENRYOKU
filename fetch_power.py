@@ -386,6 +386,12 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             "sourceWarnings": source_warnings,
             "hydro": value("hydro"),
             "thermal": thermal,
+            "thermalLNG": value("thermal_lng"),
+            "thermalCoal": value("thermal_coal"),
+            "thermalOil": value("thermal_oil"),
+            "thermalOther": value("thermal_other"),
+            "pumped": value("pumped"),
+            "battery": value("battery"),
             "nuclear": value("nuclear"),
             "geothermal": value("geothermal"),
             "biomass": value("biomass"),
@@ -780,6 +786,12 @@ def self_test() -> None:
     assert record["generation"] == 701.0
     assert record["other"] == 3.0
     assert record["areaSupply"] == 703.0
+    assert record["thermalLNG"] == 300.0
+    assert record["thermalCoal"] == 100.0
+    assert record["thermalOil"] == 10.0
+    assert record["thermalOther"] == 5.0
+    assert record["pumped"] == -2.0
+    assert record["battery"] == 0.0
 
     japanese = """年月日,時刻コード,エリア需要,原子力,火力(LNG),火力(石炭),火力(石油),火力(その他),水力,地熱,バイオマス,太陽光発電実績,太陽光出力制御量,風力発電実績,風力出力制御量,揚水,蓄電池,連系線,その他,合計(MW)
 2026/12/20,25,10000,0,3000,1000,100,50,500,10,20,2000,100,300,10,-20,0,40,30,7030
