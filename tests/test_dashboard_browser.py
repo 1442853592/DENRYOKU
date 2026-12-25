@@ -208,6 +208,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
     def test_weather_visual_refresh_layout_and_readability(self) -> None:
         self.page.locator('#mainTabs .tab[data-view="weather"]').click()
         self.page.wait_for_selector("#weatherGoogleCard", timeout=20000)
+        self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
 
         desktop = self.page.locator("#weatherGoogleCard").evaluate("""card => {
             const main = card.querySelector(".weather-google-main");
