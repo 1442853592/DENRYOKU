@@ -865,6 +865,112 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertGreaterEqual(advanced["subtabCaption"], 10)
         self.assertNotEqual(advanced["quickPosition"], "sticky")
 
+    def test_phone_tables_keep_all_columns_scrollable_and_values_present(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+
+        def inspect_table(shell_selector: str, expected_columns: int) -> dict:
+            return self.page.evaluate("""({selector, expectedColumns}) => {
+                const shell = document.querySelector(selector);
+                const table = shell?.querySelector('table');
+                if (!shell || !table || !table.tHead || !table.tBodies.length) {
+                    return {exists: false, selector};
+                }
+                const spanCount = row => [...row.cells]
+                    .reduce((total, cell) => total + Math.max(1, cell.colSpan || 1), 0);
+                const rows = [...table.tBodies[0].rows];
+                const cells = [...table.querySelectorAll('th,td')];
+                const hiddenCells = cells.filter(cell => {
+                    const style = getComputedStyle(cell);
+                    return style.display === 'none' || style.visibility === 'hidden'
+                        || cell.getBoundingClientRect().width < 1;
+                }).length;
+                const emptyCells = cells.filter(cell => !cell.textContent.trim()).length;
+                return {
+                    exists: true,
+                    viewport: innerWidth,
+                    pageWidth: document.documentElement.scrollWidth,
+                    shellWidth: shell.clientWidth,
+                    shellScrollWidth: shell.scrollWidth,
+                    tableWidth: table.getBoundingClientRect().width,
+                    headerColumns: spanCount(table.tHead.rows[0]),
+                    rowColumns: rows.map(spanCount),
+                    expectedColumns,
+                    emptyCells,
+                    hiddenCells,
+                    headerDisplay: getComputedStyle(table.tHead).display,
+                    bodyDisplay: getComputedStyle(table.tBodies[0]).display,
+                    rowDisplays: [...new Set(rows.map(row => getComputedStyle(row).display))],
+                    cellDisplays: [...new Set(cells.map(cell => getComputedStyle(cell).display))],
+                    scrollHint: getComputedStyle(shell, '::before').content,
+                    overflowX: getComputedStyle(shell).overflowX,
+                };
+            }""", {"selector": shell_selector, "expectedColumns": expected_columns})
+
+        # National overview: all ten columns and all nine area rows remain available.
+        self.page.locator('#mainTabs .tab[data-view="overview"]').click()
+        self.page.wait_for_function(
+            "() => document.querySelectorAll('#reserveRows tr').length === 9",
+            timeout=15000,
+        )
+        overview = inspect_table("#overview .table-scroll", 10)
+        self.assertTrue(overview["exists"])
+        self.assertEqual(overview["headerColumns"], 10)
+        self.assertEqual(overview["rowColumns"], [10] * 9)
+        self.assertEqual(overview["emptyCells"], 0, "overview data cells must show a value or an explicit missing marker")
+        self.assertEqual(overview["hiddenCells"], 0, "overview columns must not be hidden on phones")
+        self.assertEqual(overview["headerDisplay"], "table-header-group")
+        self.assertEqual(overview["bodyDisplay"], "table-row-group")
+        self.assertEqual(overview["rowDisplays"], ["table-row"])
+        self.assertEqual(overview["cellDisplays"], ["table-cell"])
+        self.assertGreater(overview["tableWidth"], overview["shellWidth"])
+        self.assertGreater(overview["shellScrollWidth"], overview["shellWidth"])
+        self.assertIn("スワイプ", overview["scrollHint"])
+        self.assertIn(overview["overflowX"], ("auto", "scroll"))
+        self.assertLessEqual(overview["pageWidth"], 391)
+
+        # Area detail: the four columns are never squeezed or silently clipped.
+        self.page.locator('#mainTabs .tab[data-view="area"]').click()
+        self.page.wait_for_selector("#areaDetail tr", timeout=15000)
+        area = inspect_table("#area .pgm-phone-table--detail", 4)
+        self.assertTrue(area["exists"])
+        self.assertEqual(area["headerColumns"], 4)
+        self.assertTrue(area["rowColumns"])
+        self.assertTrue(all(count == 4 for count in area["rowColumns"]))
+        self.assertEqual(area["emptyCells"], 0)
+        self.assertEqual(area["hiddenCells"], 0)
+        self.assertEqual(area["headerDisplay"], "table-header-group")
+        self.assertEqual(area["bodyDisplay"], "table-row-group")
+        self.assertGreater(area["tableWidth"], area["shellWidth"])
+        self.assertGreater(area["shellScrollWidth"], area["shellWidth"])
+        self.assertIn("スワイプ", area["scrollHint"])
+        self.assertLessEqual(area["pageWidth"], 391)
+
+        # Renewable summary and area curtailment tables keep every field, too.
+        self.page.locator('#mainTabs .tab[data-view="renewable"]').click()
+        self.page.wait_for_selector("#renSummary tr", timeout=15000)
+        self.page.wait_for_selector("#curtailRows tr", timeout=15000)
+        summary = inspect_table("#renewable .pgm-phone-table--compact", 3)
+        curtailment = inspect_table("#renewable .pgm-phone-table--wide", 5)
+        for name, result, columns in (
+            ("renewable summary", summary, 3),
+            ("curtailment", curtailment, 5),
+        ):
+            with self.subTest(table=name):
+                self.assertTrue(result["exists"])
+                self.assertEqual(result["headerColumns"], columns)
+                self.assertTrue(result["rowColumns"])
+                self.assertTrue(all(count == columns for count in result["rowColumns"]))
+                self.assertEqual(result["emptyCells"], 0)
+                self.assertEqual(result["hiddenCells"], 0)
+                self.assertEqual(result["headerDisplay"], "table-header-group")
+                self.assertEqual(result["bodyDisplay"], "table-row-group")
+                self.assertEqual(result["rowDisplays"], ["table-row"])
+                self.assertEqual(result["cellDisplays"], ["table-cell"])
+                self.assertLessEqual(result["pageWidth"], 391)
+        self.assertGreater(curtailment["tableWidth"], curtailment["shellWidth"])
+        self.assertGreater(curtailment["shellScrollWidth"], curtailment["shellWidth"])
+        self.assertIn("スワイプ", curtailment["scrollHint"])
+
     def test_final_device_layout_bounds_across_pc_tablet_and_phone(self) -> None:
         # Verify the last-loaded layout layer at wide PC, laptop, tablet and phone sizes.
         for width in (1920, 1440, 1280, 1024, 900, 821, 820, 768, 701, 700, 430, 390, 360):
