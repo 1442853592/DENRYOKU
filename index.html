@@ -1997,7 +1997,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="desktop-optimization.css?v=20261225-density2">
 <link rel="stylesheet" href="responsive-layout.css?v=20261225-view-hardguard1">
 <link rel="stylesheet" href="mobile-experience.css?v=20261225-mobile-final1">
-<link rel="stylesheet" href="device-finish.css?v=20261225-device-finish1">
+<link rel="stylesheet" href="device-finish.css?v=20261225-phone-table-integrity1">
 </head>
 <body data-pgm-theme="true">
 <a class="pgm-skip-link" href="#main-content">本文へスキップ</a>
@@ -2160,13 +2160,13 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <section class="view" id="area" hidden>
 <div class="panel"><div class="fieldrow"><h2 style="margin:0">エリア別需給実績</h2><select id="areaSelect"></select><select id="areaTime"></select></div>
-<table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table>
+<div class="pgm-phone-table-shell pgm-phone-table--detail" role="region" aria-label="エリア別需給実績の表。左右にスクロールして全項目を確認できます" tabindex="0"><table><thead><tr><th>項目</th><th class="num">値</th><th>単位</th><th>区分</th></tr></thead><tbody id="areaDetail"><tr><td colspan="4" class="small">データ未取得</td></tr></tbody></table></div>
 <p class="small">エリア別の需要・電源種別供給実績をコマ単位で表示します。</p></div>
 </section>
 
 <section class="view" id="renewable" hidden>
-<div class="grid2"><div class="panel"><h2>再エネ出力制御サマリー</h2><table><thead><tr><th>項目</th><th class="num">実績</th><th class="num">単位</th></tr></thead><tbody id="renSummary"><tr><td colspan="3" class="small">データ未取得</td></tr></tbody></table><p class="small">制御率 =（制御量）÷（制御前想定発電量）× 100。分母は取込データの制御前想定値を使用します。</p></div><div class="panel"><h2>出力制御の要因分析</h2><div class="alertrow"><i class="alerticon"></i><div>需要の低下・昼間の需要谷</div></div><div class="alertrow"><i class="alerticon"></i><div>太陽光・風力の出力増加</div></div><div class="alertrow"><i class="alerticon"></i><div>火力最低出力・揚水・蓄電池の運用</div></div><div class="alertrow"><i class="alerticon"></i><div>地域間連系線の空容量・運用制約</div></div><p class="small">実際の制御理由はエリア・時間帯・運用条件ごとに確認し、単一要因と断定しない設計です。</p></div></div>
-<div class="panel"><h2>エリア別 制御実績 <span>最新コマ</span></h2><table><thead><tr><th>エリア</th><th class="num">太陽光制御</th><th class="num">風力制御</th><th class="num">制御率</th><th>状態</th></tr></thead><tbody id="curtailRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody></table></div>
+<div class="grid2"><div class="panel"><h2>再エネ出力制御サマリー</h2><div class="pgm-phone-table-shell pgm-phone-table--compact" role="region" aria-label="再エネ出力制御サマリーの表" tabindex="0"><table><thead><tr><th>項目</th><th class="num">実績</th><th class="num">単位</th></tr></thead><tbody id="renSummary"><tr><td colspan="3" class="small">データ未取得</td></tr></tbody></table></div><p class="small">制御率 =（制御量）÷（制御前想定発電量）× 100。分母は取込データの制御前想定値を使用します。</p></div><div class="panel"><h2>出力制御の要因分析</h2><div class="alertrow"><i class="alerticon"></i><div>需要の低下・昼間の需要谷</div></div><div class="alertrow"><i class="alerticon"></i><div>太陽光・風力の出力増加</div></div><div class="alertrow"><i class="alerticon"></i><div>火力最低出力・揚水・蓄電池の運用</div></div><div class="alertrow"><i class="alerticon"></i><div>地域間連系線の空容量・運用制約</div></div><p class="small">実際の制御理由はエリア・時間帯・運用条件ごとに確認し、単一要因と断定しない設計です。</p></div></div>
+<div class="panel"><h2>エリア別 制御実績 <span>最新コマ</span></h2><div class="pgm-phone-table-shell pgm-phone-table--wide" role="region" aria-label="エリア別制御実績の表。左右にスクロールして全項目を確認できます" tabindex="0"><table><thead><tr><th>エリア</th><th class="num">太陽光制御</th><th class="num">風力制御</th><th class="num">制御率</th><th>状態</th></tr></thead><tbody id="curtailRows"><tr><td colspan="5" class="small">データ未取得</td></tr></tbody></table></div></div>
 </section>
 
 <section class="view" id="solar-sources" hidden>
