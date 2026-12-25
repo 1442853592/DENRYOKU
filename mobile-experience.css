@@ -80,8 +80,10 @@
     display: flex;
     flex-wrap: nowrap;
     align-items: stretch;
-    width: 100% !important;
-    max-width: 100% !important;
+    /* Leave a 1px safety gutter: previous 100% width rounded 2px beyond
+       the phone viewport on 360–390px devices. */
+    width: calc(100% - 2px) !important;
+    max-width: calc(100% - 2px) !important;
     box-sizing: border-box !important;
     margin-left: 0 !important;
     margin-right: 0 !important;
