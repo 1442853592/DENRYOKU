@@ -568,3 +568,10 @@ body[data-pgm-theme] :is(button, .btn, a, input, select, textarea, [tabindex]):f
 
   body[data-pgm-theme] #overview .table-scroll > table { min-width: 1040px !important; }
 }
+
+@media (max-width: 700px) {
+  body[data-pgm-theme] #renewable .pgm-phone-table--compact::before {
+    content: none !important;
+    display: none !important;
+  }
+}
