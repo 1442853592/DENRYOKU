@@ -124,11 +124,41 @@ class DashboardBrowserSmoke(unittest.TestCase):
         )
         self.assertEqual(alert_layout, "row", "JMA alert heading and message should be arranged horizontally")
         self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
-        self.page.wait_for_selector("#weatherDaily .weather-day-icon", timeout=30000)
-        daily_icon_alignment = self.page.locator("#weatherDaily .weather-day-icon").first.evaluate(
-            "(node) => getComputedStyle(node).justifyContent"
-        )
-        self.assertEqual(daily_icon_alignment, "center", "weekly forecast weather icons should be centered")
+        daily_alignment = self.page.locator("#weatherDaily").evaluate("""host => {
+            const card = document.createElement("button");
+            card.className = "weather-day";
+            const icon = document.createElement("span");
+            icon.className = "weather-day-icon";
+            const flow = document.createElement("span");
+            flow.className = "weather-weather-flow weather-weather-flow--daily";
+            flow.textContent = "🌧️ → ☁️";
+            icon.appendChild(flow);
+            card.appendChild(icon);
+            host.appendChild(card);
+            const result = {
+                icon: getComputedStyle(icon).justifyContent,
+                flow: getComputedStyle(flow).justifyContent
+            };
+            card.remove();
+            return result;
+        }""")
+        self.assertEqual(daily_alignment["icon"], "center", "weekly forecast icons should be centered")
+        self.assertEqual(daily_alignment["flow"], "center", "weather transition should be centered as one group")
+        rain24_layout = self.page.locator("#weatherRain24Hours").evaluate("""host => {
+            const probe = document.createElement("button");
+            probe.className = "weather-rain24-hour is-current-time";
+            host.appendChild(probe);
+            const result = {
+                flow: getComputedStyle(host).gridAutoFlow,
+                overflowX: getComputedStyle(host).overflowX,
+                highlighted: getComputedStyle(probe).borderTopColor
+            };
+            probe.remove();
+            return result;
+        }""")
+        self.assertEqual(rain24_layout["flow"], "column", "24-hour rain timeline should scroll horizontally")
+        self.assertIn(rain24_layout["overflowX"], ("auto", "scroll"), "24-hour rain timeline should be horizontally scrollable")
+        self.assertNotEqual(rain24_layout["highlighted"], "rgba(0, 0, 0, 0)", "current rain time should be highlighted")
 
         daily = self.page.locator("#weatherDaily button[data-weather-date]")
         self.assertGreaterEqual(daily.count(), 3, "weekly forecast cards are missing")
