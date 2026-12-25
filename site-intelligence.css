@@ -80,3 +80,89 @@
  .site-ai-rail .site-ai-secondary{flex:0 0 auto}
 }
 @media(prefers-reduced-motion:reduce){.site-ai-rail *{transition:none!important}}
+
+
+/* PGM_T​​EPCON_INTELLIGENCE_ACTION_TABS_20261225
+   Present the three AI actions as one aligned segmented control.
+   On phones, keep all three actions on one row and move only the live
+   connection indicator to its own compact line. */
+.site-ai-actions{
+ display:flex;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:nowrap;
+ gap:4px;
+ padding:4px;
+ border:1px solid color-mix(in srgb,var(--cyan) 22%,var(--line));
+ border-radius:10px;
+ background:color-mix(in srgb,var(--bg) 42%,var(--panel2));
+}
+.site-ai-live{
+ flex:0 0 auto;
+ margin:0 3px 0 2px;
+ padding:4px 6px;
+ border:1px solid color-mix(in srgb,var(--cyan) 18%,var(--line));
+ border-radius:6px;
+ background:color-mix(in srgb,var(--cyan) 6%,transparent);
+ white-space:nowrap;
+}
+.site-ai-rail .site-ai-actions button{
+ flex:0 0 auto;
+ min-width:0;
+ min-height:34px;
+ padding:7px 10px;
+ border-radius:7px;
+ font-size:10px;
+ line-height:1.2;
+ white-space:nowrap;
+ text-align:center;
+ box-shadow:none;
+}
+.site-ai-rail .site-ai-actions #siteAiAnalyze{
+ box-shadow:0 2px 10px color-mix(in srgb,var(--cyan) 16%,transparent);
+}
+.site-ai-rail .site-ai-actions button:focus-visible{
+ outline:2px solid var(--cyan);
+ outline-offset:2px;
+}
+@media(max-width:680px){
+ .site-ai-top{align-items:flex-start;gap:8px}
+ .site-ai-brand{flex:1 1 100%}
+ .site-ai-actions{
+  width:100%;
+  display:grid;
+  grid-template-columns:minmax(0,1.28fr) minmax(0,1.14fr) minmax(64px,.72fr);
+  grid-template-rows:auto auto;
+  align-items:stretch;
+  justify-content:stretch;
+  gap:5px;
+  padding:5px;
+ }
+ .site-ai-live{
+  grid-column:1/-1;
+  grid-row:1;
+  justify-self:start;
+  margin:0 2px 1px;
+  padding:2px 4px;
+  border:0;
+  background:transparent;
+ }
+ .site-ai-rail .site-ai-actions #siteAiDetails{grid-column:1;grid-row:2}
+ .site-ai-rail .site-ai-actions #siteAiAnalyze{grid-column:2;grid-row:2}
+ .site-ai-rail .site-ai-actions #siteAiAnalyzeAll{grid-column:3;grid-row:2}
+ .site-ai-rail .site-ai-actions button{
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  padding:7px 4px;
+  font-size:clamp(9px,2.35vw,10px);
+  line-height:1.25;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+ }
+ .site-ai-main{padding:8px 1px 0}
+}
+@media(max-width:340px){
+ .site-ai-rail .site-ai-actions button{font-size:9px;padding-inline:2px}
+}
