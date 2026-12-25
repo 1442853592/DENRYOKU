@@ -306,7 +306,7 @@ function render(){
   $('siteAiAnswerWrap').hidden=true;
   detailsNode.hidden=true;
   detailButton.setAttribute('aria-expanded','false');
-  detailButton.textContent='根拠・AI分析を表示';
+  detailButton.textContent='根拠・AI分析';
  }
 }
 function mount(){
@@ -320,7 +320,7 @@ function mount(){
  shell.innerHTML=
   '<div class="site-ai-top">'+
    '<div class="site-ai-brand"><span class="site-ai-glyph" aria-hidden="true">✦</span><div><b>TEPCON INTELLIGENCE</b><small>画面連動型 AI 運用インサイト</small></div></div>'+
-   '<div class="site-ai-actions"><span class="site-ai-live"><i></i> SCREEN LINKED</span><button type="button" class="site-ai-secondary" id="siteAiDetails" aria-expanded="false">根拠・AI分析を表示</button><button type="button" class="site-ai-primary" id="siteAiAnalyze">この画面をAI分析</button><button type="button" class="site-ai-secondary" id="siteAiAnalyzeAll">全国横断</button></div>'+
+   '<div class="site-ai-actions"><span class="site-ai-live"><i></i> SCREEN LINKED</span><button type="button" class="site-ai-secondary" id="siteAiDetails" aria-expanded="false">根拠・AI分析</button><button type="button" class="site-ai-primary" id="siteAiAnalyze">画面をAI分析</button><button type="button" class="site-ai-secondary" id="siteAiAnalyzeAll">全国横断</button></div>'+
   '</div>'+
   '<div class="site-ai-main"><span class="site-ai-eyebrow">ACTIVE VIEW · <b id="siteAiView">全国概況</b></span><p class="site-ai-lead" id="siteAiLead">画面データを照合しています。</p><div class="site-ai-meta" id="siteAiMeta">現在のタブとデータを同期中</div></div>'+
   '<div class="site-ai-details" id="siteAiDetailsPanel" hidden>'+
