@@ -1,0 +1,311 @@
+/* PGM FINAL DEVICE FINISH — desktop, tablet and phone
+   Last-loaded layout guard. Keeps data components and their own scroll regions intact. */
+
+html {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  scroll-padding-top: calc(var(--pgm-header-height, 64px) + var(--pgm-main-tabs-height, 48px) + 14px);
+}
+
+body[data-pgm-theme] {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip !important;
+}
+
+body[data-pgm-theme] header,
+body[data-pgm-theme] main,
+body[data-pgm-theme] footer {
+  box-sizing: border-box;
+  max-width: 100%;
+}
+
+body[data-pgm-theme] main {
+  width: 100%;
+  margin-inline: auto;
+}
+
+body[data-pgm-theme] :is(.view, .view > *, .view .panel, .view .adv-panel,
+  .view .grid2, .view .grid3, .view .adv-grid, .view .kpis) {
+  min-width: 0;
+}
+
+body[data-pgm-theme] :is(.grid2, .grid3, .adv-grid) > *,
+body[data-pgm-theme] .kpis > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+body[data-pgm-theme] :is(.table-scroll, .table-wrap, .table-container,
+  .table-scroll-shell, .adv-table-wrap, .adv-forecast-table-wrap,
+  .imb-table-wrap, .occto-scroll-shell, .occto-compact-summary-shell,
+  .occto-wide-shell, .occto-block-summary) {
+  max-width: 100%;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+body[data-pgm-theme] :is(.chart, .chart canvas, .balance-combined-chart,
+  .balance-combined-chart canvas, .imb-chart-frame, .adv-chart-frame,
+  #imbChart, #balanceChart, #mixChart, #advForecastChart) {
+  max-width: 100%;
+}
+
+body[data-pgm-theme] :is(h1, h2, h3, p, label, .small, .sub, .source) {
+  overflow-wrap: anywhere;
+}
+
+body[data-pgm-theme] button,
+body[data-pgm-theme] .btn,
+body[data-pgm-theme] [role="button"],
+body[data-pgm-theme] [role="tab"] {
+  -webkit-tap-highlight-color: transparent;
+}
+
+body[data-pgm-theme] :is(button, .btn, a, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cyan, #5bd8ee);
+  outline-offset: 2px;
+}
+
+/* Large PC: balanced width, compact cards and no oversized empty columns. */
+@media (min-width: 1281px) {
+  body[data-pgm-theme] main {
+    max-width: 1840px;
+    padding-inline: clamp(24px, 2.1vw, 40px);
+  }
+
+  body[data-pgm-theme] .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  body[data-pgm-theme] .grid2 {
+    grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  body[data-pgm-theme] .grid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  body[data-pgm-theme] .view > .panel {
+    margin-bottom: 12px;
+  }
+
+  body[data-pgm-theme] .panel {
+    padding: 16px;
+  }
+
+  body[data-pgm-theme] #mainTabs {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Laptop and smaller desktop: preserve two-column work areas without squeezing. */
+@media (min-width: 1025px) and (max-width: 1280px) {
+  body[data-pgm-theme] main {
+    padding-inline: clamp(18px, 2vw, 28px);
+  }
+
+  body[data-pgm-theme] .kpis {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  body[data-pgm-theme] .grid2 {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  body[data-pgm-theme] .grid3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  body[data-pgm-theme] .panel {
+    padding: 13px;
+  }
+}
+
+/* Tablet landscape: two-column cards and a swipeable main navigation. */
+@media (min-width: 821px) and (max-width: 1024px) {
+  body[data-pgm-theme] main {
+    padding-inline: 16px;
+  }
+
+  body[data-pgm-theme] .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  body[data-pgm-theme] .grid2,
+  body[data-pgm-theme] .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  body[data-pgm-theme] .panel {
+    padding: 13px;
+  }
+
+  body[data-pgm-theme] #mainTabs {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Tablet portrait: prioritize readable full-width data panels. */
+@media (min-width: 701px) and (max-width: 820px) {
+  body[data-pgm-theme] main {
+    padding-inline: 14px;
+  }
+
+  body[data-pgm-theme] .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  body[data-pgm-theme] .grid2 {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 9px;
+  }
+
+  body[data-pgm-theme] .grid3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+  }
+
+  body[data-pgm-theme] .panel {
+    padding: 12px;
+  }
+
+  body[data-pgm-theme] #mainTabs {
+    box-sizing: border-box;
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Phone: one content column, two compact KPI columns and contained tab scrolling. */
+@media (max-width: 700px) {
+  html,
+  body[data-pgm-theme] {
+    min-width: 320px;
+    max-width: 100%;
+    overflow-x: clip !important;
+  }
+
+  body[data-pgm-theme] header {
+    width: 100%;
+    min-width: 0;
+    padding-inline: 9px;
+    gap: 6px;
+  }
+
+  body[data-pgm-theme] main {
+    width: 100%;
+    padding: 7px 8px calc(22px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  body[data-pgm-theme] #mainTabs.tabs {
+    width: calc(100% - 2px) !important;
+    max-width: calc(100% - 2px) !important;
+    box-sizing: border-box !important;
+    margin: 0 0 8px !important;
+    padding: 5px 6px;
+    gap: 5px;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body[data-pgm-theme] #mainTabs .tab {
+    flex: 0 0 auto;
+    min-height: 44px;
+    white-space: nowrap;
+  }
+
+  body[data-pgm-theme] .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+  }
+
+  body[data-pgm-theme] .grid2,
+  body[data-pgm-theme] .grid3,
+  body[data-pgm-theme] .view .adv-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 7px !important;
+  }
+
+  body[data-pgm-theme] .view .panel {
+    padding: 10px !important;
+    margin-bottom: 7px !important;
+  }
+
+  body[data-pgm-theme] .view :is(button, .btn, select, input, textarea) {
+    min-height: 44px;
+  }
+
+  body[data-pgm-theme] .view :is(select, input, textarea) {
+    font-size: max(var(--pgm-read-input, 16px), 16px) !important;
+  }
+
+  body[data-pgm-theme] .view :is(.table-scroll, .table-wrap, .table-container,
+    .table-scroll-shell, .adv-table-wrap, .adv-forecast-table-wrap,
+    .imb-table-wrap, .occto-scroll-shell, .occto-compact-summary-shell,
+    .occto-wide-shell, .occto-block-summary) {
+    width: 100%;
+    overflow-x: auto !important;
+    scrollbar-width: thin;
+  }
+
+  body[data-pgm-theme] .view :is(.source, .alertrow) > :last-child {
+    min-width: 0;
+  }
+
+  body[data-pgm-theme] #advSubtabs {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+}
+
+/* Very narrow phones: retain readable labels while reducing card padding only. */
+@media (max-width: 390px) {
+  body[data-pgm-theme] main {
+    padding-inline: 7px !important;
+  }
+
+  body[data-pgm-theme] .view .panel {
+    padding: 9px !important;
+  }
+
+  body[data-pgm-theme] .kpis {
+    gap: 6px !important;
+  }
+
+  body[data-pgm-theme] #mainTabs .tab {
+    padding-inline: 8px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
+  body[data-pgm-theme] #mainTabs,
+  body[data-pgm-theme] #advSubtabs {
+    scroll-behavior: auto !important;
+    scroll-snap-type: none !important;
+  }
+}
