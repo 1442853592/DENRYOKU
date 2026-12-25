@@ -139,7 +139,11 @@ def fetch_area(item):
         official_latest = max(row["ts"] for row in official_rows)
         hub_latest = max(row["ts"] for row in hub_rows)
         if official_latest >= hub_latest:
-            partial_total = not any(row.get("generation") is not None for row in official_rows)\n            official_note = f"{area}公式CSVを使用"\n            if partial_total:\n                official_note += "（燃料別内訳は取得済み。未公表項目があるため発電合計は未算出）"\n            return area, official_url, official_rows, "official", official_note, official_error
+            partial_total = not any(row.get("generation") is not None for row in official_rows)
+            official_note = f"{area}公式CSVを使用"
+            if partial_total:
+                official_note += "（燃料別内訳は取得済み。未公表項目があるため発電合計は未算出）"
+            return area, official_url, official_rows, "official", official_note, official_error
         return area, hub_url, hub_rows, "hub-fallback", (
             f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、"
             "観測時刻が新しい集約CSVを採用"
