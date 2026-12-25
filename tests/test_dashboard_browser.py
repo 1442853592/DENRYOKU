@@ -803,6 +803,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(self.page.locator("#siteAiDetailsPanel").is_visible())
         details.click()
         self.assertEqual(details.get_attribute("aria-expanded"), "false")
+        self.assertEqual(details.text_content().strip(), "根拠・AI分析")
         self.assertFalse(self.page.locator("#siteAiDetailsPanel").is_visible())
 
     def test_mobile_unified_experience_layer_keeps_controls_readable_and_contained(self) -> None:
