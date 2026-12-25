@@ -82,7 +82,7 @@
 @media(prefers-reduced-motion:reduce){.site-ai-rail *{transition:none!important}}
 
 
-/* PGM_T​​EPCON_INTELLIGENCE_ACTION_TABS_20261225
+/* PGM_TEPCON_INTELLIGENCE_ACTION_TABS_20261225
    Present the three AI actions as one aligned segmented control.
    On phones, keep all three actions on one row and move only the live
    connection indicator to its own compact line. */
