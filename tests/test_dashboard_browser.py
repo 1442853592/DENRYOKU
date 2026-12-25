@@ -249,6 +249,27 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertIn(mobile["rainOverflow"], ("auto", "scroll"), "mobile rain timeline should scroll horizontally")
         self.assertEqual(mobile["metricColumns"], 2, "mobile current-weather metrics should use a readable two-column grid")
 
+        for viewport in ({"width": 1280, "height": 900}, {"width": 390, "height": 844}):
+            self.page.set_viewport_size(viewport)
+            icon_centering = self.page.locator("#weatherDaily .weather-day").first.evaluate("""card => {
+                const slot = card.querySelector(".weather-day-icon");
+                const flow = slot?.querySelector(".weather-weather-flow--daily");
+                if (!slot || !flow) return null;
+                const cardRect = card.getBoundingClientRect();
+                const slotRect = slot.getBoundingClientRect();
+                const flowRect = flow.getBoundingClientRect();
+                return {
+                    slotCenter: (slotRect.left + slotRect.right) / 2,
+                    flowCenter: (flowRect.left + flowRect.right) / 2,
+                    cardCenter: (cardRect.left + cardRect.right) / 2
+                };
+            }""")
+            self.assertIsNotNone(icon_centering, "weekly forecast weather icon group should be rendered")
+            self.assertAlmostEqual(icon_centering["flowCenter"], icon_centering["slotCenter"], delta=1.5,
+                                   msg="daily weather transition group should be centered in its icon slot")
+            self.assertAlmostEqual(icon_centering["flowCenter"], icon_centering["cardCenter"], delta=2.5,
+                                   msg="daily weather transition group should align with the hourly card icon center")
+
     def test_desktop_layout_customizer_reorders_resizes_and_persists(self) -> None:
         toolbar = self.page.locator("#pgmLayoutToolbar")
         entry = self.page.locator("#pgmLayoutToggle")
