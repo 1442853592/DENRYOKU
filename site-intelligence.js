@@ -334,7 +334,7 @@ function mount(){
  detailButton.addEventListener('click',()=>{
   const opening=detailsNode.hidden;
   detailsNode.hidden=!opening;detailButton.setAttribute('aria-expanded',String(opening));
-  detailButton.textContent=opening?'詳細を閉じる':'根拠・AI分析を表示';
+  detailButton.textContent=opening?'詳細を閉じる':'根拠・AI分析';
  });
  screenButton.addEventListener('click',()=>analyze(false));
  overallButton.addEventListener('click',()=>analyze(true));
