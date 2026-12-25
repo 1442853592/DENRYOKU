@@ -119,6 +119,14 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(self.page.locator("#weatherRadarModal").count(), 0,
                          "rain radar expansion modal should be removed")
         self.assertTrue(self.page.locator(".weather-selected-layout").is_visible())
+        alert_layout = self.page.locator("#weatherAlerts").evaluate(
+            "(node) => getComputedStyle(node).flexDirection"
+        )
+        self.assertEqual(alert_layout, "row", "JMA alert heading and message should be arranged horizontally")
+        daily_icon_alignment = self.page.locator("#weatherDaily .weather-day-icon").first.evaluate(
+            "(node) => getComputedStyle(node).justifyContent"
+        )
+        self.assertEqual(daily_icon_alignment, "center", "weekly forecast weather icons should be centered")
         self.page.wait_for_selector("#weatherNow .weather-google-current", timeout=20000)
 
         daily = self.page.locator("#weatherDaily button[data-weather-date]")
