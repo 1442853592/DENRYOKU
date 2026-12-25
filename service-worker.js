@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v165-workspace-tabs-hotfix';
+const VERSION='pgm-pwa-v166-intelligence-tablet-row';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -18,7 +18,7 @@ const SHELL_FILES=[
  'tepcon-widget.css?v=20261224-pc-responsive1',
  'manual-update.css?v=20261224-pc-responsive1',
  'site-theme.css?v=20261224-pc-responsive1',
- 'site-intelligence.css?v=20261225-ai-actions2',
+ 'site-intelligence.css?v=20261225-ai-actions3',
  'site-ui.css?v=20261224-pc-responsive1',
  'site-clarity.css?v=20261224-pc-responsive1',
  'grid-command-center.css?v=20261224-pc-responsive1',
