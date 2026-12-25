@@ -344,15 +344,16 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             source_warnings.append("風力出力が負値のため欠損扱い")
             wind_value = None
 
-        thermal_parts = [
-            row_value(row, columns[key])
-            for key in ("thermal_lng", "thermal_coal", "thermal_oil", "thermal_other")
-        ]
-        thermal_parts = [value for value in thermal_parts if value is not None]
-        if thermal_parts:
+        thermal_keys = ("thermal_lng", "thermal_coal", "thermal_oil", "thermal_other")
+        thermal_parts = [row_value(row, columns[key]) for key in thermal_keys]
+        if columns.get("thermal_total") is not None and value("thermal_total") is not None:
+            thermal = value("thermal_total")
+        elif all(columns.get(key) is not None for key in thermal_keys) and all(
+            item is not None and item >= 0 for item in thermal_parts
+        ):
             thermal = round(sum(thermal_parts) * factor, 3)
         else:
-            thermal = value("thermal_total")
+            thermal = None
 
         # Keep "other" as the dedicated source category only. Do not fold
         # nuclear/geothermal/biomass into it, or later breakdowns double-count.
@@ -372,8 +373,8 @@ def parse_feed(text: str, area: str) -> list[tuple[datetime, dict[str, Any]]]:
             # A blank fuel cell is unknown, not zero. Publish a complete local
             # generation total only when every required component is present.
             optional_values_complete = (
-                (columns.get("pumped") is None or pumped_value is not None)
-                and (columns.get("battery") is None or battery_value is not None)
+                columns.get("pumped") is not None and pumped_value is not None
+                and columns.get("battery") is not None and battery_value is not None
             )
             if all(value is not None and value >= 0 for value in local_values) and optional_values_complete:
                 generation = round((sum(local_values) + max(pumped_value or 0.0, 0.0) + max(battery_value or 0.0, 0.0)) * factor, 3)
@@ -795,6 +796,14 @@ def self_test() -> None:
     assert record["generation"] == 701.0
     assert record["other"] == 3.0
     assert record["areaSupply"] == 703.0
+
+    # A feed that omits pumped storage or batteries must not imply these as zero
+    # when publishing a supposedly complete local-generation total.
+    no_optional_header = """Date and Time,Area Demand (MW),Nuclear,Thermal (LNG),Thermal (Coal),Thermal (Oil),Thermal (Other),Hydroelectric,Geothermal,Biomass,Solar PV Output,Wind Power Output,Others,Total
+2026-12-20 12:00,10000,0,3000,1000,100,50,500,10,20,2000,300,30,7030
+"""
+    no_optional_rows = parse_feed(no_optional_header, "東京")
+    assert no_optional_rows[0][1]["generation"] is None
     assert record["thermalLNG"] == 300.0
     assert record["thermalCoal"] == 100.0
     assert record["thermalOil"] == 10.0

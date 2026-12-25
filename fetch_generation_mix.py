@@ -28,6 +28,29 @@ def load_json(path: Path, fallback):
         return fallback
 
 
+FUEL_MIX_FIELDS = (
+    "nuclear", "thermalLNG", "thermalCoal", "thermalOil", "thermalOther",
+    "hydro", "geothermal", "biomass", "solar", "wind", "pumped", "battery", "other",
+)
+
+
+def has_fuel_mix_data(rows):
+    """Accept real fuel-category feeds even when an unpublished fuel prevents a complete total."""
+    for row in rows:
+        populated = sum(row.get(key) is not None for key in FUEL_MIX_FIELDS)
+        thermal_populated = sum(
+            row.get(key) is not None
+            for key in ("thermalLNG", "thermalCoal", "thermalOil", "thermalOther")
+        )
+        nonthermal_populated = sum(
+            row.get(key) is not None
+            for key in ("nuclear", "hydro", "geothermal", "biomass", "solar", "wind", "pumped", "battery", "other")
+        )
+        if populated >= 6 and thermal_populated >= 2 and nonthermal_populated >= 3:
+            return True
+    return False
+
+
 def fetch_area(item):
     area, _english, filename = item
     hub_url = BASE_URL + filename
@@ -92,8 +115,8 @@ def fetch_area(item):
             candidate_rows = [record for _stamp, record in parsed]
             if not candidate_rows:
                 raise RuntimeError("official CSV has no parseable records")
-            if not any(row.get("generation") is not None for row in candidate_rows):
-                raise RuntimeError("official CSV does not expose a complete fuel-specific mix")
+            if not has_fuel_mix_data(candidate_rows):
+                raise RuntimeError("official CSV does not expose a sufficiently detailed fuel-specific mix")
             candidate_latest = max(row["ts"] for row in candidate_rows)
             current_latest = max((row["ts"] for row in (official_rows or [])), default="")
             if candidate_latest > current_latest:
@@ -116,7 +139,7 @@ def fetch_area(item):
         official_latest = max(row["ts"] for row in official_rows)
         hub_latest = max(row["ts"] for row in hub_rows)
         if official_latest >= hub_latest:
-            return area, official_url, official_rows, "official", f"{area}公式CSVを使用", official_error
+            partial_total = not any(row.get("generation") is not None for row in official_rows)\n            official_note = f"{area}公式CSVを使用"\n            if partial_total:\n                official_note += "（燃料別内訳は取得済み。未公表項目があるため発電合計は未算出）"\n            return area, official_url, official_rows, "official", official_note, official_error
         return area, hub_url, hub_rows, "hub-fallback", (
             f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、"
             "観測時刻が新しい集約CSVを採用"
@@ -162,6 +185,14 @@ def self_test():
     incomplete_rows = parse_feed(incomplete_sample, "北海道")
     assert len(incomplete_rows) == 1
     assert incomplete_rows[0][1]["generation"] is None
+    assert has_fuel_mix_data([incomplete_rows[0][1]]) is True
+    assert has_fuel_mix_data([{"solar": 20.0, "wind": 2.0}]) is False
+
+    # Shikoku official rows may omit unreported categories (for example geothermal/other).
+    # Keep their published fuel detail, but do not invent a complete generation total.
+    shikoku_like = dict(row)
+    shikoku_like.update({"geothermal": None, "other": None, "generation": None})
+    assert has_fuel_mix_data([shikoku_like]) is True
 
     tepco_sample = """エリア需給実績（万kW）
 日付,時刻,エリア需要（万kW）,原子力,火力LNG,火力石炭,火力石油,火力その他,水力,地熱,バイオマス,太陽光発電,風力発電,揚水発電,蓄電池,連系線受電,その他,合計（万kW）
@@ -268,7 +299,7 @@ def main():
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
         "source": "hybrid: official TSO CSV + Japanese Electricity Market Data Hub fallback",
-        "sourceDescription": "北海道・東北・東京・四国の公式CSVを候補として照会し、燃料種別を完全に解析できる場合だけ集約CSVと観測時刻を比較して新しい方を採用。未対応エリアや公式CSVの取得・解析に失敗した場合は集約CSVを代替利用。取得時刻と観測時刻を分離し、代替ソースと更新遅延を明示。",
+        "sourceDescription": "北海道・東北・東京・関西・中国・四国の公式CSVを照会し、燃料別の複数項目を解析できる場合に採用。未公表の燃料項目がある場合は内訳を表示しつつ発電合計を未算出とする。公式CSVの観測時刻が集約CSVより古い場合や取得に失敗した場合は、観測時刻と代替ソースを明示して集約CSVを使用。",
         "unit": "万kW",
         "interval": "30分値",
         "areas": [x[0] for x in AREAS],
