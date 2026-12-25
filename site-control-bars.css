@@ -470,3 +470,28 @@ body[data-pgm-theme] .view table{font-variant-numeric:tabular-nums}
  .area-unified-table thead th:first-child,.area-unified-table .area-unified-row-label{min-width:136px}
  .area-unified-table .area-unified-time{min-width:112px;font-size:10px}
 }
+
+
+/* PGM_AREA_SINGLE_SELECTOR_20261225 */
+.area-unified-table--single{width:100%;min-width:540px;table-layout:fixed}
+.area-unified-table--single th,.area-unified-table--single td{min-width:0;white-space:normal;vertical-align:middle}
+.area-unified-table--single thead th:first-child{left:0;z-index:5;width:27%;min-width:138px;text-align:left}
+.area-unified-table--single thead th:nth-child(2){width:17%;text-align:right}
+.area-unified-table--single thead th:nth-child(3){width:10%;text-align:center}
+.area-unified-table--single thead th:nth-child(4){width:46%;min-width:220px;text-align:left}
+.area-unified-table--single tbody .area-unified-row-label{position:sticky;left:0;z-index:2;width:27%;min-width:138px;background:var(--panel);white-space:normal}
+.area-unified-table--single td:nth-child(2){text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.area-unified-table--single td:nth-child(3){text-align:center;white-space:nowrap;color:var(--muted)}
+.area-unified-table--single td:nth-child(4){min-width:220px;white-space:normal;overflow-wrap:anywhere;line-height:1.45}
+.area-unified-table--single .area-unified-section-row th{position:static;left:auto;z-index:1;min-width:0;background:var(--panel-2,var(--panel));padding:10px 9px;text-align:left;color:var(--text);font-size:11px;font-weight:850;border-top:1px solid var(--line)}
+.area-unified-table--single .area-unified-section-row small{display:inline-block;margin-left:7px;color:var(--muted);font-size:9px;font-weight:600}
+.area-unified-table--single .area-unified-source-cell{min-width:220px}
+.area-unified-table--single .area-unified-source-meta{display:block;color:var(--muted);font-size:10px;line-height:1.4;overflow-wrap:anywhere;margin-bottom:4px}
+.area-unified-table--single .area-unified-warning-row td{color:#ffd06a;font-size:10px;white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){
+ .area-unified-table--single{min-width:540px}
+ .area-unified-table--single th,.area-unified-table--single td{padding:8px 7px;font-size:11px}
+ .area-unified-table--single thead th:first-child,.area-unified-table--single tbody .area-unified-row-label{min-width:124px}
+ .area-unified-table--single thead th:nth-child(4),.area-unified-table--single td:nth-child(4){min-width:220px}
+ .area-unified-table--single .area-unified-source-meta{font-size:9px}
+}
