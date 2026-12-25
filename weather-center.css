@@ -1355,3 +1355,101 @@ body.weather-radar-open{overflow:hidden}
  #weather .weather-day,#weather .weather-section-nav a{transition:none!important}
  #weather .weather-day:hover{transform:none}
 }
+
+
+/* PGM_WEATHER_ALERT_INLINE_AND_DAILY_ICON_CENTER_20261225
+   Shared desktop/tablet/mobile alignment rules. */
+#weather .weather-alert-panel{
+ display:flex!important;
+ flex-flow:row wrap!important;
+ align-items:center!important;
+ justify-content:flex-start;
+ gap:6px 12px!important;
+ min-width:0;
+}
+#weather .weather-alert-panel>b{
+ display:block;
+ flex:0 0 auto;
+ width:auto!important;
+ max-width:100%;
+ margin:0;
+ white-space:nowrap;
+ writing-mode:horizontal-tb!important;
+ word-break:keep-all;
+ font-size:12px;
+ line-height:1.45;
+}
+#weather .weather-alert-panel>p{
+ display:block;
+ flex:1 1 190px;
+ min-width:0;
+ width:auto!important;
+ margin:0;
+ writing-mode:horizontal-tb!important;
+ overflow-wrap:anywhere;
+ word-break:normal;
+ font-size:12px;
+ line-height:1.5;
+}
+#weather .weather-alert-panel>small{
+ display:inline-block;
+ flex:0 1 auto;
+ min-width:0;
+ max-width:100%;
+ margin:0;
+ writing-mode:horizontal-tb!important;
+ overflow-wrap:anywhere;
+ font-size:10px;
+ line-height:1.4;
+}
+#weather .weather-day-icon{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ justify-self:stretch!important;
+ width:100%!important;
+ min-width:0;
+ min-height:34px;
+ margin-inline:auto;
+ text-align:center;
+}
+#weather .weather-day-icon .weather-weather-flow{
+ display:flex!important;
+ align-items:center!important;
+ justify-content:center!important;
+ width:100%;
+ min-width:0;
+ gap:4px;
+ margin-inline:auto;
+ text-align:center;
+}
+#weather .weather-day-icon .weather-flow-icon,
+#weather .weather-day-icon .weather-flow-arrow{
+ display:inline-flex;
+ flex:0 0 auto;
+ align-items:center;
+ justify-content:center;
+ line-height:1;
+}
+@media(max-width:760px){
+ #weather .weather-alert-panel{
+  flex-direction:row!important;
+  align-items:center!important;
+  gap:5px 9px!important;
+  padding:10px 11px;
+ }
+ #weather .weather-alert-panel>b{
+  flex:0 0 auto;
+  white-space:nowrap;
+  font-size:11px;
+ }
+ #weather .weather-alert-panel>p{
+  flex:1 1 160px;
+  font-size:11px;
+ }
+ #weather .weather-alert-panel>small{
+  flex-basis:auto;
+  font-size:10px;
+ }
+ #weather .weather-day-icon{min-height:36px}
+}
