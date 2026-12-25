@@ -1196,6 +1196,125 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     self.assertGreaterEqual(metrics["gridColumns"], 2,
                                             "landscape tablet and desktop panels should use two columns")
 
+
+    def test_unified_command_center_and_workspace_tab_bars(self) -> None:
+        self.page.set_viewport_size({"width": 390, "height": 844})
+        self.page.wait_for_selector("#pgmCommandDeck", timeout=20000)
+
+        # Command-center buttons and the nine-area selector must remain aligned.
+        for width in (360, 390, 430, 700, 768, 1024, 1366):
+            with self.subTest(viewport_width=width):
+                self.page.set_viewport_size({"width": width, "height": 844})
+                self.page.wait_for_timeout(100)
+                command = self.page.evaluate("""() => {
+                    const actions = document.querySelector('#pgmCommandDeck .pgm-cc-actions:not(.compact)');
+                    const live = actions?.querySelector('.pgm-cc-live');
+                    const buttons = [...(actions?.querySelectorAll('button') || [])];
+                    const areas = document.querySelector('#pgmCommandDeck .pgm-recorder-area-tabs');
+                    const areaButtons = [...(areas?.querySelectorAll('button[data-recorder-area]') || [])];
+                    const rect = node => {
+                        const r = node.getBoundingClientRect();
+                        return {left:r.left,right:r.right,top:r.top,width:r.width,height:r.height,
+                                scrollWidth:node.scrollWidth,clientWidth:node.clientWidth};
+                    };
+                    return {
+                        viewport: innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        actions: actions ? rect(actions) : null,
+                        live: live ? rect(live) : null,
+                        buttons: buttons.map(rect),
+                        areas: areas ? rect(areas) : null,
+                        areaButtons: areaButtons.map(rect)
+                    };
+                }""")
+                self.assertLessEqual(command["document"], width + 1,
+                                     "command center must not create page-level horizontal overflow")
+                self.assertIsNotNone(command["actions"])
+                self.assertEqual(len(command["buttons"]), 3,
+                                 "command center should keep three primary actions")
+                button_tops = [item["top"] for item in command["buttons"]]
+                self.assertLessEqual(max(button_tops) - min(button_tops), 1.5,
+                                     "command actions must share one row")
+                for item in command["buttons"]:
+                    self.assertGreater(item["width"], 55)
+                    self.assertLessEqual(item["right"], command["actions"]["right"] + 1)
+                    self.assertLessEqual(item["scrollWidth"], item["clientWidth"] + 2,
+                                         "command action label must fit without clipping")
+
+                self.assertIsNotNone(command["areas"])
+                self.assertEqual(len(command["areaButtons"]), 9,
+                                 "flight recorder should show all nine areas")
+                area_tops = [item["top"] for item in command["areaButtons"]]
+                self.assertLessEqual(max(area_tops) - min(area_tops), 1.5,
+                                     "nine area selectors must stay on one horizontal line")
+                self.assertLessEqual(command["areas"]["scrollWidth"],
+                                     command["areas"]["clientWidth"] + 2,
+                                     "all nine area selectors must fit the recorder bar")
+
+                if width <= 700:
+                    self.assertLess(command["live"]["top"], min(button_tops),
+                                    "live connection state should sit above the three actions")
+
+        # Weather section links and graph metrics use the same one-row tab language.
+        for width in (390, 1366):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            self.page.locator('#mainTabs .tab[data-view="weather"]').click()
+            self.page.wait_for_timeout(180)
+            weather = self.page.evaluate("""() => {
+                const nav = document.querySelector('#weather .weather-section-nav');
+                const links = [...(nav?.querySelectorAll('a') || [])];
+                const metrics = document.querySelector('#weatherMetricTabs');
+                const metricButtons = [...(metrics?.querySelectorAll('button') || [])];
+                const tops = nodes => nodes.map(n => n.getBoundingClientRect().top);
+                return {
+                    document: document.documentElement.scrollWidth,
+                    navWrap: nav ? getComputedStyle(nav).flexWrap : '',
+                    navTops: tops(links),
+                    metricDisplay: metrics ? getComputedStyle(metrics).display : '',
+                    metricColumns: metrics ? getComputedStyle(metrics).gridTemplateColumns.split(' ').length : 0,
+                    metricTops: tops(metricButtons),
+                    metricWidths: metricButtons.map(n => n.getBoundingClientRect().width)
+                };
+            }""")
+            self.assertLessEqual(weather["document"], width + 1)
+            self.assertGreaterEqual(len(weather["navTops"]), 5)
+            self.assertLessEqual(max(weather["navTops"]) - min(weather["navTops"]), 1.5,
+                                 "weather section navigation should stay in one swipeable row")
+            self.assertEqual(weather["navWrap"], "nowrap")
+            self.assertEqual(len(weather["metricTops"]), 4)
+            self.assertLessEqual(max(weather["metricTops"]) - min(weather["metricTops"]), 1.5,
+                                 "weather graph metric selectors should stay on one row")
+            self.assertEqual(weather["metricDisplay"], "grid")
+            self.assertEqual(weather["metricColumns"], 4)
+            self.assertLess(max(weather["metricWidths"]) - min(weather["metricWidths"]), 2,
+                            "weather metric selectors should have equal widths")
+
+        # Advanced monitor uses five balanced columns on wide screens and one
+        # readable horizontal swipe row on phones.
+        for width in (390, 1366):
+            self.page.set_viewport_size({"width": width, "height": 844})
+            self.page.locator('#mainTabs .tab[data-view="advanced-monitor"]').click()
+            self.page.wait_for_selector("#advSubtabs .adv-subtab", timeout=15000)
+            self.page.wait_for_timeout(100)
+            advanced = self.page.evaluate("""() => {
+                const nav = document.querySelector('#advSubtabs');
+                const tabs = [...(nav?.querySelectorAll('.adv-subtab') || [])];
+                const tops = tabs.map(n => n.getBoundingClientRect().top);
+                return {
+                    document: document.documentElement.scrollWidth,
+                    count: tabs.length,
+                    display: nav ? getComputedStyle(nav).display : '',
+                    overflowX: nav ? getComputedStyle(nav).overflowX : '',
+                    tops
+                };
+            }""")
+            self.assertLessEqual(advanced["document"], width + 1)
+            self.assertEqual(advanced["count"], 5)
+            self.assertLessEqual(max(advanced["tops"]) - min(advanced["tops"]), 1.5,
+                                 "advanced monitor categories should share one aligned row")
+            self.assertEqual(advanced["display"], "grid" if width > 700 else "flex")
+
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
