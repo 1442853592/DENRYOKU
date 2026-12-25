@@ -865,6 +865,55 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertGreaterEqual(advanced["subtabCaption"], 10)
         self.assertNotEqual(advanced["quickPosition"], "sticky")
 
+    def test_final_device_layout_bounds_across_pc_tablet_and_phone(self) -> None:
+        # Verify the last-loaded layout layer at wide PC, laptop, tablet and phone sizes.
+        for width in (1920, 1440, 1280, 1024, 900, 821, 820, 768, 701, 700, 430, 390, 360):
+            with self.subTest(viewport_width=width):
+                self.page.set_viewport_size({"width": width, "height": 900})
+                self.page.wait_for_timeout(80)
+                metrics = self.page.evaluate("""() => {
+                    const main = document.querySelector('main');
+                    const header = document.querySelector('header');
+                    const nav = document.querySelector('#mainTabs');
+                    const grid = document.querySelector('#overview .grid2');
+                    const kpis = document.querySelector('#overview .kpis');
+                    const meta = document.querySelector('#overview .balance-history-note');
+                    return {
+                        viewport: innerWidth,
+                        document: document.documentElement.scrollWidth,
+                        main: main.getBoundingClientRect().width,
+                        header: header.getBoundingClientRect().width,
+                        nav: nav.getBoundingClientRect().width,
+                        gridColumns: getComputedStyle(grid).gridTemplateColumns.split(' ').length,
+                        kpiColumns: getComputedStyle(kpis).gridTemplateColumns.split(' ').length,
+                        metaFont: meta ? parseFloat(getComputedStyle(meta).fontSize) : 0,
+                    };
+                }""")
+                self.assertLessEqual(metrics["document"], width + 1,
+                                     "the full page must not scroll horizontally")
+                self.assertLessEqual(metrics["main"], width + 1,
+                                     "main content must stay within the device viewport")
+                self.assertLessEqual(metrics["header"], width + 1,
+                                     "the header must stay within the device viewport")
+                self.assertLessEqual(metrics["nav"], width + 1,
+                                     "main navigation must stay within the device viewport")
+                self.assertGreaterEqual(metrics["metaFont"], 12,
+                                        "secondary data labels must remain readable")
+
+                if width <= 1024:
+                    self.assertEqual(metrics["kpiColumns"], 2,
+                                     "tablet and phone KPI cards should use two columns")
+                else:
+                    self.assertEqual(metrics["kpiColumns"], 4,
+                                     "desktop KPI cards should use four balanced columns")
+
+                if width <= 820:
+                    self.assertEqual(metrics["gridColumns"], 1,
+                                     "tablet portrait and phone panels should stack")
+                else:
+                    self.assertGreaterEqual(metrics["gridColumns"], 2,
+                                            "landscape tablet and desktop panels should use two columns")
+
     def test_no_uncaught_browser_exceptions(self) -> None:
         self.page.wait_for_timeout(3500)
         self.assertEqual(self.page_errors, [], "uncaught JavaScript exceptions: " + " | ".join(self.page_errors))
