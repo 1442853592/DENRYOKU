@@ -876,7 +876,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
                     const header = document.querySelector('header');
                     const nav = document.querySelector('#mainTabs');
                     const grid = document.querySelector('#overview .grid2');
-                    const kpis = document.querySelector('#overview .kpis');
+                    const kpis = document.querySelector('.kpis');
                     const meta = document.querySelector('#overview .balance-history-note');
                     return {
                         viewport: innerWidth,
