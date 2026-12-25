@@ -868,44 +868,43 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(details.text_content().strip(), "根拠・AI分析")
         self.assertFalse(self.page.locator("#siteAiDetailsPanel").is_visible())
 
-    def test_area_supply_is_one_nine_area_matrix_and_tokyo_detail_remains(self) -> None:
+    def test_area_supply_uses_one_area_selector_and_one_merged_table(self) -> None:
         self.page.set_viewport_size({"width": 390, "height": 844})
         self.page.locator('#mainTabs .tab[data-view="area"]').click()
         self.page.wait_for_selector("#areaUnifiedTable tbody tr", timeout=20000)
         self.page.wait_for_function(
-            "() => document.querySelectorAll('#areaUnifiedTable thead th').length === 10",
+            "() => document.querySelectorAll('#areaUnifiedTable thead th').length === 4",
             timeout=20000,
         )
 
-        fixed_labels = self.page.locator("#areaDetail tr th:first-child").all_text_contents()
+        balance_labels = self.page.locator("#areaDetail tr.area-balance-row th:first-child").all_text_contents()
         self.assertEqual(
-            fixed_labels[:5],
+            balance_labels,
             ["エリア需要", "供給力", "エリア予備力", "エリア予備率", "広域予備率（ブロック）"],
             "the five original OCCTO area demand / reserve rows must remain unchanged",
         )
         self.assertGreaterEqual(self.page.locator("#areaDetail tr").count(), 20)
-        self.assertEqual(self.page.locator("#areaUnifiedTable thead th").count(), 10)
-        self.assertFalse(self.page.locator("#areaLatestGenerationRows").count())
+        self.assertEqual(self.page.locator("#area table").count(), 1)
+        self.assertFalse(self.page.locator("#areaGenerationDetailRows").count())
+        self.assertFalse(self.page.locator(".area-generation-panel").count())
         self.assertTrue(self.page.locator("#areaGenerationMeta").is_visible())
-        self.assertTrue(self.page.locator("#areaGenerationDetailRows tr").count() >= 5)
-        self.assertIn("東京", self.page.locator("#areaGenerationDetailTitle").text_content())
-        self.assertIn("対象", self.page.locator("#areaGenerationDetailMeta").text_content())
+        self.assertIn("東京", self.page.locator("#areaSelectedName").text_content())
+        self.assertIn("対象", self.page.locator("#areaUnifiedTable tbody").text_content())
 
-        # The area selector controls only the lower fuel-detail panel; the
-        # unified nine-area table and its five fixed item labels remain stable.
+        # One area selector changes both the balance rows and generation details in place.
         selector = self.page.locator("#areaSelect")
         options = selector.locator("option").evaluate_all("(nodes) => nodes.map(node => node.value)")
         self.assertEqual(len(options), 9)
         self.assertEqual(selector.input_value(), "東京")
         selector.select_option("北海道")
-        self.assertIn("北海道", self.page.locator("#areaGenerationDetailTitle").text_content())
-        fixed_after = self.page.locator("#areaDetail tr th:first-child").all_text_contents()
-        self.assertEqual(fixed_after[:5], fixed_labels[:5])
+        self.assertEqual(self.page.locator("#areaSelectedName").text_content(), "北海道")
+        balance_after = self.page.locator("#areaDetail tr.area-balance-row th:first-child").all_text_contents()
+        self.assertEqual(balance_after, balance_labels)
 
         self.assertLessEqual(
             self.page.evaluate("document.documentElement.scrollWidth"),
             391,
-            "the unified area table must scroll internally rather than widen the phone page",
+            "the merged area table must scroll internally rather than widen the phone page",
         )
 
     def test_mobile_unified_experience_layer_keeps_controls_readable_and_contained(self) -> None:
