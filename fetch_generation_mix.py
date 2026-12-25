@@ -266,7 +266,10 @@ def main():
                     if source_type == "official"
                     else "Japanese Electricity Market Data Hub（公式未対応エリアの代替CSV）"
                 )
-                warning = source_warning if source_type != "official" else None
+                warning = source_warning if source_type != "official" else (
+                    "公式燃料別実績に未公表・欠測項目があるため、発電合計は未算出"
+                    if newest.get("generation") is None else None
+                )
                 latest.append({
                     **newest, "sourceUrl": url, "sourceName": source_name,
                     "sourceType": source_type, "sourceUpdated": None,

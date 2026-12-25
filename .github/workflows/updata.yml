@@ -571,8 +571,12 @@ jobs:
           if not isinstance(latest, list) or {r.get("area") for r in latest} != expected:
               raise SystemExit("発電実績の最新コマが9エリア揃っていません")
           for row in latest:
-              if not row.get("ts") or row.get("generation") is None:
-                  raise SystemExit(f"{row.get('area')}: 発電実績合計または対象時刻がありません")
+              if not row.get("ts"):
+                  raise SystemExit(f"{row.get('area')}: 発電実績の対象時刻がありません")
+              if row.get("generation") is None and not (
+                  row.get("sourceType") == "official" and row.get("warning")
+              ):
+                  raise SystemExit(f"{row.get('area')}: 発電実績合計の欠損理由が明示されていません")
               for key in ("generation", "solar", "wind", "hydro", "thermal", "nuclear", "geothermal", "biomass"):
                   value = row.get(key)
                   if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):
