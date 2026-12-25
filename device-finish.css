@@ -761,3 +761,86 @@ body[data-pgm-theme] :is(button, .btn, a, input, select, textarea, [tabindex]):f
     font-size: 12px !important;
   }
 }
+
+
+/* PGM_WORKSPACE_TAB_ALIGNMENT_HOTFIX_20261225
+   Keep the Intelligence actions on one row at tablet widths and make the
+   advanced-monitor category rail a true single horizontal track on phones.
+   This is intentionally the final responsive layer to beat legacy rules. */
+@media (max-width: 760px) {
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions {
+    display: grid !important;
+    grid-template-columns: minmax(0,1.28fr) minmax(0,1.14fr) minmax(64px,.72fr) !important;
+    grid-template-rows: auto auto !important;
+    align-items: stretch !important;
+    justify-content: stretch !important;
+    flex-wrap: nowrap !important;
+    gap: 5px !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 5px !important;
+  }
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions .site-ai-live {
+    grid-column: 1 / -1 !important;
+    grid-row: 1 !important;
+    justify-self: start !important;
+    margin: 0 2px 1px !important;
+  }
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions #siteAiDetails { grid-column: 1 !important; grid-row: 2 !important; }
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions #siteAiAnalyze { grid-column: 2 !important; grid-row: 2 !important; }
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions #siteAiAnalyzeAll { grid-column: 3 !important; grid-row: 2 !important; }
+  body[data-pgm-theme] #siteIntelligence .site-ai-rail .site-ai-actions button {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px !important;
+    padding: 7px 3px !important;
+    font-size: clamp(8.5px,2.25vw,10px) !important;
+    line-height: 1.2 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  body[data-pgm-theme] #advSubtabs.adv-subtabs {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: stretch !important;
+    justify-content: flex-start !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+    overscroll-behavior-x: contain !important;
+    -webkit-overflow-scrolling: touch !important;
+    scrollbar-width: thin !important;
+  }
+  body[data-pgm-theme] #advSubtabs.adv-subtabs > .adv-subtab {
+    display: flex !important;
+    flex: 0 0 122px !important;
+    width: 122px !important;
+    min-width: 122px !important;
+    max-width: 122px !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+  }
+}
+@media (min-width: 761px) {
+  body[data-pgm-theme] #advSubtabs.adv-subtabs {
+    display: grid !important;
+    grid-template-columns: repeat(5,minmax(0,1fr)) !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    overflow: visible !important;
+  }
+  body[data-pgm-theme] #advSubtabs.adv-subtabs > .adv-subtab {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+}
