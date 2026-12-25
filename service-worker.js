@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v169-area-unified';
+const VERSION='pgm-pwa-v170-weekly-icon-cache-refresh';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -23,7 +23,7 @@ const SHELL_FILES=[
  'site-clarity.css?v=20261224-pc-responsive1',
  'grid-command-center.css?v=20261224-pc-responsive1',
  'site-experience.css?v=20261224-pc-responsive1',
- 'weather-center.css?v=20261224-pc-responsive1',
+ 'weather-center.css?v=20261225-weekly-icon-centered-v2',
  'site-layout-lock.css?v=20261224-pc-responsive1',
  'site-typography.css?v=20261224-pc-responsive1',
  'site-readability.css?v=20261224-pc-responsive1',
