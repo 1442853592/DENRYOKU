@@ -1,0 +1,314 @@
+/* PGM unified control bars — visual-only layer for navigation and tab groups. */
+:root{
+ --pgm-control-edge:color-mix(in srgb,var(--cyan) 25%,var(--line));
+ --pgm-control-surface:color-mix(in srgb,var(--bg) 38%,var(--panel2));
+ --pgm-control-selected:color-mix(in srgb,var(--cyan) 17%,var(--panel2));
+}
+
+/* National Integrated Command Center: live state + three aligned actions. */
+#pgmCommandDeck .pgm-cc-head{
+ align-items:center;
+ gap:12px;
+}
+#pgmCommandDeck .pgm-cc-actions:not(.compact){
+ display:flex;
+ align-items:center;
+ justify-content:flex-end;
+ flex-wrap:nowrap;
+ gap:4px;
+ min-width:0;
+ padding:4px;
+ border:1px solid var(--pgm-control-edge);
+ border-radius:11px;
+ background:var(--pgm-control-surface);
+}
+#pgmCommandDeck .pgm-cc-actions:not(.compact) .pgm-cc-live{
+ flex:0 0 auto;
+ margin:0 3px 0 2px;
+ padding:5px 7px;
+ border:1px solid color-mix(in srgb,var(--cc-accent) 22%,var(--cc-line));
+ border-radius:7px;
+ background:color-mix(in srgb,var(--cc-accent) 6%,transparent);
+ white-space:nowrap;
+}
+#pgmCommandDeck .pgm-cc-actions:not(.compact) button{
+ flex:0 0 auto;
+ min-width:0;
+ min-height:35px;
+ padding:7px 10px;
+ border-radius:7px;
+ font-size:10px;
+ line-height:1.2;
+ white-space:nowrap;
+ box-shadow:none;
+}
+#pgmCommandDeck .pgm-cc-actions:not(.compact) #pgmBriefingAI{
+ box-shadow:0 2px 10px color-mix(in srgb,var(--cc-accent) 15%,transparent);
+}
+#pgmCommandDeck .pgm-cc-actions.compact{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:5px;
+ padding:4px;
+ border:1px solid color-mix(in srgb,var(--cc-line) 82%,var(--cc-accent));
+ border-radius:9px;
+ background:color-mix(in srgb,var(--cc-bg) 35%,var(--cc-panel));
+}
+#pgmCommandDeck .pgm-cc-actions.compact button{
+ width:100%;
+ min-width:0;
+ min-height:36px;
+ padding:6px 7px;
+ border-radius:7px;
+ font-size:10px;
+ white-space:nowrap;
+}
+
+/* Flight recorder: nine areas are equal-width segments, never a broken row. */
+#pgmCommandDeck .pgm-recorder-area-tabs{
+ display:grid;
+ grid-template-columns:repeat(9,minmax(0,1fr));
+ align-items:stretch;
+ gap:4px;
+ width:100%;
+ max-width:100%;
+ min-width:0;
+ margin:9px 0 8px;
+ padding:5px;
+ border:1px solid var(--pgm-control-edge);
+ border-radius:10px;
+ background:var(--pgm-control-surface);
+ overflow:visible;
+}
+#pgmCommandDeck .pgm-recorder-area-tab{
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ width:100%;
+ min-width:0;
+ min-height:34px;
+ padding:5px 2px;
+ border:1px solid transparent;
+ border-radius:7px;
+ background:transparent;
+ color:var(--cc-muted);
+ font-size:10px;
+ font-weight:800;
+ line-height:1.2;
+ letter-spacing:-.025em;
+ text-align:center;
+ white-space:nowrap;
+ box-shadow:none;
+}
+#pgmCommandDeck .pgm-recorder-area-tab:hover,
+#pgmCommandDeck .pgm-recorder-area-tab:focus-visible{
+ border-color:var(--cc-accent);
+ color:var(--cc-text);
+ background:color-mix(in srgb,var(--cc-accent) 7%,var(--cc-panel));
+}
+#pgmCommandDeck .pgm-recorder-area-tab.is-active{
+ border-color:color-mix(in srgb,var(--cc-accent) 65%,var(--cc-line));
+ background:linear-gradient(180deg,color-mix(in srgb,var(--cc-accent) 20%,var(--cc-panel2)),color-mix(in srgb,var(--cc-accent) 10%,var(--cc-panel)));
+ color:var(--cc-text);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc-accent) 12%,transparent);
+}
+
+/* Consistent compact navigation language for the other workspaces. */
+#weather .weather-section-nav{
+ display:flex;
+ flex-wrap:nowrap;
+ align-items:center;
+ gap:5px;
+ max-width:100%;
+ min-width:0;
+ padding:5px;
+ border:1px solid var(--pgm-control-edge);
+ border-radius:10px;
+ background:var(--pgm-control-surface);
+ overflow-x:auto;
+ overflow-y:hidden;
+ overscroll-behavior-x:contain;
+ -webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;
+}
+#weather .weather-section-nav a{
+ flex:0 0 auto;
+ min-height:35px;
+ padding:7px 10px;
+ border:1px solid transparent;
+ border-radius:7px;
+ background:color-mix(in srgb,var(--panel2) 78%,transparent);
+ color:var(--text);
+ font-size:11px;
+ font-weight:750;
+ white-space:nowrap;
+}
+#weather .weather-section-nav a:hover,
+#weather .weather-section-nav a:focus-visible{
+ border-color:var(--pgm-control-edge);
+ background:var(--pgm-control-selected);
+}
+#weather .weather-detail-tabs#weatherMetricTabs{
+ display:grid;
+ grid-template-columns:repeat(4,minmax(0,1fr));
+ gap:4px;
+ width:100%;
+ min-width:0;
+ padding:4px;
+ border:1px solid var(--pgm-control-edge);
+ border-radius:10px;
+ background:var(--pgm-control-surface);
+}
+#weather .weather-detail-tabs#weatherMetricTabs button{
+ width:100%;
+ min-width:0;
+ min-height:38px;
+ padding:6px 4px;
+ border:1px solid transparent;
+ border-radius:7px;
+ background:transparent;
+ color:var(--muted);
+ font-size:11px;
+ font-weight:780;
+ white-space:nowrap;
+ box-shadow:none;
+}
+#weather .weather-detail-tabs#weatherMetricTabs button[aria-pressed="true"]{
+ border-color:color-mix(in srgb,var(--cyan) 52%,var(--line));
+ background:var(--pgm-control-selected);
+ color:var(--text);
+ box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cyan) 10%,transparent);
+}
+
+/* Advanced-monitor categories: equal columns when they fit; swipe on phones. */
+body[data-pgm-theme] #advSubtabs.adv-subtabs{
+ display:grid;
+ grid-template-columns:repeat(5,minmax(0,1fr));
+ align-items:stretch;
+ gap:6px;
+ min-width:0;
+}
+body[data-pgm-theme] #advSubtabs .adv-subtab{
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:flex-start;
+ width:100%;
+ min-width:0;
+ min-height:52px;
+ padding:8px 10px;
+ border-radius:8px;
+}
+body[data-pgm-theme] #advSubtabs .adv-subtab b,
+body[data-pgm-theme] #advSubtabs .adv-subtab small{
+ max-width:100%;
+ overflow-wrap:anywhere;
+ white-space:normal;
+}
+body[data-pgm-theme] #advSubtabs .adv-subtab b{font-size:11px;line-height:1.3}
+body[data-pgm-theme] #advSubtabs .adv-subtab small{font-size:9px;line-height:1.35}
+
+/* The chart toggles are filters, not navigation; retain their semantics. */
+body[data-pgm-theme] .balance-controls{
+ align-items:center;
+ gap:5px;
+}
+body[data-pgm-theme] .balance-controls .balance-toggle{
+ min-height:34px;
+ padding:6px 10px;
+ border:1px solid var(--pgm-control-edge);
+ border-radius:7px;
+ background:var(--pgm-control-surface);
+ color:var(--text);
+ font-size:10px;
+ font-weight:760;
+}
+body[data-pgm-theme] .balance-controls .balance-toggle[aria-pressed="true"]{
+ border-color:color-mix(in srgb,var(--cyan) 58%,var(--line));
+ background:var(--pgm-control-selected);
+ color:var(--text);
+}
+body[data-pgm-theme] .balance-controls .balance-toggle[aria-pressed="false"]{
+ opacity:.55;
+}
+
+/* Mobile: status lines stay separate; action/tab rows remain aligned. */
+@media(max-width:700px){
+ #pgmCommandDeck .pgm-cc-head{
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:8px;
+ }
+ #pgmCommandDeck .pgm-cc-brand{min-width:0}
+ #pgmCommandDeck .pgm-cc-actions:not(.compact){
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:auto auto;
+  align-items:stretch;
+  justify-content:stretch;
+  gap:4px;
+  width:100%;
+  padding:5px;
+ }
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) .pgm-cc-live{
+  grid-column:1/-1;
+  grid-row:1;
+  justify-self:start;
+  margin:0 2px 1px;
+  padding:3px 4px;
+  border:0;
+  background:transparent;
+ }
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) #pgmCommandSync{grid-column:1;grid-row:2}
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) #pgmBriefingAI{grid-column:2;grid-row:2}
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) #pgmScreenMode{grid-column:3;grid-row:2}
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) button{
+  width:100%;
+  min-width:0;
+  min-height:40px;
+  padding:7px 3px;
+  font-size:clamp(9px,2.45vw,10px);
+  overflow:hidden;
+  text-overflow:ellipsis;
+ }
+ #pgmCommandDeck .pgm-recorder-area-tabs{gap:3px;padding:4px}
+ #pgmCommandDeck .pgm-recorder-area-tab{
+  min-height:33px;
+  padding-inline:1px;
+  font-size:clamp(8px,2.3vw,9px);
+ }
+ #weather .weather-section-nav{gap:4px;padding:4px}
+ #weather .weather-section-nav a{min-height:34px;padding:6px 9px;font-size:10px}
+ #weather .weather-detail-tabs#weatherMetricTabs{gap:3px;padding:4px}
+ #weather .weather-detail-tabs#weatherMetricTabs button{min-height:36px;padding:5px 2px;font-size:10px}
+ body[data-pgm-theme] #advSubtabs.adv-subtabs{
+  display:flex;
+  flex-wrap:nowrap;
+  align-items:stretch;
+  gap:5px;
+  max-width:100%;
+  overflow-x:auto;
+  overflow-y:hidden;
+  overscroll-behavior-x:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+ }
+ body[data-pgm-theme] #advSubtabs .adv-subtab{
+  flex:0 0 122px;
+  width:122px;
+  min-width:122px;
+  min-height:48px;
+  padding:7px 8px;
+ }
+ body[data-pgm-theme] #advSubtabs .adv-subtab b{font-size:10px}
+ body[data-pgm-theme] #advSubtabs .adv-subtab small{font-size:8px}
+}
+@media(max-width:360px){
+ #pgmCommandDeck .pgm-cc-actions:not(.compact) button{font-size:8.5px;padding-inline:2px}
+ #pgmCommandDeck .pgm-recorder-area-tabs{gap:2px}
+ #pgmCommandDeck .pgm-recorder-area-tab{font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+ #pgmCommandDeck .pgm-recorder-area-tab,
+ #weather .weather-section-nav a{transition:none!important}
+}
