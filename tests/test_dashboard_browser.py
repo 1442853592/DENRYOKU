@@ -280,21 +280,26 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 const cardRect = card.getBoundingClientRect();
                 const slotRect = slot.getBoundingClientRect();
                 const flowRect = flow.getBoundingClientRect();
+                const cardStyle = getComputedStyle(card);
+                const paddingLeft = parseFloat(cardStyle.paddingLeft) || 0;
+                const paddingRight = parseFloat(cardStyle.paddingRight) || 0;
+                const contentLeft = cardRect.left + paddingLeft;
+                const contentWidth = cardRect.width - paddingLeft - paddingRight;
                 const result = {
-                    cardCenter: (cardRect.left + cardRect.right) / 2,
+                    contentCenter: contentLeft + contentWidth / 2,
                     slotCenter: (slotRect.left + slotRect.right) / 2,
                     flowCenter: (flowRect.left + flowRect.right) / 2,
-                    cardWidth: cardRect.width,
+                    contentWidth,
                     slotWidth: slotRect.width
                 };
                 card.remove();
                 return result;
             }""")
-            self.assertGreater(icon_centering["cardWidth"], 0, "weekly forecast test card should have layout width")
-            self.assertGreaterEqual(icon_centering["slotWidth"], icon_centering["cardWidth"] * 0.95,
-                                    "weekly weather icon slot should span the card width")
-            self.assertAlmostEqual(icon_centering["slotCenter"], icon_centering["cardCenter"], delta=1.5,
-                                   msg="daily icon slot should span and center on the card axis")
+            self.assertGreater(icon_centering["contentWidth"], 0, "weekly forecast test card should have layout width")
+            self.assertGreaterEqual(icon_centering["slotWidth"], icon_centering["contentWidth"] * 0.98,
+                                    "weekly weather icon slot should span the card content width")
+            self.assertAlmostEqual(icon_centering["slotCenter"], icon_centering["contentCenter"], delta=1.5,
+                                   msg="daily icon slot should span and center on the card content axis")
             self.assertAlmostEqual(icon_centering["flowCenter"], icon_centering["slotCenter"], delta=1.5,
                                    msg="daily weather transition group should be centered inside its full-width slot")
 
