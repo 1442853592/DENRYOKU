@@ -249,6 +249,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertIn(mobile["rainOverflow"], ("auto", "scroll"), "mobile rain timeline should scroll horizontally")
         self.assertEqual(mobile["metricColumns"], 2, "mobile current-weather metrics should use a readable two-column grid")
 
+        # Current conditions can render before the daily forecast API payload.
+        # Wait for an actual weekly card + transition group before measuring geometry.
+        self.page.wait_for_selector(
+            "#weatherDaily .weather-day .weather-day-icon .weather-weather-flow--daily",
+            timeout=20000,
+        )
+
         for viewport in ({"width": 1280, "height": 900}, {"width": 390, "height": 844}):
             self.page.set_viewport_size(viewport)
             icon_centering = self.page.locator("#weatherDaily .weather-day").first.evaluate("""card => {
