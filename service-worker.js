@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v163-tepcon-intelligence-tabs';
+const VERSION='pgm-pwa-v164-command-control-tabs';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -33,6 +33,7 @@ const SHELL_FILES=[
  'responsive-layout.css?v=20261225-view-hardguard1',
  'mobile-experience.css?v=20261225-mobile-final1',
  'device-finish.css?v=20261225-occto-block-grid1',
+ 'site-control-bars.css?v=20261225-command-tabs1',
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261224-pc-reset2',
  'weather-center.js?v=20261224-noradar1',
@@ -43,7 +44,7 @@ const SHELL_FILES=[
  'manual-update.js?v=20261222-connection-fix',
  'site-intelligence.js?v=20261225-ai-actions2',
  'site-ui.js?v=20261223-ui3',
- 'grid-command-center.js?v=20261224-recorderareas1',
+ 'grid-command-center.js?v=20261225-command-tabs1',
  'site-experience.js?v=20261224-pc-reset1',
  'site-quality-monitor.js?v=20261224-quality3',
  'site-readability.js?v=20261224-a11y4',
