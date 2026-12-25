@@ -145,6 +145,17 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertGreater(self.page.locator("#weatherDaily .weather-weather-flow").count(), 0)
         self.assertTrue(self.page.locator(".weather-forecast-grid").is_visible())
         self.assertTrue(self.page.locator(".weather-analysis-grid").is_visible())
+        self.assertLess(
+            self.page.locator("#weatherDailyPanel").evaluate("(node) => [...node.parentElement.children].indexOf(node)"),
+            self.page.locator("#weatherHourlyPanel").evaluate("(node) => [...node.parentElement.children].indexOf(node)"),
+            "weekly forecast should appear before detailed hourly forecast",
+        )
+        layout = self.page.locator(".weather-selected-layout").evaluate(
+            "(node) => getComputedStyle(node).gridTemplateColumns.split(' ').length"
+        )
+        self.assertEqual(layout, 1, "current weather should use the full available width")
+        self.assertTrue(self.page.locator("#weatherRain24Panel").is_visible())
+        self.assertTrue(self.page.locator("#weatherSourceCards").is_visible())
         self.assertTrue(self.page.locator("#weatherModelRows").is_visible())
         precipitation = self.page.locator('#weatherMetricTabs button[data-weather-metric="precipitation"]')
         precipitation.click()
