@@ -244,17 +244,20 @@ class OcctoDemandClient:
                 raise RuntimeError("OCCTOがCSV保存要求を拒否しました: " + str(root["errMessage"]))
         return response.content, response_headers
 
-    def download_all_areas_year(self, start: date, end: date) -> bytes:
-        """Download one annual CSV for all areas via the current OCCTO selector."""
+    def download_area_year(self, area: str, start: date, end: date) -> bytes:
+        """Download one area's annual daily-demand CSV using the current area selector."""
         if self.form_fields is None:
             self.open_download_screen()
+        area_config = next((item for item in AREAS if item[0] == area), None)
+        if area_config is None:
+            raise ValueError(f"未対応のOCCTOエリアです: {area}")
+        _area_name, _legacy_checkbox, area_code = area_config
         selected = replace_fields(self.form_fields or [], {
             "areaDataKnd": DAILY_DEMAND_DATA_KIND,
+            "areaNnd": area_code,
+            "areaNndHdn": area_code,
             "areaNngpFrom": start.strftime("%Y/%m/%d"),
             "areaNngpTo": end.strftime("%Y/%m/%d"),
-            # Current OCCTO form exposes one all-area checkbox rather than
-            # the former per-area checkboxes (hkd, thk, ...).
-            "allAreaSectDwld": "11",
         })
         self._post_action(selected, "print")
         ok_body, _ok_headers = self._post_action(selected, "ok")
@@ -457,7 +460,7 @@ def backfill(
     force: bool = False,
     sleep_seconds: float = 1.0,
 ) -> dict[str, Any]:
-    """Fetch one annual all-area CSV per request and resume by year."""
+    """Fetch one area's annual CSV per request and resume by area/year."""
     end_date = end_date or (datetime.now(JST).date() - timedelta(days=1))
     state = load_state()
     completed = state.get("completedRequests", {})
@@ -473,67 +476,68 @@ def backfill(
         range_end = min(date(year, 12, 31), end_date)
         if range_end < range_start:
             continue
-        key = request_key(year, "ALL")
-        previous = completed.get(key)
-        if not force and isinstance(previous, dict):
-            if year == end_date.year or str(previous.get("dateTo", "")) >= range_end.isoformat():
-                continue
-        if attempted >= max_requests:
-            state["completedRequests"] = completed
-            state["lastErrors"] = errors
-            state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
-            write_json_atomic(INDEX_PATH, state)
-            return {
-                "attempted": attempted, "successful": successful, "failed": failed,
-                "changedMonths": changed_months, "importedPoints": imported_points,
-                "complete": False, "nextRequest": key,
-            }
+        for area in AREA_NAMES:
+            key = request_key(year, area)
+            previous = completed.get(key)
+            if not force and isinstance(previous, dict):
+                if year == end_date.year or str(previous.get("dateTo", "")) >= range_end.isoformat():
+                    continue
+            if attempted >= max_requests:
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
+                write_json_atomic(INDEX_PATH, state)
+                return {
+                    "attempted": attempted, "successful": successful, "failed": failed,
+                    "changedMonths": changed_months, "importedPoints": imported_points,
+                    "complete": False, "nextRequest": key,
+                }
 
-        attempted += 1
-        fetched_at = datetime.now(JST).isoformat(timespec="seconds")
-        try:
-            client = OcctoDemandClient()
-            raw = client.download_all_areas_year(range_start, range_end)
-            rows = parse_csv_records(raw, None, range_start, range_end, fetched_at)
-            month_changes, _month_points = archive_records(rows, fetched_at)
-            areas_found = sorted({row["area"] for row in rows}, key=AREA_NAMES.index)
-            completed[key] = {
-                "area": "全9エリア", "year": year, "dateFrom": range_start.isoformat(),
-                "dateTo": range_end.isoformat(), "areas": areas_found, "points": len(rows),
-                "firstTime": min(row["time"] for row in rows),
-                "lastTime": max(row["time"] for row in rows),
-                "completedAt": fetched_at,
-            }
-            errors.pop(key, None)
-            successful += 1
-            imported_points += len(rows)
-            changed_months += month_changes
-            state["completedRequests"] = completed
-            state["lastErrors"] = errors
-            state["updatedAt"] = fetched_at
-            write_json_atomic(INDEX_PATH, state)
-            print(
-                f"[OK] OCCTO {year}: {len(rows):,} hourly rows / {len(areas_found)}/9 areas "
-                f"({min(row['time'] for row in rows)}〜{max(row['time'] for row in rows)})"
-            )
-        except Exception as exc:
-            failed += 1
-            errors[key] = {
-                "area": "全9エリア", "year": year, "at": fetched_at,
-                "error": f"{type(exc).__name__}: {exc}",
-            }
-            state["completedRequests"] = completed
-            state["lastErrors"] = errors
-            state["updatedAt"] = fetched_at
-            write_json_atomic(INDEX_PATH, state)
-            print(f"[WARN] OCCTO {year} 全エリア: {type(exc).__name__}: {exc}")
-        if sleep_seconds > 0:
-            time.sleep(sleep_seconds)
+            attempted += 1
+            fetched_at = datetime.now(JST).isoformat(timespec="seconds")
+            try:
+                client = OcctoDemandClient()
+                raw = client.download_area_year(area, range_start, range_end)
+                rows = parse_csv_records(raw, area, range_start, range_end, fetched_at)
+                month_changes, _month_points = archive_records(rows, fetched_at)
+                completed[key] = {
+                    "area": area, "year": year, "dateFrom": range_start.isoformat(),
+                    "dateTo": range_end.isoformat(), "points": len(rows),
+                    "firstTime": min(row["time"] for row in rows),
+                    "lastTime": max(row["time"] for row in rows),
+                    "completedAt": fetched_at,
+                }
+                errors.pop(key, None)
+                successful += 1
+                imported_points += len(rows)
+                changed_months += month_changes
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = fetched_at
+                write_json_atomic(INDEX_PATH, state)
+                print(
+                    f"[OK] OCCTO {year} {area}: {len(rows):,} hourly rows "
+                    f"({min(row['time'] for row in rows)}〜{max(row['time'] for row in rows)})"
+                )
+            except Exception as exc:
+                failed += 1
+                errors[key] = {
+                    "area": area, "year": year, "at": fetched_at,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = fetched_at
+                write_json_atomic(INDEX_PATH, state)
+                print(f"[WARN] OCCTO {year} {area}: {type(exc).__name__}: {exc}")
+            if sleep_seconds > 0:
+                time.sleep(sleep_seconds)
 
-    total_requests = end_date.year - 2016 + 1
+    total_requests = (end_date.year - 2016 + 1) * len(AREA_NAMES)
     is_complete = sum(
         1 for year in range(2016, end_date.year + 1)
-        if request_key(year, "ALL") in completed
+        for area in AREA_NAMES
+        if request_key(year, area) in completed
     ) >= total_requests
     previous_complete = state.get("complete")
     state["completedRequests"] = completed
