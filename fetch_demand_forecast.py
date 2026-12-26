@@ -445,7 +445,9 @@ def validate_model(samples: list[dict], weather_map: dict[str, float]) -> dict:
         return {"status": "insufficient-history", "mae": None, "mape": None, "baselineMae": None, "samples": 0}
 
     holdout_days = set(matched_days[-2:])
-    train = [sample for sample in samples if sample["date"] not in holdout_days]
+    first_holdout_day = matched_days[-2]
+    # Strict time-ordered holdout: never train on demand observations after the test dates.
+    train = [sample for sample in samples if sample["date"] < first_holdout_day]
     test = [sample for sample in samples if sample["date"] in holdout_days and sample["time"] in weather_map]
     if len(train) < 72 or len(test) < 12:
         return {"status": "insufficient-history", "mae": None, "mape": None, "baselineMae": None, "samples": len(test)}
