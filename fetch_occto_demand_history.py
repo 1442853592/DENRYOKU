@@ -87,11 +87,12 @@ def decode_json(raw: bytes) -> Any:
 
 
 class FormFields(HTMLParser):
-    """Read default hidden/input/select fields from the public download form."""
+    """Read default fields and enumerate selectable controls of the public form."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.fields: list[tuple[str, str]] = []
+        self.controls: list[dict[str, str]] = []
         self.current_select: dict[str, Any] | None = None
 
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
@@ -99,28 +100,55 @@ class FormFields(HTMLParser):
         name = values.get("name", "")
         if tag == "input" and name:
             kind = values.get("type", "text").lower()
+            item = {
+                "tag": "input", "name": name, "type": kind,
+                "value": values.get("value", ""), "checked": "checked" in values,
+                "id": values.get("id", ""),
+            }
+            self.controls.append(item)
             if kind in {"checkbox", "radio"}:
                 if "checked" in values:
                     self.fields.append((name, values.get("value", "on")))
             elif kind not in {"button", "submit", "image", "reset"}:
                 self.fields.append((name, values.get("value", "")))
         elif tag == "select" and name:
-            self.current_select = {"name": name, "value": None, "first": None}
+            self.current_select = {
+                "name": name, "value": None, "first": None, "options": [],
+                "id": values.get("id", ""),
+            }
         elif tag == "option" and self.current_select is not None:
-            option_value = values.get("value", "")
+            option = {
+                "value": values.get("value", ""), "selected": "selected" in values,
+                "label": "",
+            }
+            self.current_select["options"].append(option)
             if self.current_select["first"] is None:
-                self.current_select["first"] = option_value
-            if "selected" in values:
-                self.current_select["value"] = option_value
+                self.current_select["first"] = option["value"]
+            if option["selected"]:
+                self.current_select["value"] = option["value"]
+        elif tag == "textarea" and name:
+            self.controls.append({
+                "tag": "textarea", "name": name, "type": "textarea",
+                "value": "", "checked": False, "id": values.get("id", ""),
+            })
+
+    def handle_data(self, data: str) -> None:
+        if self.current_select is not None and self.current_select["options"]:
+            self.current_select["options"][-1]["label"] += data
 
     def handle_endtag(self, tag: str) -> None:
         if tag == "select" and self.current_select is not None:
-            value = self.current_select["value"]
+            current = self.current_select
+            value = current["value"]
             if value is None:
-                value = self.current_select["first"] or ""
-            self.fields.append((self.current_select["name"], value))
+                value = current["first"] or ""
+            self.fields.append((current["name"], value))
+            self.controls.append({
+                "tag": "select", "name": current["name"], "type": "select",
+                "value": str(value), "checked": False, "id": current["id"],
+                "options": json.dumps(current["options"], ensure_ascii=False),
+            })
             self.current_select = None
-
 
 def replace_fields(
     fields: list[tuple[str, str]], replacements: dict[str, str]
@@ -168,7 +196,10 @@ class OcctoDemandClient:
         print("[INFO] OCCTO download form fields: " + ", ".join(name for name, _value in parser.fields))
         focus = [(name, value) for name, value in parser.fields
                  if any(token in name.lower() for token in ("jyyu", "area", "ajax", "request", "download", "transition", "tab"))]
+        controls = [item for item in parser.controls
+                    if any(token in item["name"].lower() for token in ("jyyu", "area", "ajax", "request", "download", "transition", "tab"))]
         print("[INFO] OCCTO selected form values: " + repr(focus))
+        print("[INFO] OCCTO selectable form controls: " + json.dumps(controls, ensure_ascii=False))
 
     def _post_action(
         self, fields: list[tuple[str, str]], action: str
