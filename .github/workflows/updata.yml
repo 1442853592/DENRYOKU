@@ -275,7 +275,7 @@ jobs:
           timeline_start = html.find("function occtoHistoryTimeline(")
           timeline_end = html.find("\nfunction occtoSlotLabel", timeline_start)
           timeline = html[timeline_start:timeline_end]
-          if timeline_start < 0 or "slotCount=occtoMode==='day-after'?48:96" not in timeline or "startMinute=index*30" not in timeline or "sourceTime=endOfDay===1440?'24:00'" not in timeline or "Math.floor((currentMinutes+60)/30)*30+30" not in timeline:
+          if timeline_start < 0 or "slotCount=occtoHistoricalPayload&&selectedDate===occtoHistoricalDate?48:(occtoMode==='day-after'?48:96)" not in timeline or "startMinute=index*30" not in timeline or "sourceTime=endOfDay===1440?'24:00'" not in timeline or "Math.floor((currentMinutes+60)/30)*30+30" not in timeline:
               raise SystemExit("広域予備率の当日・翌日96コマ／翌々日48コマ／00:00開始の時系列計算が不正です")
           if 'id="occtoSelectTodayTomorrow"' not in html or 'id="occtoSelectToday"' in html or 'id="occtoSelectTomorrow"' in html:
               raise SystemExit("当日・翌日の統合ボタン構成が不正です")
