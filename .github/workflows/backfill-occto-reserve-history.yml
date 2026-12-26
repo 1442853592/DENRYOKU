@@ -7,7 +7,6 @@ on:
       - "backfill_occto_reserve_history.py"
       - "fetch_occto_reserve.py"
       - "rebuild_occto_reserve_history_index.py"
-      - "diagnose_occto_legacy_portal.py"
       - ".github/workflows/backfill-occto-reserve-history.yml"
   workflow_dispatch:
     inputs:
@@ -58,12 +57,6 @@ jobs:
           python fetch_occto_reserve.py --self-test
           python backfill_occto_reserve_history.py --self-test
           python rebuild_occto_reserve_history_index.py --self-test
-
-      - name: Inspect legacy OCCTO system entry point
-        if: github.event_name == 'push'
-        run: |
-          python -m pip install --disable-pip-version-check requests
-          python diagnose_occto_legacy_portal.py
 
       - name: Fetch monthly OCCTO 02 history
         run: |
