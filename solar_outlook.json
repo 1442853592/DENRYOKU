@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-26 15:58:15 JST",
+  "updated": "2026-12-26 16:00:19 JST",
   "today": "2026-12-26",
   "tomorrow": "2026-12-27",
   "dayAfterTomorrow": "2026-12-28",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -59,8 +59,8 @@
       "fetchStatus": "partial",
       "fetchState": "success",
       "error": "公式GIFから読み取れた日付分のみ表示。未読列は未掲載扱いです",
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -101,8 +101,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -148,8 +148,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -195,8 +195,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -241,8 +241,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -288,8 +288,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-27": {
           "status": "－",
@@ -334,8 +334,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -380,8 +380,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T15:58:15+09:00",
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "fetchedAt": "2026-12-26T16:00:19+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -428,7 +428,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式ページCookie取得 https://www.okiden.co.jp/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/denki/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/business-support/purchase/control/: HTTPError: HTTP Error ",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-26T15:58:15+09:00",
+      "lastAttemptAt": "2026-12-26T16:00:19+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
