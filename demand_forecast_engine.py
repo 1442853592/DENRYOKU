@@ -907,7 +907,7 @@ def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict
             elif name == "ridge":
                 pred = ridge_predict(ridge_model, stamp, series, weather, holidays, cal)
             else:
-                pred = haida_predict(haida_model, stamp, weather, holidays, cal)
+                pred = haida_predict(haida_model, stamp, weather_map, holidays, cal)
             outputs[name].append(pred)
             series[stamp] = pred
     return outputs
@@ -1104,7 +1104,7 @@ def future_weather_by_area(weather_payload: dict, area: str, now: datetime) -> d
             if not isinstance(row, dict):
                 continue
             stamp = parse_dt(row.get("time"))
-            if stamp is None or stamp <= now.replace(tzinfo=None):
+            if stamp is None:
                 continue
             stamp = stamp.replace(minute=0, second=0, microsecond=0)
             for field in WEATHER_FIELDS + ("precipitation_probability",):
@@ -1138,6 +1138,8 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
     calendar_model, ridge_model, haida_model, demand_map = fit_candidates(samples, weather_history, holidays)
     start = now.replace(tzinfo=None, minute=0, second=0, microsecond=0) + timedelta(hours=1)
     weather_future = future_weather_by_area(weather_payload, area, now)
+    prediction_weather = dict(weather_history)
+    prediction_weather.update(weather_future)
     series_by_model = {name: dict(demand_map) for name in MODEL_NAMES}
     forecasts = []
     for step in range(FORECAST_HOURS):
@@ -1148,7 +1150,7 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
             "calendar": cal,
             "lag": lag_predict(series_by_model["lag"], stamp, cal),
             "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], weather, holidays, cal),
-            "haida": haida_predict(haida_model, stamp, weather, holidays, cal),
+            "haida": haida_predict(haida_model, stamp, prediction_weather, holidays, cal),
         }
         horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
         horizon_weights = weights_by_horizon.get(horizon_key, weights)
@@ -1186,7 +1188,7 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
                     "calendar": cal,
                     "lag": candidates["lag"],
                     "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], shifted_weather, holidays, cal),
-                    "haida": haida_predict(haida_model, stamp, shifted_weather, holidays, cal),
+                    "haida": haida_predict(haida_model, stamp, {**prediction_weather, stamp: shifted_weather}, holidays, cal),
                 }
                 shifted_prediction = sum(step_weights.get(name, 0.0) * shifted_candidates[name] for name in MODEL_NAMES)
                 weather_margin = max(weather_margin, abs(shifted_prediction - prediction))
