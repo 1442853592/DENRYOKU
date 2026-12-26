@@ -146,6 +146,7 @@ jobs:
               "advForecastConfidence", "advForecastSummary", "advForecastTable",
               "recoveryChecks", "recoveryCheck", "recoveryHistory",
               "weatherArea", "weatherAlerts", "weatherNow", "weatherModelRows", "weatherHourly", "weatherDaily", "weatherSourceCards", "weatherLastUpdated",
+              "dfStatus", "dfAreaSelect", "dfChart", "dfRows", "dfAccuracy", "dfValidation",
               "advOpsCards", "advOpsInsights", "advAreaBalanceRows", "advCommandUpdated",
               "advPanelVisibility", "advPanelOrder", "advShowAllPanels", "advBasicPanels",
           ]
@@ -404,7 +405,7 @@ jobs:
               raise SystemExit("HTMLから参照するローカルファイルがありません: " + ", ".join(sorted(set(missing_assets))))
           # The page and offline shell must request the exact same advanced monitor and layout files.
           sw_text = sw
-          for asset in ("advanced-monitor.js", "site-layout-lock.css", "grid-command-center.js"):
+          for asset in ("advanced-monitor.js", "site-layout-lock.css", "grid-command-center.js", "demand-forecast.js", "demand-forecast.css"):
               page_match = re.search(r'(?:src|href)="(' + re.escape(asset) + r'\?v=[^"]+)"', html)
               if not page_match:
                   raise SystemExit(f"index.html に {asset} のバージョン付き参照がありません")
