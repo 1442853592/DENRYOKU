@@ -1174,6 +1174,7 @@ def self_test() -> None:
     assert abs(sum(validation["ensembleWeights"].values()) - 1.0) < 1e-6
     assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByHorizon"].values())
     assert all("errorP90" in row for row in validation["byHorizon"].values())
+    assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByRegime"].values())
     assert date(2026, 1, 1) in holiday_calendar(date(2026, 1, 1), date(2026, 1, 2))
     print(f"[OK] forecast engine self-test: {validation['folds']} folds / {validation['samples']} samples / MAPE {validation['mape']}%")
 
