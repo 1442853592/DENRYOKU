@@ -530,6 +530,7 @@ def official_record(area: str, record: dict[str, Any], url: str, fetched_at: str
     output.update({
         "source": url,
         "sourceName": cfg["name"],
+        "defaultSourceUnit": cfg["unit"],
         "sourceUpdated": source_updated,
         "fetchedAt": fetched_at,
         "recordKind": "actual",
@@ -676,6 +677,7 @@ def build_payload(
                 "source": url,
                 "csvUrl": url if url != cfg["page"].split("#", 1)[0] else None,
                 "sourceName": cfg["name"],
+                "defaultSourceUnit": cfg["unit"],
                 "officialSource": cfg["page"],
                 "measurementInterval": f"標準{cfg['interval']}分値" if cfg["interval"] != 60 else "標準1時間値",
                 "latestMeasurementInterval": max(today_rows, key=lambda row: row["ts"]).get("measurementInterval") if today_rows else None,
@@ -713,6 +715,7 @@ def build_payload(
                 "source": url,
                 "csvUrl": url,
                 "sourceName": cfg["name"],
+                "defaultSourceUnit": cfg["unit"],
                 "officialSource": cfg["page"],
                 "measurementInterval": f"標準{cfg['interval']}分値" if cfg["interval"] != 60 else "標準1時間値",
                 "latestMeasurementInterval": None,
