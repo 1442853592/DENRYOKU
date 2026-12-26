@@ -279,7 +279,10 @@
       const regimeLabels = {normal:'通常', cold:'寒冷', hot:'高温', holiday:'祝日・祝前'};
       const activeRegime = area.forecasts?.[0]?.modelRegime;
       const regimeNote = activeRegime ? '先頭予測の状態区分：' + (regimeLabels[activeRegime] || activeRegime) + '。' : '';
-      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + regimeNote + '通常・寒冷・高温・祝日で検証サンプルが十分な区分は配分を条件別に調整。時系列順に過去foldのみで重みを学習。灰田式は時刻別の日種別・気象非線形項・日射・年次トレンドを回帰します。';
+      const trendForm = area.haidaTrendForm === 'multiplicative' ? '乗法トレンド型' : '加法トレンド型';
+      const haidaMetrics = area.haidaSelectionMetrics || {};
+      const haidaSelection = '灰田式の内側時系列検証：加法 ' + (haidaMetrics.additive == null ? '—' : number(haidaMetrics.additive, 1) + ' MAE') + ' / 乗法 ' + (haidaMetrics.multiplicative == null ? '—' : number(haidaMetrics.multiplicative, 1) + ' MAE') + '。採用 ' + trendForm + '。';
+      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + regimeNote + haidaSelection + '灰田式は P=(WE+DTW+TR)×DTH または P=(WE+DTW)×TR×DTH を時刻別に比較し、気温・湿度・日射・先行72時間の平均気温・曜日成分を分離します。通常・寒冷・高温・祝日で十分な検証サンプルがある区分は配分を条件別に調整します。';
     }
     const warning = $('dfAreaWarning');
     if (warning) {
