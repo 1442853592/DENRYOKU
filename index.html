@@ -4372,8 +4372,15 @@ async function loadOcctoReserve(){
    if(requestedMode!==occtoMode)return;
    updateOcctoModeControls();
    // 非表示タブの大型テーブルは描画せず、全国マップ用データだけ先に共有する。
-   await loadOcctoArchiveIndex();
    if($('wide-reserve')?.classList.contains('active'))renderOcctoReserve(occtoHistoricalPayload||payload);
+   // Keep the live summary responsive: the large historical index loads in
+   // parallel and only expands the date picker once it is ready.
+   loadOcctoArchiveIndex().then(()=>{
+    if(document.querySelector('#wide-reserve')?.classList.contains('active')){
+     if(occtoHistoricalPayload)renderOcctoReserve(occtoHistoricalPayload);
+     else applyOcctoArchiveDateBounds();
+    }
+   });
   }catch(error){
    if(requestedMode!==occtoMode)return;
    const existing=activeOcctoReserve();
