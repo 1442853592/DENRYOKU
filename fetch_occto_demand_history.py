@@ -339,7 +339,17 @@ def parse_csv_records(
             "sourceRetrievedAt": fetched_at,
         })
     if not records:
-        raise RuntimeError(f"{area} {start}〜{end}: CSVに需要実績の時間値がありません")
+        header = rows[header_index] if header_index is not None else []
+        sample_rows = rows[header_index + 1:header_index + 7] if header_index is not None else rows[:8]
+        nonempty_area_values = sum(
+            1 for row in rows[header_index + 1:] if area_index is not None
+            and area_index < len(row) and str(row[area_index]).strip()
+        ) if header_index is not None else 0
+        raise RuntimeError(
+            f"{area} {start}〜{end}: CSVに需要実績の時間値がありません"
+            f" (header={header!r}, areaColumn={area_index}, "
+            f"nonemptyAreaValues={nonempty_area_values}, sampleRows={sample_rows!r})"
+        )
     unique_days = {row["time"][:10] for row in records}
     if len(unique_days) < min(20, (end - start).days + 1):
         raise RuntimeError(
