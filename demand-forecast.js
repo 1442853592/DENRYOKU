@@ -276,7 +276,10 @@
         const winner = keys.reduce((best, key) => Number(values?.[key] || 0) > Number(values?.[best] || 0) ? key : best, keys[0]);
         return horizon + '：' + names[winner] + ' ' + number(Number(values?.[winner] || 0) * 100, 0) + '%';
       }).join(' / ');
-      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。時系列順に過去foldのみで重みを学習。灰田式は時刻ごとに日種別・気象非線形項・日射・年次トレンドを回帰します。';
+      const regimeLabels = {normal:'通常', cold:'寒冷', hot:'高温', holiday:'祝日・祝前'};
+      const activeRegime = area.forecasts?.[0]?.modelRegime;
+      const regimeNote = activeRegime ? '先頭予測の状態区分：' + (regimeLabels[activeRegime] || activeRegime) + '。' : '';
+      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + regimeNote + '通常・寒冷・高温・祝日で検証サンプルが十分な区分は配分を条件別に調整。時系列順に過去foldのみで重みを学習。灰田式は時刻別の日種別・気象非線形項・日射・年次トレンドを回帰します。';
     }
     const warning = $('dfAreaWarning');
     if (warning) {
