@@ -521,7 +521,7 @@ def main():
                     official_names.get(area, "一般送配電事業者公式")
                     + "・燃料種別需給実績CSV"
                     if source_type == "official"
-                    else "Japanese Electricity Market Data Hub（公式CSVとの比較用代替データ）"
+                    else "Japanese Electricity Market Data Hub（代替データ）"
                 )
                 warning_parts = []
                 if source_type != "official" and source_warning:
