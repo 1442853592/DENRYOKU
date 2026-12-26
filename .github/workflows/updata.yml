@@ -1174,6 +1174,13 @@ jobs:
                       raise SystemExit(f"{area.get('area')}: 候補モデルの比較結果がありません")
                   if not isinstance(validation.get("byHorizon"), dict) or set(validation["byHorizon"]) != {"1-24h", "25-48h", "49-72h"}:
                       raise SystemExit(f"{area.get('area')}: 予測先別の検証指標がありません")
+                  if not isinstance(validation.get("weightsByHorizon"), dict) or set(validation["weightsByHorizon"]) != {"1-24h", "25-48h", "49-72h"}:
+                      raise SystemExit(f"{area.get('area')}: 予測先別のモデル配分がありません")
+                  for horizon, horizon_weights in validation["weightsByHorizon"].items():
+                      if set(horizon_weights) != {"calendar", "lag", "ridge", "haida"} or abs(sum(horizon_weights.values()) - 1.0) > 1e-5:
+                          raise SystemExit(f"{area.get('area')}/{horizon}: 予測先別の配分合計が不正です")
+                  if any(row.get("errorP90") is None for row in validation["byHorizon"].values()):
+                      raise SystemExit(f"{area.get('area')}: 90%目標の残差幅が未計算です")
               history = area.get("history")
               if not isinstance(history, list) or len(history) > 48:
                   raise SystemExit(f"{area.get('area')}: 直近実績履歴が不正です")
