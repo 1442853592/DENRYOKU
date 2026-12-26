@@ -76,6 +76,16 @@ def decode_text(raw: bytes) -> str:
             continue
     raise ValueError("OCCTO応答の文字コードを判定できません")
 
+def decode_json(raw: bytes) -> Any:
+    """Decode JSON responses separately from the Shift-JIS CSV payload."""
+    errors = []
+    for encoding in ("utf-8-sig", "cp932", "utf-8"):
+        try:
+            return json.loads(raw.decode(encoding))
+        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+            errors.append(f"{encoding}: {exc}")
+    raise ValueError("OCCTO JSON応答を解析できません: " + " / ".join(errors))
+
 
 class FormFields(HTMLParser):
     """Read default hidden/input/select fields from the public download form."""
@@ -197,7 +207,7 @@ class OcctoDemandClient:
         self._post_action(selected, "print")
         ok_body, _ok_headers = self._post_action(selected, "ok")
         try:
-            payload = json.loads(decode_text(ok_body))
+            payload = decode_json(ok_body)
         except (ValueError, json.JSONDecodeError) as exc:
             content_type = next((value for key, value in _ok_headers.items() if key.lower() == "content-type"), "")
             sample = decode_text(ok_body[:1200]).replace("\\r", " ").replace("\\n", " ").strip()
