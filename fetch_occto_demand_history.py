@@ -145,11 +145,7 @@ class OcctoDemandClient:
     def _open(
         self, url: str, data: bytes | None = None, headers: dict[str, str] | None = None
     ) -> tuple[bytes, dict[str, str]]:
-        request_headers = {
-            "User-Agent": USER_AGENT,
-            "Accept-Language": "ja,en;q=0.8",
-            "Referer": SCREEN_URL,
-        }
+        request_headers = {"User-Agent": USER_AGENT}
         if headers:
             request_headers.update(headers)
         request = Request(url, data=data, headers=request_headers)
@@ -176,17 +172,10 @@ class OcctoDemandClient:
             ("fwExtention.actionType", "reference"),
             ("fwExtention.actionSubType", action),
         ]
-        headers = {
-            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
-        }
-        if action != "download":
-            headers.update({
-                "sdReqType": "AJAX",
-                "X-Requested-With": "XMLHttpRequest",
-                "Accept": "application/json, text/javascript, */*; q=0.01",
-            })
-        else:
-            headers["Accept"] = "text/csv, application/csv, application/octet-stream, */*"
+        # Match the public screen's browser form protocol: only the AJAX
+        # marker is added to the validation/confirmation posts. The final
+        # download is a normal form post.
+        headers = {"sdReqType": "AJAX"} if action != "download" else {}
         return self._open(SCREEN_URL, data=urlencode(pairs).encode("utf-8"), headers=headers)
 
     def download_area_year(self, area: str, start: date, end: date) -> bytes:
