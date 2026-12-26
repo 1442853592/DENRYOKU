@@ -1161,7 +1161,7 @@ jobs:
               if not isinstance(area.get("modelWeights"), dict):
                   raise SystemExit(f"{area.get('area')}: モデル配分がありません")
               weights = area["modelWeights"]
-              if set(weights) != {"calendar", "lag", "ridge"} or any(
+              if set(weights) != {"calendar", "lag", "ridge", "haida"} or any(
                   isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0
                   for value in weights.values()
               ) or abs(sum(weights.values()) - 1.0) > 1e-5:
@@ -1170,7 +1170,7 @@ jobs:
               if validation.get("status") == "validated":
                   if not isinstance(validation.get("folds"), int) or validation["folds"] < 1:
                       raise SystemExit(f"{area.get('area')}: ローリング検証fold数が不正です")
-                  if not isinstance(validation.get("candidateMetrics"), dict) or set(validation["candidateMetrics"]) != {"calendar", "lag", "ridge"}:
+                  if not isinstance(validation.get("candidateMetrics"), dict) or set(validation["candidateMetrics"]) != {"calendar", "lag", "ridge", "haida"}:
                       raise SystemExit(f"{area.get('area')}: 候補モデルの比較結果がありません")
                   if not isinstance(validation.get("byHorizon"), dict) or set(validation["byHorizon"]) != {"1-24h", "25-48h", "49-72h"}:
                       raise SystemExit(f"{area.get('area')}: 予測先別の検証指標がありません")
