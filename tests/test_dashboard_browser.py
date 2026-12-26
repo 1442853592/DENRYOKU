@@ -589,14 +589,34 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 return area?.cells?.length === 5 && block?.cells?.length === 6;
             }""", timeout=30000)
         except Exception as error:
-            diagnostic = self.page.evaluate("""() => ({
-                status: document.querySelector('#occtoStatus')?.textContent,
-                hint: document.querySelector('#occtoModeHint')?.textContent,
-                selectedAt: document.querySelector('#occtoSelectedAt')?.textContent,
-                areaRow: document.querySelector('#occtoAreaRows')?.innerHTML,
-                blockRow: document.querySelector('#occtoWideRows')?.innerHTML,
-                activeView: document.querySelector('.view.active')?.id
-            })""")
+            diagnostic = self.page.evaluate("""async () => {
+                let fileProbe;
+                try {
+                    const response = await fetch('occto_reserve.json', {cache: 'no-store'});
+                    const payload = response.ok ? await response.json() : null;
+                    fileProbe = {
+                        status: response.status,
+                        dataType: payload?.dataType,
+                        records: payload?.records?.length,
+                        blocks: payload?.blocks?.length
+                    };
+                } catch (probeError) {
+                    fileProbe = {error: String(probeError)};
+                }
+                return {
+                    status: document.querySelector('#occtoStatus')?.textContent,
+                    hint: document.querySelector('#occtoModeHint')?.textContent,
+                    selectedAt: document.querySelector('#occtoSelectedAt')?.textContent,
+                    areaRow: document.querySelector('#occtoAreaRows')?.innerHTML,
+                    blockRow: document.querySelector('#occtoWideRows')?.innerHTML,
+                    activeView: document.querySelector('.view.active')?.id,
+                    mode: typeof occtoMode !== 'undefined' ? occtoMode : 'unavailable',
+                    resolvedMode: typeof occtoResolvedMode !== 'undefined' ? occtoResolvedMode : 'unavailable',
+                    reserveRecords: typeof occtoReserve !== 'undefined' ? occtoReserve?.records?.length : 'unavailable',
+                    loadInFlight: typeof occtoLoadPromises !== 'undefined' ? Boolean(occtoLoadPromises.next) : 'unavailable',
+                    fileProbe
+                };
+            }""")
             self.fail(f"OCCTO rows were not rendered: {diagnostic}; wait error: {error}")
 
         reserve_styles = self.page.evaluate("""() => {
