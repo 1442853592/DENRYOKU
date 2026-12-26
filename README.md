@@ -117,6 +117,8 @@ Python 3.12以上とNode.jsを使用します。
 python fetch_power.py --self-test
 python fetch_demand_history.py --self-test
 python fetch_demand_forecast.py --self-test
+python fetch_demand_history.py --self-test
+python fetch_demand_forecast.py --self-test
 python fetch_occto_reserve.py --self-test
 python fetch_imbalance.py --self-test
 
