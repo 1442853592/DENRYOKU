@@ -225,8 +225,11 @@
     }
     const badge = $('dfModelBadge');
     if (badge) {
-      badge.textContent = area.weatherCalibrated ? '気温感応度 学習済み' : '需要パターン中心・気温補正未学習';
-      badge.dataset.state = area.weatherCalibrated ? 'ready' : 'partial';
+      const confidenceLabel = area.confidence === 'medium' ? '信頼度 中' : '信頼度 低';
+      const modelLabel = area.weatherCalibrated ? '気温感応度 学習済み' : '気温補正未学習';
+      badge.textContent = confidenceLabel + ' · ' + modelLabel;
+      badge.dataset.state = area.confidence === 'medium' ? 'ready' : 'partial';
+      badge.setAttribute('aria-label', confidenceLabel + '。' + modelLabel);
     }
     const generated = stampLabel(state.payload.generatedAt);
     showMessage('更新 ' + generated + ' JST · 予測 ' + state.payload.horizonHours + '時間 · ' + (area.historyDays || 0) + '日分の需要履歴');
