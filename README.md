@@ -66,6 +66,8 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 - 広域予備率履歴はブロック番号ではなく、北海道・東北・東京など構成エリア名を行見出しにして表示します。同一ブロックに属するエリアは同じ公表広域予備率になります。
 - エリア別予備率は参考値として `エリア予備力(MW) ÷ エリア需要(MW) × 100` で算出します。広域予備率はOCCTO公表CSVの値をそのまま表示し、再計算しません。
 - 沖縄のブロック・エリアは表示対象外です。
+- 過去の02履歴は `.github/workflows/backfill-occto-reserve-history.yml` と `backfill_occto_reserve_history.py` で月単位に取得します。1回のCSV要求は31日以内に分割し、`occto_reserve_history/YYYY-MM-DD.json` の `sources.02` に保存します。取得済み月と失敗月を `backfill_02_state.json` に記録し、次回は未完了月から再開します。既存の `sources.05`（翌々日）履歴は上書きしません。
+- OCCTO公式ダウンロード画面は最大31日間、開始日は前年度4月以降に制限されています。2026年12月26日時点でこの画面から指定できる最古日は2025年4月1日です。そのため、このCSV画面を使った2016年までの取得はできません。広域予備率Web公表システムの公開は2022年3月24日であり、2016年分は別の歴史資料・データ源が必要です。
 
 ### 3. インバランス料金（ICS公式）
 
@@ -82,7 +84,7 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 
 ## 自動更新
 
-`.github/workflows/updata.yml` が5分間隔で実行します。
+`.github/workflows/updata.yml` が5分間隔で実行します。広域予備率02の過去履歴は `.github/workflows/backfill-occto-reserve-history.yml` が時間分割で取得します。
 
 - 9エリアの公式CSVをエリア別に取得・検証（実績間隔は元データを保持）
 - OCCTO公式CSV（情報種別02）を取得・検証
@@ -113,6 +115,7 @@ fetch_generation_mix.py          # 9エリアの電源別発電実績・品質�
 generation_mix.json              # 採用ソース・鮮度・品質・修正検知
 generation_history/YYYY-MM-DD.json # 発電実績の日別履歴と修正履歴
 fetch_occto_reserve.py           # OCCTO公式広域予備率CSV取得
+backfill_occto_reserve_history.py # OCCTO 02広域予備率履歴の月別バックフィル
 fetch_imbalance.py               # ICS公式インバランスCSV取得
 data.json                        # 9エリアの需給・発電データ
 occto_reserve.json                # OCCTO広域予備率・取得元メタデータ
