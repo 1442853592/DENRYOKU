@@ -30,7 +30,8 @@ WEATHER_DELAY_DAYS = 5
 WEATHER_REFRESH_HOURS = 20
 WEATHER_REFRESH_TAIL_DAYS = 14
 WEATHER_CHUNK_DAYS = 90
-MODEL_NAMES = ("calendar", "lag", "ridge")
+MODEL_NAMES = ("calendar", "lag", "ridge", "haida")
+NEUTRAL_WEIGHTS = {"calendar": 0.25, "lag": 0.25, "ridge": 0.25, "haida": 0.25}
 WEATHER_FIELDS = (
     "temperature_2m", "relative_humidity_2m", "apparent_temperature",
     "precipitation", "wind_speed_10m", "cloud_cover", "shortwave_radiation",
@@ -543,16 +544,151 @@ def ridge_predict(model: dict | None, stamp: datetime, series: dict[datetime, fl
     return max(0.0, model["targetMean"] + model["targetScale"] * predicted_z)
 
 
+
+def standardized_ridge(x_rows: list[list[float]], targets: list[float], ridge_ratio: float = 0.08) -> dict | None:
+    if not x_rows or not targets or len(x_rows) != len(targets):
+        return None
+    width = len(x_rows[0])
+    if width == 0 or any(len(row) != width for row in x_rows):
+        return None
+    means = [sum(row[i] for row in x_rows) / len(x_rows) for i in range(width)]
+    scales = []
+    for i in range(width):
+        variance = sum((row[i] - means[i]) ** 2 for row in x_rows) / max(1, len(x_rows) - 1)
+        scales.append(math.sqrt(variance) if variance > 1e-9 else 1.0)
+    target_mean = sum(targets) / len(targets)
+    target_variance = sum((v - target_mean) ** 2 for v in targets) / max(1, len(targets) - 1)
+    target_scale = math.sqrt(target_variance) if target_variance > 1e-9 else 1.0
+    normal, rhs = [[0.0] * width for _ in range(width)], [0.0] * width
+    for row, target in zip(x_rows, targets):
+        z = [(row[i] - means[i]) / scales[i] for i in range(width)]
+        y = (target - target_mean) / target_scale
+        for i in range(width):
+            rhs[i] += z[i] * y
+            for j in range(i, width):
+                normal[i][j] += z[i] * z[j]
+    ridge = max(4.0, len(x_rows) * ridge_ratio)
+    for i in range(width):
+        for j in range(i):
+            normal[i][j] = normal[j][i]
+        normal[i][i] += ridge
+    return {"means": means, "scales": scales, "targetMean": target_mean,
+            "targetScale": target_scale, "coefficients": solve_linear(normal, rhs),
+            "trainingSamples": len(x_rows)}
+
+
+def standardized_predict(model: dict | None, features: list[float], fallback: float) -> float:
+    if not model or len(features) != len(model.get("means", [])):
+        return fallback
+    z = [(features[i] - model["means"][i]) / model["scales"][i] for i in range(len(features))]
+    return max(0.0, model["targetMean"] + model["targetScale"] *
+               sum(z[i] * model["coefficients"][i] for i in range(len(z))))
+
+
+def haida_features(stamp: datetime, weather: dict[str, float] | None,
+                   holidays: set[date], base_month_index: int, years: list[int]) -> list[float]:
+    """Hourly WE + weekday/holiday DT + annual additive/multiple trend terms."""
+    weather = weather or {}
+    temp = finite(weather.get("temperature_2m"))
+    humidity = finite(weather.get("relative_humidity_2m"))
+    apparent = finite(weather.get("apparent_temperature"))
+    solar = finite(weather.get("shortwave_radiation"))
+    precip = finite(weather.get("precipitation"))
+    wind = finite(weather.get("wind_speed_10m"))
+    cloud = finite(weather.get("cloud_cover"))
+    t = temp if temp is not None else 18.0
+    rh = humidity if humidity is not None else 60.0
+    at = apparent if apparent is not None else t
+    insolation = max(0.0, solar if solar is not None else 0.0)
+    month_index = stamp.year * 12 + stamp.month
+    elapsed_years = (month_index - base_month_index) / 12.0
+    holiday = stamp.date() in holidays
+    eve = stamp.date() + timedelta(days=1) in holidays
+    special = special_period(stamp)
+    wd = stamp.weekday()
+    features = [
+        (t - 18.0) / 10.0, ((t - 18.0) / 10.0) ** 2, ((t - 18.0) / 10.0) ** 3,
+        max(0.0, 18.0 - t) / 10.0, max(0.0, t - 24.0) / 10.0,
+        math.exp(-(((t - 8.0) / 10.0) ** 2)), math.exp(-(((t - 27.0) / 10.0) ** 2)),
+        (rh - 60.0) / 40.0, ((rh - 60.0) / 40.0) ** 2, (at - 18.0) / 10.0,
+        math.log1p(insolation) / 6.0, (math.log1p(insolation) / 6.0) ** 2,
+        math.log1p(max(0.0, precip or 0.0)), (wind or 0.0) / 10.0,
+        (cloud if cloud is not None else 50.0) / 100.0,
+        1.0 if temp is None else 0.0, 1.0 if humidity is None else 0.0,
+        1.0 if solar is None else 0.0,
+        1.0 if wd < 5 and not holiday else 0.0,
+        1.0 if wd == 5 and not holiday else 0.0,
+        1.0 if wd == 6 and not holiday else 0.0,
+        1.0 if holiday else 0.0, 1.0 if eve else 0.0,
+        1.0 if special == 1 else 0.0, 1.0 if special == 2 else 0.0,
+        1.0 if special == 3 else 0.0,
+        elapsed_years, elapsed_years * elapsed_years,
+    ]
+    # Year-level deviations implement multiple trends around the first year.
+    for year in years[1:]:
+        features.append(1.0 if stamp.year == year else 0.0)
+    return features
+
+
+def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
+                     holidays: set[date]) -> dict:
+    valid = [parse_dt(row.get("time")) for row in samples]
+    valid = [stamp for stamp in valid if stamp is not None]
+    if not valid:
+        return {"baseMonthIndex": 0, "years": [], "hours": {}, "trainedHours": 0}
+    origin = min(valid)
+    base_month_index = origin.year * 12 + origin.month
+    years = sorted({stamp.year for stamp in valid})
+    by_hour: dict[int, list[tuple[list[float], float]]] = defaultdict(list)
+    for row in samples:
+        stamp, demand = parse_dt(row.get("time")), finite(row.get("demand"))
+        if stamp is None or demand is None:
+            continue
+        by_hour[stamp.hour].append((
+            haida_features(stamp, lookup_weather(weather_map, stamp), holidays, base_month_index, years),
+            demand
+        ))
+    hourly = {}
+    for hour, rows in by_hour.items():
+        # Independent hourly equations; use conservative regularization while history is short.
+        if len(rows) < 18:
+            continue
+        model = standardized_ridge([row[0] for row in rows], [row[1] for row in rows], ridge_ratio=0.18)
+        if model:
+            hourly[str(hour)] = model
+    return {"baseMonthIndex": base_month_index, "years": years,
+            "hours": hourly, "trainedHours": len(hourly)}
+
+
+def haida_predict(model: dict, stamp: datetime, weather: dict[str, float] | None,
+                  holidays: set[date], fallback: float) -> float:
+    hourly = model.get("hours", {}).get(str(stamp.hour))
+    if not hourly:
+        return fallback
+    features = haida_features(stamp, weather, holidays, int(model.get("baseMonthIndex", 0)),
+                              list(model.get("years", [])))
+    return standardized_predict(hourly, features, fallback)
+
+
 def weighted_errors(errors_by_model: dict[str, list[float]]) -> dict[str, float]:
     usable = {name: statistics.mean(values) for name, values in errors_by_model.items() if values}
     if not usable:
-        return {"calendar": 0.45, "lag": 0.35, "ridge": 0.20}
+        return dict(NEUTRAL_WEIGHTS)
     inverse = {name: 1.0 / max(0.5, float(error)) for name, error in usable.items()}
     total = sum(inverse.values())
     weights = {name: inverse.get(name, 0.0) / total for name in MODEL_NAMES}
-    weights = {name: max(0.05, min(0.80, value)) for name, value in weights.items()}
+    weights = {name: max(0.03, min(0.82, value)) for name, value in weights.items()}
     norm = sum(weights.values())
     return {name: weights[name] / norm for name in MODEL_NAMES}
+
+
+def conformal_abs_quantile(values: list[float], coverage: float = 0.90) -> float | None:
+    """Finite-sample split-conformal quantile of absolute residuals."""
+    if not values:
+        return None
+    ordered = sorted(abs(value) for value in values)
+    rank = min(len(ordered), max(1, math.ceil((len(ordered) + 1) * coverage)))
+    return float(ordered[rank - 1])
 
 
 def metrics(actuals: list[float], predictions: list[float]) -> dict:
@@ -562,11 +698,11 @@ def metrics(actuals: list[float], predictions: list[float]) -> dict:
             "rmse": round(math.sqrt(statistics.mean([e * e for e in errors])), 3) if errors else None,
             "mape": round(mean_or_none(pct), 3) if pct else None,
             "errorP80": round(percentile(errors, 0.80), 3) if errors else None,
+            "errorP90": round(conformal_abs_quantile(errors, 0.90), 3) if errors else None,
             "samples": len(errors)}
 
-
 def fit_candidates(samples: list[dict], area_weather: dict[datetime, dict[str, float]],
-                   holidays: set[date]) -> tuple[dict, dict | None, dict[datetime, float]]:
+                   holidays: set[date]) -> tuple[dict, dict | None, dict, dict[datetime, float]]:
     demand_map: dict[datetime, float] = {}
     for row in samples:
         stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
@@ -574,12 +710,14 @@ def fit_candidates(samples: list[dict], area_weather: dict[datetime, dict[str, f
             demand_map[stamp.replace(minute=0, second=0, microsecond=0)] = value
     calendar = calendar_profile([{**row, "holiday": (parse_dt(row.get("time")).date() in holidays)}
                                  for row in samples if parse_dt(row.get("time"))])
-    return calendar, fit_ridge(samples, demand_map, area_weather, holidays), demand_map
+    ridge = fit_ridge(samples, demand_map, area_weather, holidays)
+    haida = fit_haida_hourly(samples, area_weather, holidays)
+    return calendar, ridge, haida, demand_map
 
 
 def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict[str, float]],
                  holidays: set[date], calendar_model: dict, ridge_model: dict | None,
-                 demand_map: dict[datetime, float]) -> dict[str, list[float]]:
+                 haida_model: dict, demand_map: dict[datetime, float]) -> dict[str, list[float]]:
     candidates = {name: dict(demand_map) for name in MODEL_NAMES}
     outputs = {name: [] for name in MODEL_NAMES}
     for step in range(horizon):
@@ -592,12 +730,13 @@ def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict
                 pred = cal
             elif name == "lag":
                 pred = lag_predict(series, stamp, cal)
-            else:
+            elif name == "ridge":
                 pred = ridge_predict(ridge_model, stamp, series, weather, holidays, cal)
+            else:
+                pred = haida_predict(haida_model, stamp, weather, holidays, cal)
             outputs[name].append(pred)
             series[stamp] = pred
     return outputs
-
 
 def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
                      now: datetime) -> dict:
