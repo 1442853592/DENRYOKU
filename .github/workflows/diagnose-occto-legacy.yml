@@ -1,10 +1,5 @@
 name: Diagnose OCCTO legacy public portal
 on:
-  push:
-    branches: [main]
-    paths:
-      - "diagnose_occto_legacy_portal.py"
-      - ".github/workflows/diagnose-occto-legacy.yml"
   workflow_dispatch:
 permissions:
   contents: read
