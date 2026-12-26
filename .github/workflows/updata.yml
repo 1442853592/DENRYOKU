@@ -562,25 +562,65 @@ jobs:
           python fetch_generation_mix.py
           python - <<'PY'
           import json, math
+          from datetime import datetime
           from pathlib import Path
           expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
           payload = json.loads(Path("generation_mix.json").read_text(encoding="utf-8"))
           if payload.get("schemaVersion") != 1 or payload.get("unit") != "万kW":
               raise SystemExit("generation_mix.json schema/unit is invalid")
           latest = payload.get("latestByArea")
+          statuses = payload.get("areaStatus")
           if not isinstance(latest, list) or {r.get("area") for r in latest} != expected:
               raise SystemExit("発電実績の最新コマが9エリア揃っていません")
+          if not isinstance(statuses, list) or {r.get("area") for r in statuses} != expected:
+              raise SystemExit("発電実績のエリア別取得状態が9エリア揃っていません")
           for row in latest:
-              if not row.get("ts"):
-                  raise SystemExit(f"{row.get('area')}: 発電実績の対象時刻がありません")
+              area = row.get("area")
+              if not row.get("ts") or row.get("dataTimestamp") not in (None, row.get("ts")):
+                  raise SystemExit(f"{area}: 発電実績の対象時刻が不正です")
               if row.get("generation") is None and not (
                   row.get("sourceType") == "official" and row.get("warning")
               ):
-                  raise SystemExit(f"{row.get('area')}: 発電実績合計の欠損理由が明示されていません")
+                  raise SystemExit(f"{area}: 発電実績合計の欠損理由が明示されていません")
               for key in ("generation", "solar", "wind", "hydro", "thermal", "nuclear", "geothermal", "biomass"):
                   value = row.get(key)
                   if value is not None and (isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0):
-                      raise SystemExit(f"{row.get('area')}: {key} が不正です")
+                      raise SystemExit(f"{area}: {key} が不正です")
+              if not row.get("retainedAfterFetchError"):
+                  if row.get("sourceType") not in ("official", "hub-fallback"):
+                      raise SystemExit(f"{area}: sourceType が不正です")
+                  if not str(row.get("sourceUrl", "")).startswith("https://") or not row.get("sourceName"):
+                      raise SystemExit(f"{area}: 取得元URLまたは取得元名がありません")
+                  age = row.get("ageMinutes")
+                  if isinstance(age, bool) or not isinstance(age, (int, float)) or not math.isfinite(age) or age < 0:
+                      raise SystemExit(f"{area}: データ鮮度 ageMinutes が不正です")
+                  if row.get("freshnessThresholdMinutes") != 90:
+                      raise SystemExit(f"{area}: 鮮度判定の基準値が不正です")
+                  if row.get("fetchedAt") is None:
+                      raise SystemExit(f"{area}: 取得時刻 fetchedAt がありません")
+                  quality = row.get("qualityCheck")
+                  if not isinstance(quality, dict) or quality.get("fuelBreakdownStatus") not in ("matched", "mismatch", "not-comparable"):
+                      raise SystemExit(f"{area}: 燃料別内訳の品質判定がありません")
+                  if not isinstance(quality.get("warnings"), list):
+                      raise SystemExit(f"{area}: 品質警告一覧が不正です")
+          for row in statuses:
+              if row.get("status") not in ("ok", "fallback", "stale", "error"):
+                  raise SystemExit(f"{row.get('area')}: 取得状態が不正です")
+              if row.get("sourceType") not in ("official", "hub-fallback", None):
+                  raise SystemExit(f"{row.get('area')}: 取得状態の sourceType が不正です")
+              age = row.get("ageMinutes")
+              if age is not None and (isinstance(age, bool) or not isinstance(age, (int, float)) or not math.isfinite(age) or age < 0):
+                  raise SystemExit(f"{row.get('area')}: areaStatus の ageMinutes が不正です")
+          cross_check = payload.get("demandCrossCheck")
+          if not isinstance(cross_check, dict):
+              raise SystemExit("需要データの同一コマ照合結果がありません")
+          counts = [cross_check.get(key) for key in ("consistent", "review", "notComparable")]
+          if any(isinstance(value, bool) or not isinstance(value, int) or value < 0 for value in counts):
+              raise SystemExit("需要データの同一コマ照合カウンターが不正です")
+          if sum(counts) != len(latest):
+              raise SystemExit("需要データの同一コマ照合件数が最新エリア数と一致しません")
+          if not isinstance(payload.get("revisionChanges"), list) or not isinstance(payload.get("newRevisionChanges"), list):
+              raise SystemExit("発電実績の修正履歴がありません")
           checked_archives = set()
           for row in latest:
               day = row["ts"][:10]
@@ -593,8 +633,26 @@ jobs:
                   for item in archived.get("records", [])
               ):
                   raise SystemExit(f"{day}/{row['area']}: 最新発電実績がアーカイブにありません")
+              if "revisions" not in archived or not isinstance(archived["revisions"], list):
+                  raise SystemExit(f"{day}: 修正履歴の保存領域がありません")
               checked_archives.add(day)
-          print(f"発電実績検証OK: {len(latest)}/9エリア / 48時間窓 {len(payload.get('records48h', []))}件 / 最新コマの日別アーカイブ {len(checked_archives)}日分")
+          source_counts = {
+              "official": sum(1 for row in latest if row.get("sourceType") == "official"),
+              "hubFallback": sum(1 for row in latest if row.get("sourceType") == "hub-fallback"),
+              "retained": sum(1 for row in latest if row.get("retainedAfterFetchError")),
+          }
+          age_summary = ", ".join(
+              f"{row['area']}={row.get('ageMinutes', '保持')}分"
+              for row in latest
+          )
+          print(
+              f"発電実績検証OK: {len(latest)}/9エリア / "
+              f"公式 {source_counts['official']} / 代替 {source_counts['hubFallback']} / "
+              f"前回保持 {source_counts['retained']} / "
+              f"同一コマ需要照合 {sum(counts)}件 / 修正検出 {len(payload['newRevisionChanges'])}件 / "
+              f"48時間窓 {len(payload.get('records48h', []))}件 / 鮮度(分) {age_summary} / "
+              f"日別アーカイブ {len(checked_archives)}日分"
+          )
           PY
 
       - name: Fetch and validate OCCTO unit-level generation history
