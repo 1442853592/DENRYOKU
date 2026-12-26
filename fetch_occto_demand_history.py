@@ -154,7 +154,10 @@ class OcctoDemandClient:
             request_headers.update(headers)
         request = Request(url, data=data, headers=request_headers)
         with self.opener.open(request, timeout=self.timeout) as response:
-            return response.read(), dict(response.headers.items())
+            response_headers = dict(response.headers.items())
+            response_headers["_final_url"] = response.geturl()
+            response_headers["_status"] = str(getattr(response, "status", ""))
+            return response.read(), response_headers
 
     def open_download_screen(self) -> None:
         self._open(LOGIN_URL)
@@ -207,7 +210,13 @@ class OcctoDemandClient:
         try:
             payload = json.loads(decode_text(ok_body))
         except (ValueError, json.JSONDecodeError) as exc:
-            raise RuntimeError("OCCTOのCSV保存確認応答をJSONとして読めません") from exc
+            content_type = next((value for key, value in _ok_headers.items() if key.lower() == "content-type"), "")
+            sample = decode_text(ok_body[:1200]).replace("\\r", " ").replace("\\n", " ").strip()
+            raise RuntimeError(
+                "OCCTOのCSV保存確認応答をJSONとして読めません"
+                f" (status={_ok_headers.get('_status')}, content-type={content_type}, "
+                f"url={_ok_headers.get('_final_url')}, body={sample[:700]!r})"
+            ) from exc
         root = payload.get("root", {}) if isinstance(payload, dict) else {}
         if root.get("errMessage"):
             raise RuntimeError("OCCTOが需要実績CSVの要求を拒否しました: " + str(root["errMessage"]))
