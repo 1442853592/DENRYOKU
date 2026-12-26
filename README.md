@@ -20,6 +20,15 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 - CSVに含まれない電源別項目は null のまま保持し、他エリアの比率や推計で補いません。
 - 公表供給力は `publishedSupply` に分離し、発電実績やOCCTO広域予備率の代用にしません。
 
+### 1-1. 需要予測（独自参考予測）
+
+- 取得・生成：`fetch_demand_forecast.py` → `demand_forecast.json`。画面の「需要予測」タブで9エリアの今後72時間を1時間単位で表示します。
+- 需要履歴は `data.json` と `power_history/YYYYMM.json` を統合し、エリアごとの5分・30分・1時間の元実績を1時間単位へ集約します。
+- 予測モデルは時間帯別・平日／土日別の需要プロファイルを基礎に、過去需要とOpen-Meteo ERA5-Landの気温履歴から暖房・冷房の気温感応度を学習します。直近48時間の水準変化は最大±2%に縮小して反映します。
+- 将来気温は気象タブのOpen-Meteo数値予報モデルの利用可能な中央値を使用します。気温感応度の学習履歴が不足するエリアでは気温補正を適用せず、その旨を画面に表示します。
+- 過去の一部日を検証用に分離し、MAE・MAPEを算出します。予測幅は検証誤差を基に表示し、検証履歴が不足する場合は幅を広めに設定します。
+- この予測は独自の参考値であり、一般送配電事業者・OCCTOの公式需要予測ではありません。祝日・大型連休の個別補正は未実装であり、供給力・予備率・運用判断の予測にも転用しません。
+
 ### 1-2. 電源別発電実績・品質照合
 
 - 取得・保存先：`fetch_generation_mix.py` → `generation_mix.json`、日別履歴は `generation_history/YYYY-MM-DD.json`。
@@ -76,6 +85,11 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 ```
 index.html                       # 全国モニター画面
 fetch_power.py                   # 9エリアの需要・発電実績取得
+fetch_demand_forecast.py         # 気温・曜日・時間帯を使う72時間需要予測
+demand_forecast.json             # エリア別1時間予測・検証誤差・予測幅
+weather_history.json             # 学習用の過去気温（Open-Meteo ERA5-Land）
+demand-forecast.js               # 需要予測タブのグラフ・一覧表示
+demand-forecast.css              # 需要予測画面のレスポンシブUI
 fetch_generation_mix.py          # 9エリアの電源別発電実績・品質照合
 generation_mix.json              # 採用ソース・鮮度・品質・修正検知
 generation_history/YYYY-MM-DD.json # 発電実績の日別履歴と修正履歴
