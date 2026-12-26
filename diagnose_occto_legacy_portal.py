@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Inspect the legacy OCCTO public system menu and its documented client navigation."""
 from html.parser import HTMLParser
-from urllib.parse import urljoin
+from urllib.parse import urljoin, urlparse
 import re
 import requests
 
@@ -79,7 +79,8 @@ def main():
             print(script[:10000])
     selected = ("sdMenu.js", "sdAjax.js", "sdShared.js", "sdCommon.js", "sdCommonUtil.js", "sdProtect.js", "sdLayout.js")
     for source in parser.scripts:
-        if not any(source.endswith(name) for name in selected):
+        script_path = urlparse(source).path
+        if not any(script_path.endswith(name) for name in selected):
             continue
         url = urljoin(r.url, source)
         try:
