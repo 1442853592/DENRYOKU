@@ -89,8 +89,8 @@ def main():
             print("[SCRIPT_ERROR]", url, repr(exc))
             continue
         print("[SCRIPT]", url, "bytes=", len(js))
-        if script_path.endswith("sdMenu.js"):
-            print("[FULL_SD_MENU_JS]")
+        if script_path.endswith(("sdMenu.js", "sdAjax.js", "sdCommonUtil.js", "sdCommon.js")):
+            print("[FULL_CLIENT_JS " + script_path.rsplit("/", 1)[-1] + "]")
             print(js)
         lines = js.splitlines()
         for i, line in enumerate(lines):
