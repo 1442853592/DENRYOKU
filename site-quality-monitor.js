@@ -81,11 +81,13 @@
     const mixLatest = safeArray(mix?.latestByArea);
     const fuelMismatch = mixLatest.filter((item) =>
       item?.qualityCheck?.fuelBreakdownStatus === 'mismatch').length;
+    const fuelIncomplete = mixLatest.filter((item) =>
+      item?.generation == null && item?.sourceType === 'official').length;
     const demandCrossCheck = mix?.demandCrossCheck || {};
     const demandReview = Number.isFinite(Number(demandCrossCheck.review))
       ? Number(demandCrossCheck.review) : 0;
     const revisionCount = safeArray(mix?.newRevisionChanges).length;
-    const mixReview = fuelMismatch + demandReview;
+    const mixReview = fuelMismatch + demandReview + fuelIncomplete;
     const mixState = !mix ? 'idle' : !mixAreas.length ? 'warn'
       : mixErrors.length ? 'bad'
       : mixCaution.length || mixAreas.length < 9 || mixReview ? 'warn' : 'good';
@@ -147,6 +149,7 @@
         mix ? (mixOfficial + ' / ' + mixAreas.length + ' エリアが公式ソース' +
           (mixCaution.length ? ' ・古い／代替 ' + mixCaution.length : '') +
           (fuelMismatch ? ' ・燃料内訳不一致 ' + fuelMismatch : '') +
+          (fuelIncomplete ? ' ・発電合計未算出 ' + fuelIncomplete : '') +
           (demandReview ? ' ・需要照合要確認 ' + demandReview : '') +
           (revisionCount ? ' ・公表値修正 ' + revisionCount : '') +
           (mixErrors.length ? ' ・エラー ' + mixErrors.length : '')) :
