@@ -469,11 +469,14 @@ def backfill(
 
     total_requests = (end_date.year - 2016 + 1) * len(AREA_NAMES)
     is_complete = len(completed) >= total_requests
+    previous_complete = state.get("complete")
     state["completedRequests"] = completed
     state["lastErrors"] = errors
-    state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
     state["complete"] = is_complete
-    write_json_atomic(INDEX_PATH, state)
+    # Avoid an hourly no-op commit after the historical archive is complete.
+    if attempted or previous_complete != is_complete:
+        state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
+        write_json_atomic(INDEX_PATH, state)
     return {
         "attempted": attempted, "successful": successful, "failed": failed,
         "changedMonths": changed_months, "importedPoints": imported_points,
