@@ -809,6 +809,12 @@ def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, 
     if split >= len(ordered):
         split = max(24, int(len(ordered) * 0.8))
     train, holdout = ordered[:split], ordered[split:]
+    # The inner holdout must never use the held-out actual as its fallback.
+    # Build this fallback only from the earlier training window.
+    inner_calendar = calendar_profile([
+        {**row, "holiday": parse_dt(row["time"]).date() in holidays}
+        for row in train if parse_dt(row.get("time")) is not None
+    ])
     selection = {}
     for form in ("additive", "multiplicative"):
         candidate = fit_haida_variant(train, weather_map, holidays, form)
@@ -816,7 +822,7 @@ def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, 
         for row in holdout:
             stamp = parse_dt(row["time"])
             actual = float(row["demand"])
-            baseline = actual
+            baseline = calendar_predict(inner_calendar, stamp, holidays)
             prediction = haida_predict_variant(candidate, stamp, weather_map, holidays, baseline)
             errors.append(abs(actual - prediction))
         selection[form] = statistics.mean(errors) if errors else float("inf")
