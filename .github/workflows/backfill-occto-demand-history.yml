@@ -59,5 +59,17 @@ jobs:
             echo "OCCTO需要履歴に新しい変更はありません。"
           else
             git commit -m "Backfill OCCTO hourly demand history"
-            git push
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push競合（試行 $attempt/3）"
+              sleep $((attempt * 5))
+            done
+            if [[ "$pushed" -ne 1 ]]; then
+              echo "OCCTO履歴のpushに失敗しました。次回の取得で再開します。"
+              exit 1
+            fi
           fi
