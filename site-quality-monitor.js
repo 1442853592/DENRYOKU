@@ -78,8 +78,17 @@
     const mixErrors = mixAreas.filter((item) => ['error', 'failed'].includes(String(item.status || '').toLowerCase()));
     const mixCaution = mixAreas.filter((item) => ['stale', 'fallback', 'partial'].includes(String(item.status || '').toLowerCase()));
     const mixOfficial = mixAreas.filter((item) => /公式/.test(String(item.sourceName || item.source || ''))).length;
+    const mixLatest = safeArray(mix?.latestByArea);
+    const fuelMismatch = mixLatest.filter((item) =>
+      item?.qualityCheck?.fuelBreakdownStatus === 'mismatch').length;
+    const demandCrossCheck = mix?.demandCrossCheck || {};
+    const demandReview = Number.isFinite(Number(demandCrossCheck.review))
+      ? Number(demandCrossCheck.review) : 0;
+    const revisionCount = safeArray(mix?.newRevisionChanges).length;
+    const mixReview = fuelMismatch + demandReview;
     const mixState = !mix ? 'idle' : !mixAreas.length ? 'warn'
-      : mixErrors.length ? 'bad' : mixCaution.length || mixAreas.length < 9 ? 'warn' : 'good';
+      : mixErrors.length ? 'bad'
+      : mixCaution.length || mixAreas.length < 9 || mixReview ? 'warn' : 'good';
 
     const unit = data.occtoGeneration || null;
     const unitRows = safeArray(unit?.records);
@@ -134,12 +143,15 @@
         reserve?.updated, '対象日・対象コマを分けて確認'),
 
       feed('電源構成・発電内訳', mixState,
-        mix ? (mixCaution.length || mixErrors.length ? '一部要確認' : '取得正常') : '未読込',
+        mix ? (mixErrors.length ? '取得エラー' : mixCaution.length || mixReview ? '一部要確認' : '取得正常') : '未読込',
         mix ? (mixOfficial + ' / ' + mixAreas.length + ' エリアが公式ソース' +
           (mixCaution.length ? ' ・古い／代替 ' + mixCaution.length : '') +
+          (fuelMismatch ? ' ・燃料内訳不一致 ' + fuelMismatch : '') +
+          (demandReview ? ' ・需要照合要確認 ' + demandReview : '') +
+          (revisionCount ? ' ・公表値修正 ' + revisionCount : '') +
           (mixErrors.length ? ' ・エラー ' + mixErrors.length : '')) :
           '全国概況・エリア需給の初期読込を確認中',
-        mix?.updated, '公式データと代替データを区別'),
+        mix?.updated, '対象時刻・公表時刻・取得時刻を分離して管理'),
 
       feed('OCCTOユニット別発電実績', unitState,
         !unit ? '未読込' : unit.status === 'error' ? '取得エラー' :
