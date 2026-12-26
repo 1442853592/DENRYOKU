@@ -1247,6 +1247,8 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         "heatingSensitivity": None, "coolingSensitivity": None, "trendAdjustmentPercent": 0.0,
         "validation": validation, "confidence": confidence, "modelWeights": weights,
         "bestModel": validation.get("bestModel"), "modelWeightsByHorizon": weights_by_horizon,
+        "haidaTrendForm": haida_model.get("trendForm"),
+        "haidaSelectionMetrics": haida_model.get("selectionMetrics", {}),
         "haidaTrainedHours": haida_model.get("trainedHours", 0), "forecastHours": len(forecasts),
         "peak": peak, "minimum": low, "warning": " / ".join(warnings) or None, "forecasts": forecasts,
     }
@@ -1282,14 +1284,20 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
         },
         "model": {
             "name": "Haida hourly regression + adaptive calendar/lag/ridge ensemble",
-            "description": "Four area-specific candidates: calendar, lag-24/168/336, weather-aware ridge regression, and 24 independent Haida-style hourly regressions using nonlinear weather response, day types, insolation and annual trend terms. Weights adapt by forecast horizon and recent error shift.",
+            "description": "Four area-specific candidates: calendar, lag-24/168/336, weather-aware ridge regression, and 24 independent Haida-structured hourly regressions. The Haida-style candidate estimates WE (nonlinear weather including prior-72h mean temperature), additive weekday DTW, annual TR, and multiplicative non-weekday DTH. It selects additive WE+DTW+TR then DTH versus multiplicative (WE+DTW)*TR*DTH by a chronological inner holdout. Weights adapt by forecast horizon, recent error shift and weather/day-type regime.",
             "methodReferences": [
                 {"author": "Takeshi Haida", "year": 2009, "title": "Study on Daily Electric Load Curve Forecasting Method based on Regression Type Hourly Load Modeling with Yearly Load Trends, Day-types and Insolations", "doi": "10.1541/ieejpes.129.1477"},
                 {"year": 2025, "title": "Load forecasting under distribution shift: An online quantile ensembling approach", "doi": "10.1016/j.apenergy.2025.126812"},
                 {"year": 2026, "title": "Short-Term Electricity Demand Forecasting: A Comparative Evaluation of Models Based on Performance Criteria and Future Research Directions", "doi": "10.3390/pr14142265"},
                 {"year": 2026, "title": "Short-Term Load Forecasting in Smart Distribution Networks: A Systematic Review of Data Analytics, Clustering Techniques, and Forecasting Models", "doi": "10.3390/en19194571"}
             ],
-            "candidates": list(MODEL_NAMES), "weatherVariables": list(WEATHER_FIELDS),
+            "candidates": list(MODEL_NAMES),
+            "haidaEquationForms": {
+                "additive": "P_h = (WE_h + DTW_h + TR_h) × DTH_h",
+                "multiplicative": "P_h = (WE_h + DTW_h) × TR_h × DTH_h",
+            },
+            "haidaWeatherFeatures": ["hourly temperature polynomial/Gaussian response", "relative humidity", "insolation polynomial/Gaussian response", "preceding 72-hour mean temperature"],
+            "weatherVariables": list(WEATHER_FIELDS),
             "historicalWeatherSource": "Open-Meteo Historical Weather API · ERA5 hourly reanalysis",
             "forecastWeatherSource": "Open-Meteo hourly model median per available model",
             "validation": "rolling-origin 72h with strictly forward meta-weight cross-fitting, horizon-specific adaptive weights and 90% finite-sample conformal residual intervals",
@@ -1329,6 +1337,8 @@ def self_test() -> None:
     cal, ridge, haida, demand_map = fit_candidates(samples, weather, holidays)
     assert len(cal["hour"]) == 24 and ridge is not None
     assert haida["trainedHours"] == 24
+    assert haida["trendForm"] in {"additive", "multiplicative"}
+    assert set(haida["selectionMetrics"]) == {"additive", "multiplicative"}
     predictions = predict_path(now.replace(hour=0) - timedelta(days=3), 72, weather, holidays, cal, ridge, haida, demand_map)
     assert all(len(predictions[name]) == 72 for name in MODEL_NAMES)
     validation = rolling_backtest(samples, weather, now)
