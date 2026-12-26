@@ -33,6 +33,8 @@ on:
       - "fetch_demand_forecast.py"
       - "demand_forecast_engine.py"
       - "fetch_demand_history.py"
+      - "fetch_occto_demand_history.py"
+      - "occto_demand_history/**"
       - "demand-forecast.js"
       - "demand-forecast.css"
       - "weather-center.js"
@@ -90,6 +92,7 @@ jobs:
           python fetch_occto_generation.py --self-test
           python fetch_power_history.py --self-test
           python fetch_demand_history.py --self-test
+          python fetch_occto_demand_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
