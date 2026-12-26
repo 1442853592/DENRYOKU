@@ -97,6 +97,8 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertTrue(self.page.locator("#dfHumidityRange").is_visible())
         self.assertTrue(self.page.locator("#dfWeatherVariables").is_visible())
         self.assertIn("灰田式24時刻回帰", self.page.locator("#dfModelSummary").text_content())
+        self.assertIn("採用", self.page.locator("#dfModelSummary").text_content())
+        self.assertIn("被覆率", self.page.locator("#dfAccuracyNote").text_content())
         self.assertEqual(self.page.locator("#demand-forecast .df-table thead th").count(), 7)
 
     def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
