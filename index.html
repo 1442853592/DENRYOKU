@@ -3958,7 +3958,7 @@ function occtoHistoryTimeline(dateKey){
  const oneHourAheadEnd=Math.floor((currentMinutes+60)/30)*30+30;
  const selectedDate=dateKey||todayKey;
  const slots=[];
- const slotCount=occtoMode==='day-after'?48:96;
+ const slotCount=occtoHistoricalPayload&&selectedDate===occtoHistoricalDate?48:(occtoMode==='day-after'?48:96);
  for(let index=0;index<slotCount;index++){
   const startMinute=index*30;
   const dayOffset=Math.floor(startMinute/1440);
