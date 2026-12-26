@@ -269,6 +269,34 @@ def main():
                 print(f"[JS_MATCH {i+1}]", " ".join(x.strip() for x in lines[lo:hi])[:1200])
     for word in ("広域ブロック", "ダウンロード", "CSV", "ログイン", "LOGIN", "RP11"):
         print("[HAS]", word, word in r.text)
+
+    # Historical dailyData endpoint documented in a 2022 public-data example.
+    # Probe 2022 and an in-window 2025 control to separate route from date limits.
+    web_base = "https://web-kohyo.occto.or.jp/kks-web-public"
+    probes = [
+        ("dailyData_2022", web_base + "/home/dailyData?inputDate=2022%2F04%2F01"),
+        ("dailyData_2025", web_base + "/home/dailyData?inputDate=2025%2F04%2F01"),
+        ("download_zip_2022", web_base + "/home/dowonload?range=today&fromDate=2022%2F04%2F01"),
+        ("download_csv_2022", web_base + "/download/downloadCsv?jhSybt=02&tgtYmdFrom=2022%2F04%2F01&tgtYmdTo=2022%2F04%2F01"),
+        ("download_csv_2025", web_base + "/download/downloadCsv?jhSybt=02&tgtYmdFrom=2025%2F04%2F01&tgtYmdTo=2025%2F04%2F01"),
+    ]
+    for label, url in probes:
+        try:
+            response = requests.get(url, headers={
+                "User-Agent": s.headers["User-Agent"],
+                "Accept": "application/json,text/csv,application/zip,*/*",
+                "Referer": web_base + "/",
+            }, timeout=35)
+            print("[WEB_KOHYO_PROBE]", label, response.status_code,
+                  response.headers.get("Content-Type"),
+                  response.headers.get("Content-Disposition"),
+                  len(response.content), response.url)
+            print("[WEB_KOHYO_BODY]", label, response.text[:1800]
+                  if "text" in (response.headers.get("Content-Type") or "").lower()
+                  or "json" in (response.headers.get("Content-Type") or "").lower()
+                  else repr(response.content[:180]))
+        except Exception as exc:
+            print("[WEB_KOHYO_ERROR]", label, repr(exc))
     return 0
 
 if __name__ == "__main__":
