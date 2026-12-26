@@ -1125,15 +1125,19 @@ def self_test() -> None:
         samples.append({"time": stamp_text(stamp), "date": stamp.date().isoformat(), "demand": demand})
         stamp += timedelta(hours=1)
     holidays = holiday_calendar(start.date(), now.date() + timedelta(days=5))
-    cal, ridge, demand_map = fit_candidates(samples, weather, holidays)
+    cal, ridge, haida, demand_map = fit_candidates(samples, weather, holidays)
     assert len(cal["hour"]) == 24 and ridge is not None
-    predictions = predict_path(now.replace(hour=0) - timedelta(days=3), 72, weather, holidays, cal, ridge, demand_map)
+    assert haida["trainedHours"] == 24
+    predictions = predict_path(now.replace(hour=0) - timedelta(days=3), 72, weather, holidays, cal, ridge, haida, demand_map)
     assert all(len(predictions[name]) == 72 for name in MODEL_NAMES)
     validation = rolling_backtest(samples, weather, now)
     assert validation["status"] == "validated" and validation["folds"] >= 3
     assert validation["samples"] > 0 and validation["mape"] is not None
     assert set(validation["ensembleWeights"]) == set(MODEL_NAMES)
+    assert set(validation["weightsByHorizon"]) == {"1-24h", "25-48h", "49-72h"}
     assert abs(sum(validation["ensembleWeights"].values()) - 1.0) < 1e-6
+    assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByHorizon"].values())
+    assert all("errorP90" in row for row in validation["byHorizon"].values())
     assert date(2026, 1, 1) in holiday_calendar(date(2026, 1, 1), date(2026, 1, 2))
     print(f"[OK] forecast engine self-test: {validation['folds']} folds / {validation['samples']} samples / MAPE {validation['mape']}%")
 
