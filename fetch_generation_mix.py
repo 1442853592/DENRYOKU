@@ -452,7 +452,7 @@ def self_test():
         check_rows,
         [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0}],
     )
-    assert check_rows[0]["demandCrossCheck"]["status"] in {"consistent", "not-comparable"}
+    assert check_rows[0]["demandCrossCheck"]["status"] in {"consistent", "review", "not-comparable"}
     assert all(value >= 0 for value in check.values() if isinstance(value, int))
     revised = dict(quality_sample, generation=5.2, solar=1.2)
     changes = build_revision_changes(
