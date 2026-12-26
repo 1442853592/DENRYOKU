@@ -25,7 +25,7 @@ JST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent
 AREAS = ("北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州")
 FORECAST_HOURS = 72
-DEMAND_RETENTION_DAYS = 1095
+DEMAND_RETENTION_DAYS = 4500
 WEATHER_DELAY_DAYS = 5
 WEATHER_REFRESH_HOURS = 20
 WEATHER_REFRESH_TAIL_DAYS = 14
@@ -131,23 +131,43 @@ def mean_or_none(values: list[float]) -> float | None:
 
 
 def load_demand_series(now: datetime) -> dict[str, list[dict]]:
-    """Read compact 3y archive, then source archives as a cold-start fallback."""
-    cutoff = now.replace(tzinfo=None) - timedelta(days=DEMAND_RETENTION_DAYS)
-    found: dict[str, dict[datetime, dict]] = {area: {} for area in AREAS}
-    archive_dir = ROOT / "demand_history"
-    for path in sorted(archive_dir.glob("*.json.gz")):
-        payload = gzip_json(path, {})
-        rows = payload.get("records", []) if isinstance(payload, dict) else []
-        for row in rows if isinstance(rows, list) else []:
-            if not isinstance(row, dict) or row.get("area") not in found:
-                continue
-            stamp = parse_dt(row.get("time"))
-            demand = finite(row.get("demand"))
-            if stamp and cutoff <= stamp <= now.replace(tzinfo=None) + timedelta(hours=2) and demand is not None and demand > 0:
-                stamp = stamp.replace(minute=0, second=0, microsecond=0)
-                found[row["area"]][stamp] = {"time": stamp_text(stamp), "date": stamp.date().isoformat(), "demand": demand}
+    """Merge OCCTO's long hourly history with the more detailed recent TSO archive.
 
-    if not any(found[area] for area in AREAS):
+    OCCTO fills historical gaps; demand_history has priority on overlapping
+    timestamps because it is the monitor's newer, higher-resolution source.
+    """
+    cutoff = now.replace(tzinfo=None) - timedelta(days=DEMAND_RETENTION_DAYS)
+    upper = now.replace(tzinfo=None) + timedelta(hours=2)
+    found: dict[str, dict[datetime, dict]] = {area: {} for area in AREAS}
+
+    def load_archive(directory: Path, source: str, *, overwrite: bool) -> None:
+        for path in sorted(directory.glob("*.json.gz")):
+            payload = gzip_json(path, {})
+            rows = payload.get("records", []) if isinstance(payload, dict) else []
+            for row in rows if isinstance(rows, list) else []:
+                if not isinstance(row, dict) or row.get("area") not in found:
+                    continue
+                stamp = parse_dt(row.get("time"))
+                demand = finite(row.get("demand"))
+                if not stamp or not (cutoff <= stamp <= upper) or demand is None or demand <= 0:
+                    continue
+                stamp = stamp.replace(minute=0, second=0, microsecond=0)
+                item = {
+                    "time": stamp_text(stamp), "date": stamp.date().isoformat(),
+                    "demand": demand, "source": source,
+                }
+                if overwrite:
+                    found[row["area"]][stamp] = item
+                else:
+                    found[row["area"]].setdefault(stamp, item)
+
+    # Historical OCCTO hourly values are used only where the current archive
+    # has no value. The recent TSO-derived archive is intentionally loaded last.
+    load_archive(ROOT / "occto_demand_history", "OCCTO", overwrite=False)
+    load_archive(ROOT / "demand_history", "TSO/current archive", overwrite=True)
+
+    # Fill any remaining holes from the original records on a cold start.
+    if any(not found[area] for area in AREAS):
         sources = [ROOT / "data.json"] + sorted((ROOT / "power_history").glob("*.json"))
         raw: dict[tuple[str, datetime], list[float]] = defaultdict(list)
         for path in sources:
@@ -157,13 +177,14 @@ def load_demand_series(now: datetime) -> dict[str, list[dict]]:
                 if not isinstance(row, dict) or row.get("area") not in found:
                     continue
                 stamp, demand = parse_dt(row.get("ts")), finite(row.get("demand"))
-                if stamp and cutoff <= stamp <= now.replace(tzinfo=None) + timedelta(hours=2) and demand and demand > 0:
+                if stamp and cutoff <= stamp <= upper and demand is not None and demand > 0:
                     raw[(row["area"], stamp.replace(minute=0, second=0, microsecond=0))].append(demand)
         for (area, stamp), values in raw.items():
-            found[area][stamp] = {"time": stamp_text(stamp), "date": stamp.date().isoformat(),
-                                  "demand": float(statistics.median(values))}
+            found[area].setdefault(stamp, {
+                "time": stamp_text(stamp), "date": stamp.date().isoformat(),
+                "demand": float(statistics.median(values)), "source": "raw fallback",
+            })
     return {area: sorted(found[area].values(), key=lambda row: row["time"]) for area in AREAS}
-
 
 def weather_archive_maps() -> dict[str, dict[datetime, dict[str, float]]]:
     maps: dict[str, dict[datetime, dict[str, float]]] = {area: {} for area in AREAS}
@@ -1380,6 +1401,10 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
             "historyWeatherSource": weather_meta.get("source"),
             "historyWeatherRange": {"start": weather_meta.get("rangeStart"), "end": weather_meta.get("rangeEnd")},
             "historyWeatherUpdatedAt": weather_meta.get("updatedAt"), "demandHistoryRetentionDays": DEMAND_RETENTION_DAYS,
+            "demandHistorySources": {
+                source: sum(1 for rows in demand.values() for row in rows if row.get("source") == source)
+                for source in ("OCCTO", "TSO/current archive", "raw fallback")
+            },
         },
         "model": {
             "name": "Haida hourly regression + adaptive calendar/lag/ridge ensemble",
@@ -1403,8 +1428,9 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
             "validationWeather": "ERA5 reanalysis; forecast-weather uncertainty is approximated at inference from weather-model spread",
             "limits": [
                 "独自の参考予測であり、一般送配電事業者・OCCTOの公式需要予測ではありません。",
-                "需要実績の3年保存は本機能実装後の蓄積分から開始します。取得済み履歴がない期間を推定・捏造しません。",
-                "過去の電力履歴は利用可能なアーカイブ範囲に依存します。長期間の信頼度は履歴蓄積後に上がります。",
+                "OCCTOの2016年4月以降の1時間需要実績を長期履歴として利用し、最近の公式エリア実績アーカイブと重なる時間は後者を優先します。",
+                "OCCTOの過去データ取得が未完了・失敗した期間は欠損のまま扱い、需要値を推定して実績へ混ぜません。",
+                "過去の気象はOpen-Meteo ERA5の取得可能な期間に依存し、需要と気象の両方が揃った時間だけが気象回帰の学習に有効です。",
                 "降水・風・湿度・日射は候補特徴量として検証し、改善しない変数があればモデルの有効性が指標に反映されます。",
                 "供給力・予備率・発電量の予測には使用しません。",
             ],
