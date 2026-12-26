@@ -77,7 +77,7 @@
     const mixAreas = safeArray(mix?.areaStatus);
     const mixErrors = mixAreas.filter((item) => ['error', 'failed'].includes(String(item.status || '').toLowerCase()));
     const mixCaution = mixAreas.filter((item) => ['stale', 'fallback', 'partial'].includes(String(item.status || '').toLowerCase()));
-    const mixOfficial = mixAreas.filter((item) => /公式/.test(String(item.sourceName || item.source || ''))).length;
+    const mixOfficial = mixAreas.filter((item) => item.sourceType === 'official').length;
     const mixLatest = safeArray(mix?.latestByArea);
     const fuelMismatch = mixLatest.filter((item) =>
       item?.qualityCheck?.fuelBreakdownStatus === 'mismatch').length;
