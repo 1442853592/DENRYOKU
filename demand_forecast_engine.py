@@ -1033,45 +1033,135 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
         if sum(len(values) for values in errors.values()) >= 48
     }
 
-    # Strict forward meta-validation: each fold is blended only with errors from
-    # earlier folds. It never uses a later holdout to tune an earlier prediction.
+    # Strict forward meta-validation: for every scored fold, learn model,
+    # horizon and regime weights only from earlier folds. Build interval widths
+    # from previous out-of-fold ensemble residuals, then score their coverage on
+    # the next unseen fold.
     actual_all, ensemble_all, baseline_all = [], [], []
     horizon_actual = {key: [] for key in ("1-24h", "25-48h", "49-72h")}
     horizon_pred = {key: [] for key in horizon_actual}
+    oof_errors_by_horizon = {key: [] for key in horizon_actual}
+    interval_coverage = {key: {"covered": 0, "count": 0, "radii": []} for key in horizon_actual}
     for fold_index, fold in enumerate(folds):
         prior_folds = folds[:fold_index]
         prior_errors_by_horizon = {
             bucket: {name: [] for name in MODEL_NAMES}
             for bucket in horizon_actual
         }
-        for prior in prior_folds:
+        prior_errors_by_regime = {
+            regime: {name: [] for name in MODEL_NAMES}
+            for regime in ("normal", "cold", "hot", "holiday")
+        }
+        prior_recent_by_horizon = {
+            bucket: {name: [] for name in MODEL_NAMES}
+            for bucket in horizon_actual
+        }
+        prior_older_by_horizon = {
+            bucket: {name: [] for name in MODEL_NAMES}
+            for bucket in horizon_actual
+        }
+        recent_origin_cut = max(0, len(prior_folds) - 3)
+        for prior_index, prior in enumerate(prior_folds):
             prior_origin = parse_dt(prior["origin"])
             for key, actual in prior["actuals"].items():
                 stamp = parse_dt(key)
+                if not stamp or not prior_origin:
+                    continue
                 horizon = int((stamp - prior_origin).total_seconds() // 3600) + 1
                 bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
+                regime = forecast_regime(stamp, lookup_weather(weather_map, stamp), holidays)
+                target = prior_recent_by_horizon if prior_index >= recent_origin_cut else prior_older_by_horizon
                 for name in MODEL_NAMES:
                     prediction = prior["predictions"][name].get(key)
                     if prediction is not None:
-                        prior_errors_by_horizon[bucket][name].append(abs(actual - prediction))
+                        error = abs(actual - prediction)
+                        prior_errors_by_horizon[bucket][name].append(error)
+                        prior_errors_by_regime[regime][name].append(error)
+                        target[bucket][name].append(error)
+
         origin = parse_dt(fold["origin"])
+        fold_errors_by_horizon = {key: [] for key in horizon_actual}
         for key, actual in fold["actuals"].items():
             stamp = parse_dt(key)
             if not stamp or not origin:
                 continue
             horizon = int((stamp - origin).total_seconds() // 3600) + 1
             bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
-            cf_weights = weighted_errors(prior_errors_by_horizon[bucket])
+            regime = forecast_regime(stamp, lookup_weather(weather_map, stamp), holidays)
+
+            # Detect recent performance deterioration using only prior folds.
+            recent_errors = [v for values in prior_recent_by_horizon.values()
+                             for per_model in values.values() for v in per_model]
+            older_errors = [v for values in prior_older_by_horizon.values()
+                            for per_model in values.values() for v in per_model]
+            recent_mean, older_mean = mean_or_none(recent_errors), mean_or_none(older_errors)
+            shift_ratio_cf = recent_mean / older_mean if recent_mean is not None and older_mean and older_mean > 0 else 1.0
+            short_share = 0.70 if len(prior_folds) >= 5 and shift_ratio_cf >= 1.15 else (
+                0.30 if len(prior_folds) >= 4 else 0.0
+            )
+
+            long_weights_cf = weighted_errors(prior_errors_by_horizon[bucket])
+            recent_weights_cf = weighted_errors(prior_recent_by_horizon[bucket])
+            horizon_cf = {
+                name: (1.0 - short_share) * long_weights_cf[name] + short_share * recent_weights_cf[name]
+                for name in MODEL_NAMES
+            }
+            horizon_total = sum(horizon_cf.values()) or 1.0
+            horizon_cf = {name: value / horizon_total for name, value in horizon_cf.items()}
+
+            regime_samples = sum(len(values) for values in prior_errors_by_regime[regime].values())
+            if regime_samples >= 48:
+                regime_cf = weighted_errors(prior_errors_by_regime[regime])
+                local_weights = {
+                    name: 0.5 * horizon_cf[name] + 0.5 * regime_cf[name]
+                    for name in MODEL_NAMES
+                }
+            else:
+                local_weights = horizon_cf
+            local_total = sum(local_weights.values()) or 1.0
+            local_weights = {name: value / local_total for name, value in local_weights.items()}
+
             values = {name: fold["predictions"][name].get(key) for name in MODEL_NAMES}
-            prediction = sum(cf_weights[name] * values[name] for name in MODEL_NAMES if values[name] is not None)
+            prediction = sum(local_weights[name] * values[name] for name in MODEL_NAMES if values[name] is not None)
             actual_all.append(actual); ensemble_all.append(prediction)
             baseline_all.append(values["calendar"] if values["calendar"] is not None else prediction)
             horizon_actual[bucket].append(actual); horizon_pred[bucket].append(prediction)
+            fold_errors_by_horizon[bucket].append(abs(actual - prediction))
 
+            # The interval for this fold is calibrated only from out-of-fold
+            # residuals produced by folds strictly before this fold.
+            radius = conformal_abs_quantile(oof_errors_by_horizon[bucket], 0.90)
+            if radius is not None:
+                interval_coverage[bucket]["covered"] += int(abs(actual - prediction) <= radius)
+                interval_coverage[bucket]["count"] += 1
+                interval_coverage[bucket]["radii"].append(radius)
+
+        for bucket, errors in fold_errors_by_horizon.items():
+            oof_errors_by_horizon[bucket].extend(errors)
     result = metrics(actual_all, ensemble_all)
     baseline = metrics(actual_all, baseline_all)
+    interval_by_horizon = {
+        key: {
+            "targetCoverage": 0.90,
+            "observedCoverage": round(
+                interval_coverage[key]["covered"] / interval_coverage[key]["count"], 4
+            ) if interval_coverage[key]["count"] else None,
+            "samples": interval_coverage[key]["count"],
+            "meanRadius": round(mean_or_none(interval_coverage[key]["radii"]), 3)
+                if interval_coverage[key]["radii"] else None,
+        }
+        for key in interval_coverage
+    }
+    interval_total = sum(value["count"] for value in interval_coverage.values())
+    interval_hits = sum(value["covered"] for value in interval_coverage.values())
     result.update({
         "status": "validated", "folds": len(folds), "baselineMae": baseline["mae"],
+        "intervalCalibration": {
+            "targetCoverage": 0.90,
+            "observedCoverage": round(interval_hits / interval_total, 4) if interval_total else None,
+            "samples": interval_total, "byHorizon": interval_by_horizon,
+            "evaluation": "previous-fold-only residual quantiles",
+        },
         "candidateMetrics": candidate_metrics, "ensembleWeights": production_weights,
         "recentWeights": recent_weights, "weightsByHorizon": weights_by_horizon,
         "weightsByRegime": weights_by_regime,
