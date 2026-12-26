@@ -1,5 +1,5 @@
 'use strict';
-const VERSION='pgm-pwa-v171-demand-forecast';
+const VERSION='pgm-pwa-v172-demand-forecast-history';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
@@ -24,7 +24,7 @@ const SHELL_FILES=[
  'grid-command-center.css?v=20261224-pc-responsive1',
  'site-experience.css?v=20261224-pc-responsive1',
  'weather-center.css?v=20261225-weekly-icon-centered-v2',
- 'demand-forecast.css?v=20261226-demandforecast1',
+ 'demand-forecast.css?v=20261226-demandforecast2',
  'site-layout-lock.css?v=20261224-pc-responsive1',
  'site-typography.css?v=20261224-pc-responsive1',
  'site-readability.css?v=20261224-pc-responsive1',
@@ -38,7 +38,7 @@ const SHELL_FILES=[
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261225-mobile-chat-fullscreen1',
  'weather-center.js?v=20261224-noradar1',
- 'demand-forecast.js?v=20261226-demandforecast1',
+ 'demand-forecast.js?v=20261226-demandforecast2',
  'advanced-monitor.js?v=20261225-tab-render-fix1',
  'precision-analytics.js?v=20261224-mapshared1',
  'self-recovery.js',
