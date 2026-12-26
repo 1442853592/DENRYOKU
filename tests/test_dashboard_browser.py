@@ -322,8 +322,10 @@ class DashboardBrowserSmoke(unittest.TestCase):
                 const cardStyle = getComputedStyle(card);
                 const paddingLeft = parseFloat(cardStyle.paddingLeft) || 0;
                 const paddingRight = parseFloat(cardStyle.paddingRight) || 0;
-                const contentLeft = cardRect.left + paddingLeft;
-                const contentWidth = cardRect.width - paddingLeft - paddingRight;
+                const borderLeft = parseFloat(cardStyle.borderLeftWidth) || 0;
+                const borderRight = parseFloat(cardStyle.borderRightWidth) || 0;
+                const contentLeft = cardRect.left + borderLeft + paddingLeft;
+                const contentWidth = cardRect.width - borderLeft - borderRight - paddingLeft - paddingRight;
                 const result = {
                     contentCenter: contentLeft + contentWidth / 2,
                     slotCenter: (slotRect.left + slotRect.right) / 2,
@@ -578,6 +580,13 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.locator('#mainTabs .tab[data-view="wide-reserve"]').click()
         self.page.wait_for_selector("#occtoAreaRows", timeout=15000)
         self.page.wait_for_selector("#occtoWideRows", timeout=15000)
+        # The table bodies exist before the asynchronous OCCTO request resolves.
+        # Wait for actual rows, not the initial one-cell loading placeholders.
+        self.page.wait_for_function("""() => {
+            const area = document.querySelector('#occtoAreaRows tr');
+            const block = document.querySelector('#occtoWideRows tr');
+            return area?.cells?.length === 5 && block?.cells?.length === 6;
+        }""", timeout=30000)
 
         reserve_styles = self.page.evaluate("""() => {
           const areaBody = document.querySelector('#occtoAreaRows');
