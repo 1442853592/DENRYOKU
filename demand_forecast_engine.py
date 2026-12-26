@@ -826,9 +826,12 @@ def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, 
         for form in ("additive", "multiplicative")
     }
     chosen = variants[selected]
+    trained_hours = chosen.get("trainedHours", 0)
+    if trained_hours == 0:
+        selected = "untrained"
     return {
         "trendForm": selected, "variants": variants,
-        "trainedHours": chosen.get("trainedHours", 0),
+        "trainedHours": trained_hours,
         "selectionMetrics": {key: round(value, 4) if math.isfinite(value) else None
                              for key, value in selection.items()},
     }
