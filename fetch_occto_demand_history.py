@@ -410,8 +410,13 @@ def backfill(
             continue
         for area in AREA_NAMES:
             key = request_key(year, area)
-            if not force and key in completed:
-                continue
+            previous = completed.get(key)
+            if not force and isinstance(previous, dict):
+                # During the current year, recent detailed TSO data fills the
+                # live tail. Once the year closes, fetch the final days that
+                # were not yet published when the first annual request ran.
+                if year == end_date.year or str(previous.get("dateTo", "")) >= range_end.isoformat():
+                    continue
             if attempted >= max_requests:
                 state["completedRequests"] = completed
                 state["lastErrors"] = errors
