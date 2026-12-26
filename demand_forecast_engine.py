@@ -1439,6 +1439,7 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
 
 
 def self_test() -> None:
+    global ROOT
     now = datetime(2026, 12, 26, 14, 30)
     start = now.replace(hour=0, minute=0) - timedelta(days=180)
     dates = holiday_calendar(start.date(), now.date() + timedelta(days=4))
@@ -1500,6 +1501,35 @@ def self_test() -> None:
     assert validation["intervalCalibration"]["observedCoverage"] is not None
     assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByRegime"].values())
     assert date(2026, 1, 1) in holiday_calendar(date(2026, 1, 1), date(2026, 1, 2))
+
+    # OCCTO fills the long-history gap, while the recent detailed TSO archive
+    # must win for overlapping hours.
+    original_root = ROOT
+    try:
+        with tempfile.TemporaryDirectory() as temp:
+            ROOT = Path(temp)
+            occto_dir = ROOT / "occto_demand_history"
+            current_dir = ROOT / "demand_history"
+            write_gzip_json(occto_dir / "202001.json.gz", {
+                "records": [
+                    {"area": "東京", "time": "2020-01-01T00:00", "demand": 100.0},
+                    {"area": "東京", "time": "2020-01-01T01:00", "demand": 105.0},
+                ]
+            })
+            write_gzip_json(current_dir / "202001.json.gz", {
+                "records": [
+                    {"area": "東京", "time": "2020-01-01T00:00", "demand": 98.0},
+                ]
+            })
+            loaded = load_demand_series(datetime(2026, 12, 26, 14, 30))
+            by_time = {row["time"]: row for row in loaded["東京"]}
+            assert by_time["2020-01-01T00:00"]["demand"] == 98.0
+            assert by_time["2020-01-01T00:00"]["source"] == "TSO/current archive"
+            assert by_time["2020-01-01T01:00"]["demand"] == 105.0
+            assert by_time["2020-01-01T01:00"]["source"] == "OCCTO"
+    finally:
+        ROOT = original_root
+
     print(f"[OK] forecast engine self-test: {validation['folds']} folds / {validation['samples']} samples / MAPE {validation['mape']}%")
 
 
