@@ -3860,35 +3860,52 @@ function syncMainViewVisibility(viewId){
 syncMainViewVisibility(document.querySelector('.view.active')?.id||'overview');
 window.addEventListener('pageshow',()=>syncMainViewVisibility(document.querySelector('.view.active')?.id||'overview'));
 
-$('mainTabs')?.addEventListener('keydown',event=>{
- const current=event.target instanceof Element?event.target.closest('.tab[data-view]'):null;
- if(!current||!$('mainTabs')?.contains(current))return;
- const tabs=[...$('mainTabs').querySelectorAll('.tab[data-view]')].filter(tab=>{
-  const shell=tab.closest('.tab-item')||tab;
-  return !tab.hidden&&!shell.hidden&&tab.getClientRects().length>0;
+function bindMainTabKeyboardNavigation(){
+ const nav=$('mainTabs');
+ if(!nav)return;
+ const tabs=()=>[...nav.querySelectorAll('.tab[data-view]')];
+ const activate=(target)=>{
+  if(!target)return;
+  target.focus({preventScroll:true});
+  // Reuse the existing click path so view rendering and data loading stay
+  // exactly the same as pointer activation.
+  target.click();
+  const sync=()=>{
+   tabs().forEach(tab=>{
+    const selected=tab===target;
+    tab.classList.toggle('active',selected);
+    tab.setAttribute('aria-selected',String(selected));
+    tab.tabIndex=selected?0:-1;
+   });
+   syncMainViewVisibility(target.dataset.view);
+  };
+  sync();
+  requestAnimationFrame(sync);
+ };
+ tabs().forEach(tab=>{
+  if(tab.dataset.keyboardBound==='1')return;
+  tab.dataset.keyboardBound='1';
+  tab.addEventListener('keydown',event=>{
+   if(nav.classList.contains('reorder-mode'))return;
+   if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
+   const visible=tabs().filter(item=>{
+    const shell=item.closest('.tab-item')||item;
+    return !item.hidden&&!shell.hidden&&item.getClientRects().length>0;
+   });
+   const index=visible.indexOf(tab);
+   if(index<0||visible.length<2)return;
+   let next=index;
+   if(event.key==='ArrowRight')next=(index+1)%visible.length;
+   else if(event.key==='ArrowLeft')next=(index-1+visible.length)%visible.length;
+   else if(event.key==='Home')next=0;
+   else if(event.key==='End')next=visible.length-1;
+   event.preventDefault();
+   event.stopImmediatePropagation();
+   activate(visible[next]);
+  },true);
  });
- const index=tabs.indexOf(current);
- if(index<0||tabs.length<2)return;
- let next=index;
- if(event.key==='ArrowRight')next=(index+1)%tabs.length;
- else if(event.key==='ArrowLeft')next=(index-1+tabs.length)%tabs.length;
- else if(event.key==='Home')next=0;
- else if(event.key==='End')next=tabs.length-1;
- else return;
- event.preventDefault();
- event.stopPropagation();
- const target=tabs[next];
- target.focus({preventScroll:true});
- target.click();
- // Keep keyboard focus, active tab and active panel in the same state.
- tabs.forEach(tab=>{
-  const selected=tab===target;
-  tab.classList.toggle('active',selected);
-  tab.setAttribute('aria-selected',String(selected));
-  tab.tabIndex=selected?0:-1;
- });
- syncMainViewVisibility(target.dataset.view);
-});
+}
+bindMainTabKeyboardNavigation();
 $('mainTabs')?.addEventListener('click',event=>{
  const b=event.target.closest('.tab[data-view]');
  if(!b||$('mainTabs')?.classList.contains('reorder-mode'))return;
