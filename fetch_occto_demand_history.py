@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Backfill hourly area-demand history from OCCTO's public system-information service.
+
+The importer uses the public "需要実績（日別）" download screen (CF01S010C),
+requests one area/year at a time, and keeps source MW values alongside the
+forecast-model unit (万kW). Existing live demand archives are not overwritten:
+the forecast engine gives those records precedence when timestamps overlap.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import io
+import json
+import math
+import re
+import tempfile
+import time
+from datetime import date, datetime, timedelta, timezone
+from html.parser import HTMLParser
+from http.cookiejar import CookieJar
+from pathlib import Path
+from typing import Any
+from urllib.parse import urlencode
+from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+JST = timezone(timedelta(hours=9))
+ROOT = Path(__file__).resolve().parent
+ARCHIVE_DIR = ROOT / "occto_demand_history"
+INDEX_PATH = ARCHIVE_DIR / "index.json"
+
+OCCTO_ROOT = "https://occtonet3.occto.or.jp/public/dfw/RP11/OCCTO/SD/"
+LOGIN_URL = OCCTO_ROOT + "LOGIN_login"
+SCREEN = "CF01S010C"
+SCREEN_URL = OCCTO_ROOT + SCREEN
+DAILY_DEMAND_DATA_KIND = "12"
+USER_AGENT = "Mozilla/5.0 (compatible; POWER-GRID-MONITOR/1.0)"
+REQUEST_TIMEOUT = 180
+
+# Checkbox name, checkbox value and the exact area column in OCCTO's CSV.
+AREAS = (
+    ("北海道", "hkd", "01"),
+    ("東北", "thk", "02"),
+    ("東京", "tko", "03"),
+    ("中部", "chb", "04"),
+    ("北陸", "hkr", "05"),
+    ("関西", "kns", "06"),
+    ("中国", "cgk", "07"),
+    ("四国", "skk", "08"),
+    ("九州", "kys", "09"),
+)
+AREA_NAMES = tuple(row[0] for row in AREAS)
+SOURCE_NAME = "OCCTO 系統情報サービス・需要実績（日別）"
+
+
+def finite(value: Any) -> float | None:
+    if value is None or isinstance(value, bool):
+        return None
+    raw = str(value).strip().replace(",", "").replace("，", "").replace("−", "-")
+    if raw in {"", "-", "--", "—", "***", "N/A", "null"}:
+        return None
+    try:
+        result = float(raw)
+    except (TypeError, ValueError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def decode_text(raw: bytes) -> str:
+    for encoding in ("cp932", "utf-8-sig", "shift_jis"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError("OCCTO応答の文字コードを判定できません")
+
+
+class FormFields(HTMLParser):
+    """Read default hidden/input/select fields from the public download form."""
+
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.fields: list[tuple[str, str]] = []
+        self.current_select: dict[str, Any] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {key: value or "" for key, value in attrs}
+        name = values.get("name", "")
+        if tag == "input" and name:
+            kind = values.get("type", "text").lower()
+            if kind in {"checkbox", "radio"}:
+                if "checked" in values:
+                    self.fields.append((name, values.get("value", "on")))
+            elif kind not in {"button", "submit", "image", "reset"}:
+                self.fields.append((name, values.get("value", "")))
+        elif tag == "select" and name:
+            self.current_select = {"name": name, "value": None, "first": None}
+        elif tag == "option" and self.current_select is not None:
+            option_value = values.get("value", "")
+            if self.current_select["first"] is None:
+                self.current_select["first"] = option_value
+            if "selected" in values:
+                self.current_select["value"] = option_value
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag == "select" and self.current_select is not None:
+            value = self.current_select["value"]
+            if value is None:
+                value = self.current_select["first"] or ""
+            self.fields.append((self.current_select["name"], value))
+            self.current_select = None
+
+
+def replace_fields(
+    fields: list[tuple[str, str]], replacements: dict[str, str]
+) -> list[tuple[str, str]]:
+    return [(key, value) for key, value in fields if key not in replacements] + list(replacements.items())
+
+
+def find_named_values(value: Any, names: set[str]) -> dict[str, str]:
+    found: dict[str, str] = {}
+    if isinstance(value, dict):
+        name = value.get("name")
+        if name in names:
+            found[str(name)] = str(value.get("value", ""))
+        for child in value.values():
+            found.update(find_named_values(child, names))
+    elif isinstance(value, list):
+        for child in value:
+            found.update(find_named_values(child, names))
+    return found
+
+
+class OcctoDemandClient:
+    """One cookie-backed OCCTO public download session."""
+
+    def __init__(self, timeout: int = REQUEST_TIMEOUT) -> None:
+        self.timeout = timeout
+        self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
+        self.opener.addheaders = [("User-Agent", USER_AGENT)]
+        self.form_fields: list[tuple[str, str]] | None = None
+
+    def _open(
+        self, url: str, data: bytes | None = None, headers: dict[str, str] | None = None
+    ) -> tuple[bytes, dict[str, str]]:
+        request_headers = {
+            "User-Agent": USER_AGENT,
+            "Accept-Language": "ja,en;q=0.8",
+            "Referer": SCREEN_URL,
+        }
+        if headers:
+            request_headers.update(headers)
+        request = Request(url, data=data, headers=request_headers)
+        with self.opener.open(request, timeout=self.timeout) as response:
+            return response.read(), dict(response.headers.items())
+
+    def open_download_screen(self) -> None:
+        self._open(LOGIN_URL)
+        query = urlencode({"fwExtention.pathInfo": SCREEN, "fwExtention.prgbrh": "0"})
+        body, _headers = self._open(SCREEN_URL + "?" + query, data=b"")
+        parser = FormFields()
+        parser.feed(decode_text(body))
+        if not parser.fields:
+            raise RuntimeError("OCCTOの需要実績ダウンロード画面からフォーム項目を取得できません")
+        self.form_fields = parser.fields
+
+    def _post_action(
+        self, fields: list[tuple[str, str]], action: str
+    ) -> tuple[bytes, dict[str, str]]:
+        pairs = list(fields) + [
+            ("fwExtention.actionType", "reference"),
+            ("fwExtention.actionSubType", action),
+        ]
+        headers = {
+            "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+        }
+        if action != "download":
+            headers.update({
+                "sdReqType": "AJAX",
+                "X-Requested-With": "XMLHttpRequest",
+                "Accept": "application/json, text/javascript, */*; q=0.01",
+            })
+        else:
+            headers["Accept"] = "text/csv, application/csv, application/octet-stream, */*"
+        return self._open(SCREEN_URL, data=urlencode(pairs).encode("utf-8"), headers=headers)
+
+    def download_area_year(self, area: str, start: date, end: date) -> bytes:
+        if self.form_fields is None:
+            self.open_download_screen()
+        checkbox = next((item for item in AREAS if item[0] == area), None)
+        if checkbox is None:
+            raise ValueError(f"未対応のOCCTOエリアです: {area}")
+        _name, check_name, check_value = checkbox
+        selected = replace_fields(self.form_fields or [], {
+            "areaDataKnd": DAILY_DEMAND_DATA_KIND,
+            "areaNngpFrom": start.strftime("%Y/%m/%d"),
+            "areaNngpTo": end.strftime("%Y/%m/%d"),
+            check_name: check_value,
+        })
+
+        # The service first validates the request ("print"), then issues
+        # a download key and request token ("ok"), and only then returns CSV.
+        self._post_action(selected, "print")
+        ok_body, _ok_headers = self._post_action(selected, "ok")
+        try:
+            payload = json.loads(decode_text(ok_body))
+        except (ValueError, json.JSONDecodeError) as exc:
+            raise RuntimeError("OCCTOのCSV保存確認応答をJSONとして読めません") from exc
+        root = payload.get("root", {}) if isinstance(payload, dict) else {}
+        if root.get("errMessage"):
+            raise RuntimeError("OCCTOが需要実績CSVの要求を拒否しました: " + str(root["errMessage"]))
+        tokens = find_named_values(root.get("bizRoot", {}).get("header", {}), {"downloadKey", "requestToken"})
+        if not {"downloadKey", "requestToken"}.issubset(tokens):
+            raise RuntimeError("OCCTO応答にCSV保存用トークンがありません")
+        final_fields = replace_fields(selected, tokens)
+        content, headers = self._post_action(final_fields, "download")
+        content_type = next((value for key, value in headers.items() if key.lower() == "content-type"), "")
+        if not content or "text/html" in content_type.lower():
+            raise RuntimeError(
+                f"OCCTOがCSVではなく画面を返しました（Content-Type={content_type or '不明'}）"
+            )
+        return content
+
+
+def parse_date(value: str) -> date | None:
+    value = str(value or "").strip()
+    for pattern in ("%Y/%m/%d", "%Y-%m-%d", "%Y年%m月%d日"):
+        try:
+            return datetime.strptime(value, pattern).date()
+        except ValueError:
+            pass
+    return None
+
+
+def parse_interval_start(value: str) -> tuple[int, int] | None:
+    match = re.search(r"(?<!\d)(\d{1,2}):(\d{2})", str(value or ""))
+    if not match:
+        return None
+    hour, minute = int(match.group(1)), int(match.group(2))
+    if not 0 <= hour <= 23 or minute != 0:
+        return None
+    return hour, minute
+
+
+def parse_csv_records(
+    raw_csv: bytes, area: str, start: date, end: date, fetched_at: str
+) -> list[dict[str, Any]]:
+    text = decode_text(raw_csv)
+    rows = list(csv.reader(io.StringIO(text)))
+    header_index = None
+    date_index = time_index = area_index = None
+    for index, row in enumerate(rows):
+        cells = [str(cell).strip().lstrip("\ufeff") for cell in row]
+        date_candidates = [i for i, cell in enumerate(cells) if cell in {"年月日", "日付"}]
+        time_candidates = [i for i, cell in enumerate(cells) if cell in {"時間帯", "時刻"}]
+        area_candidates = [i for i, cell in enumerate(cells) if cell == area]
+        if date_candidates and time_candidates and area_candidates:
+            header_index = index
+            date_index, time_index, area_index = date_candidates[0], time_candidates[0], area_candidates[0]
+            break
+    if header_index is None or date_index is None or time_index is None or area_index is None:
+        raise RuntimeError(f"OCCTO CSVに年月日・時間帯・{area}の列がありません")
+
+    records: list[dict[str, Any]] = []
+    for row in rows[header_index + 1:]:
+        if max(date_index, time_index, area_index) >= len(row):
+            continue
+        day = parse_date(row[date_index])
+        interval = parse_interval_start(row[time_index])
+        source_mw = finite(row[area_index])
+        if day is None or interval is None or source_mw is None or source_mw <= 0:
+            continue
+        if day < start or day > end:
+            continue
+        hour, minute = interval
+        stamp = datetime(day.year, day.month, day.day, hour, minute)
+        # OCCTO gives the energy (MWh) consumed in a one-hour interval.
+        # For a 1-hour interval, its numeric value equals the interval-average MW.
+        # The forecast model stores 万kW, so MW / 10 is the exact unit conversion.
+        records.append({
+            "area": area,
+            "time": stamp.strftime("%Y-%m-%dT%H:%M"),
+            "demand": round(source_mw / 10.0, 3),
+            "sourceValueMW": round(source_mw, 3),
+            "source": "OCCTO_daily_actual",
+            "sourceRetrievedAt": fetched_at,
+        })
+    if not records:
+        raise RuntimeError(f"{area} {start}〜{end}: CSVに需要実績の時間値がありません")
+    unique_days = {row["time"][:10] for row in records}
+    if len(unique_days) < min(20, (end - start).days + 1):
+        raise RuntimeError(
+            f"{area} {start.year}: 取得日数が少なすぎます（{len(unique_days)}日）"
+        )
+    return records
+
+
+def read_gzip_json(path: Path, default: Any = None) -> Any:
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, EOFError, ValueError):
+        return default
+
+
+def write_gzip_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    with tempfile.NamedTemporaryFile("wb", dir=path.parent, delete=False) as handle:
+        temp_name = handle.name
+        with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=9) as zipped:
+            zipped.write(raw)
+    Path(temp_name).replace(path)
+
+
+def write_json_atomic(path: Path, payload: dict[str, Any]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        handle.write(raw)
+        temp_name = handle.name
+    Path(temp_name).replace(path)
+
+
+def archive_records(
+    records: list[dict[str, Any]], fetched_at: str, out_dir: Path = ARCHIVE_DIR
+) -> tuple[int, int]:
+    by_month: dict[str, dict[tuple[str, str], dict[str, Any]]] = {}
+    for row in records:
+        month = str(row["time"])[:7].replace("-", "")
+        by_month.setdefault(month, {})[(row["area"], row["time"])] = row
+    changed_months = 0
+    point_count = 0
+    for month, incoming in sorted(by_month.items()):
+        path = out_dir / f"{month}.json.gz"
+        old_payload = read_gzip_json(path, {}) if path.exists() else {}
+        old_rows = old_payload.get("records", []) if isinstance(old_payload, dict) else []
+        merged: dict[tuple[str, str], dict[str, Any]] = {}
+        for row in old_rows if isinstance(old_rows, list) else []:
+            if isinstance(row, dict) and row.get("area") in AREA_NAMES and row.get("time"):
+                demand = finite(row.get("demand"))
+                if demand is not None and demand > 0:
+                    merged[(row["area"], row["time"])] = row
+        merged.update(incoming)
+        ordered = sorted(merged.values(), key=lambda row: (row["time"], AREA_NAMES.index(row["area"])))
+        payload = {
+            "schemaVersion": 1,
+            "month": month,
+            "unit": "万kW",
+            "source": SOURCE_NAME,
+            "sourceUnit": "MW (1時間コマのMWhと数値同値)",
+            "conversion": "model demand = OCCTO hourly value in MW / 10",
+            "updatedAt": fetched_at,
+            "records": ordered,
+        }
+        if old_rows != ordered or old_payload.get("month") != month:
+            write_gzip_json_atomic(path, payload)
+            changed_months += 1
+        point_count += len(ordered)
+    return changed_months, point_count
+
+
+def load_state(path: Path = INDEX_PATH) -> dict[str, Any]:
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if isinstance(value, dict):
+            value.setdefault("completedRequests", {})
+            value.setdefault("lastErrors", {})
+            return value
+    except (OSError, ValueError):
+        pass
+    return {
+        "schemaVersion": 1,
+        "source": SOURCE_NAME,
+        "coverageStart": "2016-04-01",
+        "unit": "万kW",
+        "completedRequests": {},
+        "lastErrors": {},
+    }
+
+
+def request_key(year: int, area: str) -> str:
+    return f"{year}:{area}"
+
+
+def backfill(
+    max_requests: int,
+    start_year: int = 2016,
+    end_date: date | None = None,
+    force: bool = False,
+    sleep_seconds: float = 1.0,
+) -> dict[str, Any]:
+    end_date = end_date or (datetime.now(JST).date() - timedelta(days=1))
+    state = load_state()
+    completed = state.get("completedRequests", {})
+    if not isinstance(completed, dict):
+        completed = {}
+    errors = state.get("lastErrors", {})
+    if not isinstance(errors, dict):
+        errors = {}
+    attempted = successful = failed = changed_months = imported_points = 0
+    client_factory = OcctoDemandClient
+
+    for year in range(start_year, end_date.year + 1):
+        range_start = date(2016, 4, 1) if year == 2016 else date(year, 1, 1)
+        range_end = min(date(year, 12, 31), end_date)
+        if range_end < range_start:
+            continue
+        for area in AREA_NAMES:
+            key = request_key(year, area)
+            if not force and key in completed:
+                continue
+            if attempted >= max_requests:
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
+                write_json_atomic(INDEX_PATH, state)
+                return {
+                    "attempted": attempted, "successful": successful, "failed": failed,
+                    "changedMonths": changed_months, "importedPoints": imported_points,
+                    "complete": False, "nextRequest": key,
+                }
+            attempted += 1
+            fetched_at = datetime.now(JST).isoformat(timespec="seconds")
+            try:
+                client = client_factory()
+                raw = client.download_area_year(area, range_start, range_end)
+                rows = parse_csv_records(raw, area, range_start, range_end, fetched_at)
+                month_changes, month_points = archive_records(rows, fetched_at)
+                completed[key] = {
+                    "area": area, "year": year, "dateFrom": range_start.isoformat(),
+                    "dateTo": range_end.isoformat(), "points": len(rows),
+                    "firstTime": min(row["time"] for row in rows),
+                    "lastTime": max(row["time"] for row in rows),
+                    "completedAt": fetched_at,
+                }
+                errors.pop(key, None)
+                successful += 1
+                imported_points += len(rows)
+                changed_months += month_changes
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = fetched_at
+                write_json_atomic(INDEX_PATH, state)
+                print(
+                    f"[OK] OCCTO {year} {area}: {len(rows):,} hourly rows "
+                    f"({min(row['time'] for row in rows)}〜{max(row['time'] for row in rows)})"
+                )
+            except Exception as exc:
+                failed += 1
+                errors[key] = {
+                    "area": area, "year": year, "at": fetched_at,
+                    "error": f"{type(exc).__name__}: {exc}",
+                }
+                state["completedRequests"] = completed
+                state["lastErrors"] = errors
+                state["updatedAt"] = fetched_at
+                write_json_atomic(INDEX_PATH, state)
+                print(f"[WARN] OCCTO {year} {area}: {type(exc).__name__}: {exc}")
+            if sleep_seconds > 0:
+                time.sleep(sleep_seconds)
+
+    total_requests = (end_date.year - 2016 + 1) * len(AREA_NAMES)
+    is_complete = len(completed) >= total_requests
+    state["completedRequests"] = completed
+    state["lastErrors"] = errors
+    state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
+    state["complete"] = is_complete
+    write_json_atomic(INDEX_PATH, state)
+    return {
+        "attempted": attempted, "successful": successful, "failed": failed,
+        "changedMonths": changed_months, "importedPoints": imported_points,
+        "complete": is_complete, "nextRequest": None,
+    }
+
+
+def run_self_test() -> None:
+    from tempfile import TemporaryDirectory
+
+    html = (
+        '<input type="hidden" name="csrf" value="abc">'
+        '<select name="kind"><option value="1">A</option><option value="12" selected>B</option></select>'
+        '<input type="checkbox" name="hkd" value="01">'
+    )
+    form = FormFields()
+    form.feed(html)
+    assert ("csrf", "abc") in form.fields
+    assert ("kind", "12") in form.fields
+    assert ("hkd", "01") not in form.fields
+    updated = replace_fields(form.fields, {"kind": "12", "hkd": "01"})
+    assert ("kind", "12") in updated and ("hkd", "01") in updated
+
+    sample = (
+        "年月日,時間帯,北海道,東北,東京,中部,北陸,関西,中国,四国,九州\n"
+        "2020/01/01,00:00～01:00,1000,1100,1200,1300,1400,1500,1600,1700,1800\n"
+        "2020/01/01,01:00～02:00,1010,1110,1210,1310,1410,1510,1610,1710,1810\n"
+        "2020/01/01,日電力量,,,,,,,,,\n"
+    ).encode("cp932")
+    rows = parse_csv_records(sample, "東京", date(2020, 1, 1), date(2020, 1, 1), "2026-12-26T00:00:00+09:00")
+    assert len(rows) == 2
+    assert rows[0]["time"] == "2020-01-01T00:00"
+    assert rows[0]["sourceValueMW"] == 1200.0 and rows[0]["demand"] == 120.0
+    with TemporaryDirectory() as temp:
+        changed, total = archive_records(rows, "2026-12-26T00:00:00+09:00", Path(temp))
+        assert changed == 1 and total == 2
+        archived = read_gzip_json(Path(temp) / "202001.json.gz", {})
+        assert archived["unit"] == "万kW" and len(archived["records"]) == 2
+    print("[OK] OCCTO historical demand parser / unit conversion / monthly archive self-test")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--max-requests", type=int, default=18,
+                        help="最大取得リクエスト数（1リクエスト＝1エリア×1年、既定18）")
+    parser.add_argument("--start-year", type=int, default=2016)
+    parser.add_argument("--force", action="store_true",
+                        help="取得済みのエリア・年も再取得してOCCTOの訂正値を反映")
+    parser.add_argument("--no-wait", action="store_true",
+                        help="リクエスト間の待機を行わない（通常は使用しない）")
+    args = parser.parse_args()
+    if args.self_test:
+        run_self_test()
+        return 0
+    if args.max_requests < 1:
+        parser.error("--max-requests は1以上を指定してください")
+    if args.start_year < 2016 or args.start_year > datetime.now(JST).year:
+        parser.error("--start-year は2016年以降の現在年以下を指定してください")
+    result = backfill(
+        args.max_requests, start_year=args.start_year, force=args.force,
+        sleep_seconds=0 if args.no_wait else 1.0,
+    )
+    print(
+        "[SUMMARY] OCCTO需要実績: attempted={attempted} success={successful} "
+        "failed={failed} imported={importedPoints:,} hourly rows / "
+        "{changedMonths} monthly archives changed / complete={complete}".format(**result)
+    )
+    if result.get("nextRequest"):
+        print("[NEXT] 次回の再開位置: " + result["nextRequest"])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
