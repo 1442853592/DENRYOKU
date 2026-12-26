@@ -244,21 +244,18 @@ class OcctoDemandClient:
                 raise RuntimeError("OCCTOがCSV保存要求を拒否しました: " + str(root["errMessage"]))
         return response.content, response_headers
 
-    def download_area_year(self, area: str, start: date, end: date) -> bytes:
+    def download_all_areas_year(self, start: date, end: date) -> bytes:
+        """Download one annual CSV for all areas via the current OCCTO selector."""
         if self.form_fields is None:
             self.open_download_screen()
-        checkbox = next((item for item in AREAS if item[0] == area), None)
-        if checkbox is None:
-            raise ValueError(f"未対応のOCCTOエリアです: {area}")
-        _name, check_name, check_value = checkbox
         selected = replace_fields(self.form_fields or [], {
             "areaDataKnd": DAILY_DEMAND_DATA_KIND,
             "areaNngpFrom": start.strftime("%Y/%m/%d"),
             "areaNngpTo": end.strftime("%Y/%m/%d"),
-            check_name: check_value,
+            # Current OCCTO form exposes one all-area checkbox rather than
+            # the former per-area checkboxes (hkd, thk, ...).
+            "allAreaSectDwld": "11",
         })
-
-        # Validate, request the download token, then submit the normal download form.
         self._post_action(selected, "print")
         ok_body, _ok_headers = self._post_action(selected, "ok")
         payload = decode_json(ok_body)
@@ -274,6 +271,7 @@ class OcctoDemandClient:
                 f"OCCTOがCSVではなく画面を返しました（Content-Type={content_type or '不明'}）"
             )
         return content
+
 
 def parse_date(value: str) -> date | None:
     value = str(value or "").strip()
@@ -296,64 +294,70 @@ def parse_interval_start(value: str) -> tuple[int, int] | None:
 
 
 def parse_csv_records(
-    raw_csv: bytes, area: str, start: date, end: date, fetched_at: str
+    raw_csv: bytes, area: str | None, start: date, end: date, fetched_at: str
 ) -> list[dict[str, Any]]:
+    """Parse one selected area or all nine area columns from a daily OCCTO CSV."""
     text = decode_text(raw_csv)
     rows = list(csv.reader(io.StringIO(text)))
     header_index = None
-    date_index = time_index = area_index = None
+    date_index = time_index = None
+    area_indices: dict[str, int] = {}
     for index, row in enumerate(rows):
         cells = [str(cell).strip().lstrip("\ufeff") for cell in row]
         date_candidates = [i for i, cell in enumerate(cells) if cell in {"年月日", "日付"}]
         time_candidates = [i for i, cell in enumerate(cells) if cell in {"時間帯", "時刻"}]
-        area_candidates = [i for i, cell in enumerate(cells) if cell == area]
-        if date_candidates and time_candidates and area_candidates:
+        candidate_areas = {name: cells.index(name) for name in AREA_NAMES if name in cells}
+        has_areas = len(candidate_areas) >= 9 if area is None else area in candidate_areas
+        if date_candidates and time_candidates and has_areas:
             header_index = index
-            date_index, time_index, area_index = date_candidates[0], time_candidates[0], area_candidates[0]
+            date_index, time_index = date_candidates[0], time_candidates[0]
+            area_indices = candidate_areas if area is None else {area: candidate_areas[area]}
             break
-    if header_index is None or date_index is None or time_index is None or area_index is None:
-        raise RuntimeError(f"OCCTO CSVに年月日・時間帯・{area}の列がありません")
+    if header_index is None or date_index is None or time_index is None or not area_indices:
+        raise RuntimeError(
+            "OCCTO CSVに年月日・時間帯・対象エリア列がありません"
+            f" (targetArea={area!r}, headerRows={rows[:8]!r})"
+        )
 
     records: list[dict[str, Any]] = []
+    nonempty_counts = {name: 0 for name in area_indices}
     for row in rows[header_index + 1:]:
-        if max(date_index, time_index, area_index) >= len(row):
+        if max([date_index, time_index, *area_indices.values()]) >= len(row):
             continue
         day = parse_date(row[date_index])
         interval = parse_interval_start(row[time_index])
-        source_mw = finite(row[area_index])
-        if day is None or interval is None or source_mw is None or source_mw <= 0:
-            continue
-        if day < start or day > end:
+        if day is None or interval is None or day < start or day > end:
             continue
         hour, minute = interval
-        stamp = datetime(day.year, day.month, day.day, hour, minute)
-        # OCCTO gives the energy (MWh) consumed in a one-hour interval.
-        # For a 1-hour interval, its numeric value equals the interval-average MW.
-        # The forecast model stores 万kW, so MW / 10 is the exact unit conversion.
-        records.append({
-            "area": area,
-            "time": stamp.strftime("%Y-%m-%dT%H:%M"),
-            "demand": round(source_mw / 10.0, 3),
-            "sourceValueMW": round(source_mw, 3),
-            "source": "OCCTO_daily_actual",
-            "sourceRetrievedAt": fetched_at,
-        })
+        time_text = datetime(day.year, day.month, day.day, hour, minute).strftime("%Y-%m-%dT%H:%M")
+        for area_name, column_index in area_indices.items():
+            source_mw = finite(row[column_index])
+            if source_mw is None or source_mw <= 0:
+                continue
+            nonempty_counts[area_name] += 1
+            # OCCTO reports MWh for a one-hour period, numerically equal to
+            # interval-average MW. Convert MW to the model unit 万kW.
+            records.append({
+                "area": area_name,
+                "time": time_text,
+                "demand": round(source_mw / 10.0, 3),
+                "sourceValueMW": round(source_mw, 3),
+                "source": "OCCTO_daily_actual",
+                "sourceRetrievedAt": fetched_at,
+            })
     if not records:
         header = rows[header_index] if header_index is not None else []
         sample_rows = rows[header_index + 1:header_index + 7] if header_index is not None else rows[:8]
-        nonempty_area_values = sum(
-            1 for row in rows[header_index + 1:] if area_index is not None
-            and area_index < len(row) and str(row[area_index]).strip()
-        ) if header_index is not None else 0
         raise RuntimeError(
-            f"{area} {start}〜{end}: CSVに需要実績の時間値がありません"
-            f" (header={header!r}, areaColumn={area_index}, "
-            f"nonemptyAreaValues={nonempty_area_values}, sampleRows={sample_rows!r})"
+            "OCCTO CSVに需要実績の時間値がありません"
+            f" (targetArea={area!r}, areaColumns={area_indices!r}, "
+            f"nonemptyAreaValues={nonempty_counts!r}, header={header!r}, "
+            f"sampleRows={sample_rows!r})"
         )
     unique_days = {row["time"][:10] for row in records}
     if len(unique_days) < min(20, (end - start).days + 1):
         raise RuntimeError(
-            f"{area} {start.year}: 取得日数が少なすぎます（{len(unique_days)}日）"
+            f"OCCTO {start.year}: 取得日数が少なすぎます（{len(unique_days)}日）"
         )
     return records
 
@@ -453,6 +457,7 @@ def backfill(
     force: bool = False,
     sleep_seconds: float = 1.0,
 ) -> dict[str, Any]:
+    """Fetch one annual all-area CSV per request and resume by year."""
     end_date = end_date or (datetime.now(JST).date() - timedelta(days=1))
     state = load_state()
     completed = state.get("completedRequests", {})
@@ -462,79 +467,78 @@ def backfill(
     if not isinstance(errors, dict):
         errors = {}
     attempted = successful = failed = changed_months = imported_points = 0
-    client_factory = OcctoDemandClient
 
     for year in range(start_year, end_date.year + 1):
         range_start = date(2016, 4, 1) if year == 2016 else date(year, 1, 1)
         range_end = min(date(year, 12, 31), end_date)
         if range_end < range_start:
             continue
-        for area in AREA_NAMES:
-            key = request_key(year, area)
-            previous = completed.get(key)
-            if not force and isinstance(previous, dict):
-                # During the current year, recent detailed TSO data fills the
-                # live tail. Once the year closes, fetch the final days that
-                # were not yet published when the first annual request ran.
-                if year == end_date.year or str(previous.get("dateTo", "")) >= range_end.isoformat():
-                    continue
-            if attempted >= max_requests:
-                state["completedRequests"] = completed
-                state["lastErrors"] = errors
-                state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
-                write_json_atomic(INDEX_PATH, state)
-                return {
-                    "attempted": attempted, "successful": successful, "failed": failed,
-                    "changedMonths": changed_months, "importedPoints": imported_points,
-                    "complete": False, "nextRequest": key,
-                }
-            attempted += 1
-            fetched_at = datetime.now(JST).isoformat(timespec="seconds")
-            try:
-                client = client_factory()
-                raw = client.download_area_year(area, range_start, range_end)
-                rows = parse_csv_records(raw, area, range_start, range_end, fetched_at)
-                month_changes, month_points = archive_records(rows, fetched_at)
-                completed[key] = {
-                    "area": area, "year": year, "dateFrom": range_start.isoformat(),
-                    "dateTo": range_end.isoformat(), "points": len(rows),
-                    "firstTime": min(row["time"] for row in rows),
-                    "lastTime": max(row["time"] for row in rows),
-                    "completedAt": fetched_at,
-                }
-                errors.pop(key, None)
-                successful += 1
-                imported_points += len(rows)
-                changed_months += month_changes
-                state["completedRequests"] = completed
-                state["lastErrors"] = errors
-                state["updatedAt"] = fetched_at
-                write_json_atomic(INDEX_PATH, state)
-                print(
-                    f"[OK] OCCTO {year} {area}: {len(rows):,} hourly rows "
-                    f"({min(row['time'] for row in rows)}〜{max(row['time'] for row in rows)})"
-                )
-            except Exception as exc:
-                failed += 1
-                errors[key] = {
-                    "area": area, "year": year, "at": fetched_at,
-                    "error": f"{type(exc).__name__}: {exc}",
-                }
-                state["completedRequests"] = completed
-                state["lastErrors"] = errors
-                state["updatedAt"] = fetched_at
-                write_json_atomic(INDEX_PATH, state)
-                print(f"[WARN] OCCTO {year} {area}: {type(exc).__name__}: {exc}")
-            if sleep_seconds > 0:
-                time.sleep(sleep_seconds)
+        key = request_key(year, "ALL")
+        previous = completed.get(key)
+        if not force and isinstance(previous, dict):
+            if year == end_date.year or str(previous.get("dateTo", "")) >= range_end.isoformat():
+                continue
+        if attempted >= max_requests:
+            state["completedRequests"] = completed
+            state["lastErrors"] = errors
+            state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
+            write_json_atomic(INDEX_PATH, state)
+            return {
+                "attempted": attempted, "successful": successful, "failed": failed,
+                "changedMonths": changed_months, "importedPoints": imported_points,
+                "complete": False, "nextRequest": key,
+            }
 
-    total_requests = (end_date.year - 2016 + 1) * len(AREA_NAMES)
-    is_complete = len(completed) >= total_requests
+        attempted += 1
+        fetched_at = datetime.now(JST).isoformat(timespec="seconds")
+        try:
+            client = OcctoDemandClient()
+            raw = client.download_all_areas_year(range_start, range_end)
+            rows = parse_csv_records(raw, None, range_start, range_end, fetched_at)
+            month_changes, _month_points = archive_records(rows, fetched_at)
+            areas_found = sorted({row["area"] for row in rows}, key=AREA_NAMES.index)
+            completed[key] = {
+                "area": "全9エリア", "year": year, "dateFrom": range_start.isoformat(),
+                "dateTo": range_end.isoformat(), "areas": areas_found, "points": len(rows),
+                "firstTime": min(row["time"] for row in rows),
+                "lastTime": max(row["time"] for row in rows),
+                "completedAt": fetched_at,
+            }
+            errors.pop(key, None)
+            successful += 1
+            imported_points += len(rows)
+            changed_months += month_changes
+            state["completedRequests"] = completed
+            state["lastErrors"] = errors
+            state["updatedAt"] = fetched_at
+            write_json_atomic(INDEX_PATH, state)
+            print(
+                f"[OK] OCCTO {year}: {len(rows):,} hourly rows / {len(areas_found)}/9 areas "
+                f"({min(row['time'] for row in rows)}〜{max(row['time'] for row in rows)})"
+            )
+        except Exception as exc:
+            failed += 1
+            errors[key] = {
+                "area": "全9エリア", "year": year, "at": fetched_at,
+                "error": f"{type(exc).__name__}: {exc}",
+            }
+            state["completedRequests"] = completed
+            state["lastErrors"] = errors
+            state["updatedAt"] = fetched_at
+            write_json_atomic(INDEX_PATH, state)
+            print(f"[WARN] OCCTO {year} 全エリア: {type(exc).__name__}: {exc}")
+        if sleep_seconds > 0:
+            time.sleep(sleep_seconds)
+
+    total_requests = end_date.year - 2016 + 1
+    is_complete = sum(
+        1 for year in range(2016, end_date.year + 1)
+        if request_key(year, "ALL") in completed
+    ) >= total_requests
     previous_complete = state.get("complete")
     state["completedRequests"] = completed
     state["lastErrors"] = errors
     state["complete"] = is_complete
-    # Avoid an hourly no-op commit after the historical archive is complete.
     if attempted or previous_complete != is_complete:
         state["updatedAt"] = datetime.now(JST).isoformat(timespec="seconds")
         write_json_atomic(INDEX_PATH, state)
@@ -583,7 +587,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--max-requests", type=int, default=18,
-                        help="最大取得リクエスト数（1リクエスト＝1エリア×1年、既定18）")
+                        help="最大取得リクエスト数（1リクエスト＝全9エリア×1年、既定18）")
     parser.add_argument("--start-year", type=int, default=2016)
     parser.add_argument("--force", action="store_true",
                         help="取得済みのエリア・年も再取得してOCCTOの訂正値を反映")
