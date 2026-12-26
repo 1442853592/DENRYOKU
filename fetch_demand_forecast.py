@@ -573,6 +573,10 @@ def build_forecast(
             "status": status,
             "lastActualTime": last_actual_time,
             "lastActualDemand": last_actual_demand,
+            "history": [
+                {"time": sample["time"], "demand": sample["demand"]}
+                for sample in samples[-48:]
+            ],
             "historyDays": days,
             "historyHours": len(samples),
             "weatherHistoryHours": weather_hours,
