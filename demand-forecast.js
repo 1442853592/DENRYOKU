@@ -252,7 +252,10 @@
     const rmse = validation.rmse == null ? NaN : Number(validation.rmse);
     const intervalRadius = rows.filter((row) => Number.isFinite(Number(row.conformalError90))).map((row) => Number(row.conformalError90));
     const avgRadius = intervalRadius.length ? intervalRadius.reduce((sum, value) => sum + value, 0) / intervalRadius.length : NaN;
-    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · 90%目標区間 ±' + number(avgRadius, 1) + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足');
+    const intervalCalibration = validation.intervalCalibration || {};
+    const observedCoverage = intervalCalibration.observedCoverage == null ? NaN : Number(intervalCalibration.observedCoverage) * 100;
+    const coverageText = Number.isFinite(observedCoverage) ? ' · 過去被覆率 ' + number(observedCoverage, 0) + '%' : '';
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足');
     setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
     setText('dfWeatherFit', area.weatherCalibrated ? '多要素学習済み' : '学習データ蓄積中');
     setText('dfHumidityRange', humidities.length ? number(Math.min(...humidities), 0) + '〜' + number(Math.max(...humidities), 0) + '%' : 'データなし');
@@ -261,7 +264,7 @@
     setText('dfTrend', number(area.trendAdjustmentPercent || 0, 1) + '%');
     const horizonText = Object.entries(validation.byHorizon || {}).map(([key, value]) => key + ' MAPE ' + (value.mape == null ? '—' : number(value.mape, 1) + '%')).join(' / ');
     setText('dfValidation', validation.status === 'validated'
-      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '%。90%目標の有限標本補正残差幅を表示。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期学習の比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
+      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '%。過去foldだけで作った90%目標区間の被覆率 ' + (Number.isFinite(observedCoverage) ? number(observedCoverage, 0) + '%' : '検証サンプル不足') + '。90%は目標であり保証値ではありません。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期学習の比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
       : '検証履歴がまだ十分ではありません。十分な実績が蓄積するまでは、予測値と予測幅は参考値として確認してください。');
     const summary = $('dfModelSummary');
     if (summary) {
