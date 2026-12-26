@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-26 14:12:19 JST",
+  "updated": "2026-12-26 14:15:35 JST",
   "today": "2026-12-26",
   "tomorrow": "2026-12-27",
   "dayAfterTomorrow": "2026-12-28",
@@ -13,8 +13,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -53,14 +53,14 @@
     },
     {
       "area": "東北",
-      "sourceUrl": "https://nw.tohoku-epco.co.jp/news/pdf/__icsFiles/afieldfile/2026/12/21/261221001.pdf",
-      "sourceUpdated": "2026-12-21",
+      "sourceUrl": "https://setsuden.nw.tohoku-epco.co.jp/common/demand/seigyo_mitoshi.gif",
+      "sourceUpdated": null,
       "available": true,
-      "fetchStatus": "stale",
+      "fetchStatus": "partial",
       "fetchState": "success",
-      "error": "最新のお知らせが確認できず、前回公表PDFを表示しています",
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "error": "公式GIFから読み取れた日付分のみ表示。未読列は未掲載扱いです",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -73,8 +73,7 @@
           "kind": "none"
         }
       },
-      "sourcePageUrl": "https://nw.tohoku-epco.co.jp/information/1249435_2390.html",
-      "primarySourceError": "RuntimeError: 公式見通し画像のOCR結果が不完全です: dates=[datetime.date(2026, 12, 26), datetime.date(2026, 12, 27), datetime.date(2026, 12, 28)], statuses=['ー', 'ー'], text='12月25日 17時02分 発表\\n\\n出力制御\\n\\n12月26日\\n\\n(参考) (※2)\\n\\n(土曜日)\\n\\n12月27日\\n\\n12月28日\\n\\n(※1)\\n\\n(日曜日)\\n\\n(月曜日)\\n\\n東北6県・新潟エリア\\n\\nー\\n\\nー\\n\\n(BER)\\n\\n佐渡\\n'",
+      "sourcePageUrl": "https://setsuden.nw.tohoku-epco.co.jp/graph.html",
       "today": {
         "status": "－",
         "label": "抑制見込みなし",
@@ -102,8 +101,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -149,8 +148,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -196,8 +195,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -242,8 +241,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -289,8 +288,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -335,8 +334,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -381,8 +380,8 @@
       "fetchStatus": "ok",
       "fetchState": "success",
       "error": null,
-      "fetchedAt": "2026-12-26T14:12:19+09:00",
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "fetchedAt": "2026-12-26T14:15:35+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {
         "2026-12-26": {
           "status": "－",
@@ -429,7 +428,7 @@
       "fetchState": "error",
       "error": "RuntimeError: 沖縄電力の公式見通しページを取得できません: 公式ページCookie取得 https://www.okiden.co.jp/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/denki/: HTTPError: HTTP Error 403: Forbidden / 公式ページCookie取得 https://www.okiden.co.jp/business-support/purchase/control/: HTTPError: HTTP Error ",
       "fetchedAt": null,
-      "lastAttemptAt": "2026-12-26T14:12:19+09:00",
+      "lastAttemptAt": "2026-12-26T14:15:35+09:00",
       "forecastByDate": {},
       "today": {
         "status": "",
