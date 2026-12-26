@@ -756,7 +756,11 @@ def fit_haida_variant(rows: list[dict], weather_map: dict[datetime, dict[str, fl
     hourly_models = {}
     for hour, observations in by_hour.items():
         observations.sort(key=lambda item: item[0])
-        if len(observations) < 18:
+        # There are 19 weather regressors. Require at least 90 observations
+        # per clock hour so a short recent archive cannot produce an apparently
+        # trained but statistically fragile hourly model.
+        minimum_observations = max(90, len(observations[0][2]) * 4)
+        if len(observations) < minimum_observations:
             continue
         weather_model = standardized_ridge(
             [item[2] for item in observations],
@@ -838,7 +842,7 @@ def fit_haida_variant(rows: list[dict], weather_map: dict[datetime, dict[str, fl
         }
     return {
         "trendForm": trend_form, "years": years, "hours": hourly_models,
-        "trainedHours": len(hourly_models),
+        "trainedHours": len(hourly_models), "minimumSamplesPerHour": 90,
     }
 
 
@@ -950,11 +954,17 @@ def conformal_abs_quantile(values: list[float], coverage: float = 0.90) -> float
 def metrics(actuals: list[float], predictions: list[float]) -> dict:
     errors = [abs(a - p) for a, p in zip(actuals, predictions)]
     pct = [e / a * 100 for a, e in zip(actuals, errors) if a > 0]
+    smape_values = [
+        200.0 * error / (abs(actual) + abs(prediction))
+        for actual, prediction, error in zip(actuals, predictions, errors)
+        if abs(actual) + abs(prediction) > 0
+    ]
     total_actual = sum(abs(value) for value in actuals)
     signed_errors = [p - a for a, p in zip(actuals, predictions)]
     return {"mae": round(mean_or_none(errors), 3) if errors else None,
             "rmse": round(math.sqrt(statistics.mean([e * e for e in errors])), 3) if errors else None,
             "mape": round(mean_or_none(pct), 3) if pct else None,
+            "smape": round(mean_or_none(smape_values), 3) if smape_values else None,
             "wape": round(sum(errors) / total_actual * 100, 3) if total_actual > 0 else None,
             "bias": round(mean_or_none(signed_errors), 3) if signed_errors else None,
             "errorP80": round(percentile(errors, 0.80), 3) if errors else None,
@@ -1001,13 +1011,40 @@ def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict
 def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
                      now: datetime) -> dict:
     stamps = [parse_dt(row.get("time")) for row in samples]
-    valid_stamps = [stamp for stamp in stamps if stamp is not None]
-    empty = {"status": "insufficient-history", "folds": 0, "samples": 0,
-             "mae": None, "mape": None, "rmse": None, "errorP80": None, "errorP90": None,
-             "candidateMetrics": {}, "byHorizon": {}, "weightsByHorizon": {}}
-    if len(valid_stamps) < 24 * 16:
+    valid_stamps = sorted(set(stamp for stamp in stamps if stamp is not None))
+    empty = {"status": "insufficient-history", "reason": None, "folds": 0, "samples": 0,
+             "mae": None, "mape": None, "smape": None, "rmse": None,
+             "errorP80": None, "errorP90": None, "candidateMetrics": {},
+             "byHorizon": {}, "weightsByHorizon": {},
+             "historyCoverage": {}, "minimumFoldCount": 3}
+    if not valid_stamps:
+        empty["reason"] = "有効な時刻付き需要実績がありません"
         return empty
     latest, earliest = max(valid_stamps), min(valid_stamps)
+    span_hours = max(1, int((latest - earliest).total_seconds() // 3600) + 1)
+    recent_cutoff = latest - timedelta(days=14)
+    recent_samples = sum(1 for stamp in valid_stamps if recent_cutoff <= stamp <= latest)
+    recent_coverage = recent_samples / (24 * 14)
+    overall_coverage = len(valid_stamps) / span_hours
+    empty["historyCoverage"] = {
+        "uniqueHourlySamples": len(valid_stamps),
+        "spanHours": span_hours,
+        "spanDays": round(span_hours / 24.0, 2),
+        "overallCoveragePercent": round(overall_coverage * 100, 2),
+        "recent14dSamples": recent_samples,
+        "recent14dCoveragePercent": round(recent_coverage * 100, 2),
+        "minimumSpanDays": 17,
+        "minimumRecent14dCoveragePercent": 75,
+    }
+    if span_hours < 24 * 17:
+        empty["reason"] = f"履歴期間が不足（{span_hours / 24.0:.1f}日／最低17日）"
+        return empty
+    if len(valid_stamps) < 24 * 16:
+        empty["reason"] = f"有効な時間値が不足（{len(valid_stamps)}件／最低384件）"
+        return empty
+    if recent_coverage < 0.75:
+        empty["reason"] = f"直近14日間の実績カバレッジが不足（{recent_coverage * 100:.1f}%／最低75%）"
+        return empty
     first_origin = earliest + timedelta(days=14)
     last_origin = latest.replace(hour=0, minute=0) - timedelta(hours=72)
     origin_days = []
@@ -1033,23 +1070,39 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
     folds = []
     for origin in origin_days:
         train = [row for row in samples if (stamp := parse_dt(row.get("time"))) is not None and stamp < origin]
-        if len(train) < 240:
+        train_recent_count = sum(
+            1 for row in train
+            if (stamp := parse_dt(row.get("time"))) is not None
+            and origin - timedelta(days=14) <= stamp < origin
+        )
+        if len(train) < 240 or train_recent_count < int(24 * 14 * 0.75):
             continue
         actuals = {}
+        horizon_counts = {"1-24h": 0, "25-48h": 0, "49-72h": 0}
         for step in range(FORECAST_HOURS):
             stamp = origin + timedelta(hours=step)
             row = rows_by_stamp.get(stamp)
             if row is not None and finite(row.get("demand")) is not None:
                 actuals[stamp_text(stamp)] = float(row["demand"])
-        if len(actuals) < 48:
+                bucket = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
+                horizon_counts[bucket] += 1
+        # A fold is valid only when every forecast horizon has sufficient
+        # observed actuals. A single dense first day must not validate 72 hours.
+        if len(actuals) < 54 or any(count < 18 for count in horizon_counts.values()):
             continue
         cal, ridge, haida, demand_map = fit_candidates(train, weather_map, holidays)
         predictions = predict_path(origin, FORECAST_HOURS, weather_map, holidays, cal, ridge, haida, demand_map)
         folds.append({"origin": stamp_text(origin), "actuals": actuals,
+                      "horizonCounts": horizon_counts,
                       "predictions": {name: {stamp_text(origin + timedelta(hours=i)): value
                                              for i, value in enumerate(predictions[name])}
                                       for name in MODEL_NAMES}})
-    if not folds:
+    if len(folds) < 3:
+        empty["status"] = "insufficient-folds"
+        empty["reason"] = f"有効な72時間バックテストfoldが不足（{len(folds)}件／最低3件）"
+        empty["availableFolds"] = len(folds)
+        empty["foldOrigins"] = [fold["origin"] for fold in folds]
+        empty["foldCoverage"] = [{"origin": fold["origin"], **fold["horizonCounts"]} for fold in folds]
         return empty
 
     candidate_errors = {name: [] for name in MODEL_NAMES}
@@ -1250,8 +1303,17 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
     }
     interval_total = sum(value["count"] for value in interval_coverage.values())
     interval_hits = sum(value["covered"] for value in interval_coverage.values())
+    skill_vs_calendar = (
+        (baseline["mae"] - result["mae"]) / baseline["mae"] * 100.0
+        if baseline.get("mae") is not None and baseline["mae"] > 0 and result.get("mae") is not None
+        else None
+    )
     result.update({
-        "status": "validated", "folds": len(folds), "baselineMae": baseline["mae"],
+        "status": "validated", "reason": None, "folds": len(folds),
+        "baselineMae": baseline["mae"], "baselineMetrics": baseline,
+        "skillVsCalendarMaePercent": round(skill_vs_calendar, 3) if skill_vs_calendar is not None else None,
+        "historyCoverage": empty["historyCoverage"], "minimumFoldCount": 3,
+        "foldCoverage": [{"origin": fold["origin"], **fold["horizonCounts"]} for fold in folds],
         "intervalCalibration": {
             "targetCoverage": 0.90,
             "observedCoverage": round(interval_hits / interval_total, 4) if interval_total else None,
@@ -1414,7 +1476,8 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
     if history_days < 90:
         warnings.append(f"需要履歴が{history_days}日分。季節性の学習には90日以上が目安")
     if validation.get("status") != "validated":
-        warnings.append("時系列検証に必要な履歴が不足。検証指標は未確定")
+        reason = validation.get("reason") or "時系列検証に必要な履歴が不足"
+        warnings.append(f"バックテスト未確定：{reason}")
     if future_weather_count < FORECAST_HOURS:
         warnings.append(f"気温予報が{future_weather_count}/{FORECAST_HOURS}時間分")
     if ridge_model is None:
@@ -1539,6 +1602,7 @@ def self_test() -> None:
     assert causal_features == series_features(latest_stamp, with_future_value, weather, holidays)
     metric_check = metrics([100.0, 200.0], [110.0, 180.0])
     assert metric_check["wape"] == 10.0 and metric_check["bias"] == -5.0
+    assert metric_check["smape"] is not None and metric_check["smape"] > 0
     assert haida["trainedHours"] == 24
     assert haida["trendForm"] in {"additive", "multiplicative"}
     assert set(haida["selectionMetrics"]) == {"additive", "multiplicative"}
@@ -1574,9 +1638,17 @@ def self_test() -> None:
     assert abs(sum(validation["ensembleWeights"].values()) - 1.0) < 1e-6
     assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByHorizon"].values())
     assert all("errorP90" in row for row in validation["byHorizon"].values())
+    sparse_validation = rolling_backtest(samples[::24], weather, now)
+    assert sparse_validation["status"] == "insufficient-history"
+    assert sparse_validation["reason"] is not None
     assert validation["intervalCalibration"]["targetCoverage"] == 0.90
     assert validation["intervalCalibration"]["samples"] > 0
     assert validation["intervalCalibration"]["observedCoverage"] is not None
+    assert validation["baselineMetrics"]["mae"] is not None
+    assert validation["skillVsCalendarMaePercent"] is not None
+    assert validation["minimumFoldCount"] == 3
+    assert all(min(row[key] for key in ("1-24h", "25-48h", "49-72h")) >= 18
+               for row in validation["foldCoverage"])
     assert all(abs(sum(row.values()) - 1.0) < 1e-6 for row in validation["weightsByRegime"].values())
     assert date(2026, 1, 1) in holiday_calendar(date(2026, 1, 1), date(2026, 1, 2))
 
