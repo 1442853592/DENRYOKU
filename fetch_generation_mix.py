@@ -223,7 +223,8 @@ def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) 
         right = reference.get("demand")
         if left is None or right is None:
             row["demandCrossCheck"] = {"status": "not-comparable"}
-            counts["notComparable"] += 1
+            if count:
+                counts["notComparable"] += 1
             return
         delta = round(float(left) - float(right), 3)
         percent = abs(delta) / max(abs(float(right)), 1.0) * 100
