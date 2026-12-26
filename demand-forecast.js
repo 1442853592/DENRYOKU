@@ -46,7 +46,7 @@
     select.value = state.area;
   }
 
-  function drawChart(rows) {
+  function drawChart(historyRows, forecastRows) {
     const canvas = $('dfChart');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
@@ -60,9 +60,15 @@
     ctx.scale(ratio, ratio);
     ctx.clearRect(0, 0, width, height);
 
-    const values = rows.flatMap((row) => [
-      Number(row.predictedDemand), Number(row.lowerBound), Number(row.upperBound)
-    ]).filter(Number.isFinite);
+    const actual = Array.isArray(historyRows) ? historyRows : [];
+    const forecasts = Array.isArray(forecastRows) ? forecastRows : [];
+    const points = [...actual, ...forecasts];
+    const values = [
+      ...actual.map((row) => Number(row.demand)),
+      ...forecasts.flatMap((row) => [
+        Number(row.predictedDemand), Number(row.lowerBound), Number(row.upperBound)
+      ])
+    ].filter(Number.isFinite);
     if (!values.length) {
       ctx.fillStyle = '#9bb0c4';
       ctx.font = '12px system-ui';
@@ -74,9 +80,8 @@
     const span = Math.max(10, maxValue - minValue);
     const pad = { left: 58, right: 14, top: 16, bottom: 38 };
     const plotW = width - pad.left - pad.right;
-    const plotH = height - pad.top - pad.bottom;
-    const x = (index) => pad.left + (rows.length <= 1 ? 0 : (index / (rows.length - 1)) * plotW);
-    const y = (value) => pad.top + (1 - (value - minValue) / span) * plotH;
+    const x = (index) => pad.left + (points.length <= 1 ? 0 : (index / (points.length - 1)) * plotW);
+    const y = (value) => pad.top + (1 - (value - minValue) / span) * (height - pad.top - pad.bottom);
 
     ctx.font = '10px system-ui';
     ctx.textAlign = 'right';
@@ -94,11 +99,11 @@
       ctx.fillText(number(value, 0), pad.left - 8, yy);
     }
 
-    const labelsEvery = rows.length <= 24 ? 4 : 8;
+    const labelsEvery = points.length <= 48 ? 6 : 12;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'top';
-    rows.forEach((row, index) => {
-      if (index % labelsEvery !== 0 && index !== rows.length - 1) return;
+    points.forEach((row, index) => {
+      if (index % labelsEvery !== 0 && index !== points.length - 1) return;
       const xx = x(index);
       ctx.strokeStyle = 'rgba(148,166,186,.10)';
       ctx.beginPath();
@@ -109,46 +114,79 @@
       ctx.fillText(stampLabel(row.time).replace(/^\d{2}\/\d{2} /, ''), xx, height - pad.bottom + 9);
     });
 
-    ctx.beginPath();
-    rows.forEach((row, index) => {
-      const value = Number(row.upperBound);
-      if (!Number.isFinite(value)) return;
-      const xx = x(index), yy = y(value);
-      if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-    });
-    for (let index = rows.length - 1; index >= 0; index--) {
-      const value = Number(rows[index].lowerBound);
-      if (!Number.isFinite(value)) continue;
-      ctx.lineTo(x(index), y(value));
-    }
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(104,182,217,.16)';
-    ctx.fill();
-
-    ctx.beginPath();
-    rows.forEach((row, index) => {
-      const value = Number(row.predictedDemand);
-      if (!Number.isFinite(value)) return;
-      const xx = x(index), yy = y(value);
-      if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
-    });
-    ctx.strokeStyle = '#68b6d9';
-    ctx.lineWidth = 2.5;
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    const peak = rows.reduce((best, row) =>
-      !best || Number(row.predictedDemand) > Number(best.predictedDemand) ? row : best, null);
-    if (peak) {
-      const index = rows.indexOf(peak);
+    const boundaryX = x(Math.max(0, actual.length - 0.5));
+    if (actual.length && forecasts.length) {
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = 'rgba(148,166,186,.55)';
       ctx.beginPath();
-      ctx.arc(x(index), y(Number(peak.predictedDemand)), 4, 0, Math.PI * 2);
-      ctx.fillStyle = '#e6f4ff';
-      ctx.fill();
-      ctx.strokeStyle = '#2c8bb6';
-      ctx.lineWidth = 2;
+      ctx.moveTo(boundaryX, pad.top);
+      ctx.lineTo(boundaryX, height - pad.bottom);
       ctx.stroke();
+      ctx.restore();
+    }
+
+    if (forecasts.length) {
+      ctx.beginPath();
+      forecasts.forEach((row, index) => {
+        const value = Number(row.upperBound);
+        if (!Number.isFinite(value)) return;
+        const xx = x(actual.length + index), yy = y(value);
+        if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      for (let index = forecasts.length - 1; index >= 0; index--) {
+        const value = Number(forecasts[index].lowerBound);
+        if (!Number.isFinite(value)) continue;
+        ctx.lineTo(x(actual.length + index), y(value));
+      }
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(104,182,217,.16)';
+      ctx.fill();
+    }
+
+    if (actual.length) {
+      ctx.beginPath();
+      actual.forEach((row, index) => {
+        const value = Number(row.demand);
+        if (!Number.isFinite(value)) return;
+        const xx = x(index), yy = y(value);
+        if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.strokeStyle = '#b7c6d8';
+      ctx.lineWidth = 2;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.setLineDash([5, 4]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    if (forecasts.length) {
+      ctx.beginPath();
+      forecasts.forEach((row, index) => {
+        const value = Number(row.predictedDemand);
+        if (!Number.isFinite(value)) return;
+        const xx = x(actual.length + index), yy = y(value);
+        if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+      });
+      ctx.strokeStyle = '#68b6d9';
+      ctx.lineWidth = 2.5;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      const peak = forecasts.reduce((best, row) =>
+        !best || Number(row.predictedDemand) > Number(best.predictedDemand) ? row : best, null);
+      if (peak) {
+        const index = forecasts.indexOf(peak);
+        ctx.beginPath();
+        ctx.arc(x(actual.length + index), y(Number(peak.predictedDemand)), 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#e6f4ff';
+        ctx.fill();
+        ctx.strokeStyle = '#2c8bb6';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
     }
   }
 
@@ -233,7 +271,8 @@
     }
     const generated = stampLabel(state.payload.generatedAt);
     showMessage('更新 ' + generated + ' JST · 予測 ' + state.payload.horizonHours + '時間 · ' + (area.historyDays || 0) + '日分の需要履歴');
-    drawChart(rows);
+    const historyRows = Array.isArray(area.history) ? area.history.slice(-48) : [];
+    drawChart(historyRows, rows);
     renderTable(rows);
     document.querySelectorAll('.df-horizon').forEach((button) => {
       const selected = Number(button.dataset.hours) === state.hours;
