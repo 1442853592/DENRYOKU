@@ -74,6 +74,12 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(self.page.locator("#dfRows tr").count(), 24)
         self.assertTrue(self.page.locator("#dfChart").is_visible())
         self.assertGreater(
+            int(self.page.locator("#dfChart").get_attribute("data-history-points") or "0"),
+            0,
+            "the chart should overlay recent observed demand",
+        )
+        self.assertEqual(self.page.locator("#dfChart").get_attribute("data-forecast-points"), "24")
+        self.assertGreater(
             self.page.locator("#dfChart").evaluate("(node) => node.getBoundingClientRect().width"),
             200,
         )
