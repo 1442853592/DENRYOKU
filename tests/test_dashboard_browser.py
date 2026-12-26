@@ -102,40 +102,40 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.assertEqual(self.page.locator("#demand-forecast .df-table thead th").count(), 7)
 
     def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
+        # The dashboard preserves the user's saved tab order. Keyboard
+        # navigation must follow the current visible order, not the HTML's
+        # original default order.
+        visible_views = self.page.locator("#mainTabs .tab[data-view]").evaluate_all("""nodes =>
+            nodes.filter(node => {
+                const shell = node.closest('.tab-item') || node;
+                return !node.hidden && !shell.hidden && node.getClientRects().length > 0;
+            }).map(node => node.dataset.view)
+        """)
+        self.assertIn("overview", visible_views)
+        first_index = visible_views.index("overview")
+        next_view = visible_views[(first_index + 1) % len(visible_views)]
+        last_view = visible_views[-1]
+
         first = self.page.locator('#mainTabs .tab[data-view="overview"]')
-        self.page.evaluate("""() => {
-            window.__pgmMainTabKeyTrace = [];
-            document.addEventListener('keydown', event => {
-                if (event.target?.closest?.('#mainTabs .tab[data-view]')) {
-                    window.__pgmMainTabKeyTrace.push({
-                        key: event.key,
-                        target: event.target.closest('.tab[data-view]')?.dataset.view,
-                        defaultPrevented: event.defaultPrevented
-                    });
-                }
-            }, true);
-        }""")
         first.focus()
         first.press("ArrowRight")
-        second = self.page.locator('#mainTabs .tab[data-view="demand-forecast"]')
-        diagnostic = self.page.evaluate("""() => ({
-            trace: window.__pgmMainTabKeyTrace,
-            tabs: [...document.querySelectorAll('#mainTabs .tab[data-view]')].map(tab => ({
-                view: tab.dataset.view,
-                active: tab.classList.contains('active'),
-                selected: tab.getAttribute('aria-selected'),
-                keyboardBound: tab.dataset.keyboardBound,
-                focused: document.activeElement === tab,
-                visible: tab.getClientRects().length > 0
-            })),
-            activeView: document.querySelector('.view.active')?.id,
-            reorderMode: document.querySelector('#mainTabs')?.classList.contains('reorder-mode')
-        })""")
-        self.assertEqual(second.get_attribute("aria-selected"), "true", str(diagnostic))
-        self.assertTrue(second.evaluate("(node) => document.activeElement === node"), str(diagnostic))
+        second = self.page.locator(f'#mainTabs .tab[data-view="{next_view}"]')
+        self.assertEqual(
+            second.get_attribute("aria-selected"),
+            "true",
+            f"ArrowRight should select the next visible tab in saved order: {visible_views}",
+        )
+        self.assertTrue(
+            second.evaluate("(node) => document.activeElement === node"),
+            f"ArrowRight should focus {next_view}",
+        )
         second.press("End")
-        last = self.page.locator('#mainTabs .tab[data-view="advanced-monitor"]')
-        self.assertEqual(last.get_attribute("aria-selected"), "true", str(diagnostic))
+        last = self.page.locator(f'#mainTabs .tab[data-view="{last_view}"]')
+        self.assertEqual(
+            last.get_attribute("aria-selected"),
+            "true",
+            f"End should select the last visible tab in saved order: {visible_views}",
+        )
 
     def test_readability_and_motion_preferences_persist(self) -> None:
         maximum = self.page.locator('[data-readability-size="xxlarge"]')
