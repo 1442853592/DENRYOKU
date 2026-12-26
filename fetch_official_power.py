@@ -52,7 +52,7 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
         "name": "東京電力・エリア需給実績",
         "page": "https://www4.tepco.co.jp/forecast/html/area_jukyu-j.html",
         "csv": "https://www4.tepco.co.jp/forecast/html/images/eria_jukyu_{month}_03.csv",
-        "interval": 30, "unit": "万kW",
+        "interval": 30, "unit": "MW",
     },
     "中部": {
         "name": "中部電力パワーグリッド・電力使用状況",
@@ -72,7 +72,7 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
         "name": "関西電力送配電・エリア需給実績",
         "page": "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
         "csv": "https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{month}_06.csv",
-        "interval": 30, "unit": "万kW",
+        "interval": 30, "unit": "MW",
     },
     "中国": {
         "name": "中国電力ネットワーク・供給区域の需給実績",
@@ -80,7 +80,7 @@ OFFICIAL_SOURCES: dict[str, dict[str, Any]] = {
         # 公式ページの指定フォームから提供される当月の需給実績CSV。
         # 取得時は公式ページの案内リンクと照合し、実ファイルURLを記録する。
         "csv": "https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_{month}_07.csv",
-        "interval": 30, "unit": "万kW",
+        "interval": 30, "unit": "MW",
     },
     "四国": {
         "name": "四国電力送配電・電力使用状況",
@@ -773,10 +773,14 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
 """
     parsed_tokyo = parse_official_csv(tokyo, "東京", now=now)
     assert len(parsed_tokyo) == 1
-    assert parsed_tokyo[0][1]["demand"] == 3300.0
-    assert parsed_tokyo[0][1]["solar"] == 900.0
-    assert parsed_tokyo[0][1]["generation"] == 2570.0
+    # Tokyo monthly CSV values are MW even though the human-facing chart uses 万kW.
+    assert parsed_tokyo[0][1]["demand"] == 330.0
+    assert parsed_tokyo[0][1]["solar"] == 90.0
+    assert parsed_tokyo[0][1]["generation"] == 257.0
     assert parsed_tokyo[0][1]["measurementInterval"] == "30分値"
+    assert unit_factor(["DATE", "TIME", "東京エリア需要"], OFFICIAL_SOURCES["東京"]["unit"]) == 0.1
+    assert unit_factor(["DATE", "TIME", "関西エリア需要"], OFFICIAL_SOURCES["関西"]["unit"]) == 0.1
+    assert unit_factor(["DATE", "TIME", "需要実績"], OFFICIAL_SOURCES["中国"]["unit"]) == 0.1
 
     kyushu = """DATE,TIME,当日実績(1時間値)(万kW),予測値(万kW),使用率(%),供給力(万kW)
 2026/12/24,11:00,1000,1010,75,1300
