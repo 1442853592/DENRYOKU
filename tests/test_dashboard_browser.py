@@ -92,6 +92,10 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.locator("#dfAreaSelect").select_option("北海道")
         self.assertEqual(self.page.locator("#dfAreaSelect").input_value(), "北海道")
         self.assertNotIn("NaN", self.page.locator("#dfValidation").text_content())
+        self.assertTrue(self.page.locator("#dfModelSummary").is_visible())
+        self.assertTrue(self.page.locator("#dfModelSummary").text_content())
+        self.assertTrue(self.page.locator("#dfHumidityRange").is_visible())
+        self.assertTrue(self.page.locator("#dfWeatherVariables").is_visible())
 
     def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
         first = self.page.locator('#mainTabs .tab[data-view="overview"]')
