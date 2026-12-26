@@ -1988,6 +1988,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-experience.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="weather-center.css?v=20261225-weekly-icon-centered-v2">
+<link rel="stylesheet" href="demand-forecast.css?v=20261226-demandforecast1">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-typography.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-readability.css?v=20261224-pc-responsive1">
@@ -2072,7 +2073,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
  </div>
 </section>
 <nav class="tabs" id="mainTabs">
-<button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="weather" data-default-label="天気">天気</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
+<button class="tab active" data-view="overview" data-default-label="全国概況">全国概況</button><button class="tab" data-view="demand-forecast" data-default-label="需要予測">需要予測</button><button class="tab" data-view="wide-reserve" data-default-label="広域予備率">広域予備率</button><button class="tab" data-view="imbalance" data-default-label="インバランス価格">インバランス価格</button><button class="tab" data-view="area" data-default-label="エリア需給">エリア需給</button><button class="tab" data-view="renewable" data-default-label="再エネ・出力制御">再エネ・出力制御</button><button class="tab" data-view="solar-sources" data-default-label="太陽光抑制">太陽光抑制</button><button class="tab" data-view="alerts" data-default-label="アラート・データ">アラート・データ</button><button class="tab" data-view="weather" data-default-label="天気">天気</button><button class="tab" data-view="advanced-monitor" data-default-label="高度分析・監視">高度分析・監視</button>
 </nav>
 
 <section class="view active" id="overview">
@@ -2087,6 +2088,52 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <div class="panel"><h2>再エネ出力制御状況</h2><div class="kpi-value" id="ovCurtail" style="font-size:24px">データ未取得</div><p class="small" id="ovCurtailNote">太陽光・風力の制御実績、制御率をエリア別に集約します。</p><span class="status warn" id="ovCurtailBadge">未取得</span></div>
 <div class="panel"><h2>システム監視</h2><div id="sysMonitor"><div class="alertrow"><i class="alerticon"></i><div>データ未投入<small class="small" style="display:block">CSV読込またはサンプル投入で開始</small></div></div></div></div>
 </div></section>
+
+<section class="view" id="demand-forecast" hidden>
+ <div class="df-header panel">
+  <div class="df-title-row"><div><h1>需要予測 <span class="df-reference-tag">72時間参考予測</span></h1><p>過去の需要パターンと気温予報を組み合わせ、9エリアの需要を1時間ごとに推定します。</p></div><div id="dfStatus" class="df-status" role="status" aria-live="polite">予測データを読み込み中…</div></div>
+  <div class="df-method-note">公式予測ではなく、需給分析を補助する独自の参考値です。気象予報と需要履歴の蓄積状況により、精度・予測幅が変わります。</div>
+ </div>
+ <div class="df-toolbar panel">
+  <label class="df-area-control" for="dfAreaSelect">対象エリア<select id="dfAreaSelect"><option value="東京">東京</option></select></label>
+  <div class="df-horizon-control" role="group" aria-label="予測期間">
+   <button type="button" class="df-horizon is-active" data-hours="24" aria-pressed="true">24時間</button>
+   <button type="button" class="df-horizon" data-hours="48" aria-pressed="false">48時間</button>
+   <button type="button" class="df-horizon" data-hours="72" aria-pressed="false">72時間</button>
+  </div>
+  <span id="dfModelBadge" class="df-model-badge">モデル確認中</span>
+ </div>
+ <div class="df-kpis">
+  <article class="panel df-kpi"><span>直近の需要実績</span><strong id="dfLatestDemand">—</strong><small id="dfLatestTime">対象時刻 —</small></article>
+  <article class="panel df-kpi"><span>予測期間の最大需要</span><strong id="dfPeakDemand">—</strong><small id="dfPeakTime">発生時刻 —</small></article>
+  <article class="panel df-kpi"><span>予測期間の最小需要</span><strong id="dfLowDemand">—</strong><small id="dfLowTime">発生時刻 —</small></article>
+  <article class="panel df-kpi"><span>検証用の予測誤差</span><strong id="dfAccuracy">—</strong><small id="dfAccuracyNote">過去データで検証</small></article>
+ </div>
+ <div class="df-main-grid">
+  <article class="panel df-chart-panel">
+   <div class="df-panel-heading"><div><h2>時間別需要予測</h2><p>実績履歴から推定した需要の推移と予測幅</p></div><span id="dfChartUnit">単位：万kW</span></div>
+   <div class="df-chart-wrap"><canvas id="dfChart" role="img" aria-label="選択エリアの今後72時間の電力需要予測グラフ"></canvas></div>
+   <div class="df-legend"><span><i class="df-legend-line"></i>需要予測</span><span><i class="df-legend-band"></i>予測幅（参考）</span></div>
+  </article>
+  <article class="panel df-weather-panel">
+   <div class="df-panel-heading"><div><h2>気象・モデル情報</h2><p>需要変動に影響する気温と予測モデル</p></div></div>
+   <div class="df-weather-grid">
+    <div><span>期間内の予想気温</span><strong id="dfTempRange">—</strong></div>
+    <div><span>気温補正</span><strong id="dfWeatherFit">—</strong></div>
+    <div><span>需要履歴</span><strong id="dfHistoryDays">—</strong></div>
+    <div><span>最近の水準補正</span><strong id="dfTrend">—</strong></div>
+   </div>
+   <div id="dfValidation" class="df-validation">過去データでの検証結果を読み込み中…</div>
+   <div id="dfAreaWarning" class="df-warning" hidden></div>
+   <p class="df-weather-source">気温予報：Open-Meteoの利用可能な数値予報モデルの中央値。過去気温：ERA5-Land再解析。複数モデルは同一提供元のモデル出力であり、独立した気象機関の平均ではありません。</p>
+  </article>
+ </div>
+ <article class="panel df-table-panel">
+  <div class="df-panel-heading"><div><h2>時間別予測一覧</h2><p>時刻・需要予測・気温・予測幅を確認できます。</p></div><span id="dfTableCount">—</span></div>
+  <div class="table-scroll df-table-scroll"><table class="df-table"><thead><tr><th>対象時刻</th><th class="num">予測需要</th><th class="num">予測幅 下限</th><th class="num">予測幅 上限</th><th class="num">気温</th><th class="num">降水確率</th></tr></thead><tbody id="dfRows"><tr><td colspan="6" class="small">予測データ未取得</td></tr></tbody></table></div>
+ </article>
+ <div class="df-disclaimer">注意：履歴が短い期間は曜日・季節性や気温感応度を十分に学習できません。検証誤差と予測幅を併記しています。予備率・供給力・運用判断の公式値としては使用しないでください。</div>
+</section>
 
 <section class="view" id="weather" hidden>
  <div class="weather-head panel">
@@ -3153,6 +3200,7 @@ function renderActiveView(viewId=document.querySelector('.view.active')?.id){
   case 'wide-reserve':if(activeOcctoReserve())renderOcctoReserve(activeOcctoReserve());else updateOcctoHistoryLights();break;
   case 'imbalance':if(imbalanceIndex)renderImbalance();break;
   case 'weather':if(window.PGM_WEATHER_RENDER)window.PGM_WEATHER_RENDER();break;
+  case 'demand-forecast':if(window.PGM_DEMAND_FORECAST_RENDER)window.PGM_DEMAND_FORECAST_RENDER();break;
   case 'advanced-monitor':renderDataQuality();break;
  }
 }
@@ -4806,6 +4854,7 @@ window.addEventListener('resize',()=>{
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261225-mobile-chat-fullscreen1"></script>
 <script src="weather-center.js?v=20261225-weather-ui-refresh1"></script>
+<script src="demand-forecast.js?v=20261226-demandforecast1"></script>
 <script src="advanced-monitor.js?v=20261225-tab-render-fix1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
