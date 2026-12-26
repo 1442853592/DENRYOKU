@@ -460,21 +460,36 @@ def self_test():
         {"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
          "measurementInterval": "30分値", "warning": None},
     ]
-    check = apply_demand_cross_checks(
-        check_rows,
-        [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
-          "measurementInterval": "30分値"}],
-    )
+    from unittest.mock import patch
+    with patch(
+        __name__ + ".load_json",
+        return_value={"records": [{
+            "area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
+            "measurementInterval": "30分値", "recordKind": "actual",
+        }]},
+    ):
+        check = apply_demand_cross_checks(
+            check_rows,
+            [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
+              "measurementInterval": "30分値"}],
+        )
     assert check_rows[0]["demandCrossCheck"]["status"] == "consistent"
     mismatched_rows = [
         {"area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
          "measurementInterval": "30分値", "warning": None},
     ]
-    apply_demand_cross_checks(
-        mismatched_rows,
-        [{"area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
-          "measurementInterval": "5分値"}],
-    )
+    with patch(
+        __name__ + ".load_json",
+        return_value={"records": [{
+            "area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
+            "measurementInterval": "5分値", "recordKind": "actual",
+        }]},
+    ):
+        apply_demand_cross_checks(
+            mismatched_rows,
+            [{"area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
+              "measurementInterval": "30分値"}],
+        )
     assert mismatched_rows[0]["demandCrossCheck"]["status"] == "not-comparable"
     assert all(value >= 0 for value in check.values() if isinstance(value, int))
     revised = dict(quality_sample, generation=5.2, solar=1.2)
