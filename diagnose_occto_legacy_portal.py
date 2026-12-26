@@ -63,7 +63,8 @@ def main():
     print("[URL]", r.url)
     print("[CONTENT_TYPE]", r.headers.get("Content-Type"))
     print("[CONTENT_LENGTH]", len(r.content))
-    print("[COOKIES]", s.cookies.get_dict())
+    # Never emit session cookie values into public CI logs.
+    print("[COOKIE_NAMES]", sorted(cookie.name for cookie in s.cookies))
     parser = Inspect()
     parser.feed(r.text)
 
