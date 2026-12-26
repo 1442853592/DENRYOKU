@@ -20,11 +20,11 @@ import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
 from html.parser import HTMLParser
-from http.cookiejar import CookieJar
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
-from urllib.request import HTTPCookieProcessor, Request, build_opener
+
+import requests
 
 JST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent
@@ -144,33 +144,21 @@ def find_named_values(value: Any, names: set[str]) -> dict[str, str]:
 
 
 class OcctoDemandClient:
-    """One cookie-backed OCCTO public download session."""
+    """Cookie-backed OCCTO public download session using its form workflow."""
 
     def __init__(self, timeout: int = REQUEST_TIMEOUT) -> None:
         self.timeout = timeout
-        self.opener = build_opener(HTTPCookieProcessor(CookieJar()))
-        self.opener.addheaders = [("User-Agent", USER_AGENT)]
+        self.session = requests.Session()
         self.form_fields: list[tuple[str, str]] | None = None
 
-    def _open(
-        self, url: str, data: bytes | None = None, headers: dict[str, str] | None = None
-    ) -> tuple[bytes, dict[str, str]]:
-        request_headers = {"User-Agent": USER_AGENT}
-        if headers:
-            request_headers.update(headers)
-        request = Request(url, data=data, headers=request_headers)
-        with self.opener.open(request, timeout=self.timeout) as response:
-            response_headers = dict(response.headers.items())
-            response_headers["_final_url"] = response.geturl()
-            response_headers["_status"] = str(getattr(response, "status", ""))
-            return response.read(), response_headers
-
     def open_download_screen(self) -> None:
-        self._open(LOGIN_URL)
+        # Match the public service's browser/session sequence.
+        self.session.get(LOGIN_URL, timeout=self.timeout).raise_for_status()
         query = urlencode({"fwExtention.pathInfo": SCREEN, "fwExtention.prgbrh": "0"})
-        body, _headers = self._open(SCREEN_URL + "?" + query, data=b"")
+        screen = self.session.post(SCREEN_URL + "?" + query, data={}, timeout=self.timeout)
+        screen.raise_for_status()
         parser = FormFields()
-        parser.feed(decode_text(body))
+        parser.feed(screen.text)
         if not parser.fields:
             raise RuntimeError("OCCTOの需要実績ダウンロード画面からフォーム項目を取得できません")
         self.form_fields = parser.fields
@@ -182,11 +170,30 @@ class OcctoDemandClient:
             ("fwExtention.actionType", "reference"),
             ("fwExtention.actionSubType", action),
         ]
-        # Match the public screen's browser form protocol: only the AJAX
-        # marker is added to the validation/confirmation posts. The final
-        # download is a normal form post.
-        headers = {"sdReqType": "AJAX"} if action != "download" else {}
-        return self._open(SCREEN_URL, data=urlencode(pairs).encode("utf-8"), headers=headers)
+        headers = {} if action == "download" else {"sdReqType": "AJAX"}
+        response = self.session.post(
+            SCREEN_URL, data=pairs, headers=headers, timeout=self.timeout
+        )
+        response.raise_for_status()
+        response_headers = dict(response.headers)
+        response_headers["_final_url"] = response.url
+        response_headers["_status"] = str(response.status_code)
+
+        if action != "download":
+            try:
+                payload = response.json()
+            except ValueError as exc:
+                sample = response.text.replace("\r", " ").replace("\n", " ").strip()
+                raise RuntimeError(
+                    f"OCCTOの{action}応答がJSONではありません"
+                    f" (status={response.status_code}, "
+                    f"content-type={response.headers.get('Content-Type', '')}, "
+                    f"url={response.url}, body={sample[:700]!r})"
+                ) from exc
+            root = payload.get("root", {}) if isinstance(payload, dict) else {}
+            if root.get("errMessage"):
+                raise RuntimeError("OCCTOがCSV保存要求を拒否しました: " + str(root["errMessage"]))
+        return response.content, response_headers
 
     def download_area_year(self, area: str, start: date, end: date) -> bytes:
         if self.form_fields is None:
@@ -202,23 +209,11 @@ class OcctoDemandClient:
             check_name: check_value,
         })
 
-        # The service first validates the request ("print"), then issues
-        # a download key and request token ("ok"), and only then returns CSV.
+        # Validate, request the download token, then submit the normal download form.
         self._post_action(selected, "print")
         ok_body, _ok_headers = self._post_action(selected, "ok")
-        try:
-            payload = decode_json(ok_body)
-        except (ValueError, json.JSONDecodeError) as exc:
-            content_type = next((value for key, value in _ok_headers.items() if key.lower() == "content-type"), "")
-            sample = decode_text(ok_body[:1200]).replace("\\r", " ").replace("\\n", " ").strip()
-            raise RuntimeError(
-                "OCCTOのCSV保存確認応答をJSONとして読めません"
-                f" (status={_ok_headers.get('_status')}, content-type={content_type}, "
-                f"url={_ok_headers.get('_final_url')}, body={sample[:700]!r})"
-            ) from exc
+        payload = decode_json(ok_body)
         root = payload.get("root", {}) if isinstance(payload, dict) else {}
-        if root.get("errMessage"):
-            raise RuntimeError("OCCTOが需要実績CSVの要求を拒否しました: " + str(root["errMessage"]))
         tokens = find_named_values(root.get("bizRoot", {}).get("header", {}), {"downloadKey", "requestToken"})
         if not {"downloadKey", "requestToken"}.issubset(tokens):
             raise RuntimeError("OCCTO応答にCSV保存用トークンがありません")
@@ -230,7 +225,6 @@ class OcctoDemandClient:
                 f"OCCTOがCSVではなく画面を返しました（Content-Type={content_type or '不明'}）"
             )
         return content
-
 
 def parse_date(value: str) -> date | None:
     value = str(value or "").strip()
