@@ -1,0 +1,22 @@
+name: Diagnose OCCTO legacy public portal
+on:
+  push:
+    branches: [main]
+    paths:
+      - "diagnose_occto_legacy_portal.py"
+      - ".github/workflows/diagnose-occto-legacy.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Inspect legacy portal entry page
+        run: |
+          python -m pip install --disable-pip-version-check requests
+          python diagnose_occto_legacy_portal.py
