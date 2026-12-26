@@ -2,10 +2,10 @@
 # -*- coding: utf-8 -*-
 """Resumable monthly backfill for OCCTO type-02 wide-area reserve CSVs.
 
-Each public download request is limited to 31 calendar days. The current
-OCCTO wide-area reserve disclosure system began operation on 2022-03-24, so
-that is the earliest date this importer attempts. The importer requests one
-calendar month at a time and keeps type 02 and type 05 snapshots independent.
+Each public download request is limited to 31 calendar days. This importer
+uses the current web-kohyo download endpoint, whose selectable window starts
+at the previous fiscal-year April. Older records must be imported separately
+from the legacy OCCTO system and are not retried through this endpoint.
 """
 from __future__ import annotations
 
@@ -30,14 +30,15 @@ from fetch_occto_reserve import (
 )
 
 STATE_PATH = ARCHIVE_DIR / "backfill_02_state.json"
-HISTORY_START_DATE = date(2022, 3, 24)
+
 DATA_TYPE = "02"
 DATA_TYPE_NAME = DATA_TYPES["next"][1]
 
 
 def minimum_download_date(today: date) -> date:
-    """Earliest date covered by the current OCCTO public disclosure system."""
-    return HISTORY_START_DATE
+    """Earliest date selectable in the current web-kohyo download screen."""
+    fiscal_year_start = today.year if today.month >= 4 else today.year - 1
+    return date(fiscal_year_start - 1, 4, 1)
 
 
 def monthly_windows(start: date, end: date) -> list[tuple[date, date]]:
@@ -335,13 +336,9 @@ def run_backfill(
 
 
 def self_test() -> None:
-    assert minimum_download_date(date(2026, 12, 26)) == date(2022, 3, 24)
-    assert minimum_download_date(date(2027, 2, 15)) == date(2022, 3, 24)
-    assert minimum_download_date(date(2027, 4, 1)) == date(2022, 3, 24)
-    assert monthly_windows(date(2022, 3, 24), date(2022, 4, 2)) == [
-        (date(2022, 3, 24), date(2022, 3, 31)),
-        (date(2022, 4, 1), date(2022, 4, 2)),
-    ]
+    assert minimum_download_date(date(2026, 12, 26)) == date(2025, 4, 1)
+    assert minimum_download_date(date(2027, 2, 15)) == date(2025, 4, 1)
+    assert minimum_download_date(date(2027, 4, 1)) == date(2026, 4, 1)
     windows = monthly_windows(date(2025, 4, 1), date(2025, 6, 2))
     assert windows == [
         (date(2025, 4, 1), date(2025, 4, 30)),
@@ -363,12 +360,12 @@ def self_test() -> None:
         raise AssertionError("欠落した30分コマを検出できませんでした")
     except RuntimeError:
         pass
-    print("[OK] OCCTO monthly backfill self-test (fiscal-year floor / <=31-day chunks / 480 rows per day)")
+    print("[OK] OCCTO monthly backfill self-test (web-kohyo fiscal-year floor / <=31-day chunks / 480 rows per day)")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="OCCTO 02の広域予備率CSVを2022-03-24以降、月単位で再開可能にバックフィルします"
+        description="現行OCCTO 02の広域予備率CSVを取得可能期間内で月単位にバックフィルします"
     )
     parser.add_argument("--start-date", help="開始日 YYYY-MM-DD（既定：OCCTO画面の最古選択可能日）")
     parser.add_argument("--end-date", help="終了日 YYYY-MM-DD（既定：JSTの本日）")
@@ -392,7 +389,7 @@ def main() -> int:
     if start < min_date:
         parser.error(
             f"開始日は{min_date.isoformat()}以降にしてください。"
-            "現行OCCTO広域予備率公開システムの運用開始日より前は対象外です。"
+            "現行web-kohyoダウンロード画面の期間制限外です。2022〜2023年分は旧系統情報サービスの別取得処理を使用します。"
         )
     if start > end:
         parser.error("開始日は終了日以前にしてください")
