@@ -924,8 +924,13 @@ def future_weather_by_area(weather_payload: dict, area: str, now: datetime) -> d
                     collected[stamp][field].append(value)
     result = {}
     for stamp, fields in collected.items():
-        result[stamp] = {field: float(statistics.median(values)) for field, values in fields.items() if values}
-        result[stamp]["weatherModels"] = len(fields.get("temperature_2m", []))
+        row = {field: float(statistics.median(values)) for field, values in fields.items() if values}
+        row["weatherModels"] = len(fields.get("temperature_2m", []))
+        row["weatherRanges"] = {
+            field: {"min": min(values), "max": max(values), "spread": max(values) - min(values)}
+            for field, values in fields.items() if len(values) >= 2
+        }
+        result[stamp] = row
     return result
 
 
@@ -939,8 +944,9 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
     min_date, max_date = min(all_stamps).date(), max(all_stamps).date()
     holidays = holiday_calendar(min_date - timedelta(days=3), max_date + timedelta(days=5))
     validation = rolling_backtest(samples, weather_history, now)
-    weights = validation.get("ensembleWeights") or {"calendar": 0.45, "lag": 0.35, "ridge": 0.20}
-    calendar_model, ridge_model, demand_map = fit_candidates(samples, weather_history, holidays)
+    weights = validation.get("ensembleWeights") or dict(NEUTRAL_WEIGHTS)
+    weights_by_horizon = validation.get("weightsByHorizon") or {}
+    calendar_model, ridge_model, haida_model, demand_map = fit_candidates(samples, weather_history, holidays)
     start = now.replace(tzinfo=None, minute=0, second=0, microsecond=0) + timedelta(hours=1)
     weather_future = future_weather_by_area(weather_payload, area, now)
     series_by_model = {name: dict(demand_map) for name in MODEL_NAMES}
@@ -953,20 +959,40 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
             "calendar": cal,
             "lag": lag_predict(series_by_model["lag"], stamp, cal),
             "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], weather, holidays, cal),
+            "haida": haida_predict(haida_model, stamp, weather, holidays, cal),
         }
-        prediction = sum(weights.get(name, 0.0) * candidates[name] for name in MODEL_NAMES)
+        horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
+        step_weights = weights_by_horizon.get(horizon_key, weights)
+        prediction = sum(step_weights.get(name, 0.0) * candidates[name] for name in MODEL_NAMES)
         if not math.isfinite(prediction):
             prediction = cal
         prediction = max(0.0, prediction)
         for name in MODEL_NAMES:
             series_by_model[name][stamp] = max(0.0, candidates[name])
-        horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
         horizon_metrics = validation.get("byHorizon", {}).get(horizon_key, {})
-        error = finite(horizon_metrics.get("errorP80"))
+        error = finite(horizon_metrics.get("errorP90"))
         if error is None:
-            error = max(prediction * 0.06, 8.0)
+            error = max(prediction * 0.07, 10.0)
         else:
-            error = max(error * (1.0 + step / 300.0), prediction * 0.015)
+            error = max(error * (1.0 + step / 360.0), prediction * 0.015)
+        weather_ranges = weather.get("weatherRanges", {}) if weather else {}
+        weather_margin = 0.0
+        for weather_field in ("temperature_2m", "relative_humidity_2m", "shortwave_radiation", "apparent_temperature"):
+            limits = weather_ranges.get(weather_field)
+            if not isinstance(limits, dict):
+                continue
+            for bound_name in ("min", "max"):
+                shifted_weather = dict(weather)
+                shifted_weather[weather_field] = limits[bound_name]
+                shifted_candidates = {
+                    "calendar": cal,
+                    "lag": candidates["lag"],
+                    "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], shifted_weather, holidays, cal),
+                    "haida": haida_predict(haida_model, stamp, shifted_weather, holidays, cal),
+                }
+                shifted_prediction = sum(step_weights.get(name, 0.0) * shifted_candidates[name] for name in MODEL_NAMES)
+                weather_margin = max(weather_margin, abs(shifted_prediction - prediction))
+        error = max(error, weather_margin)
         forecasts.append({
             "time": stamp_text(stamp), "predictedDemand": round(prediction, 2),
             "lowerBound": round(max(0.0, prediction - error), 2), "upperBound": round(prediction + error, 2),
@@ -979,7 +1005,10 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
             "cloudCover": finite(weather.get("cloud_cover")) if weather else None,
             "shortwaveRadiation": finite(weather.get("shortwave_radiation")) if weather else None,
             "weatherModels": int(weather.get("weatherModels", 0)) if weather else 0,
+            "weatherDisagreementC": round(float(weather_ranges.get("temperature_2m", {}).get("spread", 0.0)), 2),
+            "conformalError90": round(error, 2),
             "modelCandidates": {name: round(value, 2) for name, value in candidates.items()},
+            "modelWeights": step_weights,
         })
     peak = max(forecasts, key=lambda row: row["predictedDemand"])
     low = min(forecasts, key=lambda row: row["predictedDemand"])
@@ -1003,6 +1032,10 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         warnings.append(f"気温予報が{future_weather_count}/{FORECAST_HOURS}時間分")
     if ridge_model is None:
         warnings.append("ラグ付き回帰の学習件数が不足し、回帰候補は暦・ラグ基準値へフォールバック")
+    if haida_model.get("trainedHours", 0) < 24:
+        warnings.append(f"論文準拠の時刻別回帰は{haida_model.get('trainedHours', 0)}/24時刻を学習。不足時刻はカレンダーモデルで補完")
+    if validation.get("distributionShiftDetected"):
+        warnings.append("直近検証誤差が長期平均より15%以上増加。短期データを重視して配分を調整")
     return {
         "area": area, "status": "ok", "lastActualTime": samples[-1]["time"],
         "lastActualDemand": samples[-1]["demand"],
@@ -1012,7 +1045,8 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         "weatherTrainingSamples": weather_training, "weatherCalibrated": weather_training >= 240,
         "heatingSensitivity": None, "coolingSensitivity": None, "trendAdjustmentPercent": 0.0,
         "validation": validation, "confidence": confidence, "modelWeights": weights,
-        "bestModel": validation.get("bestModel"), "forecastHours": len(forecasts),
+        "bestModel": validation.get("bestModel"), "modelWeightsByHorizon": weights_by_horizon,
+        "haidaTrainedHours": haida_model.get("trainedHours", 0), "forecastHours": len(forecasts),
         "peak": peak, "minimum": low, "warning": " / ".join(warnings) or None, "forecasts": forecasts,
     }
 
@@ -1046,13 +1080,19 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
             "historyWeatherUpdatedAt": weather_meta.get("updatedAt"), "demandHistoryRetentionDays": DEMAND_RETENTION_DAYS,
         },
         "model": {
-            "name": "calendar + lag ensemble + ridge weather regression",
-            "description": "Area-specific ensemble of calendar profile, lag-24/168/336 and regularized regression using demand lags, Japanese holidays, seasonality and ERA5 weather features. Weights are derived from leakage-safe rolling-origin backtests.",
+            "name": "Haida hourly regression + adaptive calendar/lag/ridge ensemble",
+            "description": "Four area-specific candidates: calendar, lag-24/168/336, weather-aware ridge regression, and 24 independent Haida-style hourly regressions using nonlinear weather response, day types, insolation and annual trend terms. Weights adapt by forecast horizon and recent error shift.",
+            "methodReferences": [
+                {"author": "Takeshi Haida", "year": 2009, "title": "Study on Daily Electric Load Curve Forecasting Method based on Regression Type Hourly Load Modeling with Yearly Load Trends, Day-types and Insolations", "doi": "10.1541/ieejpes.129.1477"},
+                {"year": 2025, "title": "Load forecasting under distribution shift: An online quantile ensembling approach", "doi": "10.1016/j.apenergy.2025.126812"},
+                {"year": 2026, "title": "Short-Term Electricity Demand Forecasting: A Comparative Evaluation of Models Based on Performance Criteria and Future Research Directions", "doi": "10.3390/pr14142265"},
+                {"year": 2026, "title": "Short-Term Load Forecasting in Smart Distribution Networks: A Systematic Review of Data Analytics, Clustering Techniques, and Forecasting Models", "doi": "10.3390/en19194571"}
+            ],
             "candidates": list(MODEL_NAMES), "weatherVariables": list(WEATHER_FIELDS),
             "historicalWeatherSource": "Open-Meteo Historical Weather API · ERA5 hourly reanalysis",
             "forecastWeatherSource": "Open-Meteo hourly model median per available model",
-            "validation": "rolling-origin 72h, cross-fitted candidate weights, 1-24/25-48/49-72h error metrics; weather validation uses realized ERA5 reanalysis and excludes weather forecast error",
-            "validationWeather": "ERA5 historical reanalysis (realized weather; forecast weather error is not included)",
+            "validation": "rolling-origin 72h with strictly forward meta-weight cross-fitting, horizon-specific adaptive weights and 90% finite-sample conformal residual intervals",
+            "validationWeather": "ERA5 reanalysis; forecast-weather uncertainty is approximated at inference from weather-model spread",
             "limits": [
                 "独自の参考予測であり、一般送配電事業者・OCCTOの公式需要予測ではありません。",
                 "需要実績の3年保存は本機能実装後の蓄積分から開始します。取得済み履歴がない期間を推定・捏造しません。",
