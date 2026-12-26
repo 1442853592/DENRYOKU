@@ -221,8 +221,19 @@ def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) 
             return
         left = row.get("demand")
         right = reference.get("demand")
-        if left is None or right is None:
-            row["demandCrossCheck"] = {"status": "not-comparable"}
+        mix_interval = row.get("measurementInterval") or "30分値"
+        reference_interval = reference.get("measurementInterval")
+        if (
+            left is None or right is None
+            or not reference_interval
+            or reference_interval != mix_interval
+        ):
+            row["demandCrossCheck"] = {
+                "status": "not-comparable",
+                "reason": "measurement-interval-mismatch" if reference_interval != mix_interval else "missing-demand",
+                "mixInterval": mix_interval,
+                "referenceInterval": reference_interval,
+            }
             if count:
                 counts["notComparable"] += 1
             return
@@ -446,13 +457,25 @@ def self_test():
     }
     assert audit_generation_record(quality_sample)["fuelBreakdownStatus"] == "matched"
     check_rows = [
-        {"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0, "warning": None},
+        {"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
+         "measurementInterval": "30分値", "warning": None},
     ]
     check = apply_demand_cross_checks(
         check_rows,
-        [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0}],
+        [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0,
+          "measurementInterval": "30分値"}],
     )
-    assert check_rows[0]["demandCrossCheck"]["status"] in {"consistent", "review", "not-comparable"}
+    assert check_rows[0]["demandCrossCheck"]["status"] == "consistent"
+    mismatched_rows = [
+        {"area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
+         "measurementInterval": "30分値", "warning": None},
+    ]
+    apply_demand_cross_checks(
+        mismatched_rows,
+        [{"area": "中部", "ts": "2026-12-26 13:00", "demand": 100.0,
+          "measurementInterval": "5分値"}],
+    )
+    assert mismatched_rows[0]["demandCrossCheck"]["status"] == "not-comparable"
     assert all(value >= 0 for value in check.values() if isinstance(value, int))
     revised = dict(quality_sample, generation=5.2, solar=1.2)
     changes = build_revision_changes(
@@ -537,6 +560,7 @@ def main():
                 source_meta = {
                     "sourceUrl": url, "sourceName": source_name,
                     "sourceType": source_type, "sourceUpdated": source_updated,
+                    "measurementInterval": "30分値",
                     "freshnessThresholdMinutes": FRESH_MAX_AGE_MINUTES,
                     "recordKind": "generation-mix",
                 }
