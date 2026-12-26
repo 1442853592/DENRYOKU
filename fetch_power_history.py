@@ -39,6 +39,76 @@ def record_key(record: dict[str, Any]) -> tuple[str, str]:
     return str(record.get("ts", "")), str(record.get("area", ""))
 
 
+LEGACY_MW_SOURCES = {
+    "東京": "東京電力・エリア需給実績",
+    "関西": "関西電力送配電・エリア需給実績",
+    "中国": "中国電力ネットワーク・供給区域の需給実績",
+}
+LEGACY_POWER_FIELDS = (
+    "demand", "supply", "publishedSupply", "generation", "solar", "wind",
+    "hydro", "thermal", "nuclear", "geothermal", "biomass", "other",
+    "tie", "solarCut", "windCut",
+)
+
+
+def normalize_legacy_record(record: dict[str, Any], corrected_at: str) -> bool:
+    """Correct pre-fix monthly-source records from MW to 万kW exactly once."""
+    area = record.get("area")
+    expected_source = LEGACY_MW_SOURCES.get(area)
+    if (
+        not expected_source
+        or record.get("sourceName") != expected_source
+        or record.get("recordKind") != "actual"
+        or record.get("measurementInterval") != "30分値"
+        or record.get("defaultSourceUnit")
+        or record.get("unitNormalization")
+    ):
+        return False
+    for key in LEGACY_POWER_FIELDS:
+        value = record.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            record[key] = round(float(value) * 0.1, 3)
+    record["defaultSourceUnit"] = "MW"
+    record["unitNormalization"] = "legacy-MW-to-万kW (x0.1)"
+    record["unitNormalizationAt"] = corrected_at
+    return True
+
+
+def migrate_legacy_archives(out_dir: Path, now: datetime) -> dict[str, int]:
+    """One-time migration for already archived official monthly-source rows."""
+    corrected_at = now.isoformat(timespec="seconds")
+    changed_months = 0
+    changed_records = 0
+    for path in sorted(out_dir.glob("*.json")):
+        if len(path.stem) != 6 or not path.stem.isdigit():
+            continue
+        try:
+            payload = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        rows = payload.get("records")
+        if not isinstance(rows, list):
+            continue
+        month_count = 0
+        for row in rows:
+            if isinstance(row, dict) and normalize_legacy_record(row, corrected_at):
+                month_count += 1
+        if not month_count:
+            continue
+        payload["unitNormalization"] = "legacy-MW-to-万kW (x0.1)"
+        payload["unitNormalizationUpdatedAt"] = corrected_at
+        with tempfile.NamedTemporaryFile(
+            "w", encoding="utf-8", dir=out_dir, delete=False
+        ) as handle:
+            json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
+            handle.write("\\n")
+            temp_name = handle.name
+        Path(temp_name).replace(path)
+        changed_months += 1
+        changed_records += month_count
+    return {"corrected_months": changed_months, "corrected_records": changed_records}
+
+
 def archive_payload(data_path: Path = DEFAULT_DATA,
                     out_dir: Path = DEFAULT_OUT,
                     now: datetime | None = None) -> dict[str, int]:
@@ -100,6 +170,9 @@ def archive_payload(data_path: Path = DEFAULT_DATA,
         Path(temp_name).replace(path)
         changed_months += 1
 
+    # Correct legacy monthly official-feed values in older archive files too.
+    migrated = migrate_legacy_archives(out_dir, now)
+
     # Retain the 400-day window, removing month files fully outside it.
     earliest_month = (cutoff.year, cutoff.month)
     removed = 0
@@ -115,6 +188,7 @@ def archive_payload(data_path: Path = DEFAULT_DATA,
         "changed_months": changed_months,
         "records": total_records,
         "removed_months": removed,
+        **migrated,
     }
 
 
@@ -133,11 +207,37 @@ def run_self_test() -> None:
         }
         source.write_text(json.dumps(sample), encoding="utf-8")
         fixed_now = datetime(2026, 12, 21, 1, 0, tzinfo=JST)
+        legacy_path = target / "202611.json"
+        legacy_path.parent.mkdir(parents=True, exist_ok=True)
+        legacy_path.write_text(json.dumps({
+            "month": "202611",
+            "records": [{
+                "ts": "2026-11-30 12:00", "area": "東京",
+                "sourceName": LEGACY_MW_SOURCES["東京"],
+                "recordKind": "actual", "measurementInterval": "30分値",
+                "demand": 36586.0, "generation": 25700.0, "solar": 9000.0,
+            }],
+        }), encoding="utf-8")
+
         result = archive_payload(source, target, fixed_now)
         assert result["changed_months"] == 1
         month = json.loads((target / "202612.json").read_text(encoding="utf-8"))
         assert len(month["records"]) == 2
         assert month["records"][0]["demand"] == 100
+        legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
+        legacy_row = legacy["records"][0]
+        assert legacy_row["demand"] == 3658.6
+        assert legacy_row["generation"] == 2570.0
+        assert legacy_row["solar"] == 900.0
+        assert legacy_row["unitNormalization"] == "legacy-MW-to-万kW (x0.1)"
+        assert result["corrected_months"] == 1
+        assert result["corrected_records"] == 1
+
+        # A second run must not rescale the same archived values again.
+        second_migration = migrate_legacy_archives(target, fixed_now)
+        legacy = json.loads(legacy_path.read_text(encoding="utf-8"))
+        assert second_migration["corrected_records"] == 0
+        assert legacy["records"][0]["demand"] == 3658.6
 
         # A correction must replace, not duplicate, the matching interval.
         sample["records"][0]["demand"] = 101
@@ -168,6 +268,7 @@ def main() -> None:
     print(
         "[OK] power history: "
         f"{result['changed_months']}か月更新 / {result['records']}件 / "
+        f"旧MW履歴補正 {result['corrected_records']}件・{result['corrected_months']}か月 / "
         f"{result['removed_months']}か月削除"
     )
 
