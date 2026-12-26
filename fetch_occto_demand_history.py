@@ -575,6 +575,8 @@ def run_self_test() -> None:
     assert len(rows) == 2
     assert rows[0]["time"] == "2020-01-01T00:00"
     assert rows[0]["sourceValueMW"] == 1200.0 and rows[0]["demand"] == 120.0
+    all_rows = parse_csv_records(sample, None, date(2020, 1, 1), date(2020, 1, 1), "2026-12-26T00:00:00+09:00")
+    assert len(all_rows) == 18 and len({row["area"] for row in all_rows}) == 9
     with TemporaryDirectory() as temp:
         changed, total = archive_records(rows, "2026-12-26T00:00:00+09:00", Path(temp))
         assert changed == 1 and total == 2
