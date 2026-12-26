@@ -1988,7 +1988,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-experience.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="weather-center.css?v=20261225-weekly-icon-centered-v2">
-<link rel="stylesheet" href="demand-forecast.css?v=20261226-demand-ensemble3">
+<link rel="stylesheet" href="demand-forecast.css?v=20261226-haida-adaptive4">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-typography.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-readability.css?v=20261224-pc-responsive1">
@@ -2132,8 +2132,8 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
   </article>
  </div>
  <article class="panel df-table-panel">
-  <div class="df-panel-heading"><div><h2>時間別予測一覧</h2><p>時刻・需要予測・気温・予測幅を確認できます。</p></div><span id="dfTableCount">—</span></div>
-  <div class="table-scroll df-table-scroll"><table class="df-table"><thead><tr><th>対象時刻</th><th class="num">予測需要</th><th class="num">予測幅 下限</th><th class="num">予測幅 上限</th><th class="num">気温</th><th class="num">降水確率</th></tr></thead><tbody id="dfRows"><tr><td colspan="6" class="small">予測データ未取得</td></tr></tbody></table></div>
+  <div class="df-panel-heading"><div><h2>時間別予測一覧</h2><p>時刻・需要予測・90%目標の予測幅・気象モデル間の差を確認できます。</p></div><span id="dfTableCount">—</span></div>
+  <div class="table-scroll df-table-scroll"><table class="df-table"><thead><tr><th>対象時刻</th><th class="num">予測需要</th><th class="num">予測幅 下限</th><th class="num">予測幅 上限</th><th class="num">気温</th><th class="num">降水確率</th><th class="num">気温モデル間差</th></tr></thead><tbody id="dfRows"><tr><td colspan="7" class="small">予測データ未取得</td></tr></tbody></table></div>
  </article>
  <div class="df-disclaimer">注意：需要履歴は本機能の導入後から最大3年分を圧縮蓄積します。現時点で存在しない過去実績は補完・推定しません。履歴が十分に蓄積するまでは信頼度を低く表示します。予備率・供給力・運用判断の公式値としては使用しないでください。</div>
 </section>
@@ -4857,7 +4857,7 @@ window.addEventListener('resize',()=>{
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261225-mobile-chat-fullscreen1"></script>
 <script src="weather-center.js?v=20261225-weather-ui-refresh1"></script>
-<script src="demand-forecast.js?v=20261226-demand-ensemble3"></script>
+<script src="demand-forecast.js?v=20261226-haida-adaptive4"></script>
 <script src="advanced-monitor.js?v=20261225-tab-render-fix1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
