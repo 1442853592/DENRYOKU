@@ -596,89 +596,252 @@ def standardized_predict(model: dict | None, features: list[float], fallback: fl
                sum(z[i] * model["coefficients"][i] for i in range(len(z))))
 
 
-def haida_features(stamp: datetime, weather: dict[str, float] | None,
-                   holidays: set[date], base_month_index: int, years: list[int]) -> list[float]:
-    """Hourly WE + weekday/holiday DT + annual additive/multiple trend terms."""
-    weather = weather or {}
-    temp = finite(weather.get("temperature_2m"))
-    humidity = finite(weather.get("relative_humidity_2m"))
-    apparent = finite(weather.get("apparent_temperature"))
-    solar = finite(weather.get("shortwave_radiation"))
-    precip = finite(weather.get("precipitation"))
-    wind = finite(weather.get("wind_speed_10m"))
-    cloud = finite(weather.get("cloud_cover"))
+def haida_weather_features(stamp: datetime,
+                           weather_map: dict[datetime, dict[str, float]]) -> list[float]:
+    """WE_h regressors: nonlinear hourly weather and the previous-72h mean temperature."""
+    wx = lookup_weather(weather_map, stamp) or {}
+    temp = finite(wx.get("temperature_2m"))
+    humidity = finite(wx.get("relative_humidity_2m"))
+    solar = finite(wx.get("shortwave_radiation"))
+    apparent = finite(wx.get("apparent_temperature"))
+    precip = finite(wx.get("precipitation"))
+    wind = finite(wx.get("wind_speed_10m"))
+    cloud = finite(wx.get("cloud_cover"))
+
+    previous_temperatures = []
+    for lag in range(1, 73):
+        past = lookup_weather(weather_map, stamp - timedelta(hours=lag))
+        past_temp = finite(past.get("temperature_2m")) if past else None
+        if past_temp is not None:
+            previous_temperatures.append(past_temp)
+    if len(previous_temperatures) >= 48:
+        previous_72h_mean = float(statistics.mean(previous_temperatures))
+    else:
+        previous_72h_mean = temp if temp is not None else 18.0
+
     t = temp if temp is not None else 18.0
     rh = humidity if humidity is not None else 60.0
+    sunshine = max(0.0, solar if solar is not None else 0.0)
     at = apparent if apparent is not None else t
-    insolation = max(0.0, solar if solar is not None else 0.0)
-    month_index = stamp.year * 12 + stamp.month
-    elapsed_years = (month_index - base_month_index) / 12.0
-    holiday = stamp.date() in holidays
-    eve = stamp.date() + timedelta(days=1) in holidays
-    special = special_period(stamp)
-    wd = stamp.weekday()
-    features = [
-        (t - 18.0) / 10.0, ((t - 18.0) / 10.0) ** 2, ((t - 18.0) / 10.0) ** 3,
-        max(0.0, 18.0 - t) / 10.0, max(0.0, t - 24.0) / 10.0,
-        math.exp(-(((t - 8.0) / 10.0) ** 2)), math.exp(-(((t - 27.0) / 10.0) ** 2)),
-        (rh - 60.0) / 40.0, ((rh - 60.0) / 40.0) ** 2, (at - 18.0) / 10.0,
-        math.log1p(insolation) / 6.0, (math.log1p(insolation) / 6.0) ** 2,
-        math.log1p(max(0.0, precip or 0.0)), (wind or 0.0) / 10.0,
+    # The paper compares polynomial and Gaussian weather response candidates.
+    # Keep both response shapes in this regularized WE component.
+    return [
+        1.0,
+        (t - 18.0) / 10.0,
+        ((t - 18.0) / 10.0) ** 2,
+        ((t - 18.0) / 10.0) ** 3,
+        math.exp(-(((t - 8.0) / 10.0) ** 2)),
+        math.exp(-(((t - 27.0) / 10.0) ** 2)),
+        (rh - 60.0) / 40.0,
+        ((rh - 60.0) / 40.0) ** 2,
+        math.log1p(sunshine) / 6.0,
+        (math.log1p(sunshine) / 6.0) ** 2,
+        (previous_72h_mean - 18.0) / 10.0,
+        ((previous_72h_mean - 18.0) / 10.0) ** 2,
+        (at - 18.0) / 10.0,
+        math.log1p(max(0.0, precip or 0.0)),
+        (wind or 0.0) / 10.0,
         (cloud if cloud is not None else 50.0) / 100.0,
-        1.0 if temp is None else 0.0, 1.0 if humidity is None else 0.0,
+        1.0 if temp is None else 0.0,
+        1.0 if humidity is None else 0.0,
         1.0 if solar is None else 0.0,
-        1.0 if wd < 5 and not holiday else 0.0,
-        1.0 if wd == 5 and not holiday else 0.0,
-        1.0 if wd == 6 and not holiday else 0.0,
-        1.0 if holiday else 0.0, 1.0 if eve else 0.0,
-        1.0 if special == 1 else 0.0, 1.0 if special == 2 else 0.0,
-        1.0 if special == 3 else 0.0,
-        elapsed_years, elapsed_years * elapsed_years,
     ]
-    # Year-level deviations implement multiple trends around the first year.
-    for year in years[1:]:
-        features.append(1.0 if stamp.year == year else 0.0)
-    return features
 
 
-def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
-                     holidays: set[date]) -> dict:
-    valid = [parse_dt(row.get("time")) for row in samples]
+def haida_daytype_key(stamp: datetime, holidays: set[date]) -> str:
+    if stamp.date() in holidays or stamp.date() + timedelta(days=1) in holidays:
+        return "holiday"
+    special = special_period(stamp)
+    if special:
+        return f"special-{special}"
+    if stamp.weekday() == 5:
+        return "saturday"
+    if stamp.weekday() == 6:
+        return "sunday"
+    return "weekday"
+
+
+def fit_haida_variant(rows: list[dict], weather_map: dict[datetime, dict[str, float]],
+                      holidays: set[date], trend_form: str) -> dict:
+    """Fit 24 hourly WE + DTW + TR equations, then estimate the DTH multiplier."""
+    valid = [parse_dt(row.get("time")) for row in rows]
     valid = [stamp for stamp in valid if stamp is not None]
     if not valid:
-        return {"baseMonthIndex": 0, "years": [], "hours": {}, "trainedHours": 0}
-    origin = min(valid)
-    base_month_index = origin.year * 12 + origin.month
+        return {"trendForm": trend_form, "hours": {}, "trainedHours": 0}
+
     years = sorted({stamp.year for stamp in valid})
-    by_hour: dict[int, list[tuple[list[float], float]]] = defaultdict(list)
-    for row in samples:
+    first_year = years[0]
+    by_hour: dict[int, list[tuple[datetime, float, list[float]]]] = defaultdict(list)
+    for row in rows:
         stamp, demand = parse_dt(row.get("time")), finite(row.get("demand"))
         if stamp is None or demand is None:
             continue
         by_hour[stamp.hour].append((
-            haida_features(stamp, lookup_weather(weather_map, stamp), holidays, base_month_index, years),
-            demand
+            stamp, demand, haida_weather_features(stamp, weather_map)
         ))
-    hourly = {}
-    for hour, rows in by_hour.items():
-        # Independent hourly equations; use conservative regularization while history is short.
-        if len(rows) < 18:
+
+    hourly_models = {}
+    for hour, observations in by_hour.items():
+        observations.sort(key=lambda item: item[0])
+        if len(observations) < 18:
             continue
-        model = standardized_ridge([row[0] for row in rows], [row[1] for row in rows], ridge_ratio=0.18)
-        if model:
-            hourly[str(hour)] = model
-    return {"baseMonthIndex": base_month_index, "years": years,
-            "hours": hourly, "trainedHours": len(hourly)}
+        weather_model = standardized_ridge(
+            [item[2] for item in observations],
+            [item[1] for item in observations],
+            ridge_ratio=0.22,
+        )
+        if not weather_model:
+            continue
+
+        # DTW_h: weekday category effects are additive deviations around WE_h.
+        weather_predictions = [
+            standardized_predict(weather_model, features, target)
+            for _stamp, target, features in observations
+        ]
+        residual_by_weekday: dict[int, list[float]] = defaultdict(list)
+        for (stamp, target, _features), weather_value in zip(observations, weather_predictions):
+            if stamp.weekday() < 5 and stamp.date() not in holidays:
+                residual_by_weekday[stamp.weekday()].append(target - weather_value)
+        daytype_weekday = {}
+        for weekday in range(5):
+            residuals = residual_by_weekday.get(weekday, [])
+            raw = float(statistics.median(residuals)) if residuals else 0.0
+            daytype_weekday[str(weekday)] = raw * len(residuals) / (len(residuals) + 12.0)
+
+        after_daytype = []
+        for (stamp, target, _features), weather_value in zip(observations, weather_predictions):
+            dtw = daytype_weekday.get(str(stamp.weekday()), 0.0) if stamp.weekday() < 5 and stamp.date() not in holidays else 0.0
+            after_daytype.append((stamp, target, max(1.0, weather_value + dtw), weather_value, dtw))
+
+        # TR_h: compare additive annual offsets and multiplicative year-level
+        # trend factors. Shrink each year's estimate toward the reference level.
+        residual_by_year: dict[int, list[float]] = defaultdict(list)
+        ratio_by_year: dict[int, list[float]] = defaultdict(list)
+        for stamp, target, base, _weather_value, _dtw in after_daytype:
+            residual_by_year[stamp.year].append(target - base)
+            if base > 0:
+                ratio_by_year[stamp.year].append(target / base)
+        additive_trend = {}
+        for year in years:
+            values = residual_by_year.get(year, [])
+            raw = float(statistics.median(values)) if values else 0.0
+            shrink = len(values) / (len(values) + 48.0)
+            additive_trend[str(year)] = raw * shrink
+        reference_ratio = float(statistics.median(ratio_by_year.get(first_year, [1.0])))
+        if not math.isfinite(reference_ratio) or reference_ratio <= 0:
+            reference_ratio = 1.0
+        multiplicative_trend = {}
+        for year in years:
+            ratios = ratio_by_year.get(year, [])
+            raw = float(statistics.median(ratios)) / reference_ratio if ratios else 1.0
+            shrink = len(ratios) / (len(ratios) + 48.0)
+            multiplicative_trend[str(year)] = clamp(1.0 + (raw - 1.0) * shrink, 0.80, 1.20)
+
+        # DTH_h: non-weekday day-type multiplier relative to the weekday base.
+        dth_ratios: dict[str, list[float]] = defaultdict(list)
+        for stamp, target, base, _weather_value, _dtw in after_daytype:
+            key = haida_daytype_key(stamp, holidays)
+            if key == "weekday" or base <= 0:
+                continue
+            if trend_form == "additive":
+                denominator = base + additive_trend.get(str(stamp.year), 0.0)
+            else:
+                denominator = base * multiplicative_trend.get(str(stamp.year), 1.0)
+            if denominator > 0:
+                dth_ratios[key].append(target / denominator)
+        dth_factor = {}
+        for key, ratios in dth_ratios.items():
+            raw = float(statistics.median(ratios))
+            shrink = len(ratios) / (len(ratios) + 18.0)
+            dth_factor[key] = clamp(1.0 + (raw - 1.0) * shrink, 0.70, 1.30)
+
+        hourly_models[str(hour)] = {
+            "weatherModel": weather_model,
+            "weekdayEffects": daytype_weekday,
+            "additiveTrend": additive_trend,
+            "multiplicativeTrend": multiplicative_trend,
+            "daytypeMultipliers": dth_factor,
+            "sampleCount": len(observations),
+        }
+    return {
+        "trendForm": trend_form, "years": years, "hours": hourly_models,
+        "trainedHours": len(hourly_models),
+    }
 
 
-def haida_predict(model: dict, stamp: datetime, weather: dict[str, float] | None,
-                  holidays: set[date], fallback: float) -> float:
-    hourly = model.get("hours", {}).get(str(stamp.hour))
-    if not hourly:
+def haida_predict_variant(model: dict, stamp: datetime,
+                          weather_map: dict[datetime, dict[str, float]],
+                          holidays: set[date], fallback: float) -> float:
+    hour_model = model.get("hours", {}).get(str(stamp.hour))
+    if not hour_model:
         return fallback
-    features = haida_features(stamp, weather, holidays, int(model.get("baseMonthIndex", 0)),
-                              list(model.get("years", [])))
-    return standardized_predict(hourly, features, fallback)
+    weather_value = standardized_predict(
+        hour_model["weatherModel"], haida_weather_features(stamp, weather_map), fallback
+    )
+    dtw = 0.0
+    if stamp.weekday() < 5 and stamp.date() not in holidays:
+        dtw = float(hour_model["weekdayEffects"].get(str(stamp.weekday()), 0.0))
+    base = max(0.0, weather_value + dtw)
+    year_key = str(stamp.year)
+    if model.get("trendForm") == "additive":
+        trend = float(hour_model["additiveTrend"].get(year_key, 0.0))
+        level = max(0.0, base + trend)
+    else:
+        trend = float(hour_model["multiplicativeTrend"].get(year_key, 1.0))
+        level = max(0.0, base * trend)
+    daytype = haida_daytype_key(stamp, holidays)
+    multiplier = float(hour_model["daytypeMultipliers"].get(daytype, 1.0))
+    return max(0.0, level * multiplier)
+
+
+def fit_haida_hourly(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
+                     holidays: set[date]) -> dict:
+    """Select additive/multiplicative TR on a chronological inner holdout."""
+    ordered = sorted(
+        [row for row in samples if parse_dt(row.get("time")) is not None and finite(row.get("demand")) is not None],
+        key=lambda row: row["time"],
+    )
+    if len(ordered) < 48:
+        return {"trendForm": "additive", "variants": {}, "trainedHours": 0,
+                "selectionMetrics": {"additive": None, "multiplicative": None}}
+    holdout_count = max(48, min(len(ordered) // 4, 24 * 14))
+    split = max(24 * 14, len(ordered) - holdout_count)
+    if split >= len(ordered):
+        split = max(24, int(len(ordered) * 0.8))
+    train, holdout = ordered[:split], ordered[split:]
+    selection = {}
+    for form in ("additive", "multiplicative"):
+        candidate = fit_haida_variant(train, weather_map, holidays, form)
+        errors = []
+        for row in holdout:
+            stamp = parse_dt(row["time"])
+            actual = float(row["demand"])
+            baseline = actual
+            prediction = haida_predict_variant(candidate, stamp, weather_map, holidays, baseline)
+            errors.append(abs(actual - prediction))
+        selection[form] = statistics.mean(errors) if errors else float("inf")
+    selected = min(("additive", "multiplicative"), key=lambda form: selection[form])
+    variants = {
+        form: fit_haida_variant(ordered, weather_map, holidays, form)
+        for form in ("additive", "multiplicative")
+    }
+    chosen = variants[selected]
+    return {
+        "trendForm": selected, "variants": variants,
+        "trainedHours": chosen.get("trainedHours", 0),
+        "selectionMetrics": {key: round(value, 4) if math.isfinite(value) else None
+                             for key, value in selection.items()},
+    }
+
+
+def haida_predict(model: dict, stamp: datetime,
+                  weather_map: dict[datetime, dict[str, float]],
+                  holidays: set[date], fallback: float) -> float:
+    selected = model.get("trendForm", "additive")
+    variant = model.get("variants", {}).get(selected, {})
+    if not variant:
+        return fallback
+    return haida_predict_variant(variant, stamp, weather_map, holidays, fallback)
 
 
 def weighted_errors(errors_by_model: dict[str, list[float]]) -> dict[str, float]:
