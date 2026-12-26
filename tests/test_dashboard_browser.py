@@ -582,11 +582,22 @@ class DashboardBrowserSmoke(unittest.TestCase):
         self.page.wait_for_selector("#occtoWideRows", timeout=15000)
         # The table bodies exist before the asynchronous OCCTO request resolves.
         # Wait for actual rows, not the initial one-cell loading placeholders.
-        self.page.wait_for_function("""() => {
-            const area = document.querySelector('#occtoAreaRows tr');
-            const block = document.querySelector('#occtoWideRows tr');
-            return area?.cells?.length === 5 && block?.cells?.length === 6;
-        }""", timeout=30000)
+        try:
+            self.page.wait_for_function("""() => {
+                const area = document.querySelector('#occtoAreaRows tr');
+                const block = document.querySelector('#occtoWideRows tr');
+                return area?.cells?.length === 5 && block?.cells?.length === 6;
+            }""", timeout=30000)
+        except Exception as error:
+            diagnostic = self.page.evaluate("""() => ({
+                status: document.querySelector('#occtoStatus')?.textContent,
+                hint: document.querySelector('#occtoModeHint')?.textContent,
+                selectedAt: document.querySelector('#occtoSelectedAt')?.textContent,
+                areaRow: document.querySelector('#occtoAreaRows')?.innerHTML,
+                blockRow: document.querySelector('#occtoWideRows')?.innerHTML,
+                activeView: document.querySelector('.view.active')?.id
+            })""")
+            self.fail(f"OCCTO rows were not rendered: {diagnostic}; wait error: {error}")
 
         reserve_styles = self.page.evaluate("""() => {
           const areaBody = document.querySelector('#occtoAreaRows');
