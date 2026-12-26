@@ -11,7 +11,7 @@ on:
       max_requests:
         description: "1回の実行で取得するエリア×年の件数"
         required: false
-        default: "18"
+        default: "1"
         type: string
   schedule:
     - cron: "17 * * * *"
@@ -30,7 +30,7 @@ jobs:
     timeout-minutes: 90
     env:
       TZ: Asia/Tokyo
-      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '18' }}
+      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '1' }}
 
     steps:
       - name: Checkout latest branch
@@ -43,6 +43,9 @@ jobs:
         uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+
+      - name: Install OCCTO session client
+        run: python -m pip install --disable-pip-version-check requests
 
       - name: Test importer and forecast-history merge
         run: |
