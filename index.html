@@ -1988,7 +1988,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 <link rel="stylesheet" href="grid-command-center.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-experience.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="weather-center.css?v=20261225-weekly-icon-centered-v2">
-<link rel="stylesheet" href="demand-forecast.css?v=20261226-demandforecast2">
+<link rel="stylesheet" href="demand-forecast.css?v=20261226-demand-ensemble3">
 <link rel="stylesheet" href="site-layout-lock.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-typography.css?v=20261224-pc-responsive1">
 <link rel="stylesheet" href="site-readability.css?v=20261224-pc-responsive1">
@@ -2091,7 +2091,7 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
 
 <section class="view" id="demand-forecast" hidden>
  <div class="df-header panel">
-  <div class="df-title-row"><div><h1>需要予測 <span class="df-reference-tag">72時間参考予測</span></h1><p>過去の需要パターンと気温予報を組み合わせ、9エリアの需要を1時間ごとに推定します。</p></div><div id="dfStatus" class="df-status" role="status" aria-live="polite">予測データを読み込み中…</div></div>
+  <div class="df-title-row"><div><h1>需要予測 <span class="df-reference-tag">72時間参考予測</span></h1><p>需要の前日・前週傾向、曜日・祝日、季節性、複数の気象要素から9エリアの需要を推定します。</p></div><div id="dfStatus" class="df-status" role="status" aria-live="polite">予測データを読み込み中…</div></div>
   <div class="df-method-note">公式予測ではなく、需給分析を補助する独自の参考値です。気象予報と需要履歴の蓄積状況により、精度・予測幅が変わります。</div>
  </div>
  <div class="df-toolbar panel">
@@ -2122,17 +2122,20 @@ button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{
     <div><span>気温補正</span><strong id="dfWeatherFit">—</strong></div>
     <div><span>需要履歴</span><strong id="dfHistoryDays">—</strong></div>
     <div><span>最近の水準補正</span><strong id="dfTrend">—</strong></div>
+    <div><span>期間内の予想湿度</span><strong id="dfHumidityRange">—</strong></div>
+    <div><span>利用気象変数</span><strong id="dfWeatherVariables">—</strong></div>
    </div>
    <div id="dfValidation" class="df-validation">過去データでの検証結果を読み込み中…</div>
+   <div id="dfModelSummary" class="df-validation df-model-summary">モデル比較の結果を読み込み中…</div>
    <div id="dfAreaWarning" class="df-warning" hidden></div>
-   <p class="df-weather-source">気温予報：<a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>の利用可能な数値予報モデルの中央値。過去気温：ERA5-Land再解析（<a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Historical Weather API</a>）。複数モデルは同一提供元のモデル出力であり、独立した気象機関の平均ではありません。気象データの出典：Open-Meteo（CC BY 4.0）。</p>
+   <p class="df-weather-source">気象予報：<a href="https://open-meteo.com/en/docs" target="_blank" rel="noopener noreferrer">Open-Meteo</a>の利用可能な数値予報モデル中央値。過去気象：ERA5再解析（<a href="https://open-meteo.com/en/docs/historical-weather-api" target="_blank" rel="noopener noreferrer">Historical Weather API</a>）。気温・湿度・体感温度・降水・風・雲量・日射を利用し、複数予報モデルは同一提供元の出力です。出典：Open-Meteo（CC BY 4.0）。</p>
   </article>
  </div>
  <article class="panel df-table-panel">
   <div class="df-panel-heading"><div><h2>時間別予測一覧</h2><p>時刻・需要予測・気温・予測幅を確認できます。</p></div><span id="dfTableCount">—</span></div>
   <div class="table-scroll df-table-scroll"><table class="df-table"><thead><tr><th>対象時刻</th><th class="num">予測需要</th><th class="num">予測幅 下限</th><th class="num">予測幅 上限</th><th class="num">気温</th><th class="num">降水確率</th></tr></thead><tbody id="dfRows"><tr><td colspan="6" class="small">予測データ未取得</td></tr></tbody></table></div>
  </article>
- <div class="df-disclaimer">注意：履歴が短い期間は曜日・季節性や気温感応度を十分に学習できません。検証誤差と予測幅を併記しています。予備率・供給力・運用判断の公式値としては使用しないでください。</div>
+ <div class="df-disclaimer">注意：需要履歴は本機能の導入後から最大3年分を圧縮蓄積します。現時点で存在しない過去実績は補完・推定しません。履歴が十分に蓄積するまでは信頼度を低く表示します。予備率・供給力・運用判断の公式値としては使用しないでください。</div>
 </section>
 
 <section class="view" id="weather" hidden>
@@ -4854,7 +4857,7 @@ window.addEventListener('resize',()=>{
 <script src="tepcon-3d.js?v=20261224-fluid1"></script>
 <script src="tepcon-widget.js?v=20261225-mobile-chat-fullscreen1"></script>
 <script src="weather-center.js?v=20261225-weather-ui-refresh1"></script>
-<script src="demand-forecast.js?v=20261226-demandforecast2"></script>
+<script src="demand-forecast.js?v=20261226-demand-ensemble3"></script>
 <script src="advanced-monitor.js?v=20261225-tab-render-fix1"></script>
 <script src="precision-analytics.js?v=20261224-mapshared1"></script>
 <script src="self-recovery.js"></script>
