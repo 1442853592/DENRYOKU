@@ -1,10 +1,10 @@
 'use strict';
-const VERSION='pgm-pwa-v170-weekly-icon-cache-refresh';
+const VERSION='pgm-pwa-v171-demand-forecast';
 const SHELL_CACHE=VERSION+'-shell';
 const DATA_CACHE=VERSION+'-data';
 const BASE=self.registration.scope;
 
-// Offline datasets cached on demand: data.json, generation_mix.json, occto_generation.json, solar_outlook.json, tepcon_snapshot.json, imbalance_index.json, monthly price files and OCCTO per-day reserve archives.
+// Offline datasets cached on demand: data.json, generation_mix.json, occto_generation.json, solar_outlook.json, demand_forecast.json, tepcon_snapshot.json, imbalance_index.json, monthly price files and OCCTO per-day reserve archives.
 
 // weather.json is cached on demand by the SMALL_DATA network-first data strategy.
 // Cache the exact versioned assets requested by index.html.
@@ -24,6 +24,7 @@ const SHELL_FILES=[
  'grid-command-center.css?v=20261224-pc-responsive1',
  'site-experience.css?v=20261224-pc-responsive1',
  'weather-center.css?v=20261225-weekly-icon-centered-v2',
+ 'demand-forecast.css?v=20261226-demandforecast1',
  'site-layout-lock.css?v=20261224-pc-responsive1',
  'site-typography.css?v=20261224-pc-responsive1',
  'site-readability.css?v=20261224-pc-responsive1',
@@ -37,6 +38,7 @@ const SHELL_FILES=[
  'tepcon-3d.js?v=20261224-fluid1',
  'tepcon-widget.js?v=20261225-mobile-chat-fullscreen1',
  'weather-center.js?v=20261224-noradar1',
+ 'demand-forecast.js?v=20261226-demandforecast1',
  'advanced-monitor.js?v=20261225-tab-render-fix1',
  'precision-analytics.js?v=20261224-mapshared1',
  'self-recovery.js',
@@ -51,7 +53,7 @@ const SHELL_FILES=[
  'site-accessibility.js?v=20261224-a11y1',
  'layout-customizer.js?v=20261225-view-owner2',
 ];
-const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
+const SMALL_DATA=/^(data[.]json|generation_mix[.]json|occto_generation[.]json|solar_outlook[.]json|demand_forecast[.]json|tepcon_snapshot[.]json|imbalance_index[.]json|weather[.]json)$/;
 const MONTHLY_DATA=/^imbalance_data\/[0-9]{6}[.]json$/;
 const OCCTO_DAILY_DATA=/^occto_reserve_history\/(?:index|[0-9]{4}-[0-9]{2}-[0-9]{2})[.]json$/;
 function inScope(url){return url.origin===self.location.origin&&url.pathname.startsWith(new URL(BASE).pathname)}
