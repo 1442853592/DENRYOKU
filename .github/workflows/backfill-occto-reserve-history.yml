@@ -1,0 +1,91 @@
+name: Backfill OCCTO wide-area reserve history (type 02)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backfill_occto_reserve_history.py"
+      - "fetch_occto_reserve.py"
+      - ".github/workflows/backfill-occto-reserve-history.yml"
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: "1回の実行で取得する月数"
+        required: false
+        default: "1"
+        type: string
+      force:
+        description: "取得済みの月も再取得する"
+        required: false
+        default: false
+        type: boolean
+  schedule:
+    - cron: "37 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill-occto-reserve-02-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    name: Import monthly OCCTO 02 reserve-rate history
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TZ: Asia/Tokyo
+      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '1' }}
+      FORCE_BACKFILL: ${{ github.event.inputs.force || 'false' }}
+
+    steps:
+      - name: Checkout latest branch
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Test OCCTO parser, daily archive, and monthly backfill
+        run: |
+          python fetch_occto_reserve.py --self-test
+          python backfill_occto_reserve_history.py --self-test
+
+      - name: Fetch monthly OCCTO 02 history
+        run: |
+          if [[ "$FORCE_BACKFILL" == "true" ]]; then
+            python backfill_occto_reserve_history.py --max-requests "$MAX_REQUESTS" --force
+          else
+            python backfill_occto_reserve_history.py --max-requests "$MAX_REQUESTS"
+          fi
+
+      - name: Commit imported monthly history and resume state
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add occto_reserve_history/
+          if git diff --cached --quiet; then
+            echo "OCCTO広域予備率履歴に新しい変更はありません。"
+          else
+            git commit -m "Backfill OCCTO wide-area reserve history"
+            pushed=0
+            for attempt in 1 2 3; do
+              if git pull --rebase origin main && git push; then
+                pushed=1
+                break
+              fi
+              echo "Push競合（試行 $attempt/3）"
+              sleep $((attempt * 5))
+            done
+            if [[ "$pushed" -ne 1 ]]; then
+              echo "OCCTO広域予備率履歴のpushに失敗しました。次回の取得で再開します。"
+              exit 1
+            fi
+          fi
