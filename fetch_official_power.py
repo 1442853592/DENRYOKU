@@ -523,6 +523,40 @@ def parse_official_csv(text: str, area: str, now: datetime | None = None) -> lis
     return parsed
 
 
+LEGACY_MONTHLY_MW_SOURCES = {
+    "東京": "東京電力・エリア需給実績",
+    "関西": "関西電力送配電・エリア需給実績",
+    "中国": "中国電力ネットワーク・供給区域の需給実績",
+}
+LEGACY_POWER_FIELDS = (
+    "demand", "supply", "publishedSupply", "generation", "solar", "wind",
+    "hydro", "thermal", "nuclear", "geothermal", "biomass", "other",
+    "tie", "solarCut", "windCut",
+)
+
+
+def normalize_legacy_monthly_record(record: dict[str, Any]) -> bool:
+    """Convert pre-fix MW values in old monthly-source records to 万kW once."""
+    area = record.get("area")
+    expected_source = LEGACY_MONTHLY_MW_SOURCES.get(area)
+    if (
+        not expected_source
+        or record.get("sourceName") != expected_source
+        or record.get("recordKind") != "actual"
+        or record.get("measurementInterval") != "30分値"
+        or record.get("defaultSourceUnit")
+        or record.get("unitNormalization")
+    ):
+        return False
+    for key in LEGACY_POWER_FIELDS:
+        value = record.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            record[key] = round(float(value) * 0.1, 3)
+    record["defaultSourceUnit"] = "MW"
+    record["unitNormalization"] = "legacy-MW-to-万kW (x0.1)"
+    return True
+
+
 def official_record(area: str, record: dict[str, Any], url: str, fetched_at: str, source_updated: str | None) -> dict[str, Any]:
     cfg = OFFICIAL_SOURCES[area]
     output = dict(record)
@@ -574,14 +608,18 @@ def build_payload(
             }
             for row in previous.get("records", []):
                 if isinstance(row, dict) and row.get("area") in previous_records and is_official_record(row["area"], row):
-                    previous_records[row["area"]].append(row)
+                    cached_row = dict(row)
+                    normalize_legacy_monthly_record(cached_row)
+                    previous_records[row["area"]].append(cached_row)
             for row in previous.get("lastAvailableRecords", []):
                 if isinstance(row, dict) and row.get("area") in previous_records and is_official_record(row["area"], row):
-                    stamp = record_stamp(row)
+                    cached_row = dict(row)
+                    normalize_legacy_monthly_record(cached_row)
+                    stamp = record_stamp(cached_row)
                     if stamp and now - stamp <= timedelta(hours=MAX_LAST_AVAILABLE_HOURS):
-                        old = previous_available.get(row["area"])
-                        if old is None or str(row["ts"]) > str(old["ts"]):
-                            previous_available[row["area"]] = row
+                        old = previous_available.get(cached_row["area"])
+                        if old is None or str(cached_row["ts"]) > str(old["ts"]):
+                            previous_available[cached_row["area"]] = cached_row
         except (OSError, json.JSONDecodeError, TypeError) as exc:
             print(f"[WARN] 前回の公式データキャッシュを読み込めません: {exc}")
 
@@ -776,6 +814,15 @@ DATE,TIME,当日実績(5分間隔値)(万kW),太陽光発電実績(5分間隔値
 """
     parsed_tokyo = parse_official_csv(tokyo, "東京", now=now)
     assert len(parsed_tokyo) == 1
+    legacy_tokyo = {
+        "area": "東京", "sourceName": OFFICIAL_SOURCES["東京"]["name"],
+        "recordKind": "actual", "measurementInterval": "30分値",
+        "demand": 3300.0, "generation": 2570.0, "solar": 900.0,
+    }
+    assert normalize_legacy_monthly_record(legacy_tokyo) is True
+    assert legacy_tokyo["demand"] == 330.0 and legacy_tokyo["generation"] == 257.0
+    assert normalize_legacy_monthly_record(legacy_tokyo) is False
+    assert legacy_tokyo["demand"] == 330.0
     # Tokyo monthly CSV values are MW even though the human-facing chart uses 万kW.
     assert parsed_tokyo[0][1]["demand"] == 330.0
     assert parsed_tokyo[0][1]["solar"] == 90.0
