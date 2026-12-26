@@ -3884,7 +3884,10 @@ $('mainTabs')?.addEventListener('click',event=>{
    // Startup preload may finish while this tab is hidden. Render cached data
    // immediately and render again when an in-flight refresh completes.
    renderReserveWhenReady();
-   const reserveTask=loadTask||(activeOcctoReserve()?Promise.resolve():loadOcctoReserve());
+   // Do not reuse an unrelated/finished secondary refresh promise here.
+   // The reserve loader deduplicates its own in-flight request and is the
+   // source of truth for whether the 02/05 dataset is actually available.
+   const reserveTask=activeOcctoReserve()?Promise.resolve(activeOcctoReserve()):loadOcctoReserve();
    Promise.resolve(reserveTask).then(renderReserveWhenReady).catch(error=>{
     console.warn('[PGM] OCCTO reserve tab activation failed',error);
    });
@@ -5004,7 +5007,7 @@ window.addEventListener('resize',()=>{
 <script src="site-experience.js?v=20261224-pc-reset1"></script>
 <script src="site-quality-monitor.js?v=20261224-quality3"></script>
 <script src="site-readability.js?v=20261224-a11y4"></script>
-<script src="site-accessibility.js?v=20261226-keyboard-tabs2"></script>
+<script src="site-accessibility.js?v=20261226-keyboard-tabs3"></script>
 <script src="layout-customizer.js?v=20261225-view-owner2"></script>
 
 </body></html>
