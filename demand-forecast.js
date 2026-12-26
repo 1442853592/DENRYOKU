@@ -254,8 +254,8 @@
     const avgRadius = intervalRadius.length ? intervalRadius.reduce((sum, value) => sum + value, 0) / intervalRadius.length : NaN;
     const intervalCalibration = validation.intervalCalibration || {};
     const observedCoverage = intervalCalibration.observedCoverage == null ? NaN : Number(intervalCalibration.observedCoverage) * 100;
-    const coverageText = Number.isFinite(observedCoverage) ? ' · 過去被覆率 ' + number(observedCoverage, 0) + '%' : '';
-    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足');
+    const coverageText = Number.isFinite(observedCoverage) ? ' · 過去被覆率 ' + number(observedCoverage, 0) + '%' : ' · 過去被覆率は検証データ不足';
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足' + coverageText);
     setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
     setText('dfWeatherFit', area.weatherCalibrated ? '多要素学習済み' : '学習データ蓄積中');
     setText('dfHumidityRange', humidities.length ? number(Math.min(...humidities), 0) + '〜' + number(Math.max(...humidities), 0) + '%' : 'データなし');
