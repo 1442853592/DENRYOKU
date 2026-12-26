@@ -15,6 +15,7 @@ on:
       - "official_daily_snapshots.json"
       - "fetch_power_history.py"
       - "fetch_occto_reserve.py"
+      - "rebuild_occto_reserve_history_index.py"
       - "fetch_imbalance.py"
       - "fetch_solar_outlook.py"
       - "build_runtime_data.py"
@@ -94,6 +95,7 @@ jobs:
           python fetch_demand_history.py --self-test
           python fetch_occto_demand_history.py --self-test
           python fetch_occto_reserve.py --self-test
+          python rebuild_occto_reserve_history_index.py --self-test
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
           python build_runtime_data.py --self-test
@@ -1000,12 +1002,31 @@ jobs:
             for attempt in 1 2 3; do
               git fetch origin "$GITHUB_REF_NAME"
               if git rebase "origin/$GITHUB_REF_NAME"; then
-                if git push origin "HEAD:$GITHUB_REF_NAME"; then
-                  pushed=1
-                  break
-                fi
+                :
               else
-                git rebase --abort || true
+                conflict_files="$(git diff --name-only --diff-filter=U || true)"
+                other_conflicts="$(printf '%s\\n' "$conflict_files" | grep -vx 'occto_reserve_history/index.json' || true)"
+                if [[ -n "$conflict_files" && -z "$other_conflicts" ]]; then
+                  echo "日別JSONを正としてOCCTO履歴索引の競合を再構築します。"
+                  git checkout --ours -- occto_reserve_history/index.json
+                  python rebuild_occto_reserve_history_index.py
+                  git add occto_reserve_history/index.json
+                  if ! GIT_EDITOR=true git rebase --continue; then
+                    git rebase --abort || true
+                    echo "索引再構築後のrebaseに失敗しました。"
+                    sleep $((attempt * 5))
+                    continue
+                  fi
+                else
+                  echo "索引以外の競合があるため、この試行を中止します: $conflict_files"
+                  git rebase --abort || true
+                  sleep $((attempt * 5))
+                  continue
+                fi
+              fi
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                pushed=1
+                break
               fi
               echo "先行公開のPush競合。再試行 $attempt/3"
               sleep $((attempt * 5))
@@ -1316,12 +1337,31 @@ jobs:
             for attempt in 1 2 3; do
               git fetch origin "$GITHUB_REF_NAME"
               if git rebase "origin/$GITHUB_REF_NAME"; then
-                if git push origin "HEAD:$GITHUB_REF_NAME"; then
-                  pushed=1
-                  break
-                fi
+                :
               else
-                git rebase --abort || true
+                conflict_files="$(git diff --name-only --diff-filter=U || true)"
+                other_conflicts="$(printf '%s\\n' "$conflict_files" | grep -vx 'occto_reserve_history/index.json' || true)"
+                if [[ -n "$conflict_files" && -z "$other_conflicts" ]]; then
+                  echo "日別JSONを正としてOCCTO履歴索引の競合を再構築します。"
+                  git checkout --ours -- occto_reserve_history/index.json
+                  python rebuild_occto_reserve_history_index.py
+                  git add occto_reserve_history/index.json
+                  if ! GIT_EDITOR=true git rebase --continue; then
+                    git rebase --abort || true
+                    echo "索引再構築後のrebaseに失敗しました。"
+                    sleep $((attempt * 5))
+                    continue
+                  fi
+                else
+                  echo "索引以外の競合があるため、この試行を中止します: $conflict_files"
+                  git rebase --abort || true
+                  sleep $((attempt * 5))
+                  continue
+                fi
+              fi
+              if git push origin "HEAD:$GITHUB_REF_NAME"; then
+                pushed=1
+                break
               fi
               echo "Push競合。再試行 $attempt/3"
               sleep $((attempt * 5))
