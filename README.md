@@ -22,13 +22,19 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 
 ### 1-1. 需要予測（独自参考予測）
 
-- 取得・生成：`fetch_demand_history.py` と `fetch_demand_forecast.py`（本体は `demand_forecast_engine.py`）→ `demand_forecast.json`。画面の「需要予測」タブで9エリアの今後72時間を1時間単位で表示します。
-- 需要実績は `data.json` と `power_history/YYYYMM.json` から1時間中央値へ集約し、`demand_history/YYYYMM.json.gz` に圧縮して最大1095日保持します。最初の実行時は既存の `power_history` から利用可能な範囲を移行します。その範囲を超える過去の需要実績を生成・推定することはありません。
-- 予測候補は、(1)月・曜日・時刻・休日区分のカレンダーモデル、(2)前日・前週・前々週同時刻のラグモデル、(3)需要ラグと気象・カレンダー特徴量を使うリッジ回帰モデルです。候補を9エリア別に比較し、過去の検証誤差からアンサンブル比率を決定します。
-- 特徴量には、時間帯・曜日・季節性、祝日・祝日前、年末年始・ゴールデンウィーク・お盆、24/168/336時間ラグ、気温・暖房度日・冷房度日・湿度・体感温度・降水・風速・雲量・日射を含めます。回帰学習には計算時間を一定範囲に保つサンプル上限を設けます。
-- 過去気象はOpen-Meteo Historical Weather APIのERA5再解析から取得し、`weather_history_archive/YYYYMM.json.gz` に月別圧縮保存します。最大1095日を対象に、取得可能な需要実績期間との重複範囲を埋め、直近期間の再解析修正も定期更新します。気象予報は気象タブのOpen-Meteo数値予報モデルの利用可能な中央値を使用します。
-- 検証は未来の需要実績を学習に混ぜない72時間ローリング方式です。候補モデルの重みは検証foldをまたいで交差評価し、MAE・RMSE・MAPE・80パーセンタイル絶対誤差、24/48/72時間帯別誤差を保存します。予測幅は予測先別の検証誤差から算出します。
-- 検証時の気象にはERA5の実現値を使用するため、気象予報そのものの誤差は含まれません。実運用での予測誤差は、気象予報のずれや公表需要データの欠測・修正にも左右されます。検証fold数・履歴日数が基準に達するまで信頼度は「低」のままとします。
+- 取得・生成：`fetch_demand_history.py` と `fetch_demand_forecast.py`（本体は `demand_forecast_engine.py`）→ `demand_forecast.json`。9エリアの今後72時間を1時間単位で推定します。
+- 需要実績は `data.json` と `power_history/YYYYMM.json` から1時間中央値へ集約し、`demand_history/YYYYMM.json.gz` に圧縮して最大1095日保持します。導入時は既存アーカイブのある範囲だけ移行し、存在しない過去実績は生成しません。
+- 灰田武史（2009）の時刻別回帰方式を基準に、24時刻それぞれで独立した回帰式を構築します。気象要因（気温・湿度・体感温度・日射・降水・風・雲量）の非線形応答、平日・土曜・日曜・祝日・祝日前・年末年始・GW・お盆の日種別、加法トレンドと年別水準差を組み合わせます。回帰がまだ成立しない時刻はカレンダーモデルへフォールバックします。
+- 複数候補は (1)日種別・暦・季節性モデル、(2)24/168/336時間ラグモデル、(3)需要ラグ＋気象のリッジ回帰、(4)灰田式の時刻別回帰です。9エリア別に候補を比較し、予測先（1〜24・25〜48・49〜72時間）ごとに比重を調整します。
+- 直近のローリング検証誤差が長期平均との差を示した場合は、短期側のモデル配分を増やして分布変化へ適応します。過去の検証foldだけを使って前向きに重みを評価し、未来のfoldを過去の予測へ流用しません。
+- 過去気象はOpen-Meteo Historical Weather APIのERA5再解析から取得し、`weather_history_archive/YYYYMM.json.gz` に月別圧縮保存します。最大1095日を対象に需要実績と重なる期間を埋め、直近再解析値も定期更新します。将来はOpen-Meteoの利用可能な数値予報モデルの中央値を使用し、モデル間の気温差は予測幅にも反映します。
+- 検証は未来の需要実績を学習に混ぜない72時間ローリング方式です。MAE・RMSE・MAPE、予測先別誤差、90%目標の有限標本補正残差幅を保存します。時系列相関や分布変化があるため、予測区間の90%被覆を保証するものではなく、蓄積した実データで被覆率を継続確認します。
+- 検証時の気象にはERA5の実現値を使うため、過去の検証値には当時の気象予報誤差が完全には再現されません。将来の実運用では気象予報のずれ、公表需要の欠測・修正も誤差要因になります。履歴日数と検証fold数の基準に達するまで信頼度は「低」のままです。
+- 主な参考文献：
+  - 灰田武史「日種別・日射量を考慮した時刻別回帰型トレンド調整項付き需要モデリングによる電力ロードカーブ予測手法」電気学会論文誌B, 129(12), 1477–1485 (2009), [DOI: 10.1541/ieejpes.129.1477](https://doi.org/10.1541/ieejpes.129.1477)
+  - Qin et al., “Load forecasting under distribution shift: An online quantile ensembling approach”, Applied Energy (2025), [DOI: 10.1016/j.apenergy.2025.126812](https://doi.org/10.1016/j.apenergy.2025.126812)
+  - Torres-Sánchez et al., “Short-Term Electricity Demand Forecasting: A Comparative Evaluation of Models Based on Performance Criteria and Future Research Directions”, Processes (2026), [DOI: 10.3390/pr14142265](https://doi.org/10.3390/pr14142265)
+  - Hussain et al., “Short-Term Load Forecasting in Smart Distribution Networks: A Systematic Review of Data Analytics, Clustering Techniques, and Forecasting Models”, Energies (2026), [DOI: 10.3390/en19194571](https://doi.org/10.3390/en19194571)
 - 気象データの出典は [Open-Meteo](https://open-meteo.com/) です。Open-Meteoの気象データには [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) の帰属表示を行います。
 - この予測は独自の参考値であり、一般送配電事業者・OCCTOの公式需要予測ではありません。供給力・予備率・運用判断の公式値として使用しないでください。
 
