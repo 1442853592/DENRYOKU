@@ -160,13 +160,33 @@ def run_backfill(
         try:
             start_dt = datetime.combine(window_start, day_time.min)
             end_dt = datetime.combine(window_end, day_time.min)
-            csv_text, download_meta = fetch_raw_csv(
-                start_dt,
-                end_dt,
-                data_type=DATA_TYPE,
-                data_type_name=DATA_TYPE_NAME,
-            )
-            columns, parsed_rows, source_update = parse_csv_text(csv_text)
+            # Retry transient OCCTO/network responses without marking the month
+            # complete. Keep parsing in the retry block because an incomplete
+            # download can return a syntactically valid but truncated CSV.
+            last_error: Exception | None = None
+            for retry_index in range(3):
+                try:
+                    csv_text, download_meta = fetch_raw_csv(
+                        start_dt,
+                        end_dt,
+                        data_type=DATA_TYPE,
+                        data_type_name=DATA_TYPE_NAME,
+                    )
+                    columns, parsed_rows, source_update = parse_csv_text(csv_text)
+                    last_error = None
+                    break
+                except Exception as exc:
+                    last_error = exc
+                    if retry_index >= 2:
+                        raise
+                    wait_seconds = 5 * (2 ** retry_index)
+                    print(
+                        f"[RETRY] OCCTO {window_start}〜{window_end}: "
+                        f"{type(exc).__name__}: {exc} / {wait_seconds}秒後に再試行"
+                    )
+                    time.sleep(wait_seconds)
+            if last_error is not None:
+                raise last_error
             in_range_rows = [
                 row for row in parsed_rows
                 if window_start.isoformat() <= str(row.get("targetDate", "")) <= window_end.isoformat()
