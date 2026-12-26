@@ -3874,6 +3874,21 @@ $('mainTabs')?.addEventListener('click',event=>{
  syncMainViewVisibility(viewId);
  if(['wide-reserve','imbalance','solar-sources'].includes(viewId)){
   const loadTask=startSecondaryLoads(viewId);
+  if(viewId==='wide-reserve'){
+   const renderReserveWhenReady=()=>{
+    if(document.querySelector('#wide-reserve')?.classList.contains('active')){
+     const data=activeOcctoDisplayData();
+     if(data)renderOcctoReserve(data);
+    }
+   };
+   // Startup preload may finish while this tab is hidden. Render cached data
+   // immediately and render again when an in-flight refresh completes.
+   renderReserveWhenReady();
+   const reserveTask=loadTask||(activeOcctoReserve()?Promise.resolve():loadOcctoReserve());
+   Promise.resolve(reserveTask).then(renderReserveWhenReady).catch(error=>{
+    console.warn('[PGM] OCCTO reserve tab activation failed',error);
+   });
+  }
   if(viewId==='imbalance'){
    bindImbalance();
    // 直近の一括更新が完了済みで索引がない場合も、タブを開いた操作で再試行する。
