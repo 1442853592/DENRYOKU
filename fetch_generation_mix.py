@@ -212,11 +212,12 @@ def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) 
 
     counts = {"consistent": 0, "review": 0, "notComparable": 0}
 
-    def attach(row: dict) -> None:
+    def attach(row: dict, count: bool = True) -> None:
         reference = references.get((row.get("area"), row.get("ts")))
         if reference is None:
             row["demandCrossCheck"] = {"status": "not-comparable"}
-            counts["notComparable"] += 1
+            if count:
+                counts["notComparable"] += 1
             return
         left = row.get("demand")
         right = reference.get("demand")
@@ -235,7 +236,8 @@ def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) 
             "difference": delta,
             "differencePercent": round(percent, 2),
         }
-        counts[status] += 1
+        if count:
+            counts[status] += 1
         if status == "review":
             note = f"同一対象時刻の公式需給CSVと需要が{percent:.1f}%乖離"
             existing = str(row.get("warning") or "")
@@ -244,7 +246,7 @@ def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) 
     for item in latest_rows:
         attach(item)
     for item in window_rows:
-        attach(item)
+        attach(item, count=False)
     return {
         **counts,
         "referenceSource": "data.json の各エリア公式需要実績",
@@ -450,7 +452,7 @@ def self_test():
         [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0}],
     )
     assert check_rows[0]["demandCrossCheck"]["status"] in {"consistent", "not-comparable"}
-    assert sum(check.values()) >= 0
+    assert all(value >= 0 for value in check.values() if isinstance(value, int))
     revised = dict(quality_sample, generation=5.2, solar=1.2)
     changes = build_revision_changes(
         [{"area": "東京", "ts": "2026-12-26 13:00", **quality_sample}],
@@ -570,6 +572,11 @@ def main():
             statuses.append({"area": area, "status": "error", "latest": old.get("ts") if old else None, "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "sourceUrl": old_st.get("sourceUrl"), "records48h": 0, "fetchError": errors[area]})
 
     demand_cross_check = apply_demand_cross_checks(latest, window_records)
+    latest_warnings = {row.get("area"): row.get("warning") for row in latest}
+    for status_row in statuses:
+        warning = latest_warnings.get(status_row.get("area"))
+        if warning:
+            status_row["warning"] = warning
     latest.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     statuses.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     window_records.sort(key=lambda x: (x["ts"], x["area"]))
