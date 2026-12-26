@@ -239,6 +239,8 @@
     const validation = area.validation || {};
     const mape = validation.mape == null ? NaN : Number(validation.mape);
     const mae = validation.mae == null ? NaN : Number(validation.mae);
+    const wape = validation.wape == null ? NaN : Number(validation.wape);
+    const bias = validation.bias == null ? NaN : Number(validation.bias);
     const temperatures = rows.filter((row) => row.temperature != null).map((row) => Number(row.temperature)).filter(Number.isFinite);
     const humidities = rows.filter((row) => row.relativeHumidity != null).map((row) => Number(row.relativeHumidity)).filter(Number.isFinite);
 
@@ -255,7 +257,7 @@
     const intervalCalibration = validation.intervalCalibration || {};
     const observedCoverage = intervalCalibration.observedCoverage == null ? NaN : Number(intervalCalibration.observedCoverage) * 100;
     const coverageText = Number.isFinite(observedCoverage) ? ' · 過去被覆率 ' + number(observedCoverage, 0) + '%' : ' · 過去被覆率は検証データ不足';
-    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足' + coverageText);
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + ' · 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + ' · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足' + coverageText);
     setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
     setText('dfWeatherFit', area.weatherCalibrated ? '多要素学習済み' : '学習データ蓄積中');
     setText('dfHumidityRange', humidities.length ? number(Math.min(...humidities), 0) + '〜' + number(Math.max(...humidities), 0) + '%' : 'データなし');
@@ -264,7 +266,7 @@
     setText('dfTrend', number(area.trendAdjustmentPercent || 0, 1) + '%');
     const horizonText = Object.entries(validation.byHorizon || {}).map(([key, value]) => key + ' MAPE ' + (value.mape == null ? '—' : number(value.mape, 1) + '%')).join(' / ');
     setText('dfValidation', validation.status === 'validated'
-      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '%。過去foldだけで作った90%目標区間の被覆率 ' + (Number.isFinite(observedCoverage) ? number(observedCoverage, 0) + '%' : '検証サンプル不足') + '。90%は目標であり保証値ではありません。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期学習の比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
+      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '% / WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + ' / 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + '。過去foldだけで作った90%目標区間の被覆率 ' + (Number.isFinite(observedCoverage) ? number(observedCoverage, 0) + '%' : '検証サンプル不足') + '。90%は目標であり保証値ではありません。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期学習の比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
       : '検証履歴がまだ十分ではありません。十分な実績が蓄積するまでは、予測値と予測幅は参考値として確認してください。');
     const summary = $('dfModelSummary');
     if (summary) {
@@ -273,7 +275,10 @@
       const weights = area.modelWeights || validation.ensembleWeights || {};
       const mix = keys.map((key) => names[key] + ' ' + (Number.isFinite(Number(weights[key])) ? number(Number(weights[key]) * 100, 0) + '%' : '—')).join(' / ');
       const candidates = validation.candidateMetrics || {};
-      const candidateText = keys.map((key) => names[key] + ' ' + (candidates[key]?.mape == null ? '検証待ち' : number(candidates[key].mape, 1) + '%')).join(' · ');
+      const candidateText = keys.map((key) => {
+        const item = candidates[key];
+        return names[key] + ' ' + (item?.mape == null ? '検証待ち' : 'MAPE ' + number(item.mape, 1) + '% / WAPE ' + (item.wape == null ? '—' : number(item.wape, 2) + '%'));
+      }).join(' · ');
       const horizonWeights = area.modelWeightsByHorizon || validation.weightsByHorizon || {};
       const horizonMix = Object.entries(horizonWeights).map(([horizon, values]) => {
         const winner = keys.reduce((best, key) => Number(values?.[key] || 0) > Number(values?.[best] || 0) ? key : best, keys[0]);
@@ -285,7 +290,8 @@
       const trendForm = area.haidaTrendForm === 'multiplicative' ? '乗法トレンド型' : (area.haidaTrendForm === 'additive' ? '加法トレンド型' : '未学習（実績不足）');
       const haidaMetrics = area.haidaSelectionMetrics || {};
       const haidaSelection = '灰田式の内側時系列検証：加法 ' + (haidaMetrics.additive == null ? '—' : number(haidaMetrics.additive, 1) + ' MAE') + ' / 乗法 ' + (haidaMetrics.multiplicative == null ? '—' : number(haidaMetrics.multiplicative, 1) + ' MAE') + '。採用 ' + trendForm + '。';
-      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + regimeNote + haidaSelection + '灰田式は P=(WE+DTW+TR)×DTH または P=(WE+DTW)×TR×DTH を時刻別に比較し、気温・湿度・日射・先行72時間の平均気温・曜日成分を分離します。通常・寒冷・高温・祝日で十分な検証サンプルがある区分は配分を条件別に調整します。';
+      const ridgeInfo = area.ridgeTrainingSamples ? 'リッジ回帰学習 ' + number(area.ridgeTrainingSamples, 0) + '件 / 特徴量 ' + number(area.ridgeFeatureCount || 0, 0) + '個。' : 'リッジ回帰は実績蓄積中。';
+      summary.textContent = '採用配分：' + mix + '。候補別精度：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + ridgeInfo + regimeNote + haidaSelection + '灰田式は P=(WE+DTW+TR)×DTH または P=(WE+DTW)×TR×DTH を時刻別に比較し、気温・湿度・日射・先行72時間の平均気温・曜日成分を分離します。通常・寒冷・高温・祝日で十分な検証サンプルがある区分は配分を条件別に調整します。';
     }
     const warning = $('dfAreaWarning');
     if (warning) {
