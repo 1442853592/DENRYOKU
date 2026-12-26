@@ -950,9 +950,13 @@ def conformal_abs_quantile(values: list[float], coverage: float = 0.90) -> float
 def metrics(actuals: list[float], predictions: list[float]) -> dict:
     errors = [abs(a - p) for a, p in zip(actuals, predictions)]
     pct = [e / a * 100 for a, e in zip(actuals, errors) if a > 0]
+    total_actual = sum(abs(value) for value in actuals)
+    signed_errors = [p - a for a, p in zip(actuals, predictions)]
     return {"mae": round(mean_or_none(errors), 3) if errors else None,
             "rmse": round(math.sqrt(statistics.mean([e * e for e in errors])), 3) if errors else None,
             "mape": round(mean_or_none(pct), 3) if pct else None,
+            "wape": round(sum(errors) / total_actual * 100, 3) if total_actual > 0 else None,
+            "bias": round(mean_or_none(signed_errors), 3) if signed_errors else None,
             "errorP80": round(percentile(errors, 0.80), 3) if errors else None,
             "errorP90": round(conformal_abs_quantile(errors, 0.90), 3) if errors else None,
             "samples": len(errors)}
@@ -1431,7 +1435,10 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         "bestModel": validation.get("bestModel"), "modelWeightsByHorizon": weights_by_horizon,
         "haidaTrendForm": haida_model.get("trendForm"),
         "haidaSelectionMetrics": haida_model.get("selectionMetrics", {}),
-        "haidaTrainedHours": haida_model.get("trainedHours", 0), "forecastHours": len(forecasts),
+        "haidaTrainedHours": haida_model.get("trainedHours", 0),
+        "ridgeTrainingSamples": ridge_model.get("trainingSamples", 0) if ridge_model else 0,
+        "ridgeFeatureCount": ridge_model.get("featureCount", 0) if ridge_model else 0,
+        "forecastHours": len(forecasts),
         "peak": peak, "minimum": low, "warning": " / ".join(warnings) or None, "forecasts": forecasts,
     }
 
@@ -1470,7 +1477,7 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
         },
         "model": {
             "name": "Haida hourly regression + adaptive calendar/lag/ridge ensemble",
-            "description": "Four area-specific candidates: calendar, lag-24/168/336, weather-aware ridge regression, and 24 independent Haida-structured hourly regressions. The Haida-style candidate estimates WE (nonlinear weather including prior-72h mean temperature), additive weekday DTW, annual TR, and multiplicative non-weekday DTH. It selects additive WE+DTW+TR then DTH versus multiplicative (WE+DTW)*TR*DTH by a chronological inner holdout. Weights adapt by forecast horizon, recent error shift and weather/day-type regime.",
+            "description": "Four area-specific candidates: calendar, lag-24/168/336, weather-aware ridge regression, and 24 independent Haida-structured hourly regressions. Ridge features add explicit weekday/time bands, nonlinear heating/cooling thresholds, prior-24h/72h thermal memory, causal recent-load means and lag changes, plus time-of-day heating/cooling interactions. The Haida-style candidate estimates WE (nonlinear weather including prior-72h mean temperature), additive weekday DTW, annual TR, and multiplicative non-weekday DTH. It selects additive WE+DTW+TR then DTH versus multiplicative (WE+DTW)*TR*DTH by a chronological inner holdout. Weights adapt by forecast horizon, recent error shift and weather/day-type regime; long archives also use seasonal rolling-origin folds.",
             "methodReferences": [
                 {"author": "Takeshi Haida", "year": 2009, "title": "Study on Daily Electric Load Curve Forecasting Method based on Regression Type Hourly Load Modeling with Yearly Load Trends, Day-types and Insolations", "doi": "10.1541/ieejpes.129.1477"},
                 {"year": 2025, "title": "Load forecasting under distribution shift: An online quantile ensembling approach", "doi": "10.1016/j.apenergy.2025.126812"},
