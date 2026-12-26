@@ -240,7 +240,10 @@
     const mape = validation.mape == null ? NaN : Number(validation.mape);
     const mae = validation.mae == null ? NaN : Number(validation.mae);
     const wape = validation.wape == null ? NaN : Number(validation.wape);
+    const smape = validation.smape == null ? NaN : Number(validation.smape);
     const bias = validation.bias == null ? NaN : Number(validation.bias);
+    const baselineSkill = validation.skillVsCalendarMaePercent == null ? NaN : Number(validation.skillVsCalendarMaePercent);
+    const validationReason = validation.reason || '必要な履歴・検証foldが不足しています';
     const temperatures = rows.filter((row) => row.temperature != null).map((row) => Number(row.temperature)).filter(Number.isFinite);
     const humidities = rows.filter((row) => row.relativeHumidity != null).map((row) => Number(row.relativeHumidity)).filter(Number.isFinite);
 
@@ -257,7 +260,8 @@
     const intervalCalibration = validation.intervalCalibration || {};
     const observedCoverage = intervalCalibration.observedCoverage == null ? NaN : Number(intervalCalibration.observedCoverage) * 100;
     const coverageText = Number.isFinite(observedCoverage) ? ' · 過去被覆率 ' + number(observedCoverage, 0) + '%' : ' · 過去被覆率は検証データ不足';
-    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + ' · 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + ' · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足' + coverageText);
+    const skillText = Number.isFinite(baselineSkill) ? ' · 暦基準比MAE ' + (baselineSkill >= 0 ? '改善 ' : '悪化 ') + number(Math.abs(baselineSkill), 1) + '%' : '';
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + ' · sMAPE ' + (Number.isFinite(smape) ? number(smape, 2) + '%' : '—') + skillText + ' · 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + ' · 目標90%幅 ±' + number(avgRadius, 1) + coverageText + ' · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足' + coverageText);
     setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
     setText('dfWeatherFit', area.weatherCalibrated ? '多要素学習済み' : '学習データ蓄積中');
     setText('dfHumidityRange', humidities.length ? number(Math.min(...humidities), 0) + '〜' + number(Math.max(...humidities), 0) + '%' : 'データなし');
@@ -266,8 +270,8 @@
     setText('dfTrend', number(area.trendAdjustmentPercent || 0, 1) + '%');
     const horizonText = Object.entries(validation.byHorizon || {}).map(([key, value]) => key + ' MAPE ' + (value.mape == null ? '—' : number(value.mape, 1) + '%')).join(' / ');
     setText('dfValidation', validation.status === 'validated'
-      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '% / WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + ' / 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + '。過去foldだけで作った90%目標区間の被覆率 ' + (Number.isFinite(observedCoverage) ? number(observedCoverage, 0) + '%' : '検証サンプル不足') + '。90%は目標であり保証値ではありません。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期学習の比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
-      : '検証履歴がまだ十分ではありません。十分な実績が蓄積するまでは、予測値と予測幅は参考値として確認してください。');
+      ? '時系列順の72時間ローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '% / sMAPE ' + (Number.isFinite(smape) ? number(smape, 2) + '%' : '—') + ' / WAPE ' + (Number.isFinite(wape) ? number(wape, 2) + '%' : '—') + '。暦基準モデル比MAE ' + (Number.isFinite(baselineSkill) ? (baselineSkill >= 0 ? '改善 ' : '悪化 ') + number(Math.abs(baselineSkill), 1) + '%' : '比較不能') + ' / 平均偏差 ' + (Number.isFinite(bias) ? (bias > 0 ? '+' : '') + number(bias, 1) + ' 万kW' : '—') + '。過去foldだけで作った90%目標区間の被覆率 ' + (Number.isFinite(observedCoverage) ? number(observedCoverage, 0) + '%' : '検証サンプル不足') + '。90%は目標であり保証値ではありません。' + (validation.distributionShiftDetected ? ' 直近の誤差増加を検知し、短期データの比重を引き上げています。' : '') + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
+      : 'バックテスト未確定：' + validationReason + '。実績が蓄積し、全72時間帯の欠損条件を満たすまでは予測値・予測幅を参考値として扱います。');
     const summary = $('dfModelSummary');
     if (summary) {
       const names = {calendar:'日種別・暦', lag:'前日・前週ラグ', ridge:'気象・需要回帰', haida:'灰田式24時刻回帰'};
@@ -289,7 +293,7 @@
       const regimeNote = activeRegime ? '先頭予測の状態区分：' + (regimeLabels[activeRegime] || activeRegime) + '。' : '';
       const trendForm = area.haidaTrendForm === 'multiplicative' ? '乗法トレンド型' : (area.haidaTrendForm === 'additive' ? '加法トレンド型' : '未学習（実績不足）');
       const haidaMetrics = area.haidaSelectionMetrics || {};
-      const haidaSelection = '灰田式の内側時系列検証：加法 ' + (haidaMetrics.additive == null ? '—' : number(haidaMetrics.additive, 1) + ' MAE') + ' / 乗法 ' + (haidaMetrics.multiplicative == null ? '—' : number(haidaMetrics.multiplicative, 1) + ' MAE') + '。採用 ' + trendForm + '。';
+      const haidaSelection = '灰田式の内側時系列検証：加法 ' + (haidaMetrics.additive == null ? '—' : number(haidaMetrics.additive, 1) + ' MAE') + ' / 乗法 ' + (haidaMetrics.multiplicative == null ? '—' : number(haidaMetrics.multiplicative, 1) + ' MAE') + '。採用 ' + trendForm + '。時刻別最低学習90件。';
       const ridgeInfo = area.ridgeTrainingSamples ? 'リッジ回帰学習 ' + number(area.ridgeTrainingSamples, 0) + '件 / 特徴量 ' + number(area.ridgeFeatureCount || 0, 0) + '個。' : 'リッジ回帰は実績蓄積中。';
       summary.textContent = '採用配分：' + mix + '。候補別精度：' + candidateText + '。予測先別：' + (horizonMix || '検証待ち') + '。' + ridgeInfo + regimeNote + haidaSelection + '灰田式は P=(WE+DTW+TR)×DTH または P=(WE+DTW)×TR×DTH を時刻別に比較し、気温・湿度・日射・先行72時間の平均気温・曜日成分を分離します。通常・寒冷・高温・祝日で十分な検証サンプルがある区分は配分を条件別に調整します。';
     }
