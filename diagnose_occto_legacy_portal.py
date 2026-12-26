@@ -116,6 +116,66 @@ def main():
     except Exception as exc:
         print("[MENU_SHOW_ERROR]", repr(exc))
 
+    # Open the public wide-area block information screen exactly as
+    # sdHMenu.openBizForm() does: native form POST to the program ID with
+    # pathInfo/prgbrh in the query string, keeping the same session cookies.
+    detail_program = "CC01S051C"
+    detail_url = (
+        BASE + "/public/dfw/RP11/OCCTO/SD/" + detail_program
+        + "?fwExtention.pathInfo=" + detail_program
+        + "&fwExtention.prgbrh=0"
+    )
+    detail_data = dict(form_data)
+    detail_data["fwExtention.pathInfo"] = detail_program
+    detail_data["fwExtention.prgbrh"] = "0"
+    try:
+        detail_response = s.post(
+            detail_url,
+            data=detail_data,
+            headers={
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Origin": BASE,
+                "Referer": r.url,
+                "Upgrade-Insecure-Requests": "1",
+            },
+            timeout=45,
+            allow_redirects=True,
+        )
+        print("[BLOCK_SCREEN_STATUS]", detail_response.status_code)
+        print("[BLOCK_SCREEN_URL]", detail_response.url)
+        print("[BLOCK_SCREEN_TYPE]", detail_response.headers.get("Content-Type"))
+        print("[BLOCK_SCREEN_DISPOSITION]", detail_response.headers.get("Content-Disposition"))
+        print("[BLOCK_SCREEN_BYTES]", len(detail_response.content))
+        print("[BLOCK_SCREEN_HEAD]", detail_response.text[:10000])
+        if "text/html" in (detail_response.headers.get("Content-Type") or "").lower():
+            detail_parser = Inspect()
+            detail_parser.feed(detail_response.text)
+            print("[BLOCK_SCREEN_FORMS]", detail_parser.forms[:20])
+            print("[BLOCK_SCREEN_INPUTS]", detail_parser.inputs[:180])
+            print("[BLOCK_SCREEN_LINKS]", detail_parser.links[:160])
+            print("[BLOCK_SCREEN_SCRIPTS]", [urljoin(detail_response.url, x) for x in detail_parser.scripts[:100]])
+            print("[BLOCK_SCREEN_TEXT]", " | ".join(detail_parser.texts)[:18000])
+            print("[BLOCK_SCREEN_INLINE]")
+            for inline in detail_parser.inline_scripts:
+                if inline.strip():
+                    print(inline[:12000])
+            for source in detail_parser.scripts:
+                script_path = urlparse(source).path
+                if not any(term.lower() in script_path.lower() for term in ("CC01S051C", "download", "csv", "sdCommon", "sdAjax")):
+                    continue
+                script_url = urljoin(detail_response.url, source)
+                try:
+                    script_response = s.get(script_url, timeout=25)
+                    print("[BLOCK_SCREEN_SCRIPT]", script_url, script_response.status_code, len(script_response.content))
+                    print(script_response.text[:16000])
+                except Exception as exc:
+                    print("[BLOCK_SCREEN_SCRIPT_ERROR]", script_url, repr(exc))
+        else:
+            print("[BLOCK_SCREEN_FILE_PREFIX]", detail_response.content[:3000])
+    except Exception as exc:
+        print("[BLOCK_SCREEN_ERROR]", repr(exc))
+
     print("[FORMS]", parser.forms[:10])
     print("[INPUTS]", parser.inputs[:60])
     print("[INTERACTIVE_NODES]", parser.nodes[:180])
