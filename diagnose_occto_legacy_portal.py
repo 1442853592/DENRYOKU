@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Inspect the legacy OCCTO public grid-information portal for public download metadata."""
+"""Inspect the legacy OCCTO public system menu and its documented client navigation."""
 from html.parser import HTMLParser
 from urllib.parse import urljoin
+import re
 import requests
 
 BASE = "https://occtonet3.occto.or.jp"
@@ -10,12 +11,10 @@ ENTRY = BASE + "/public/dfw/RP11/OCCTO/SD/LOGIN_login"
 class Inspect(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.forms = []
-        self.links = []
-        self.scripts = []
-        self.inputs = []
-        self.iframes = []
+        self.forms, self.links, self.scripts, self.inputs, self.iframes = [], [], [], [], []
+        self.nodes, self.texts, self.inline_scripts = [], [], []
         self._form = None
+        self._in_script = False
     def handle_starttag(self, tag, attrs):
         a = dict(attrs)
         if tag == "form":
@@ -27,10 +26,26 @@ class Inspect(HTMLParser):
                 self._form["inputs"].append(a)
         elif tag in ("a", "link"):
             self.links.append({"tag": tag, **a})
-        elif tag == "script" and a.get("src"):
-            self.scripts.append(a["src"])
+        elif tag == "script":
+            if a.get("src"):
+                self.scripts.append(a["src"])
+            else:
+                self._in_script = True
+                self.inline_scripts.append("")
         elif tag == "iframe":
             self.iframes.append(a.get("src"))
+        if tag in ("a", "button", "li", "div", "span", "form", "input", "img"):
+            if any(k in a for k in ("id", "class", "onclick", "role", "title", "href", "name")):
+                self.nodes.append({"tag": tag, **a})
+    def handle_endtag(self, tag):
+        if tag == "script":
+            self._in_script = False
+    def handle_data(self, data):
+        text = " ".join(data.split())
+        if text:
+            self.texts.append(text)
+        if self._in_script and self.inline_scripts:
+            self.inline_scripts[-1] += data
 
 def main():
     s = requests.Session()
@@ -52,11 +67,32 @@ def main():
     parser = Inspect()
     parser.feed(r.text)
     print("[FORMS]", parser.forms[:10])
-    print("[INPUTS]", parser.inputs[:40])
-    print("[LINKS]", parser.links[:80])
-    print("[SCRIPTS]", [urljoin(r.url, x) for x in parser.scripts[:60]])
+    print("[INPUTS]", parser.inputs[:60])
+    print("[INTERACTIVE_NODES]", parser.nodes[:180])
+    print("[PAGE_TEXT]", " | ".join(parser.texts)[:12000])
+    print("[LINKS]", parser.links[:120])
+    print("[SCRIPTS]", [urljoin(r.url, x) for x in parser.scripts[:80]])
     print("[IFRAMES]", [urljoin(r.url, x) if x else x for x in parser.iframes[:20]])
-    print("[BODY_HEAD]", r.text[:6000].replace("\\r", " ").replace("\\n", " ") )
+    print("[INLINE_SCRIPT]")
+    for script in parser.inline_scripts:
+        if script.strip():
+            print(script[:10000])
+    selected = ("sdMenu.js", "sdAjax.js", "sdShared.js", "sdCommon.js", "sdCommonUtil.js", "sdProtect.js", "sdLayout.js")
+    for source in parser.scripts:
+        if not any(source.endswith(name) for name in selected):
+            continue
+        url = urljoin(r.url, source)
+        try:
+            js = s.get(url, timeout=25).text
+        except Exception as exc:
+            print("[SCRIPT_ERROR]", url, repr(exc))
+            continue
+        print("[SCRIPT]", url, "bytes=", len(js))
+        lines = js.splitlines()
+        for i, line in enumerate(lines):
+            if re.search(r"menu|download|pathInfo|actionType|transition|formId|jsonString|CSV|\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9", line, re.I):
+                lo, hi = max(0, i-1), min(len(lines), i+2)
+                print(f"[JS_MATCH {i+1}]", " ".join(x.strip() for x in lines[lo:hi])[:1200])
     for word in ("広域ブロック", "ダウンロード", "CSV", "ログイン", "LOGIN", "RP11"):
         print("[HAS]", word, word in r.text)
     return 0
