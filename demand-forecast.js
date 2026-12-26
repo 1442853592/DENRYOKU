@@ -238,10 +238,8 @@
     const validation = area.validation || {};
     const mape = validation.mape == null ? NaN : Number(validation.mape);
     const mae = validation.mae == null ? NaN : Number(validation.mae);
-    const temperatures = rows
-      .filter((row) => row.temperature != null)
-      .map((row) => Number(row.temperature))
-      .filter(Number.isFinite);
+    const temperatures = rows.filter((row) => row.temperature != null).map((row) => Number(row.temperature)).filter(Number.isFinite);
+    const humidities = rows.filter((row) => row.relativeHumidity != null).map((row) => Number(row.relativeHumidity)).filter(Number.isFinite);
 
     setText('dfLatestDemand', area.lastActualDemand == null ? '—' : number(area.lastActualDemand) + ' 万kW');
     setText('dfLatestTime', '対象時刻 ' + stampLabel(area.lastActualTime));
@@ -250,14 +248,27 @@
     setText('dfLowDemand', low ? number(low.predictedDemand) + ' 万kW' : '—');
     setText('dfLowTime', low ? stampLabel(low.time) : '発生時刻 —');
     setText('dfAccuracy', Number.isFinite(mape) ? number(mape, 1) + '%' : '検証中');
-    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' 万kW / ' + (validation.samples || 0) + '時間' : '検証用の過去データが不足');
+    const rmse = validation.rmse == null ? NaN : Number(validation.rmse);
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' / RMSE ' + number(rmse, 1) + ' 万kW · ' + (validation.folds || 0) + '回検証' : '検証用の過去データが不足');
     setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
-    setText('dfWeatherFit', area.weatherCalibrated ? '学習済み' : '未学習');
+    setText('dfWeatherFit', area.weatherCalibrated ? '多要素学習済み' : '学習データ蓄積中');
+    setText('dfHumidityRange', humidities.length ? number(Math.min(...humidities), 0) + '〜' + number(Math.max(...humidities), 0) + '%' : 'データなし');
+    setText('dfWeatherVariables', (state.payload.model?.weatherVariables || []).length + '項目');
     setText('dfHistoryDays', (area.historyDays || 0) + '日 / ' + (area.historyHours || 0) + '時間');
     setText('dfTrend', number(area.trendAdjustmentPercent || 0, 1) + '%');
+    const horizonText = Object.entries(validation.byHorizon || {}).map(([key, value]) => key + ' MAPE ' + (value.mape == null ? '—' : number(value.mape, 1) + '%')).join(' / ');
     setText('dfValidation', validation.status === 'validated'
-      ? '直近の過去 ' + (validation.holdoutDays?.length || 2) + ' 日を検証用に分離。MAE ' + number(mae, 1) + ' 万kW / MAPE ' + number(mape, 1) + '% / 比較サンプル ' + (validation.samples || 0) + '時間。'
-      : '検証履歴がまだ十分ではありません。予測値は参考値として確認してください。');
+      ? '時系列順に学習期間と72時間の検証期間をずらすローリング検証。' + (validation.folds || 0) + '回 / ' + (validation.samples || 0) + '時間。MAE ' + number(mae, 1) + ' 万kW / RMSE ' + number(rmse, 1) + ' 万kW / MAPE ' + number(mape, 1) + '%。' + (horizonText ? ' 予測先別：' + horizonText + '。' : '')
+      : '検証履歴がまだ十分ではありません。少なくとも数週間の連続実績が蓄積するまでは、予測値は参考値として確認してください。');
+    const summary = $('dfModelSummary');
+    if (summary) {
+      const names = {calendar:'カレンダー', lag:'前日・前週ラグ', ridge:'気象・需要回帰'};
+      const weights = area.modelWeights || validation.ensembleWeights || {};
+      const mix = ['calendar','lag','ridge'].map((key) => names[key] + ' ' + (Number.isFinite(Number(weights[key])) ? number(Number(weights[key]) * 100, 0) + '%' : '—')).join(' / ');
+      const candidates = validation.candidateMetrics || {};
+      const candidateText = ['calendar','lag','ridge'].map((key) => names[key] + ' ' + (candidates[key]?.mape == null ? '検証待ち' : number(candidates[key].mape, 1) + '%')).join(' · ');
+      summary.textContent = '採用配分：' + mix + '。候補別MAPE：' + candidateText + '。配分はエリア別の過去検証誤差から算出し、検証期間そのものを使った重み調整は避けています。';
+    }
     const warning = $('dfAreaWarning');
     if (warning) {
       warning.hidden = !area.warning;
@@ -265,10 +276,10 @@
     }
     const badge = $('dfModelBadge');
     if (badge) {
-      const confidenceLabel = area.confidence === 'medium' ? '信頼度 中' : '信頼度 低';
-      const modelLabel = area.weatherCalibrated ? '気温感応度 学習済み' : '気温補正未学習';
+      const confidenceLabel = area.confidence === 'high' ? '信頼度 高' : (area.confidence === 'medium' ? '信頼度 中' : '信頼度 低');
+      const modelLabel = area.weatherCalibrated ? '複数気象要素 学習済み' : '気象学習データ蓄積中';
       badge.textContent = confidenceLabel + ' · ' + modelLabel;
-      badge.dataset.state = area.confidence === 'medium' ? 'ready' : 'partial';
+      badge.dataset.state = area.confidence === 'high' || area.confidence === 'medium' ? 'ready' : 'partial';
       badge.setAttribute('aria-label', confidenceLabel + '。' + modelLabel);
     }
     const generated = stampLabel(state.payload.generatedAt);
