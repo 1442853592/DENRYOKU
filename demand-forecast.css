@@ -71,3 +71,4 @@
  .df-weather-grid strong{font-size:15px}
  .df-table th,.df-table td{padding:8px 8px;font-size:11px}
 }
+.df-model-summary{margin-top:8px;background:#12253a;border:1px solid var(--line);color:#dce8f3;font-size:11px;line-height:1.65}
