@@ -36,12 +36,19 @@
     syncTabs();
   });
 
-  nav.addEventListener('keydown', (event) => {
-    const current = event.target.closest('.tab[data-view]');
-    if (!current) return;
-    const list = tabs().filter((tab) => !tab.closest('.tab-item')?.hidden && !tab.hidden);
+  // Capture at document level so keyboard navigation remains reliable even
+  // when responsive/layout scripts wrap or move the tab buttons.
+  document.addEventListener('keydown', (event) => {
+    const origin = event.target instanceof Element ? event.target : null;
+    const current = origin?.closest('.tab[data-view]');
+    if (!current || !nav.contains(current)) return;
+
+    const list = tabs().filter((tab) => {
+      const wrapper = tab.closest('.tab-item');
+      return !tab.hidden && !wrapper?.hidden && getComputedStyle(tab).display !== 'none';
+    });
     const index = list.indexOf(current);
-    if (index < 0) return;
+    if (index < 0 || list.length < 2) return;
 
     let next = index;
     if (event.key === 'ArrowRight') next = (index + 1) % list.length;
@@ -51,11 +58,12 @@
     else return;
 
     event.preventDefault();
+    event.stopPropagation();
     const target = list[next];
     target.focus();
     target.click();
     syncTabs();
-  });
+  }, true);
 
   syncTabs();
 })();
