@@ -30,6 +30,9 @@ on:
       - "tepcon-3d.js"
       - "tepcon-widget.css"
       - "fetch_weather.py"
+      - "fetch_demand_forecast.py"
+      - "demand-forecast.js"
+      - "demand-forecast.css"
       - "weather-center.js"
       - "weather-center.css"
       - "desktop-optimization.css"
@@ -89,11 +92,13 @@ jobs:
           python fetch_solar_outlook.py --self-test
           python build_runtime_data.py --self-test
           python fetch_weather.py --self-test
+          python fetch_demand_forecast.py --self-test
 
       - name: Check dashboard JavaScript syntax
         run: |
           node --check site-quality-monitor.js
           node --check weather-center.js
+          node --check demand-forecast.js
           node --check site-readability.js
           node --check site-accessibility.js
           node --check service-worker.js
@@ -1129,6 +1134,47 @@ jobs:
               if not isinstance(row.get("sources"), dict):
                   raise SystemExit(f"{row.get('area')}: 気象情報源の構造が不正です")
           print("気象データ検証OK: 10地点・6情報源候補")
+          PY
+
+      - name: Build and validate weather-assisted 9-area demand forecast
+        run: |
+          python fetch_demand_forecast.py
+          python - <<'PY'
+          import json, math
+          from pathlib import Path
+          expected = {"北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州"}
+          payload = json.loads(Path("demand_forecast.json").read_text(encoding="utf-8"))
+          if payload.get("schemaVersion") != 1 or payload.get("unit") != "万kW":
+              raise SystemExit("demand_forecast.json のスキーマまたは単位が不正です")
+          if payload.get("horizonHours") != 72:
+              raise SystemExit("需要予測の期間が72時間ではありません")
+          areas = payload.get("areas")
+          if not isinstance(areas, list) or {row.get("area") for row in areas} != expected:
+              raise SystemExit("需要予測の9エリアが揃っていません")
+          for area in areas:
+              rows = area.get("forecasts")
+              if not isinstance(rows, list) or len(rows) != 72:
+                  raise SystemExit(f"{area.get('area')}: 72時間の予測値が揃っていません")
+              previous = ""
+              for index, row in enumerate(rows):
+                  stamp = row.get("time")
+                  if not isinstance(stamp, str) or stamp <= previous:
+                      raise SystemExit(f"{area.get('area')}: 予測時刻の順序が不正です")
+                  previous = stamp
+                  for key in ("predictedDemand", "lowerBound", "upperBound"):
+                      value = row.get(key)
+                      if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+                          raise SystemExit(f"{area.get('area')} {stamp}: {key} が不正です")
+                  if not row["lowerBound"] <= row["predictedDemand"] <= row["upperBound"]:
+                      raise SystemExit(f"{area.get('area')} {stamp}: 予測幅と予測値の大小関係が不正です")
+          national = payload.get("national")
+          if not isinstance(national, list) or len(national) != 72:
+              raise SystemExit("全国合計の72時間予測が揃っていません")
+          calibrated = sum(1 for area in areas if area.get("weatherCalibrated") is True)
+          print(
+              f"需要予測検証OK: 9/9エリア / 72時間×9 / 全国72時間 / "
+              f"気温感応度学習済み {calibrated}/9エリア"
+          )
           PY
 
       - name: Fetch official imbalance prices and basis data
