@@ -1187,6 +1187,12 @@ jobs:
                           raise SystemExit(f"{area.get('area')}/{regime}: 条件別の配分合計が不正です")
                   if any(row.get("errorP90") is None for row in validation["byHorizon"].values()):
                       raise SystemExit(f"{area.get('area')}: 90%目標の残差幅が未計算です")
+                  calibration = validation.get("intervalCalibration")
+                  if not isinstance(calibration, dict) or calibration.get("targetCoverage") != 0.90:
+                      raise SystemExit(f"{area.get('area')}: 予測区間の時系列検証がありません")
+                  observed = calibration.get("observedCoverage")
+                  if observed is None or not 0 <= observed <= 1 or not isinstance(calibration.get("samples"), int):
+                      raise SystemExit(f"{area.get('area')}: 過去foldによる予測区間被覆率が不正です")
               history = area.get("history")
               if not isinstance(history, list) or len(history) > 48:
                   raise SystemExit(f"{area.get('area')}: 直近実績履歴が不正です")
