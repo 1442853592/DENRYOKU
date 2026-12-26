@@ -22,13 +22,15 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 
 ### 1-1. 需要予測（独自参考予測）
 
-- 取得・生成：`fetch_demand_forecast.py` → `demand_forecast.json`。画面の「需要予測」タブで9エリアの今後72時間を1時間単位で表示します。
-- 需要履歴は `data.json` と `power_history/YYYYMM.json` を統合し、エリアごとの5分・30分・1時間の元実績を1時間単位へ集約します。
-- 予測モデルは時間帯別・平日／土日別の需要プロファイルを基礎に、過去需要とOpen-Meteo ERA5-Landの気温履歴から暖房・冷房の気温感応度を学習します。直近48時間の水準変化は最大±2%に縮小して反映します。
-- 将来気温は気象タブのOpen-Meteo数値予報モデルの利用可能な中央値を使用します。気温感応度の学習履歴が不足するエリアでは気温補正を適用せず、その旨を画面に表示します。
+- 取得・生成：`fetch_demand_history.py` と `fetch_demand_forecast.py`（本体は `demand_forecast_engine.py`）→ `demand_forecast.json`。画面の「需要予測」タブで9エリアの今後72時間を1時間単位で表示します。
+- 需要実績は `data.json` と `power_history/YYYYMM.json` から1時間中央値へ集約し、`demand_history/YYYYMM.json.gz` に圧縮して最大1095日保持します。最初の実行時は既存の `power_history` から利用可能な範囲を移行します。その範囲を超える過去の需要実績を生成・推定することはありません。
+- 予測候補は、(1)月・曜日・時刻・休日区分のカレンダーモデル、(2)前日・前週・前々週同時刻のラグモデル、(3)需要ラグと気象・カレンダー特徴量を使うリッジ回帰モデルです。候補を9エリア別に比較し、過去の検証誤差からアンサンブル比率を決定します。
+- 特徴量には、時間帯・曜日・季節性、祝日・祝日前、年末年始・ゴールデンウィーク・お盆、24/168/336時間ラグ、気温・暖房度日・冷房度日・湿度・体感温度・降水・風速・雲量・日射を含めます。回帰学習には計算時間を一定範囲に保つサンプル上限を設けます。
+- 過去気象はOpen-Meteo Historical Weather APIのERA5再解析から取得し、`weather_history_archive/YYYYMM.json.gz` に月別圧縮保存します。最大1095日を対象に、取得可能な需要実績期間との重複範囲を埋め、直近期間の再解析修正も定期更新します。気象予報は気象タブのOpen-Meteo数値予報モデルの利用可能な中央値を使用します。
+- 検証は未来の需要実績を学習に混ぜない72時間ローリング方式です。候補モデルの重みは検証foldをまたいで交差評価し、MAE・RMSE・MAPE・80パーセンタイル絶対誤差、24/48/72時間帯別誤差を保存します。予測幅は予測先別の検証誤差から算出します。
+- 検証時の気象にはERA5の実現値を使用するため、気象予報そのものの誤差は含まれません。実運用での予測誤差は、気象予報のずれや公表需要データの欠測・修正にも左右されます。検証fold数・履歴日数が基準に達するまで信頼度は「低」のままとします。
 - 気象データの出典は [Open-Meteo](https://open-meteo.com/) です。Open-Meteoの気象データには [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) の帰属表示を行います。
-- 過去の一部日を検証用に分離し、MAE・MAPEを算出します。予測幅は検証誤差を基に表示し、検証履歴が不足する場合は幅を広めに設定します。
-- この予測は独自の参考値であり、一般送配電事業者・OCCTOの公式需要予測ではありません。祝日・大型連休の個別補正は未実装であり、供給力・予備率・運用判断の予測にも転用しません。
+- この予測は独自の参考値であり、一般送配電事業者・OCCTOの公式需要予測ではありません。供給力・予備率・運用判断の公式値として使用しないでください。
 
 ### 1-2. 電源別発電実績・品質照合
 
@@ -86,9 +88,13 @@ GitHub Pagesで公開する、沖縄を除く全国9エリアの電力需給・�
 ```
 index.html                       # 全国モニター画面
 fetch_power.py                   # 9エリアの需要・発電実績取得
-fetch_demand_forecast.py         # 気温・曜日・時間帯を使う72時間需要予測
+fetch_demand_history.py         # 長期需要実績の圧縮アーカイブ更新
+fetch_demand_forecast.py         # 72時間需要予測の互換エントリーポイント
+demand_forecast_engine.py       # 9エリア別モデル・ローリング検証・予測エンジン
 demand_forecast.json             # エリア別1時間予測・検証誤差・予測幅
-weather_history.json             # 学習用の過去気温（Open-Meteo ERA5-Land）
+demand_history/YYYYMM.json.gz   # 時間別需要実績の月別圧縮アーカイブ（最大3年）
+weather_history_archive/*.json.gz # ERA5の複数気象要素・月別圧縮アーカイブ
+weather_history.json             # 気象履歴アーカイブの範囲・更新メタデータ
 demand-forecast.js               # 需要予測タブのグラフ・一覧表示
 demand-forecast.css              # 需要予測画面のレスポンシブUI
 fetch_generation_mix.py          # 9エリアの電源別発電実績・品質照合
@@ -109,6 +115,8 @@ Python 3.12以上とNode.jsを使用します。
 
 ```bash
 python fetch_power.py --self-test
+python fetch_demand_history.py --self-test
+python fetch_demand_forecast.py --self-test
 python fetch_occto_reserve.py --self-test
 python fetch_imbalance.py --self-test
 
