@@ -1438,6 +1438,27 @@ def self_test() -> None:
     assert haida["trainedHours"] == 24
     assert haida["trendForm"] in {"additive", "multiplicative"}
     assert set(haida["selectionMetrics"]) == {"additive", "multiplicative"}
+
+    # A short-history regime must fall back instead of fitting 19 weather terms
+    # on eight samples per hour; an abrupt holdout level shift also proves the
+    # model selector uses a training-only baseline, not the held-out actual.
+    short_samples, short_weather = [], {}
+    short_start = datetime(2026, 10, 1)
+    for index in range(24 * 10):
+        short_stamp = short_start + timedelta(hours=index)
+        actual = (400.0 if index >= 24 * 8 else 100.0) + short_stamp.hour
+        short_samples.append({"time": stamp_text(short_stamp), "date": short_stamp.date().isoformat(),
+                              "demand": actual})
+        short_weather[short_stamp] = {"temperature_2m": 16.0, "relative_humidity_2m": 55.0,
+                                      "shortwave_radiation": 100.0}
+    short_model = fit_haida_hourly(
+        short_samples, short_weather,
+        holiday_calendar(short_start.date(), (short_start + timedelta(days=10)).date())
+    )
+    assert short_model["trendForm"] == "untrained" and short_model["trainedHours"] == 0
+    assert short_model["selectionMetrics"]["additive"] > 100.0
+    assert short_model["selectionMetrics"]["multiplicative"] > 100.0
+
     predictions = predict_path(now.replace(hour=0) - timedelta(days=3), 72, weather, holidays, cal, ridge, haida, demand_map)
     assert all(len(predictions[name]) == 72 for name in MODEL_NAMES)
     validation = rolling_backtest(samples, weather, now)
