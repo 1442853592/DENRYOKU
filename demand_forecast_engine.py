@@ -490,7 +490,11 @@ def solve_linear(matrix: list[list[float]], vector: list[float]) -> list[float]:
 def fit_ridge(samples: list[dict], demand_map: dict[datetime, float],
               weather_map: dict[datetime, dict[str, float]], holidays: set[date]) -> dict | None:
     x_rows, targets = [], []
-    for row in samples:
+    # Cap the regression sample to keep each five-minute refresh bounded. The
+    # full history still informs the calendar/lag models and backtest periods.
+    stride = max(1, math.ceil(len(samples) / 2400))
+    fit_rows = samples[::stride]
+    for row in fit_rows:
         stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
         if stamp is None or value is None:
             continue
@@ -849,7 +853,8 @@ def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[d
             "candidates": list(MODEL_NAMES), "weatherVariables": list(WEATHER_FIELDS),
             "historicalWeatherSource": "Open-Meteo Historical Weather API · ERA5 hourly reanalysis",
             "forecastWeatherSource": "Open-Meteo hourly model median per available model",
-            "validation": "rolling-origin 72h, cross-fitted candidate weights, 1-24/25-48/49-72h error metrics",
+            "validation": "rolling-origin 72h, cross-fitted candidate weights, 1-24/25-48/49-72h error metrics; weather validation uses realized ERA5 reanalysis and excludes weather forecast error",
+            "validationWeather": "ERA5 historical reanalysis (realized weather; forecast weather error is not included)",
             "limits": [
                 "独自の参考予測であり、一般送配電事業者・OCCTOの公式需要予測ではありません。",
                 "需要実績の3年保存は本機能実装後の蓄積分から開始します。取得済み履歴がない期間を推定・捏造しません。",
