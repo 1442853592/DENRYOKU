@@ -292,6 +292,16 @@ def refresh_weather_history(weather_payload: dict, demand_series: dict[str, list
     chunk_from = fetch_from
     while chunk_from <= end_date:
         chunk_to = min(end_date, chunk_from + timedelta(days=WEATHER_CHUNK_DAYS - 1))
+        expected_hours = (chunk_to - chunk_from).days * 24 + 24
+        # Do not redownload successful historical chunks after a partial
+        # network failure. Retry only chunks that still have material gaps.
+        chunk_already_archived = all(
+            sum(1 for stamp in maps[area] if chunk_from <= stamp.date() <= chunk_to) >= expected_hours - 3
+            for area in AREAS
+        )
+        if chunk_already_archived:
+            chunk_from = chunk_to + timedelta(days=1)
+            continue
         params = {
             "latitude": latitudes, "longitude": longitudes,
             "start_date": chunk_from.isoformat(), "end_date": chunk_to.isoformat(),
