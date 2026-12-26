@@ -411,11 +411,13 @@ def forecast_regime(stamp: datetime, weather: dict[str, float] | None, holidays:
 
 
 def calendar_features(stamp: datetime, holidays: set[date]) -> list[float]:
+    """Calendar terms with explicit weekday and four-hour-band effects."""
     hour = stamp.hour + stamp.minute / 60
     weekday, doy, month = stamp.weekday(), stamp.timetuple().tm_yday, stamp.month
     holiday = stamp.date() in holidays
     eve = stamp.date() + timedelta(days=1) in holidays
     special = special_period(stamp)
+    hour_band = stamp.hour // 4
     return [
         math.sin(2 * math.pi * hour / 24), math.cos(2 * math.pi * hour / 24),
         math.sin(2 * math.pi * weekday / 7), math.cos(2 * math.pi * weekday / 7),
@@ -423,10 +425,15 @@ def calendar_features(stamp: datetime, holidays: set[date]) -> list[float]:
         1.0 if special == 1 else 0.0, 1.0 if special == 2 else 0.0, 1.0 if special == 3 else 0.0,
         math.sin(2 * math.pi * month / 12), math.cos(2 * math.pi * month / 12),
         math.sin(2 * math.pi * doy / 365.25), math.cos(2 * math.pi * doy / 365.25),
+        *[1.0 if hour_band == band else 0.0 for band in range(6)],
+        *[1.0 if weekday == day else 0.0 for day in range(7)],
     ]
 
 
-def weather_features(weather: dict[str, float] | None) -> list[float]:
+def weather_features(weather: dict[str, float] | None,
+                     previous_24h_temp: float | None = None,
+                     previous_72h_temp: float | None = None) -> list[float]:
+    """Nonlinear weather response with thermal-memory terms."""
     weather = weather or {}
     temp, humidity = finite(weather.get("temperature_2m")), finite(weather.get("relative_humidity_2m"))
     apparent, precip = finite(weather.get("apparent_temperature")), finite(weather.get("precipitation"))
@@ -435,14 +442,25 @@ def weather_features(weather: dict[str, float] | None) -> list[float]:
     t = temp if temp is not None else 18.0
     rh = humidity if humidity is not None else 60.0
     ap = apparent if apparent is not None else t
-    pr = precip if precip is not None else 0.0
-    wi = wind if wind is not None else 0.0
+    pr = max(0.0, precip if precip is not None else 0.0)
+    wi = max(0.0, wind if wind is not None else 0.0)
     cl = cloud if cloud is not None else 50.0
-    sr = solar if solar is not None else 0.0
-    return [t, max(0.0, 18.0 - t), max(0.0, t - 24.0), rh / 100.0, ap,
-            pr, math.log1p(max(0.0, pr)), wi, cl / 100.0, math.log1p(max(0.0, sr)),
-            1.0 if temp is not None else 0.0, 1.0 if humidity is not None else 0.0,
-            1.0 if solar is not None else 0.0]
+    sr = max(0.0, solar if solar is not None else 0.0)
+    t24 = previous_24h_temp if previous_24h_temp is not None else t
+    t72 = previous_72h_temp if previous_72h_temp is not None else t
+    heating = max(0.0, 18.0 - t)
+    cooling = max(0.0, t - 22.0)
+    return [
+        t, heating / 10.0, max(0.0, 15.0 - t) / 10.0,
+        cooling / 10.0, max(0.0, t - 25.0) / 10.0, max(0.0, t - 28.0) / 10.0,
+        (heating / 10.0) ** 2, (cooling / 10.0) ** 2,
+        rh / 100.0, ((rh - 60.0) / 40.0) ** 2, ap,
+        math.log1p(pr), wi / 10.0, cl / 100.0, math.log1p(sr) / 6.0,
+        (t24 - 18.0) / 10.0, (t72 - 18.0) / 10.0,
+        (t - t24) / 10.0, (t - t72) / 10.0,
+        1.0 if temp is None else 0.0, 1.0 if humidity is None else 0.0,
+        1.0 if solar is None else 0.0,
+    ]
 
 
 def lookup_weather(weather_map: dict[datetime, dict[str, float]], stamp: datetime) -> dict[str, float] | None:
@@ -450,17 +468,60 @@ def lookup_weather(weather_map: dict[datetime, dict[str, float]], stamp: datetim
 
 
 def series_features(stamp: datetime, series: dict[datetime, float],
-                    weather: dict[str, float] | None, holidays: set[date]) -> list[float] | None:
-    lag24, lag168 = series.get(stamp - timedelta(hours=24)), series.get(stamp - timedelta(hours=168))
+                    weather_map: dict[datetime, dict[str, float]],
+                    holidays: set[date]) -> list[float] | None:
+    """Causal load/weather features: every lag is strictly before the target hour."""
+    lag1 = series.get(stamp - timedelta(hours=1))
+    lag6 = series.get(stamp - timedelta(hours=6))
+    lag24 = series.get(stamp - timedelta(hours=24))
+    lag48 = series.get(stamp - timedelta(hours=48))
+    lag168 = series.get(stamp - timedelta(hours=168))
     lag336 = series.get(stamp - timedelta(hours=336))
     if lag24 is None or lag168 is None:
         return None
-    lag_blend = lag168 * 0.75 + lag24 * 0.25
-    return calendar_features(stamp, holidays) + [
-        lag24, lag168, lag336 if lag336 is not None else lag168,
-        lag_blend, lag24 - lag168, (lag24 / lag168 if lag168 else 1.0),
-    ] + weather_features(weather)
 
+    recent_24 = [series.get(stamp - timedelta(hours=lag)) for lag in range(1, 25)]
+    previous_24 = [series.get(stamp - timedelta(hours=lag)) for lag in range(25, 49)]
+    recent_values = [value for value in recent_24 if value is not None]
+    previous_values = [value for value in previous_24 if value is not None]
+    mean_recent = float(statistics.mean(recent_values)) if len(recent_values) >= 18 else lag24
+    mean_previous = float(statistics.mean(previous_values)) if len(previous_values) >= 18 else lag168
+    lag_blend = lag168 * 0.70 + lag24 * 0.20 + (lag336 if lag336 is not None else lag168) * 0.10
+
+    current_weather = lookup_weather(weather_map, stamp) or {}
+    def trailing_temperature(hours: int) -> float | None:
+        values = []
+        for lag in range(1, hours + 1):
+            past = lookup_weather(weather_map, stamp - timedelta(hours=lag))
+            value = finite(past.get("temperature_2m")) if past else None
+            if value is not None:
+                values.append(value)
+        return float(statistics.mean(values)) if len(values) >= math.ceil(hours * 0.70) else None
+
+    previous_24h_temp = trailing_temperature(24)
+    previous_72h_temp = trailing_temperature(72)
+    features = calendar_features(stamp, holidays) + [
+        lag1 if lag1 is not None else lag24,
+        lag6 if lag6 is not None else lag24,
+        lag24, lag48 if lag48 is not None else lag168,
+        lag168, lag336 if lag336 is not None else lag168,
+        lag_blend, lag24 - lag168, mean_recent, mean_previous,
+        mean_recent - mean_previous,
+        (lag24 / lag168 if lag168 else 1.0),
+    ] + weather_features(current_weather, previous_24h_temp, previous_72h_temp)
+
+    # Heating/cooling sensitivity differs by broad time-of-day, especially
+    # around morning and evening peaks. Keep interactions compact and regularized.
+    temperature = finite(current_weather.get("temperature_2m"))
+    t = temperature if temperature is not None else 18.0
+    heating, cooling = max(0.0, 18.0 - t) / 10.0, max(0.0, t - 22.0) / 10.0
+    hour_band = stamp.hour // 4
+    features += [
+        (heating if hour_band == band else 0.0) for band in range(6)
+    ] + [
+        (cooling if hour_band == band else 0.0) for band in range(6)
+    ]
+    return features
 
 def calendar_profile(samples: list[dict]) -> dict:
     buckets: dict[str, list[float]] = defaultdict(list)
@@ -533,52 +594,33 @@ def solve_linear(matrix: list[list[float]], vector: list[float]) -> list[float]:
 def fit_ridge(samples: list[dict], demand_map: dict[datetime, float],
               weather_map: dict[datetime, dict[str, float]], holidays: set[date]) -> dict | None:
     x_rows, targets = [], []
-    # Cap the regression sample to keep each five-minute refresh bounded. The
-    # full history still informs the calendar/lag models and backtest periods.
-    stride = max(1, math.ceil(len(samples) / 2400))
-    fit_rows = samples[::stride]
-    for row in fit_rows:
+    # A distributed sample keeps the normal-equation solve bounded on each refresh.
+    stride = max(1, math.ceil(len(samples) / 1000))
+    for row in samples[::stride]:
         stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
         if stamp is None or value is None:
             continue
-        vector = series_features(stamp, demand_map, lookup_weather(weather_map, stamp), holidays)
+        vector = series_features(stamp, demand_map, weather_map, holidays)
         if vector is not None:
-            x_rows.append(vector); targets.append(value)
-    if len(x_rows) < 96:
+            x_rows.append(vector)
+            targets.append(value)
+    if not x_rows:
         return None
-    width = len(x_rows[0])
-    means = [sum(row[i] for row in x_rows) / len(x_rows) for i in range(width)]
-    scales = []
-    for i in range(width):
-        variance = sum((row[i] - means[i]) ** 2 for row in x_rows) / max(1, len(x_rows) - 1)
-        scales.append(math.sqrt(variance) if variance > 1e-9 else 1.0)
-    target_mean = sum(targets) / len(targets)
-    target_variance = sum((value - target_mean) ** 2 for value in targets) / max(1, len(targets) - 1)
-    target_scale = math.sqrt(target_variance) if target_variance > 1e-9 else 1.0
-    normal, rhs = [[0.0] * width for _ in range(width)], [0.0] * width
-    for row, target in zip(x_rows, targets):
-        z = [(row[i] - means[i]) / scales[i] for i in range(width)]
-        y = (target - target_mean) / target_scale
-        for i in range(width):
-            rhs[i] += z[i] * y
-            for j in range(i, width):
-                normal[i][j] += z[i] * z[j]
-    ridge = max(2.0, len(x_rows) * 0.002)
-    for i in range(width):
-        for j in range(i):
-            normal[i][j] = normal[j][i]
-        normal[i][i] += ridge
-    coefficients = solve_linear(normal, rhs)
-    return {"means": means, "scales": scales, "targetMean": target_mean,
-            "targetScale": target_scale, "coefficients": coefficients,
-            "trainingSamples": len(x_rows)}
-
+    minimum_samples = max(240, len(x_rows[0]) * 4)
+    if len(x_rows) < minimum_samples:
+        return None
+    model = standardized_ridge(x_rows, targets, ridge_ratio=0.14)
+    if model:
+        model["featureCount"] = len(x_rows[0])
+        model["minimumSamples"] = minimum_samples
+        model["featureVersion"] = "calendar+hour-band+thermal-hinges+causal-load-lags-v2"
+    return model
 
 def ridge_predict(model: dict | None, stamp: datetime, series: dict[datetime, float],
-                  weather: dict[str, float] | None, holidays: set[date], fallback: float) -> float:
+                  weather_map: dict[datetime, dict[str, float]], holidays: set[date], fallback: float) -> float:
     if not model:
         return fallback
-    vector = series_features(stamp, series, weather, holidays)
+    vector = series_features(stamp, series, weather_map, holidays)
     if vector is None:
         return fallback
     z = [(vector[i] - model["means"][i]) / model["scales"][i] for i in range(len(vector))]
@@ -945,7 +987,7 @@ def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict
             elif name == "lag":
                 pred = lag_predict(series, stamp, cal)
             elif name == "ridge":
-                pred = ridge_predict(ridge_model, stamp, series, weather, holidays, cal)
+                pred = ridge_predict(ridge_model, stamp, series, weather_map, holidays, cal)
             else:
                 pred = haida_predict(haida_model, stamp, weather_map, holidays, cal)
             outputs[name].append(pred)
@@ -1279,7 +1321,7 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         candidates = {
             "calendar": cal,
             "lag": lag_predict(series_by_model["lag"], stamp, cal),
-            "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], weather, holidays, cal),
+            "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], prediction_weather, holidays, cal),
             "haida": haida_predict(haida_model, stamp, prediction_weather, holidays, cal),
         }
         horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
@@ -1317,7 +1359,7 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
                 shifted_candidates = {
                     "calendar": cal,
                     "lag": candidates["lag"],
-                    "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], shifted_weather, holidays, cal),
+                    "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], {**prediction_weather, stamp: shifted_weather}, holidays, cal),
                     "haida": haida_predict(haida_model, stamp, {**prediction_weather, stamp: shifted_weather}, holidays, cal),
                 }
                 shifted_prediction = sum(step_weights.get(name, 0.0) * shifted_candidates[name] for name in MODEL_NAMES)
