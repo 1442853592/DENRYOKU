@@ -1,0 +1,295 @@
+/* Weather-assisted 72-hour demand forecast view. */
+(() => {
+  'use strict';
+
+  const $ = (id) => document.getElementById(id);
+  const AREAS = ['北海道', '東北', '東京', '中部', '北陸', '関西', '中国', '四国', '九州'];
+  const state = { payload: null, area: '東京', hours: 24, loading: false, lastLoad: 0, error: '' };
+  const number = (value, digits = 1) => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n.toLocaleString('ja-JP', {
+      minimumFractionDigits: digits, maximumFractionDigits: digits
+    }) : '—';
+  };
+  const stampLabel = (value) => {
+    const text = String(value || '');
+    const match = text.match(/^(\d{4})-(\d{2})-(\d{2})T?(\d{2}):(\d{2})/);
+    return match ? match[2] + '/' + match[3] + ' ' + match[4] + ':' + match[5] : text || '—';
+  };
+  const setText = (id, value) => {
+    const node = $(id);
+    if (node) node.textContent = value == null ? '—' : String(value);
+  };
+  const currentArea = () => state.payload?.areas?.find((row) => row.area === state.area) || null;
+
+  function showMessage(message, isError = false) {
+    const node = $('dfStatus');
+    if (!node) return;
+    node.textContent = message;
+    node.dataset.state = isError ? 'error' : 'normal';
+  }
+
+  function populateAreaSelect() {
+    const select = $('dfAreaSelect');
+    if (!select || !state.payload) return;
+    const available = state.payload.areas.filter((row) => AREAS.includes(row.area));
+    if (!available.some((row) => row.area === state.area)) {
+      state.area = available.some((row) => row.area === '東京') ? '東京' : (available[0]?.area || '東京');
+    }
+    select.replaceChildren();
+    available.forEach((row) => {
+      const option = document.createElement('option');
+      option.value = row.area;
+      option.textContent = row.area;
+      select.appendChild(option);
+    });
+    select.value = state.area;
+  }
+
+  function drawChart(rows) {
+    const canvas = $('dfChart');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const width = Math.max(300, Math.floor(rect.width || 600));
+    const height = Math.max(220, Math.floor(rect.height || 300));
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.scale(ratio, ratio);
+    ctx.clearRect(0, 0, width, height);
+
+    const values = rows.flatMap((row) => [
+      Number(row.predictedDemand), Number(row.lowerBound), Number(row.upperBound)
+    ]).filter(Number.isFinite);
+    if (!values.length) {
+      ctx.fillStyle = '#9bb0c4';
+      ctx.font = '12px system-ui';
+      ctx.fillText('予測データがありません', 16, 28);
+      return;
+    }
+    const minValue = Math.max(0, Math.floor(Math.min(...values) * 0.94 / 10) * 10);
+    const maxValue = Math.ceil(Math.max(...values) * 1.04 / 10) * 10;
+    const span = Math.max(10, maxValue - minValue);
+    const pad = { left: 58, right: 14, top: 16, bottom: 38 };
+    const plotW = width - pad.left - pad.right;
+    const plotH = height - pad.top - pad.bottom;
+    const x = (index) => pad.left + (rows.length <= 1 ? 0 : (index / (rows.length - 1)) * plotW);
+    const y = (value) => pad.top + (1 - (value - minValue) / span) * plotH;
+
+    ctx.font = '10px system-ui';
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for (let tick = 0; tick <= 4; tick++) {
+      const value = minValue + span * tick / 4;
+      const yy = y(value);
+      ctx.strokeStyle = 'rgba(148,166,186,.16)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yy);
+      ctx.lineTo(width - pad.right, yy);
+      ctx.stroke();
+      ctx.fillStyle = '#95a9bd';
+      ctx.fillText(number(value, 0), pad.left - 8, yy);
+    }
+
+    const labelsEvery = rows.length <= 24 ? 4 : 8;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    rows.forEach((row, index) => {
+      if (index % labelsEvery !== 0 && index !== rows.length - 1) return;
+      const xx = x(index);
+      ctx.strokeStyle = 'rgba(148,166,186,.10)';
+      ctx.beginPath();
+      ctx.moveTo(xx, pad.top);
+      ctx.lineTo(xx, height - pad.bottom);
+      ctx.stroke();
+      ctx.fillStyle = '#95a9bd';
+      ctx.fillText(stampLabel(row.time).replace(/^\d{2}\/\d{2} /, ''), xx, height - pad.bottom + 9);
+    });
+
+    ctx.beginPath();
+    rows.forEach((row, index) => {
+      const value = Number(row.upperBound);
+      if (!Number.isFinite(value)) return;
+      const xx = x(index), yy = y(value);
+      if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    });
+    for (let index = rows.length - 1; index >= 0; index--) {
+      const value = Number(rows[index].lowerBound);
+      if (!Number.isFinite(value)) continue;
+      ctx.lineTo(x(index), y(value));
+    }
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(104,182,217,.16)';
+    ctx.fill();
+
+    ctx.beginPath();
+    rows.forEach((row, index) => {
+      const value = Number(row.predictedDemand);
+      if (!Number.isFinite(value)) return;
+      const xx = x(index), yy = y(value);
+      if (index === 0) ctx.moveTo(xx, yy); else ctx.lineTo(xx, yy);
+    });
+    ctx.strokeStyle = '#68b6d9';
+    ctx.lineWidth = 2.5;
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.stroke();
+
+    const peak = rows.reduce((best, row) =>
+      !best || Number(row.predictedDemand) > Number(best.predictedDemand) ? row : best, null);
+    if (peak) {
+      const index = rows.indexOf(peak);
+      ctx.beginPath();
+      ctx.arc(x(index), y(Number(peak.predictedDemand)), 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#e6f4ff';
+      ctx.fill();
+      ctx.strokeStyle = '#2c8bb6';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
+  }
+
+  function addCell(row, value, className = '') {
+    const cell = document.createElement('td');
+    if (className) cell.className = className;
+    cell.textContent = value;
+    row.appendChild(cell);
+  }
+
+  function renderTable(rows) {
+    const body = $('dfRows');
+    if (!body) return;
+    body.replaceChildren();
+    rows.forEach((item) => {
+      const row = document.createElement('tr');
+      addCell(row, stampLabel(item.time));
+      addCell(row, number(item.predictedDemand), 'num');
+      addCell(row, number(item.lowerBound), 'num');
+      addCell(row, number(item.upperBound), 'num');
+      addCell(row, item.temperature == null ? '—' : number(item.temperature) + '℃', 'num');
+      addCell(row, item.precipitationProbability == null ? '—' : number(item.precipitationProbability, 0) + '%', 'num');
+      body.appendChild(row);
+    });
+    if (!rows.length) {
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 6;
+      cell.textContent = '表示できる予測データがありません';
+      row.appendChild(cell);
+      body.appendChild(row);
+    }
+    setText('dfTableCount', rows.length + '時間');
+  }
+
+  function render() {
+    if (!state.payload) return;
+    populateAreaSelect();
+    const area = currentArea();
+    if (!area) return;
+    const allRows = Array.isArray(area.forecasts) ? area.forecasts : [];
+    const rows = allRows.slice(0, state.hours);
+    const peak = rows.reduce((best, row) =>
+      !best || Number(row.predictedDemand) > Number(best.predictedDemand) ? row : best, null);
+    const low = rows.reduce((best, row) =>
+      !best || Number(row.predictedDemand) < Number(best.predictedDemand) ? row : best, null);
+    const validation = area.validation || {};
+    const mape = Number(validation.mape);
+    const mae = Number(validation.mae);
+    const temperatures = rows.map((row) => Number(row.temperature)).filter(Number.isFinite);
+
+    setText('dfLatestDemand', area.lastActualDemand == null ? '—' : number(area.lastActualDemand) + ' 万kW');
+    setText('dfLatestTime', '対象時刻 ' + stampLabel(area.lastActualTime));
+    setText('dfPeakDemand', peak ? number(peak.predictedDemand) + ' 万kW' : '—');
+    setText('dfPeakTime', peak ? stampLabel(peak.time) : '発生時刻 —');
+    setText('dfLowDemand', low ? number(low.predictedDemand) + ' 万kW' : '—');
+    setText('dfLowTime', low ? stampLabel(low.time) : '発生時刻 —');
+    setText('dfAccuracy', Number.isFinite(mape) ? number(mape, 1) + '%' : '検証中');
+    setText('dfAccuracyNote', Number.isFinite(mae) ? 'MAE ' + number(mae, 1) + ' 万kW / ' + (validation.samples || 0) + '時間' : '検証用の過去データが不足');
+    setText('dfTempRange', temperatures.length ? number(Math.min(...temperatures)) + '〜' + number(Math.max(...temperatures)) + '℃' : '気温データなし');
+    setText('dfWeatherFit', area.weatherCalibrated ? '学習済み' : '未学習');
+    setText('dfHistoryDays', (area.historyDays || 0) + '日 / ' + (area.historyHours || 0) + '時間');
+    setText('dfTrend', number(area.trendAdjustmentPercent || 0, 1) + '%');
+    setText('dfValidation', validation.status === 'validated'
+      ? '直近の過去 ' + (validation.holdoutDays?.length || 2) + ' 日を検証用に分離。MAE ' + number(mae, 1) + ' 万kW / MAPE ' + number(mape, 1) + '% / 比較サンプル ' + (validation.samples || 0) + '時間。'
+      : '検証履歴がまだ十分ではありません。予測値は参考値として確認してください。');
+    const warning = $('dfAreaWarning');
+    if (warning) {
+      warning.hidden = !area.warning;
+      warning.textContent = area.warning || '';
+    }
+    const badge = $('dfModelBadge');
+    if (badge) {
+      badge.textContent = area.weatherCalibrated ? '気温感応度 学習済み' : '需要パターン中心・気温補正未学習';
+      badge.dataset.state = area.weatherCalibrated ? 'ready' : 'partial';
+    }
+    const generated = stampLabel(state.payload.generatedAt);
+    showMessage('更新 ' + generated + ' JST · 予測 ' + state.payload.horizonHours + '時間 · ' + (area.historyDays || 0) + '日分の需要履歴');
+    drawChart(rows);
+    renderTable(rows);
+    document.querySelectorAll('.df-horizon').forEach((button) => {
+      const selected = Number(button.dataset.hours) === state.hours;
+      button.classList.toggle('is-active', selected);
+      button.setAttribute('aria-pressed', String(selected));
+    });
+  }
+
+  async function load(force = false) {
+    if (state.loading || (!force && Date.now() - state.lastLoad < 300000)) return;
+    state.loading = true;
+    try {
+      const response = await fetch('./demand_forecast.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error('demand_forecast.json HTTP ' + response.status);
+      const payload = await response.json();
+      if (payload?.schemaVersion !== 1 || !Array.isArray(payload.areas) || !payload.areas.length) {
+        throw new Error('予測データの形式が不正です');
+      }
+      state.payload = payload;
+      state.lastLoad = Date.now();
+      state.error = '';
+      render();
+    } catch (error) {
+      state.error = error?.message || String(error);
+      showMessage('予測データを取得できません：' + state.error, true);
+      const body = $('dfRows');
+      if (body) body.innerHTML = '<tr><td colspan="6" class="small">予測データ未公開。次回の自動更新後に再読み込みしてください。</td></tr>';
+    } finally {
+      state.loading = false;
+    }
+  }
+
+  function bind() {
+    $('dfAreaSelect')?.addEventListener('change', (event) => {
+      state.area = event.target.value;
+      render();
+    });
+    document.querySelectorAll('.df-horizon').forEach((button) => {
+      button.addEventListener('click', () => {
+        state.hours = Number(button.dataset.hours) || 24;
+        render();
+      });
+    });
+    $('mainTabs')?.addEventListener('click', (event) => {
+      if (event.target.closest('.tab[data-view="demand-forecast"]')) load(true);
+    });
+    window.addEventListener('resize', () => {
+      if (document.querySelector('.view.active')?.id === 'demand-forecast') render();
+    }, { passive: true });
+    window.addEventListener('pgm:data-updated', () => {
+      if (document.querySelector('.view.active')?.id === 'demand-forecast') load(true);
+    });
+    window.addEventListener('pgm:weather-updated', () => {
+      if (document.querySelector('.view.active')?.id === 'demand-forecast') load(true);
+    });
+    window.setInterval(() => {
+      if (document.querySelector('.view.active')?.id === 'demand-forecast') load(true);
+    }, 300000);
+  }
+
+  window.PGM_DEMAND_FORECAST_RENDER = () => {
+    load().then(render).catch(() => {});
+  };
+  bind();
+})();
