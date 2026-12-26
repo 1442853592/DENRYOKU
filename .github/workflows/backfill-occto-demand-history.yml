@@ -15,7 +15,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: backfill-occto-demand-\${{ github.ref }}
+  group: backfill-occto-demand-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -25,7 +25,7 @@ jobs:
     timeout-minutes: 90
     env:
       TZ: Asia/Tokyo
-      MAX_REQUESTS: \${{ github.event.inputs.max_requests || '18' }}
+      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '18' }}
 
     steps:
       - name: Checkout latest branch
