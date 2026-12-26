@@ -12,7 +12,7 @@ on:
       max_requests:
         description: "1回の実行で取得する月数"
         required: false
-        default: "5"
+        default: "9"
         type: string
       force:
         description: "取得済みの月も再取得する"
@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 20
     env:
       TZ: Asia/Tokyo
-      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '5' }}
+      MAX_REQUESTS: ${{ github.event.inputs.max_requests || '9' }}
       FORCE_BACKFILL: ${{ github.event.inputs.force || 'false' }}
 
     steps:
