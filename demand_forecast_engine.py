@@ -1308,10 +1308,20 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
         if baseline.get("mae") is not None and baseline["mae"] > 0 and result.get("mae") is not None
         else None
     )
+    production_fallback = skill_vs_calendar is None or skill_vs_calendar < 0.0
+    if production_fallback:
+        # Never deploy a more complicated ensemble that loses to the
+        # calendar-only baseline in strict out-of-fold evaluation.
+        calendar_only = {name: (1.0 if name == "calendar" else 0.0) for name in MODEL_NAMES}
+        production_weights = dict(calendar_only)
+        weights_by_horizon = {bucket: dict(calendar_only) for bucket in horizon_actual}
+        weights_by_regime = {regime: dict(calendar_only) for regime in weights_by_regime}
     result.update({
         "status": "validated", "reason": None, "folds": len(folds),
         "baselineMae": baseline["mae"], "baselineMetrics": baseline,
         "skillVsCalendarMaePercent": round(skill_vs_calendar, 3) if skill_vs_calendar is not None else None,
+        "productionFallback": production_fallback,
+        "productionFallbackReason": "ensemble-did-not-beat-calendar-baseline" if production_fallback else None,
         "historyCoverage": empty["historyCoverage"], "minimumFoldCount": 3,
         "foldCoverage": [{"origin": fold["origin"], **fold["horizonCounts"]} for fold in folds],
         "intervalCalibration": {
@@ -1465,9 +1475,10 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
     weather_days = len({stamp.date() for stamp in weather_history})
     weather_training = sum(1 for row in samples if (stamp := parse_dt(row["time"])) in weather_history)
     mape, folds = finite(validation.get("mape")), int(validation.get("folds") or 0)
-    if history_days >= 180 and folds >= 8 and mape is not None and mape < 3.5:
+    baseline_skill = finite(validation.get("skillVsCalendarMaePercent"))
+    if history_days >= 180 and folds >= 8 and mape is not None and mape < 3.5 and baseline_skill is not None and baseline_skill >= 0:
         confidence = "high"
-    elif history_days >= 60 and folds >= 5 and mape is not None and mape < 5.0:
+    elif history_days >= 60 and folds >= 5 and mape is not None and mape < 5.0 and baseline_skill is not None and baseline_skill >= 0:
         confidence = "medium"
     else:
         confidence = "low"
@@ -1486,6 +1497,8 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
         warnings.append(f"論文準拠の時刻別回帰は{haida_model.get('trainedHours', 0)}/24時刻を学習。不足時刻はカレンダーモデルで補完")
     if validation.get("distributionShiftDetected"):
         warnings.append("直近検証誤差が長期平均より15%以上増加。短期データを重視して配分を調整")
+    if validation.get("productionFallback"):
+        warnings.append("アンサンブルが暦基準モデルを上回らず、実運用配分を暦基準モデルへ安全に戻しています")
     return {
         "area": area, "status": "ok", "lastActualTime": samples[-1]["time"],
         "lastActualDemand": samples[-1]["demand"],
