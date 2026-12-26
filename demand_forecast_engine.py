@@ -742,10 +742,11 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
                      now: datetime) -> dict:
     stamps = [parse_dt(row.get("time")) for row in samples]
     valid_stamps = [stamp for stamp in stamps if stamp is not None]
+    empty = {"status": "insufficient-history", "folds": 0, "samples": 0,
+             "mae": None, "mape": None, "rmse": None, "errorP80": None, "errorP90": None,
+             "candidateMetrics": {}, "byHorizon": {}, "weightsByHorizon": {}}
     if len(valid_stamps) < 24 * 16:
-        return {"status": "insufficient-history", "folds": 0, "samples": 0,
-                "mae": None, "mape": None, "rmse": None, "errorP80": None,
-                "candidateMetrics": {}, "byHorizon": {}}
+        return empty
     latest, earliest = max(valid_stamps), min(valid_stamps)
     first_origin = max(earliest + timedelta(days=14), latest - timedelta(days=98))
     last_origin = latest.replace(hour=0, minute=0) - timedelta(hours=72)
@@ -772,73 +773,131 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
                 actuals[stamp_text(stamp)] = float(row["demand"])
         if len(actuals) < 48:
             continue
-        cal, ridge, demand_map = fit_candidates(train, weather_map, holidays)
-        predictions = predict_path(origin, FORECAST_HOURS, weather_map, holidays, cal, ridge, demand_map)
+        cal, ridge, haida, demand_map = fit_candidates(train, weather_map, holidays)
+        predictions = predict_path(origin, FORECAST_HOURS, weather_map, holidays, cal, ridge, haida, demand_map)
         folds.append({"origin": stamp_text(origin), "actuals": actuals,
                       "predictions": {name: {stamp_text(origin + timedelta(hours=i)): value
                                              for i, value in enumerate(predictions[name])}
                                       for name in MODEL_NAMES}})
     if not folds:
-        return {"status": "insufficient-history", "folds": 0, "samples": 0,
-                "mae": None, "mape": None, "rmse": None, "errorP80": None,
-                "candidateMetrics": {}, "byHorizon": {}}
+        return empty
 
     candidate_errors = {name: [] for name in MODEL_NAMES}
+    candidate_errors_by_horizon = {
+        bucket: {name: [] for name in MODEL_NAMES}
+        for bucket in ("1-24h", "25-48h", "49-72h")
+    }
     candidate_metrics = {}
     for name in MODEL_NAMES:
         actuals, predictions = [], []
         for fold in folds:
+            origin = parse_dt(fold["origin"])
+            for key, actual in fold["actuals"].items():
+                prediction = fold["predictions"][name].get(key)
+                if prediction is None:
+                    continue
+                actuals.append(actual); predictions.append(prediction)
+                candidate_errors[name].append(abs(actual - prediction))
+                stamp = parse_dt(key)
+                horizon = int((stamp - origin).total_seconds() // 3600) + 1
+                bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
+                candidate_errors_by_horizon[bucket][name].append(abs(actual - prediction))
+        candidate_metrics[name] = metrics(actuals, predictions)
+
+    long_weights = weighted_errors(candidate_errors)
+    recent_folds = folds[-3:]
+    recent_errors = {name: [] for name in MODEL_NAMES}
+    older_errors = {name: [] for name in MODEL_NAMES}
+    for fold_index, fold in enumerate(folds):
+        target = recent_errors if fold_index >= len(folds) - len(recent_folds) else older_errors
+        for name in MODEL_NAMES:
             for key, actual in fold["actuals"].items():
                 prediction = fold["predictions"][name].get(key)
                 if prediction is not None:
-                    actuals.append(actual); predictions.append(prediction)
-                    candidate_errors[name].append(abs(actual - prediction))
-        candidate_metrics[name] = metrics(actuals, predictions)
-    production_weights = weighted_errors(candidate_errors)
+                    target[name].append(abs(actual - prediction))
+    recent_mean = mean_or_none([v for values in recent_errors.values() for v in values])
+    older_mean = mean_or_none([v for values in older_errors.values() for v in values])
+    shift_ratio = recent_mean / older_mean if recent_mean is not None and older_mean and older_mean > 0 else 1.0
+    shift_detected = len(folds) >= 5 and shift_ratio >= 1.15
+    recent_share = 0.70 if shift_detected else (0.30 if len(folds) >= 4 else 0.0)
+    recent_weights = weighted_errors(recent_errors)
+    production_weights = {name: (1.0 - recent_share) * long_weights[name] + recent_share * recent_weights[name]
+                          for name in MODEL_NAMES}
+    weight_sum = sum(production_weights.values()) or 1.0
+    production_weights = {name: value / weight_sum for name, value in production_weights.items()}
 
+    weights_by_horizon = {}
+    for bucket in ("1-24h", "25-48h", "49-72h"):
+        long_horizon = weighted_errors(candidate_errors_by_horizon[bucket])
+        short_errors = {name: [] for name in MODEL_NAMES}
+        for fold in recent_folds:
+            origin = parse_dt(fold["origin"])
+            for key, actual in fold["actuals"].items():
+                stamp = parse_dt(key)
+                horizon = int((stamp - origin).total_seconds() // 3600) + 1
+                target_bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
+                if target_bucket == bucket:
+                    for name in MODEL_NAMES:
+                        prediction = fold["predictions"][name].get(key)
+                        if prediction is not None:
+                            short_errors[name].append(abs(actual - prediction))
+        short_horizon = weighted_errors(short_errors)
+        blended = {name: (1.0 - recent_share) * long_horizon[name] + recent_share * short_horizon[name]
+                   for name in MODEL_NAMES}
+        total = sum(blended.values()) or 1.0
+        weights_by_horizon[bucket] = {name: value / total for name, value in blended.items()}
+
+    # Strict forward meta-validation: each fold is blended only with errors from
+    # earlier folds. It never uses a later holdout to tune an earlier prediction.
     actual_all, ensemble_all, baseline_all = [], [], []
     horizon_actual = {key: [] for key in ("1-24h", "25-48h", "49-72h")}
-    horizon_pred = {key: [] for key in ("1-24h", "25-48h", "49-72h")}
+    horizon_pred = {key: [] for key in horizon_actual}
     for fold_index, fold in enumerate(folds):
-        other_errors = {name: [] for name in MODEL_NAMES}
-        for other_index, other in enumerate(folds):
-            if other_index == fold_index:
-                continue
-            for key, actual in other["actuals"].items():
+        prior_folds = folds[:fold_index]
+        prior_errors_by_horizon = {
+            bucket: {name: [] for name in MODEL_NAMES}
+            for bucket in horizon_actual
+        }
+        for prior in prior_folds:
+            prior_origin = parse_dt(prior["origin"])
+            for key, actual in prior["actuals"].items():
+                stamp = parse_dt(key)
+                horizon = int((stamp - prior_origin).total_seconds() // 3600) + 1
+                bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
                 for name in MODEL_NAMES:
-                    prediction = other["predictions"][name].get(key)
+                    prediction = prior["predictions"][name].get(key)
                     if prediction is not None:
-                        other_errors[name].append(abs(actual - prediction))
-        weights = weighted_errors(other_errors) if any(other_errors.values()) else {
-            "calendar": 0.45, "lag": 0.35, "ridge": 0.20}
+                        prior_errors_by_horizon[bucket][name].append(abs(actual - prediction))
         origin = parse_dt(fold["origin"])
         for key, actual in fold["actuals"].items():
             stamp = parse_dt(key)
             if not stamp or not origin:
                 continue
-            values = {name: fold["predictions"][name].get(key) for name in MODEL_NAMES}
-            available = {name: value for name, value in values.items() if value is not None}
-            local_weights = {name: weights[name] for name in available}
-            norm = sum(local_weights.values()) or 1.0
-            prediction = sum(local_weights[name] * available[name] for name in available) / norm
-            actual_all.append(actual); ensemble_all.append(prediction)
-            baseline_all.append(values["calendar"] if values["calendar"] is not None else prediction)
             horizon = int((stamp - origin).total_seconds() // 3600) + 1
             bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
+            cf_weights = weighted_errors(prior_errors_by_horizon[bucket])
+            values = {name: fold["predictions"][name].get(key) for name in MODEL_NAMES}
+            prediction = sum(cf_weights[name] * values[name] for name in MODEL_NAMES if values[name] is not None)
+            actual_all.append(actual); ensemble_all.append(prediction)
+            baseline_all.append(values["calendar"] if values["calendar"] is not None else prediction)
             horizon_actual[bucket].append(actual); horizon_pred[bucket].append(prediction)
+
     result = metrics(actual_all, ensemble_all)
     baseline = metrics(actual_all, baseline_all)
     result.update({
         "status": "validated", "folds": len(folds), "baselineMae": baseline["mae"],
         "candidateMetrics": candidate_metrics, "ensembleWeights": production_weights,
-        "bestModel": min((name for name in MODEL_NAMES if candidate_metrics[name]["mae"] is not None),
-                         key=lambda name: candidate_metrics[name]["mae"], default="calendar"),
+        "recentWeights": recent_weights, "weightsByHorizon": weights_by_horizon,
+        "distributionShiftDetected": shift_detected, "recentVsLongErrorRatio": round(shift_ratio, 3),
+        "recentWeightShare": round(recent_share, 3),
+        "bestModel": min(MODEL_NAMES, key=lambda name: candidate_metrics[name]["mae"]
+                         if candidate_metrics[name]["mae"] is not None else float("inf")),
         "byHorizon": {key: metrics(horizon_actual[key], horizon_pred[key]) for key in horizon_actual},
         "foldOrigins": [fold["origin"] for fold in folds],
-        "evaluation": "rolling-origin 72h · cross-fitted ensemble weights",
+        "evaluation": "rolling-origin 72h · strictly forward cross-fitted adaptive weights",
+        "intervalMethod": "90% finite-sample conformal absolute residual interval from rolling-origin forecasts",
     })
     return result
-
 
 def future_weather_by_area(weather_payload: dict, area: str, now: datetime) -> dict[datetime, dict[str, float]]:
     regions = weather_payload.get("regions", []) if isinstance(weather_payload, dict) else []
