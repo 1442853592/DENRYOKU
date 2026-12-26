@@ -19,6 +19,13 @@ OUT = ROOT / "generation_mix.json"
 HISTORY = ROOT / "generation_history"
 MAX_HISTORY_DAYS = 30
 MAX_AGE_HOURS = 72
+FRESH_MAX_AGE_MINUTES = 90
+REVISION_HISTORY_LIMIT = 500
+REVISION_FIELDS = (
+    "demand", "generation", "areaSupply", "solar", "wind", "hydro",
+    "thermal", "thermalLNG", "thermalCoal", "thermalOil", "thermalOther",
+    "nuclear", "geothermal", "biomass", "pumped", "battery", "tie", "other",
+)
 
 
 def load_json(path: Path, fallback):
@@ -50,69 +57,206 @@ def has_fuel_mix_data(rows):
             return True
     return False
 
+def official_candidate_urls(area: str, now: datetime) -> list[tuple[str, str]]:
+    """Official monthly fuel-mix CSV endpoints published by each TSO."""
+    month = now.strftime("%Y%m")
+    candidates: dict[str, list[tuple[str, str]]] = {
+        "東京": [(
+            f"https://www.tepco.co.jp/forecast/html/images/eria_jukyu_{month}_03.csv",
+            "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html",
+        )],
+        "北海道": [(
+            f"https://denkiyoho.hepco.co.jp/area/data/{now:%Y%m%d}_hokkaido_jukyu.csv",
+            "https://denkiyoho.hepco.co.jp/supply_demand_results.html",
+        )],
+        "四国": [(
+            f"https://www.yonden.co.jp/nw/supply_demand/csv/eria_jukyu_{month}_08.csv",
+            "https://www.yonden.co.jp/nw/supply_demand/",
+        )],
+        "東北": [
+            (
+                "https://setsuden.nw.tohoku-epco.co.jp/common/demand/"
+                f"realtime_jukyu/realtime_jukyu_{day:%Y%m%d}_02.csv",
+                "https://setsuden.nw.tohoku-epco.co.jp/realtime_jukyu.html",
+            )
+            for day in (now, now - timedelta(days=1))
+        ],
+        "中部": [(
+            f"https://powergrid.chuden.co.jp/denki_yoho_content_data/eria_jukyu_{month}_04.csv",
+            "https://powergrid.chuden.co.jp/denkiyoho/eriajukyu_data/",
+        )],
+        "北陸": [(
+            f"https://www.rikuden.co.jp/nw/denki-yoho/csv/eria_jukyu_{month}_05.csv",
+            "https://www.rikuden.co.jp/nw/denki-yoho/results_jyukyu.html",
+        )],
+        "関西": [(
+            f"https://www.kansai-td.co.jp/interchange/denkiyoho/area-performance/eria_jukyu_{month}_06.csv",
+            "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
+        )],
+        "中国": [(
+            f"https://www.energia.co.jp/nw/jukyuu/sys/eria_jukyu_{month}_07.csv",
+            "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
+        )],
+        "九州": [(
+            f"https://www.kyuden.co.jp/td_area_jukyu/csv/eria_jukyu_{month}_09.csv",
+            "https://www.kyuden.co.jp/td_area_jukyu/jukyu.html",
+        )],
+    }
+    return candidates.get(area, [])
+
+
+def extract_source_updated(text: str) -> str | None:
+    """Read a publisher update stamp from CSV preamble without guessing from record rows."""
+    for line in (text or "").splitlines()[:20]:
+        if not re.search(r"UPDATE|更新|公表", line, re.I):
+            continue
+        patterns = (
+            r"(20\\d{2})[/-](\\d{1,2})[/-](\\d{1,2})[^0-9]+(\\d{1,2}):(\\d{2})",
+            r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日\\s*(\\d{1,2})時\\s*(\\d{2})分?",
+        )
+        for pattern in patterns:
+            match = re.search(pattern, line)
+            if not match:
+                continue
+            try:
+                year, month, day, hour, minute = map(int, match.groups())
+                stamp = datetime(year, month, day, hour, minute)
+                return stamp.strftime("%Y-%m-%dT%H:%M:00+09:00")
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
+def normalize_official_rows(area: str, rows: list[dict]) -> list[dict]:
+    """Normalize TSO-specific interval labels/signs to the dashboard convention."""
+    if area != "九州":
+        return rows
+    normalized = []
+    for source_row in rows:
+        row = dict(source_row)
+        # Kyuden's monthly CSV labels each 30-minute interval by its END time.
+        # The dashboard stores the interval start (00:30 -> 00:00, 24:00 -> 23:30).
+        try:
+            stamp = datetime.strptime(str(row.get("ts", "")), "%Y-%m-%d %H:%M")
+        except ValueError:
+            normalized.append(row)
+            continue
+        row["ts"] = (stamp - timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M")
+        # Kyuden publishes the tie-line flow positive in the send-out direction;
+        # other area feeds in this dashboard use positive for imports/receipts.
+        if row.get("tie") is not None:
+            row["tie"] = round(-float(row["tie"]), 3)
+        row["sourceNormalization"] = "九州:30分終了時刻を開始時刻へ変換・連系線符号反転"
+        normalized.append(row)
+    return normalized
+
+
+def audit_generation_record(row: dict) -> dict:
+    """Check fuel subtotal consistency without filling or correcting publisher values."""
+    fuel_fields = (
+        "nuclear", "thermalLNG", "thermalCoal", "thermalOil", "thermalOther",
+        "hydro", "geothermal", "biomass", "solar", "wind", "other",
+    )
+    fuel_values = [row.get(key) for key in fuel_fields]
+    generation = row.get("generation")
+    quality = {
+        "fuelBreakdownStatus": "not-comparable",
+        "fuelSubtotal": None,
+        "generationDelta": None,
+        "thermalBreakdownStatus": "not-comparable",
+        "warnings": [],
+    }
+    if generation is not None and all(value is not None for value in fuel_values):
+        subtotal = sum(float(value) for value in fuel_values)
+        for key in ("pumped", "battery"):
+            value = row.get(key)
+            if value is not None:
+                subtotal += max(0.0, float(value))
+        delta = round(float(generation) - subtotal, 3)
+        tolerance = max(0.2, abs(float(generation)) * 0.005)
+        quality.update({
+            "fuelBreakdownStatus": "matched" if abs(delta) <= tolerance else "mismatch",
+            "fuelSubtotal": round(subtotal, 3),
+            "generationDelta": delta,
+        })
+        if abs(delta) > tolerance:
+            quality["warnings"].append(
+                f"燃料別内訳合計と発電合計が{delta:+.3f}万kW乖離"
+            )
+    thermal_fields = ("thermalLNG", "thermalCoal", "thermalOil", "thermalOther")
+    thermal_values = [row.get(key) for key in thermal_fields]
+    if row.get("thermal") is not None and all(value is not None for value in thermal_values):
+        thermal_sum = sum(float(value) for value in thermal_values)
+        thermal_delta = abs(float(row["thermal"]) - thermal_sum)
+        tolerance = max(0.2, abs(float(row["thermal"])) * 0.005)
+        quality["thermalBreakdownStatus"] = (
+            "matched" if thermal_delta <= tolerance else "mismatch"
+        )
+        if thermal_delta > tolerance:
+            quality["warnings"].append("火力合計と燃料別火力内訳が一致しません")
+    return quality
+
+
+def build_revision_changes(
+    previous_rows: list[dict], current_rows: list[dict], detected_at: str
+) -> list[dict]:
+    """Record changed values for an identical area/interval key (publisher revisions)."""
+    previous_by_key = {
+        (row.get("area"), row.get("ts")): row
+        for row in previous_rows if isinstance(row, dict)
+    }
+    revisions = []
+    for row in current_rows:
+        old = previous_by_key.get((row.get("area"), row.get("ts")))
+        if old is None:
+            continue
+        changes = {
+            key: {"previous": old.get(key), "current": row.get(key)}
+            for key in REVISION_FIELDS
+            if old.get(key) != row.get(key)
+        }
+        source_changed = (
+            old.get("sourceType") != row.get("sourceType")
+            or old.get("sourceUrl") != row.get("sourceUrl")
+        )
+        if changes or source_changed:
+            revisions.append({
+                "area": row.get("area"),
+                "ts": row.get("ts"),
+                "detectedAt": detected_at,
+                "sourceChanged": source_changed,
+                "previousSourceType": old.get("sourceType"),
+                "currentSourceType": row.get("sourceType"),
+                "previousSourceUrl": old.get("sourceUrl"),
+                "currentSourceUrl": row.get("sourceUrl"),
+                "changes": changes,
+            })
+    return revisions
+
+
 
 def fetch_area(item):
     area, _english, filename = item
     hub_url = BASE_URL + filename
     hub_error = None
     hub_rows = None
+    hub_source_updated = None
     official_error = None
     official_rows = None
     official_url = None
+    official_source_updated = None
 
-    # Candidate official fuel-mix feeds. Accept only rows where the parser
-    # identified the full fuel-specific generation total; demand-only exports
-    # must never be mistaken for a generation-mix data source.
+    # Try the TSO's own fuel-mix CSV first. The central data hub remains a
+    # transparent fallback where a current official feed is unavailable.
     now = datetime.now(JST)
-    official_candidates = []
-    if area == "東京":
-        official_candidates.append((
-            "https://www.tepco.co.jp/forecast/html/images/"
-            f"eria_jukyu_{now:%Y%m}_03.csv",
-            "https://www.tepco.co.jp/forecast/html/area_jukyu-j.html",
-        ))
-    elif area == "北海道":
-        official_candidates.append((
-            "https://denkiyoho.hepco.co.jp/area/data/"
-            f"{now:%Y%m%d}_hokkaido_jukyu.csv",
-            "https://denkiyoho.hepco.co.jp/supply_demand_results.html",
-        ))
-    elif area == "四国":
-        official_candidates.append((
-            "https://www.yonden.co.jp/nw/supply_demand/csv/"
-            f"eria_jukyu_{now:%Y%m}_08.csv",
-            "https://www.yonden.co.jp/nw/supply_demand/",
-        ))
-    elif area == "東北":
-        # Current official area-performance CSV (the former area_jisseki_*.csv
-        # route was obsolete and did not contain the realtime_jukyu headers).
-        for day in (now, now - timedelta(days=1)):
-            official_candidates.append((
-                "https://setsuden.nw.tohoku-epco.co.jp/common/demand/"
-                "realtime_jukyu/"
-                f"realtime_jukyu_{day:%Y%m%d}_02.csv",
-                "https://setsuden.nw.tohoku-epco.co.jp/realtime_jukyu.html",
-            ))
-    elif area == "関西":
-        official_candidates.append((
-            "https://www.kansai-td.co.jp/interchange/denkiyoho/"
-            "area-performance/"
-            f"eria_jukyu_{now:%Y%m}_06.csv",
-            "https://www.kansai-td.co.jp/denkiyoho/area-performance/index.html",
-        ))
-    elif area == "中国":
-        official_candidates.append((
-            "https://www.energia.co.jp/nw/jukyuu/sys/"
-            f"eria_jukyu_{now:%Y%m}_07.csv",
-            "https://www.energia.co.jp/nw/jukyuu/eria_jukyu.html",
-        ))
-
+    official_candidates = official_candidate_urls(area, now)
     official_errors = []
     for candidate_url, referer in official_candidates:
         try:
             raw = download(candidate_url, referer=referer)
             parsed = parse_feed(raw, area)
             candidate_rows = [record for _stamp, record in parsed]
+            candidate_rows = normalize_official_rows(area, candidate_rows)
             if not candidate_rows:
                 raise RuntimeError("official CSV has no parseable records")
             if not has_fuel_mix_data(candidate_rows):
@@ -122,6 +266,7 @@ def fetch_area(item):
             if candidate_latest > current_latest:
                 official_url = candidate_url
                 official_rows = candidate_rows
+                official_source_updated = extract_source_updated(raw)
         except Exception as exc:
             official_errors.append(f"{candidate_url}: {type(exc).__name__}: {exc}")
     official_error = " / ".join(official_errors) if official_errors else None
@@ -130,6 +275,7 @@ def fetch_area(item):
         raw = download(hub_url)
         parsed = parse_feed(raw, area)
         hub_rows = [record for _stamp, record in parsed]
+        hub_source_updated = extract_source_updated(raw)
         if not hub_rows:
             raise RuntimeError("consolidated CSV has no parseable records")
     except Exception as exc:
@@ -143,26 +289,34 @@ def fetch_area(item):
             official_note = f"{area}公式CSVを使用"
             if partial_total:
                 official_note += "（燃料別内訳は取得済み。未公表項目があるため発電合計は未算出）"
-            return area, official_url, official_rows, "official", official_note, official_error
-        return area, hub_url, hub_rows, "hub-fallback", (
-            f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、"
-            "観測時刻が新しい集約CSVを採用"
-        ), official_error
+            return (
+                area, official_url, official_rows, "official", official_note,
+                official_error, official_source_updated,
+            )
+        return (
+            area, hub_url, hub_rows, "hub-fallback",
+            f"公式CSVの最新時刻 {official_latest} が集約CSV {hub_latest} より古いため、観測時刻が新しい集約CSVを採用",
+            official_error, hub_source_updated,
+        )
 
     if official_rows:
-        return area, official_url, official_rows, "official", (
-            f"{area}公式CSVを使用（比較用集約CSVを取得できず）"
-        ), None
+        return (
+            area, official_url, official_rows, "official",
+            f"{area}公式CSVを使用（比較用集約CSVを取得できず）",
+            official_error, official_source_updated,
+        )
 
     if hub_rows:
         note = (
-            "公式燃料種別CSVの自動取得ルート未検証のため、集約CSVを使用"
-            if area not in {"東京", "北海道", "四国", "東北", "関西", "中国"}
-            else f"{area}公式CSVを取得・解析できず、集約CSVへフォールバック"
+            "公式燃料種別CSVの取得または解析に失敗したため、集約CSVへフォールバック"
+            if official_candidates
+            else "公式燃料種別CSVの自動取得ルート未設定のため、集約CSVを使用"
         )
         if official_error:
             note += f"（公式取得エラー: {official_error}）"
-        return area, hub_url, hub_rows, "hub-fallback", note, official_error
+        if hub_error:
+            note += f"（集約CSV取得エラー: {hub_error}）"
+        return area, hub_url, hub_rows, "hub-fallback", note, official_error, hub_source_updated
 
     raise RuntimeError(
         f"{area}: official={official_error or 'not configured'}; "
@@ -209,7 +363,39 @@ def self_test():
     assert official["generation"] == 62.0
     assert official["thermal"] == 38.0
     assert official["solar"] == 3.0 and official["wind"] == 4.0
-    print("[OK] generation mix parser self-test (hub + TEPCO official)")
+    assert "eria_jukyu_202612_04.csv" in " ".join(url for url, _ in official_candidate_urls("中部", datetime(2026, 12, 26)))
+    assert "eria_jukyu_202612_05.csv" in " ".join(url for url, _ in official_candidate_urls("北陸", datetime(2026, 12, 26)))
+    assert "eria_jukyu_202612_09.csv" in " ".join(url for url, _ in official_candidate_urls("九州", datetime(2026, 12, 26)))
+
+    source_stamp = extract_source_updated("2026/12/26 13:50 UPDATE\nDATE,TIME,Demand\n")
+    assert source_stamp == "2026-12-26T13:50:00+09:00"
+
+    normalized_kyushu = normalize_official_rows("九州", [
+        {"ts": "2026-12-26 00:30", "tie": 12.5},
+        {"ts": "2026-12-27 00:00", "tie": -3.0},
+    ])
+    assert normalized_kyushu[0]["ts"] == "2026-12-26 00:00"
+    assert normalized_kyushu[0]["tie"] == -12.5
+    assert normalized_kyushu[1]["ts"] == "2026-12-26 23:30"
+    assert normalized_kyushu[1]["tie"] == 3.0
+
+    quality_sample = {
+        "generation": 5.0, "nuclear": 1.0, "thermalLNG": 2.0,
+        "thermalCoal": 0.0, "thermalOil": 0.0, "thermalOther": 0.0,
+        "hydro": 1.0, "geothermal": 0.0, "biomass": 0.0,
+        "solar": 1.0, "wind": 0.0, "other": 0.0,
+        "pumped": 0.0, "battery": 0.0, "thermal": 2.0,
+    }
+    assert audit_generation_record(quality_sample)["fuelBreakdownStatus"] == "matched"
+    revised = dict(quality_sample, generation=5.2, solar=1.2)
+    changes = build_revision_changes(
+        [{"area": "東京", "ts": "2026-12-26 13:00", **quality_sample}],
+        [{"area": "東京", "ts": "2026-12-26 13:00", **revised}],
+        "2026-12-26T14:00:00+09:00",
+    )
+    assert len(changes) == 1 and "generation" in changes[0]["changes"]
+
+    print("[OK] generation mix self-test (official TSO endpoints, Kyushu interval/sign, source stamps, fuel balance, revision log)")
 
 
 def main():
@@ -235,7 +421,7 @@ def main():
     cutoff = now - timedelta(hours=48)
     for area, _english, _filename in AREAS:
         if area in fetched:
-            _area, url, rows, source_type, source_warning, official_error = fetched[area]
+            _area, url, rows, source_type, source_warning, official_error, source_updated = fetched[area]
             rows = sorted(rows, key=lambda x: x["ts"])
             usable = []
             for row in rows:
@@ -249,16 +435,20 @@ def main():
                     usable.append(row)
             if usable:
                 newest = usable[-1]
-                age_hours = max(0.0, (now - datetime.strptime(newest["ts"], "%Y-%m-%d %H:%M")).total_seconds() / 3600)
-                fresh = newest["ts"][:10] == today and age_hours <= 3
+                age_minutes = max(0.0, (now - datetime.strptime(newest["ts"], "%Y-%m-%d %H:%M")).total_seconds() / 60)
+                fresh = newest["ts"][:10] == today and age_minutes <= FRESH_MAX_AGE_MINUTES
+                quality = audit_generation_record(newest)
                 status = "ok" if fresh and source_type == "official" else ("fallback" if fresh else "stale")
                 official_names = {
                     "東京": "東京電力公式",
                     "北海道": "北海道電力ネットワーク公式",
                     "四国": "四国電力送配電公式",
                     "東北": "東北電力ネットワーク公式",
+                    "中部": "中部電力パワーグリッド公式",
+                    "北陸": "北陸電力送配電公式",
                     "関西": "関西電力送配電公式",
                     "中国": "中国電力ネットワーク公式",
+                    "九州": "九州電力送配電公式",
                 }
                 source_name = (
                     official_names.get(area, "一般送配電事業者公式")
@@ -266,25 +456,41 @@ def main():
                     if source_type == "official"
                     else "Japanese Electricity Market Data Hub（公式未対応エリアの代替CSV）"
                 )
-                warning = source_warning if source_type != "official" else (
-                    "公式燃料別実績に未公表・欠測項目があるため、発電合計は未算出"
-                    if newest.get("generation") is None else None
-                )
+                warning_parts = []
+                if source_type != "official" and source_warning:
+                    warning_parts.append(source_warning)
+                if source_type == "official" and newest.get("generation") is None:
+                    warning_parts.append("公式燃料別実績に未公表・欠測項目があるため、発電合計は未算出")
+                warning_parts.extend(quality.get("warnings", []))
+                if not fresh:
+                    warning_parts.append(
+                        f"最新の対象時刻から{int(age_minutes)}分経過（鮮度基準{FRESH_MAX_AGE_MINUTES}分）"
+                    )
+                warning = " / ".join(dict.fromkeys(warning_parts)) or None
+                source_meta = {
+                    "sourceUrl": url, "sourceName": source_name,
+                    "sourceType": source_type, "sourceUpdated": source_updated,
+                    "freshnessThresholdMinutes": FRESH_MAX_AGE_MINUTES,
+                    "recordKind": "generation-mix",
+                }
                 latest.append({
-                    **newest, "sourceUrl": url, "sourceName": source_name,
-                    "sourceType": source_type, "sourceUpdated": None,
+                    **newest, **source_meta,
                     "dataTimestamp": newest["ts"],
+                    "ageMinutes": round(age_minutes, 1),
                     "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
-                    "recordKind": "generation-mix", "warning": warning,
+                    "qualityCheck": quality, "warning": warning,
                 })
                 window_records.extend({
-                    **row, "sourceUrl": url, "sourceName": source_name,
-                    "sourceType": source_type, "recordKind": "generation-mix",
+                    **row, **source_meta,
+                    "dataTimestamp": row["ts"],
+                    "qualityCheck": audit_generation_record(row),
                 } for row in usable)
                 statuses.append({
                     "area": area, "status": status, "fetchState": "success",
                     "sourceType": source_type, "latest": newest["ts"],
-                    "dataTimestamp": newest["ts"],
+                    "dataTimestamp": newest["ts"], "sourceUpdated": source_updated,
+                    "ageMinutes": round(age_minutes, 1),
+                    "freshnessThresholdMinutes": FRESH_MAX_AGE_MINUTES,
                     "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
                     "sourceUrl": url, "sourceName": source_name,
                     "records48h": len(usable), "warning": warning,
@@ -302,18 +508,31 @@ def main():
     latest.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     statuses.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     window_records.sort(key=lambda x: (x["ts"], x["area"]))
+    detected_at = now.strftime("%Y-%m-%dT%H:%M:%S+09:00")
+    new_revision_changes = build_revision_changes(
+        previous.get("records48h", []), window_records, detected_at
+    )
+    revision_history = (
+        list(previous.get("revisionChanges", [])) + new_revision_changes
+    )[-REVISION_HISTORY_LIMIT:]
     payload = {
         "schemaVersion": 1,
         "updated": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"),
         "source": "hybrid: official TSO CSV + Japanese Electricity Market Data Hub fallback",
-        "sourceDescription": "北海道・東北・東京・関西・中国・四国の公式CSVを照会し、燃料別の複数項目を解析できる場合に採用。未公表の燃料項目がある場合は内訳を表示しつつ発電合計を未算出とする。公式CSVの観測時刻が集約CSVより古い場合や取得に失敗した場合は、観測時刻と代替ソースを明示して集約CSVを使用。",
+        "sourceDescription": "9エリアの一般送配電事業者が公開する燃料別CSVを優先取得。公式CSVが未公表・取得失敗・集約CSVより古い場合のみ、観測時刻と代替ソースを明示して集約CSVを使用。九州は終了時刻表記と連系線符号を補正。",
         "unit": "万kW",
         "interval": "30分値",
         "areas": [x[0] for x in AREAS],
         "latestByArea": latest,
         "areaStatus": statuses,
         "fallbackAreas": [row["area"] for row in statuses if row.get("sourceType") != "official"],
+        "freshnessPolicy": {
+            "maxAgeMinutes": FRESH_MAX_AGE_MINUTES,
+            "description": "対象時刻から90分以内を新鮮と判定。公表時刻と取得時刻は別フィールドで保持。",
+        },
         "records48h": window_records,
+        "revisionChanges": revision_history,
+        "newRevisionChanges": new_revision_changes,
         "errors": errors,
     }
     OUT.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
@@ -333,6 +552,11 @@ def main():
         by_key = {(r.get("area"), r.get("ts")): r for r in old_archive.get("records", []) if isinstance(r, dict)}
         for row in day_rows:
             by_key[(row.get("area"), row.get("ts"))] = row
+        day_revisions = [
+            item for item in new_revision_changes
+            if str(item.get("ts", "")).startswith(day)
+        ]
+        archive_revisions = list(old_archive.get("revisions", [])) + day_revisions
         archive = {
             "schemaVersion": 1,
             "date": day,
@@ -340,6 +564,7 @@ def main():
             "source": payload["source"],
             "unit": "万kW",
             "records": sorted(by_key.values(), key=lambda x: (x.get("ts", ""), x.get("area", ""))),
+            "revisions": archive_revisions[-300:],
         }
         archive_path.write_text(json.dumps(archive, ensure_ascii=False, separators=(",", ":")) + chr(10), encoding="utf-8")
     keep_after = now.date() - timedelta(days=MAX_HISTORY_DAYS - 1)
@@ -347,7 +572,7 @@ def main():
         match = re.fullmatch(r"(\d{4}-\d{2}-\d{2})\.json", path.name)
         if match and datetime.strptime(match.group(1), "%Y-%m-%d").date() < keep_after:
             path.unlink()
-    print(f"[OK] generation mix: {len(latest)}/9 areas / {len(window_records)} records / daily archives {len(records_by_date)} dates")
+    print(f"[OK] generation mix: {len(latest)}/9 areas / {len(window_records)} records / daily archives {len(records_by_date)} dates / revisions detected {len(new_revision_changes)} / fallbacks {len(payload['fallbackAreas'])}")
     for row in latest:
         print(f"[LATEST] {row['area']} {row['ts']} generation={row['generation']} 万kW source={row['sourceUrl']}")
     if errors:
