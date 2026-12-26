@@ -89,6 +89,9 @@ def main():
             print("[SCRIPT_ERROR]", url, repr(exc))
             continue
         print("[SCRIPT]", url, "bytes=", len(js))
+        if script_path.endswith("sdMenu.js"):
+            print("[FULL_SD_MENU_JS]")
+            print(js)
         lines = js.splitlines()
         for i, line in enumerate(lines):
             if re.search(r"menu|download|pathInfo|actionType|transition|formId|jsonString|CSV|\u30c0\u30a6\u30f3\u30ed\u30fc\u30c9", line, re.I):
