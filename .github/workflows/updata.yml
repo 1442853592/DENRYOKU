@@ -31,6 +31,8 @@ on:
       - "tepcon-widget.css"
       - "fetch_weather.py"
       - "fetch_demand_forecast.py"
+      - "demand_forecast_engine.py"
+      - "fetch_demand_history.py"
       - "demand-forecast.js"
       - "demand-forecast.css"
       - "weather-center.js"
@@ -87,6 +89,7 @@ jobs:
           python fetch_generation_mix.py --self-test
           python fetch_occto_generation.py --self-test
           python fetch_power_history.py --self-test
+          python fetch_demand_history.py --self-test
           python fetch_occto_reserve.py --self-test
           python fetch_imbalance.py --self-test
           python fetch_solar_outlook.py --self-test
@@ -707,7 +710,9 @@ jobs:
           PY
 
       - name: Archive recent power demand data
-        run: python fetch_power_history.py
+        run: |
+          python fetch_power_history.py
+          python fetch_demand_history.py
 
       - name: Fetch and validate OCCTO reserve-rate CSV
         shell: bash
