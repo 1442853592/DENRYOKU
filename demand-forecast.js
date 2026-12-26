@@ -196,9 +196,12 @@
     const low = rows.reduce((best, row) =>
       !best || Number(row.predictedDemand) < Number(best.predictedDemand) ? row : best, null);
     const validation = area.validation || {};
-    const mape = Number(validation.mape);
-    const mae = Number(validation.mae);
-    const temperatures = rows.map((row) => Number(row.temperature)).filter(Number.isFinite);
+    const mape = validation.mape == null ? NaN : Number(validation.mape);
+    const mae = validation.mae == null ? NaN : Number(validation.mae);
+    const temperatures = rows
+      .filter((row) => row.temperature != null)
+      .map((row) => Number(row.temperature))
+      .filter(Number.isFinite);
 
     setText('dfLatestDemand', area.lastActualDemand == null ? '—' : number(area.lastActualDemand) + ' 万kW');
     setText('dfLatestTime', '対象時刻 ' + stampLabel(area.lastActualTime));
