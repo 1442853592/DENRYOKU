@@ -24,8 +24,6 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
-import requests
-
 JST = timezone(timedelta(hours=9))
 ROOT = Path(__file__).resolve().parent
 ARCHIVE_DIR = ROOT / "occto_demand_history"
@@ -147,6 +145,10 @@ class OcctoDemandClient:
     """Cookie-backed OCCTO public download session using its form workflow."""
 
     def __init__(self, timeout: int = REQUEST_TIMEOUT) -> None:
+        try:
+            import requests
+        except ImportError as exc:
+            raise RuntimeError("OCCTOの実データ取得には requests が必要です（pip install requests）") from exc
         self.timeout = timeout
         self.session = requests.Session()
         self.form_fields: list[tuple[str, str]] | None = None
