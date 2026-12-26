@@ -62,6 +62,8 @@
 
     const actual = Array.isArray(historyRows) ? historyRows : [];
     const forecasts = Array.isArray(forecastRows) ? forecastRows : [];
+    canvas.dataset.historyPoints = String(actual.length);
+    canvas.dataset.forecastPoints = String(forecasts.length);
     const points = [...actual, ...forecasts];
     const values = [
       ...actual.map((row) => Number(row.demand)),
