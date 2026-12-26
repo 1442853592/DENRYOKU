@@ -1,0 +1,63 @@
+name: Backfill OCCTO historical demand
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_requests:
+        description: "1回の実行で取得するエリア×年の件数"
+        required: false
+        default: "18"
+        type: string
+  schedule:
+    - cron: "17 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backfill-occto-demand-\${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    name: Import OCCTO hourly area-demand history
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      TZ: Asia/Tokyo
+      MAX_REQUESTS: \${{ github.event.inputs.max_requests || '18' }}
+
+    steps:
+      - name: Checkout latest branch
+        uses: actions/checkout@v7
+        with:
+          ref: main
+          persist-credentials: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Test importer and forecast-history merge
+        run: |
+          python fetch_occto_demand_history.py --self-test
+          python fetch_demand_forecast.py --self-test
+
+      - name: Fetch historical OCCTO demand
+        run: |
+          python fetch_occto_demand_history.py --max-requests "$MAX_REQUESTS"
+
+      - name: Commit imported monthly history and resume index
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add occto_demand_history/
+          if git diff --cached --quiet; then
+            echo "OCCTO需要履歴に新しい変更はありません。"
+          else
+            git commit -m "Backfill OCCTO hourly demand history"
+            git push
+          fi
