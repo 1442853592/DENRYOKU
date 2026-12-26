@@ -2903,6 +2903,74 @@ function currentOcctoDataMode(){return occtoResolvedMode;}
 function activeOcctoReserve(){
  return occtoResolvedMode==='day-after'?occtoReserveDayAfter:occtoReserve;
 }
+let occtoArchiveIndex=null,occtoArchiveIndexPromise=null;
+let occtoArchiveDayCache=new Map(),occtoHistoricalDate='',occtoHistoricalPayload=null;
+let occtoHistorySelectionToken=0;
+function activeOcctoDisplayData(){
+ return occtoHistoricalPayload||activeOcctoReserve();
+}
+function applyOcctoArchiveDateBounds(){
+ const input=$('occtoHistoryDate');
+ const dates=occtoArchiveIndex?.dates||[];
+ if(input&&dates.length){input.min=dates[0];input.max=dates[dates.length-1];}
+}
+async function loadOcctoArchiveIndex(){
+ if(occtoArchiveIndex)return occtoArchiveIndex;
+ if(occtoArchiveIndexPromise)return occtoArchiveIndexPromise;
+ occtoArchiveIndexPromise=(async()=>{
+  const response=await fetch('occto_reserve_history/index.json',{cache:'no-cache'});
+  if(!response.ok)throw new Error('OCCTO履歴索引 HTTP '+response.status);
+  const payload=await response.json();
+  const dates=(Array.isArray(payload.dates)?payload.dates:[])
+   .filter(day=>payload.days?.[day]?.dataTypes?.includes('02'))
+   .sort();
+  if(!dates.length)throw new Error('OCCTO 02履歴がありません');
+  occtoArchiveIndex={...payload,dates};
+  applyOcctoArchiveDateBounds();
+  return occtoArchiveIndex;
+ })().catch(error=>{
+  console.warn('[PGM] OCCTO historical index unavailable:',error);
+  return null;
+ }).finally(()=>{occtoArchiveIndexPromise=null;});
+ return occtoArchiveIndexPromise;
+}
+async function loadOcctoArchiveDay(targetDate){
+ if(occtoArchiveDayCache.has(targetDate))return occtoArchiveDayCache.get(targetDate);
+ const index=await loadOcctoArchiveIndex();
+ if(!index||!index.dates.includes(targetDate))throw new Error('選択日のOCCTO 02履歴がありません');
+ const response=await fetch('occto_reserve_history/'+targetDate+'.json',{cache:'no-cache'});
+ if(!response.ok)throw new Error('OCCTO履歴 '+targetDate+' HTTP '+response.status);
+ const archive=await response.json();
+ const source=archive?.sources?.['02'];
+ if(!source||!Array.isArray(source.records)||!source.records.length){
+  throw new Error('選択日のOCCTO 02履歴が空です');
+ }
+ const records=source.records.filter(row=>row&&row.area!=='沖縄');
+ const firstTime=records.map(row=>String(row.time||'')).filter(Boolean).sort()[0]||'00:30';
+ const payload={
+  updated:source.updated||archive.updated,
+  sourceDataUpdated:source.sourceDataUpdated||null,
+  selectedAt:targetDate+' '+firstTime,
+  defaultTargetDate:targetDate,
+  sourcePageTitle:'広域予備率情報表示（履歴・翌日当日）',
+  sourcePageUrl:'https://web-kohyo.occto.or.jp/kks-web-public/',
+  downloadPageTitle:'情報ダウンロード（保存済み履歴）',
+  downloadPageUrl:'https://web-kohyo.occto.or.jp/kks-web-public/download',
+  downloadEndpoint:'https://web-kohyo.occto.or.jp/kks-web-public/download/downloadCsv',
+  dataType:'02',
+  dataTypeName:'広域予備率ブロック情報（翌日・当日）',
+  queryDateFrom:source.queryDateFrom||targetDate,
+  queryDateTo:source.queryDateTo||targetDate,
+  downloadedFileName:source.downloadedFileName||('OCCTO_02_'+targetDate+'.csv'),
+  downloadedFileNameSource:'保存済みOCCTO日別アーカイブ',
+  contentType:'application/json archive',
+  excludedAreas:['沖縄'],
+  csvColumns:['対象年月日','時刻','ブロックNo','エリア名','広域ブロック需要(MW)','広域ブロック供給力(MW)','広域ブロック予備力(MW)','広域予備率(%)','広域使用率(%)','エリア需要(MW)','エリア供給力(MW)','エリア予備力(MW)'],
+  blocks:[],areas:[],records,historicalArchive:true
+ };
+ occtoArchiveDayCache.set(targetDate,payload);
+ return payload;
+}
 function occtoTodayKey(){
  return new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
 }
@@ -4059,20 +4127,53 @@ function updateOcctoHistoryLights(timeline=occtoHistoryTimeline()){
  const wideIndicator=$('occtoWideCurrentSlot');if(wideIndicator)wideIndicator.textContent='対象日：'+selectedDate+targetLabel;
  const dateInput=$('occtoHistoryDate');
  if(dateInput){
-  const keys=[...new Set((activeOcctoReserve()?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
-  if(keys.length){dateInput.min=keys[0];dateInput.max=keys[keys.length-1];}
+  const keys=[...new Set((activeOcctoDisplayData()?.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
+  if(keys.length&&!occtoArchiveIndex){dateInput.min=keys[0];dateInput.max=keys[keys.length-1];}
+  applyOcctoArchiveDateBounds();
   if(dateInput.value!==selectedDate)dateInput.value=selectedDate;
  }
 }
-function changeOcctoHistoryDate(nextDate){
+async function changeOcctoHistoryDate(nextDate){
   const input=$('occtoHistoryDate');
   if(!input||!nextDate)return;
   const min=input.min,max=input.max;
   if((min&&nextDate<min)||(max&&nextDate>max))return;
   input.value=nextDate;
-  const data=activeOcctoReserve();
-  if(data)renderOcctoReserve(data);
-  updateOcctoModeControls();
+  const token=++occtoHistorySelectionToken;
+  const liveData=activeOcctoReserve();
+  const liveHasDate=(liveData?.records||[]).some(row=>row.targetDate===nextDate);
+  if(liveHasDate){
+   occtoHistoricalDate='';
+   occtoHistoricalPayload=null;
+   renderOcctoReserve(liveData);
+   updateOcctoModeControls();
+   return;
+  }
+  try{
+   const index=await loadOcctoArchiveIndex();
+   if(token!==occtoHistorySelectionToken)return;
+   if(!index||!index.dates.includes(nextDate)){
+    const message='選択した日付（'+nextDate+'）のOCCTO 02履歴は未取得です。';
+    const summary=$('occtoWideHistorySummary');if(summary)summary.textContent=message;
+    const areaSummary=$('occtoHistorySummary');if(areaSummary)areaSummary.textContent=message;
+    return;
+   }
+   const historical=await loadOcctoArchiveDay(nextDate);
+   if(token!==occtoHistorySelectionToken)return;
+   occtoHistoricalDate=nextDate;
+   occtoHistoricalPayload=historical;
+   occtoResolvedMode='next';
+   occtoFallbackNotice='';
+   renderOcctoReserve(historical);
+   updateOcctoModeControls();
+   const hint=$('occtoModeHint');
+   if(hint)hint.textContent='過去履歴表示中：'+nextDate+'（OCCTO公式02・日別保存データ）';
+  }catch(error){
+   if(token!==occtoHistorySelectionToken)return;
+   const message='OCCTO履歴を読み込めません：'+error.message;
+   const summary=$('occtoWideHistorySummary');if(summary)summary.textContent=message;
+   const areaSummary=$('occtoHistorySummary');if(areaSummary)areaSummary.textContent=message;
+  }
 }
 function bindOcctoHistoryDate(){
  const input=$('occtoHistoryDate');
@@ -4092,12 +4193,13 @@ function shiftIsoDate(value,days){
  return new Date(Date.UTC(y,m-1,d+days)).toISOString().slice(0,10);
 }
 
-function renderOcctoReserve(data=activeOcctoReserve()){
+function renderOcctoReserve(data=activeOcctoDisplayData()){
  if(!data)return;
  bindOcctoHistoryDate();
  const input=$('occtoHistoryDate');
  const dateKeys=[...new Set((data.records||[]).map(r=>r.targetDate).filter(Boolean))].sort();
- if(input&&dateKeys.length){input.min=dateKeys[0];input.max=dateKeys[dateKeys.length-1]}
+ if(input&&dateKeys.length&&!occtoArchiveIndex){input.min=dateKeys[0];input.max=dateKeys[dateKeys.length-1]}
+ applyOcctoArchiveDateBounds();
  const suggested=data.defaultTargetDate||new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const current=input?.value;
  const selected=current&&dateKeys.includes(current)?current:suggested;
@@ -4129,21 +4231,24 @@ function renderOcctoReserve(data=activeOcctoReserve()){
    wideRowsTarget.textContent='対象時刻：'+(selectedData.selectedAt||'時刻不明')+'（この表示モードではハイライト列の指定なし）';
   }
  }
- $('occtoSelectedAt').textContent=(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画'))+' / '+(selectedData.selectedAt||data.selectedAt||'時刻不明');
+ $('occtoSelectedAt').textContent=(historical?'保存済み履歴':(occtoFallbackNotice?occtoFallbackNotice:(currentOcctoDataMode()==='day-after'?'翌々日計画':'当日・翌日計画')))+' / '+(selectedData.selectedAt||data.selectedAt||'時刻不明');
  $('occtoSourceUpdated').textContent=data.sourceDataUpdated||'CSV内に記載なし';
  $('occtoFetchedAt').textContent=data.updated||'---';
  const sourceStamp=data.sourceDataUpdated?new Date(data.sourceDataUpdated):null;
  const sourceAge=sourceStamp&&!Number.isNaN(sourceStamp.getTime())?(Date.now()-sourceStamp.getTime())/60000:null;
- const stale=sourceAge!=null&&sourceAge>90;
+ const historical=!!data.historicalArchive;
+ const stale=!historical&&sourceAge!=null&&sourceAge>90;
  const todayKey=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Tokyo',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const expectedTarget=data.dataType==='05'?shiftIsoDate(todayKey,2):todayKey;
- const oldTarget=!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
+ const oldTarget=!historical&&!!data.defaultTargetDate&&!!expectedTarget&&data.defaultTargetDate!==expectedTarget;
  const waitingDayAfter=data.dataType==='05'&&oldTarget;
- const pendingNotice=waitingDayAfter
-  ?'● 翌々日 '+expectedTarget+' 未公表・前回値を表示'
-  :occtoFallbackNotice
-   ?(data.dataType==='05'?'● 翌々日データ更新待ち':'● 翌日（02）データ未掲載')
-   :oldTarget?'● 最新の対象日データ未公表（前回分）':'';
+ const pendingNotice=historical
+  ?'● 保存済みOCCTO公式履歴'
+  :waitingDayAfter
+   ?'● 翌々日 '+expectedTarget+' 未公表・前回値を表示'
+   :occtoFallbackNotice
+    ?(data.dataType==='05'?'● 翌々日データ更新待ち':'● 翌日（02）データ未掲載')
+    :oldTarget?'● 最新の対象日データ未公表（前回分）':'';
  $('occtoStatus').textContent=!blocks.length?'未取得':pendingNotice|| (stale?'● 公表更新が古い可能性':'● OCCTO取得済み');
  $('occtoStatus').className='status '+(!blocks.length||stale||oldTarget||occtoFallbackNotice?'warn':'good');
 
@@ -4267,7 +4372,8 @@ async function loadOcctoReserve(){
    if(requestedMode!==occtoMode)return;
    updateOcctoModeControls();
    // 非表示タブの大型テーブルは描画せず、全国マップ用データだけ先に共有する。
-   if($('wide-reserve')?.classList.contains('active'))renderOcctoReserve(payload);
+   await loadOcctoArchiveIndex();
+   if($('wide-reserve')?.classList.contains('active'))renderOcctoReserve(occtoHistoricalPayload||payload);
   }catch(error){
    if(requestedMode!==occtoMode)return;
    const existing=activeOcctoReserve();
@@ -4292,6 +4398,9 @@ async function loadOcctoReserve(){
 }
 function setOcctoMode(mode){
  if(!['next','day-after'].includes(mode)||mode===occtoMode)return;
+ occtoHistoricalDate='';
+ occtoHistoricalPayload=null;
+ occtoHistorySelectionToken++;
  occtoMode=mode;
  occtoFallbackNotice='';
  occtoResolvedMode=mode;
@@ -4318,6 +4427,9 @@ async function selectOcctoTargetDay(offset){
  const today=occtoTodayKey();
  const requestedDate=shiftIsoDate(today,offset);
  if(![0,2].includes(offset))return;
+ occtoHistoricalDate='';
+ occtoHistoricalPayload=null;
+ occtoHistorySelectionToken++;
  const wantedMode=offset===2?'day-after':'next';
  if(wantedMode!==occtoMode){
   setOcctoMode(wantedMode);
@@ -4804,7 +4916,7 @@ function startSecondaryLoads(viewId,force=false){
    if(result.status==='rejected')console.warn('[PGM] 5-minute refresh failed: '+jobs[index][0],result.reason);
   });
   if(document.querySelector('.view.active')?.id==='wide-reserve'){
-   const data=activeOcctoReserve();
+   const data=activeOcctoDisplayData();
    if(data)renderOcctoReserve(data);
    updateOcctoHistoryLights();
   }
