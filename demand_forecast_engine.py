@@ -1,0 +1,928 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Nine-area, weather-aware, rolling-origin electricity-demand forecast engine.
+
+No third-party Python packages are required. Observed demand is read from compact
+monthly archives; weather history is refreshed from Open-Meteo ERA5; three
+independent forecast candidates are compared with leakage-safe walk-forward tests.
+"""
+from __future__ import annotations
+
+import argparse
+import gzip
+import json
+import math
+import statistics
+import tempfile
+import urllib.parse
+import urllib.request
+from collections import defaultdict
+from datetime import date, datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+JST = timezone(timedelta(hours=9))
+ROOT = Path(__file__).resolve().parent
+AREAS = ("北海道", "東北", "東京", "中部", "北陸", "関西", "中国", "四国", "九州")
+FORECAST_HOURS = 72
+DEMAND_RETENTION_DAYS = 1095
+WEATHER_DELAY_DAYS = 5
+WEATHER_REFRESH_HOURS = 20
+WEATHER_REFRESH_TAIL_DAYS = 14
+WEATHER_CHUNK_DAYS = 90
+MODEL_NAMES = ("calendar", "lag", "ridge")
+WEATHER_FIELDS = (
+    "temperature_2m", "relative_humidity_2m", "apparent_temperature",
+    "precipitation", "wind_speed_10m", "cloud_cover", "shortwave_radiation",
+)
+UA = "POWER-GRID-MONITOR/2.0 (+https://github.com/1442853592/POWER-GRID-MONITOR)"
+
+
+def now_jst() -> datetime:
+    return datetime.now(JST)
+
+
+def finite(value: Any) -> float | None:
+    if isinstance(value, bool) or value is None:
+        return None
+    try:
+        number = float(value)
+    except (TypeError, ValueError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def parse_dt(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    raw = value.strip().replace("Z", "+00:00")
+    try:
+        stamp = datetime.fromisoformat(raw)
+    except ValueError:
+        for pattern in ("%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M", "%Y-%m-%d"):
+            try:
+                stamp = datetime.strptime(raw, pattern)
+                break
+            except ValueError:
+                stamp = None
+        if stamp is None:
+            return None
+    if stamp.tzinfo is not None:
+        return stamp.astimezone(JST).replace(tzinfo=None)
+    return stamp
+
+
+def stamp_text(stamp: datetime) -> str:
+    return stamp.strftime("%Y-%m-%dT%H:%M")
+
+
+def safe_json(path: Path, default: Any = None) -> Any:
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def gzip_json(path: Path, default: Any = None) -> Any:
+    try:
+        with gzip.open(path, "rt", encoding="utf-8") as handle:
+            return json.load(handle)
+    except (OSError, EOFError, ValueError):
+        return default
+
+
+def write_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    body = json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n"
+    with tempfile.NamedTemporaryFile("w", encoding="utf-8", dir=path.parent, delete=False) as handle:
+        handle.write(body)
+        temp_name = handle.name
+    Path(temp_name).replace(path)
+
+
+def write_gzip_json(path: Path, payload: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = (json.dumps(payload, ensure_ascii=False, separators=(",", ":"), allow_nan=False) + "\n").encode("utf-8")
+    with tempfile.NamedTemporaryFile("wb", dir=path.parent, delete=False) as handle:
+        temp_name = handle.name
+        with gzip.GzipFile(filename="", mode="wb", fileobj=handle, mtime=0, compresslevel=8) as zipped:
+            zipped.write(raw)
+    Path(temp_name).replace(path)
+
+
+def percentile(values: list[float], q: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    index = (len(ordered) - 1) * max(0.0, min(1.0, q))
+    low, high = math.floor(index), math.ceil(index)
+    if low == high:
+        return float(ordered[low])
+    return float(ordered[low] * (high - index) + ordered[high] * (index - low))
+
+
+def clamp(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+
+def mean_or_none(values: list[float]) -> float | None:
+    return float(statistics.mean(values)) if values else None
+
+
+def load_demand_series(now: datetime) -> dict[str, list[dict]]:
+    """Read compact 3y archive, then source archives as a cold-start fallback."""
+    cutoff = now.replace(tzinfo=None) - timedelta(days=DEMAND_RETENTION_DAYS)
+    found: dict[str, dict[datetime, dict]] = {area: {} for area in AREAS}
+    archive_dir = ROOT / "demand_history"
+    for path in sorted(archive_dir.glob("*.json.gz")):
+        payload = gzip_json(path, {})
+        rows = payload.get("records", []) if isinstance(payload, dict) else []
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict) or row.get("area") not in found:
+                continue
+            stamp = parse_dt(row.get("time"))
+            demand = finite(row.get("demand"))
+            if stamp and cutoff <= stamp <= now.replace(tzinfo=None) + timedelta(hours=2) and demand is not None and demand > 0:
+                stamp = stamp.replace(minute=0, second=0, microsecond=0)
+                found[row["area"]][stamp] = {"time": stamp_text(stamp), "date": stamp.date().isoformat(), "demand": demand}
+
+    if not any(found[area] for area in AREAS):
+        sources = [ROOT / "data.json"] + sorted((ROOT / "power_history").glob("*.json"))
+        raw: dict[tuple[str, datetime], list[float]] = defaultdict(list)
+        for path in sources:
+            payload = safe_json(path, {})
+            rows = payload.get("records", []) if isinstance(payload, dict) else []
+            for row in rows if isinstance(rows, list) else []:
+                if not isinstance(row, dict) or row.get("area") not in found:
+                    continue
+                stamp, demand = parse_dt(row.get("ts")), finite(row.get("demand"))
+                if stamp and cutoff <= stamp <= now.replace(tzinfo=None) + timedelta(hours=2) and demand and demand > 0:
+                    raw[(row["area"], stamp.replace(minute=0, second=0, microsecond=0))].append(demand)
+        for (area, stamp), values in raw.items():
+            found[area][stamp] = {"time": stamp_text(stamp), "date": stamp.date().isoformat(),
+                                  "demand": float(statistics.median(values))}
+    return {area: sorted(found[area].values(), key=lambda row: row["time"]) for area in AREAS}
+
+
+def weather_archive_maps() -> dict[str, dict[datetime, dict[str, float]]]:
+    maps: dict[str, dict[datetime, dict[str, float]]] = {area: {} for area in AREAS}
+    archive_dir = ROOT / "weather_history_archive"
+    for path in sorted(archive_dir.glob("*.json.gz")):
+        payload = gzip_json(path, {})
+        rows = payload.get("records", []) if isinstance(payload, dict) else []
+        for row in rows if isinstance(rows, list) else []:
+            if not isinstance(row, dict) or row.get("area") not in maps:
+                continue
+            stamp = parse_dt(row.get("time"))
+            if not stamp:
+                continue
+            values = {field: value for field in WEATHER_FIELDS if (value := finite(row.get(field))) is not None}
+            if values:
+                maps[row["area"]][stamp.replace(minute=0, second=0, microsecond=0)] = values
+
+    # Migrate the previous temperature-only cache in memory.
+    if not any(maps[area] for area in AREAS):
+        legacy = safe_json(ROOT / "weather_history.json", {})
+        legacy_areas = legacy.get("areas", {}) if isinstance(legacy, dict) else {}
+        for area in AREAS:
+            for row in legacy_areas.get(area, []) if isinstance(legacy_areas, dict) else []:
+                if not isinstance(row, dict):
+                    continue
+                stamp, temp = parse_dt(row.get("time")), finite(row.get("temperature"))
+                if stamp and temp is not None:
+                    maps[area][stamp.replace(minute=0, second=0, microsecond=0)] = {"temperature_2m": temp}
+    return maps
+
+
+def fetch_json(url: str, timeout: int = 120) -> Any:
+    request = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        return json.loads(response.read().decode("utf-8-sig"))
+
+
+def normalize_multi_response(payload: Any) -> list[dict]:
+    if isinstance(payload, list):
+        return [row for row in payload if isinstance(row, dict)]
+    if isinstance(payload, dict) and isinstance(payload.get("hourly"), dict):
+        return [payload]
+    raise ValueError("Open-Meteo historical response shape is invalid")
+
+
+def persist_weather_maps(maps: dict[str, dict[datetime, dict[str, float]]],
+                         changed_months: set[str], updated_at: datetime) -> int:
+    count = 0
+    for month in sorted(changed_months):
+        records = []
+        for area in AREAS:
+            for stamp, values in maps[area].items():
+                if stamp.strftime("%Y%m") == month:
+                    records.append({"area": area, "time": stamp_text(stamp),
+                                    **{key: round(value, 3) for key, value in values.items()}})
+        records.sort(key=lambda row: (row["time"], row["area"]))
+        write_gzip_json(ROOT / "weather_history_archive" / f"{month}.json.gz", {
+            "schemaVersion": 1, "month": month, "unit": "weather", "records": records,
+            "updatedAt": updated_at.isoformat(timespec="seconds"),
+        })
+        count += len(records)
+    return count
+
+
+def refresh_weather_history(weather_payload: dict, demand_series: dict[str, list[dict]],
+                            maps: dict[str, dict[datetime, dict[str, float]]],
+                            now: datetime) -> tuple[dict, str | None]:
+    """Backfill missing demand/weather overlap and refresh the recent ERA5 tail."""
+    meta_path = ROOT / "weather_history.json"
+    old_meta = safe_json(meta_path, {})
+    old_meta = old_meta if isinstance(old_meta, dict) else {}
+    demand_dates = [row["date"] for rows in demand_series.values() for row in rows]
+    if not demand_dates:
+        return old_meta, "需要実績がないため過去気象を取得できません"
+    start_date = min(date.fromisoformat(value) for value in demand_dates)
+    end_date = now.date() - timedelta(days=WEATHER_DELAY_DAYS)
+    if end_date < start_date:
+        return old_meta, "需要実績とERA5確定値の対象期間がまだ重なっていません"
+
+    cached_updated = parse_dt(old_meta.get("updatedAt"))
+    cached_start = old_meta.get("historyCompleteFrom") or old_meta.get("rangeStart")
+    cached_end = old_meta.get("historyCompleteTo") or old_meta.get("rangeEnd")
+    archive_dir = ROOT / "weather_history_archive"
+    has_monthly_archive = any(archive_dir.glob("*.json.gz"))
+    # Old schemaVersion=1 cache is temperature-only and is not a complete ERA5 archive.
+    complete = bool(has_monthly_archive and cached_start and cached_end
+                    and cached_start <= start_date.isoformat() and cached_end >= end_date.isoformat())
+    if complete and cached_updated and now.replace(tzinfo=None) - cached_updated < timedelta(hours=WEATHER_REFRESH_HOURS):
+        return old_meta, None
+
+    regions = weather_payload.get("regions", []) if isinstance(weather_payload, dict) else []
+    by_area = {row.get("area"): row for row in regions if isinstance(row, dict) and row.get("area") in AREAS}
+    available = [(area, by_area[area]) for area in AREAS if area in by_area
+                 and finite(by_area[area].get("latitude")) is not None
+                 and finite(by_area[area].get("longitude")) is not None]
+    if len(available) != len(AREAS):
+        return old_meta, f"気象の座標が不足しています（{len(available)}/9エリア）"
+
+    # Initial install backfills available demand/weather overlap; routine runs refresh only the recent tail.
+    fetch_from = max(start_date, end_date - timedelta(days=WEATHER_REFRESH_TAIL_DAYS)) if complete else start_date
+    latitudes = ",".join(f"{float(region['latitude']):.5f}" for _, region in available)
+    longitudes = ",".join(f"{float(region['longitude']):.5f}" for _, region in available)
+    changed_months: set[str] = set()
+    errors: list[str] = []
+    chunk_from = fetch_from
+    while chunk_from <= end_date:
+        chunk_to = min(end_date, chunk_from + timedelta(days=WEATHER_CHUNK_DAYS - 1))
+        params = {
+            "latitude": latitudes, "longitude": longitudes,
+            "start_date": chunk_from.isoformat(), "end_date": chunk_to.isoformat(),
+            "hourly": ",".join(WEATHER_FIELDS), "timezone": "Asia/Tokyo",
+            "temperature_unit": "celsius", "wind_speed_unit": "ms",
+            "precipitation_unit": "mm", "models": "era5", "cell_selection": "land",
+        }
+        url = "https://archive-api.open-meteo.com/v1/archive?" + urllib.parse.urlencode(params)
+        try:
+            responses = normalize_multi_response(fetch_json(url))
+            if len(responses) != len(available):
+                raise ValueError(f"地点数が不一致（要求{len(available)} / 応答{len(responses)}）")
+            for (area, _region), response in zip(available, responses):
+                hourly = response.get("hourly", {})
+                times = hourly.get("time", []) if isinstance(hourly, dict) else []
+                arrays = {field: hourly.get(field, []) for field in WEATHER_FIELDS} if isinstance(hourly, dict) else {}
+                for index, moment in enumerate(times if isinstance(times, list) else []):
+                    stamp = parse_dt(moment)
+                    if not stamp:
+                        continue
+                    values = {}
+                    for field, series in arrays.items():
+                        value = finite(series[index]) if isinstance(series, list) and index < len(series) else None
+                        if value is not None:
+                            values[field] = value
+                    if values:
+                        stamp = stamp.replace(minute=0, second=0, microsecond=0)
+                        maps[area][stamp] = values
+                        changed_months.add(stamp.strftime("%Y%m"))
+        except Exception as exc:
+            errors.append(f"{chunk_from.isoformat()}〜{chunk_to.isoformat()}: {type(exc).__name__}: {exc}")
+        chunk_from = chunk_to + timedelta(days=1)
+
+    if changed_months:
+        persist_weather_maps(maps, changed_months, now)
+    successful = not errors
+    new_meta = {
+        "schemaVersion": 2, "source": "Open-Meteo Historical Weather API · ERA5 hourly reanalysis",
+        "updatedAt": now.isoformat(timespec="seconds"),
+        "historyCompleteFrom": start_date.isoformat() if successful else cached_start,
+        "historyCompleteTo": end_date.isoformat() if successful else cached_end,
+        "rangeStart": min((stamp.date() for area in AREAS for stamp in maps[area]), default=start_date).isoformat(),
+        "rangeEnd": max((stamp.date() for area in AREAS for stamp in maps[area]), default=end_date).isoformat(),
+        "timezone": "Asia/Tokyo", "model": "era5", "variables": list(WEATHER_FIELDS),
+        "archiveMonths": len(list(archive_dir.glob("*.json.gz"))),
+        "warning": " / ".join(errors) if errors else None,
+    }
+    write_json(meta_path, new_meta)
+    return new_meta, (" / ".join(errors) if errors else None)
+
+
+def holiday_calendar(start: date, end: date) -> set[date]:
+    """Approximate statutory Japanese holidays with substitute/citizens' holidays."""
+    result: set[date] = set()
+    for year in range(start.year - 1, end.year + 2):
+        fixed = {date(year, 1, 1), date(year, 2, 11), date(year, 2, 23), date(year, 4, 29),
+                 date(year, 5, 3), date(year, 5, 4), date(year, 5, 5), date(year, 8, 11),
+                 date(year, 11, 3), date(year, 11, 23)}
+        if year >= 2000:
+            fixed.add(date(year, 1, 1) + timedelta(days=(7 - date(year, 1, 1).weekday()) % 7 + 7))
+            fixed.add(date(year, 7, 1) + timedelta(days=(7 - date(year, 7, 1).weekday()) % 7 + 14))
+            fixed.add(date(year, 9, 1) + timedelta(days=(7 - date(year, 9, 1).weekday()) % 7 + 14))
+            fixed.add(date(year, 10, 1) + timedelta(days=(7 - date(year, 10, 1).weekday()) % 7 + 7))
+        if 1980 <= year <= 2099:
+            n = year - 1980
+            fixed.add(date(year, 3, int(20.8431 + 0.242194 * n - math.floor(n / 4))))
+            fixed.add(date(year, 9, int(23.2488 + 0.242194 * n - math.floor(n / 4))))
+        if year == 2020:
+            fixed.update({date(2020, 7, 23), date(2020, 7, 24), date(2020, 8, 10)})
+        if year == 2021:
+            fixed.update({date(2021, 7, 22), date(2021, 7, 23), date(2021, 8, 8), date(2021, 8, 9)})
+        result.update(fixed)
+        for holiday in sorted(fixed):
+            if holiday.weekday() == 6:
+                substitute = holiday + timedelta(days=1)
+                while substitute in result:
+                    substitute += timedelta(days=1)
+                result.add(substitute)
+        cursor = date(year, 1, 2)
+        while cursor.year == year:
+            if cursor not in result and cursor - timedelta(days=1) in result and cursor + timedelta(days=1) in result:
+                result.add(cursor)
+            cursor += timedelta(days=1)
+    return {day for day in result if start - timedelta(days=3) <= day <= end + timedelta(days=3)}
+
+
+def special_period(stamp: datetime) -> int:
+    day = stamp.date()
+    if (day.month == 12 and day.day >= 29) or (day.month == 1 and day.day <= 3):
+        return 1
+    if (day.month == 4 and day.day >= 29) or (day.month == 5 and day.day <= 5):
+        return 2
+    if day.month == 8 and 13 <= day.day <= 16:
+        return 3
+    return 0
+
+
+def calendar_features(stamp: datetime, holidays: set[date]) -> list[float]:
+    hour = stamp.hour + stamp.minute / 60
+    weekday, doy, month = stamp.weekday(), stamp.timetuple().tm_yday, stamp.month
+    holiday = stamp.date() in holidays
+    eve = stamp.date() + timedelta(days=1) in holidays
+    special = special_period(stamp)
+    return [
+        math.sin(2 * math.pi * hour / 24), math.cos(2 * math.pi * hour / 24),
+        math.sin(2 * math.pi * weekday / 7), math.cos(2 * math.pi * weekday / 7),
+        1.0 if weekday >= 5 else 0.0, 1.0 if holiday else 0.0, 1.0 if eve else 0.0,
+        1.0 if special == 1 else 0.0, 1.0 if special == 2 else 0.0, 1.0 if special == 3 else 0.0,
+        math.sin(2 * math.pi * month / 12), math.cos(2 * math.pi * month / 12),
+        math.sin(2 * math.pi * doy / 365.25), math.cos(2 * math.pi * doy / 365.25),
+    ]
+
+
+def weather_features(weather: dict[str, float] | None) -> list[float]:
+    weather = weather or {}
+    temp, humidity = finite(weather.get("temperature_2m")), finite(weather.get("relative_humidity_2m"))
+    apparent, precip = finite(weather.get("apparent_temperature")), finite(weather.get("precipitation"))
+    wind, cloud = finite(weather.get("wind_speed_10m")), finite(weather.get("cloud_cover"))
+    solar = finite(weather.get("shortwave_radiation"))
+    t = temp if temp is not None else 18.0
+    rh = humidity if humidity is not None else 60.0
+    ap = apparent if apparent is not None else t
+    pr = precip if precip is not None else 0.0
+    wi = wind if wind is not None else 0.0
+    cl = cloud if cloud is not None else 50.0
+    sr = solar if solar is not None else 0.0
+    return [t, max(0.0, 18.0 - t), max(0.0, t - 24.0), rh / 100.0, ap,
+            pr, math.log1p(max(0.0, pr)), wi, cl / 100.0, math.log1p(max(0.0, sr)),
+            1.0 if temp is not None else 0.0, 1.0 if humidity is not None else 0.0,
+            1.0 if solar is not None else 0.0]
+
+
+def lookup_weather(weather_map: dict[datetime, dict[str, float]], stamp: datetime) -> dict[str, float] | None:
+    return weather_map.get(stamp.replace(minute=0, second=0, microsecond=0))
+
+
+def series_features(stamp: datetime, series: dict[datetime, float],
+                    weather: dict[str, float] | None, holidays: set[date]) -> list[float] | None:
+    lag24, lag168 = series.get(stamp - timedelta(hours=24)), series.get(stamp - timedelta(hours=168))
+    lag336 = series.get(stamp - timedelta(hours=336))
+    if lag24 is None or lag168 is None:
+        return None
+    lag_blend = lag168 * 0.75 + lag24 * 0.25
+    return calendar_features(stamp, holidays) + [
+        lag24, lag168, lag336 if lag336 is not None else lag168,
+        lag_blend, lag24 - lag168, (lag24 / lag168 if lag168 else 1.0),
+    ] + weather_features(weather)
+
+
+def calendar_profile(samples: list[dict]) -> dict:
+    buckets: dict[str, list[float]] = defaultdict(list)
+    weekday_buckets: dict[str, list[float]] = defaultdict(list)
+    hour_buckets: dict[str, list[float]] = defaultdict(list)
+    for row in samples:
+        stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
+        if stamp is None or value is None:
+            continue
+        day_type = "holiday" if row.get("holiday") else ("weekend" if stamp.weekday() >= 5 else "weekday")
+        buckets[f"{stamp.month}|{day_type}|{stamp.hour}"].append(value)
+        weekday_buckets[f"{stamp.weekday()}|{stamp.hour}"].append(value)
+        hour_buckets[str(stamp.hour)].append(value)
+    return {
+        "monthDayHour": {key: float(statistics.median(values)) for key, values in buckets.items()},
+        "weekdayHour": {key: float(statistics.median(values)) for key, values in weekday_buckets.items()},
+        "hour": {key: float(statistics.median(values)) for key, values in hour_buckets.items()},
+        "overall": float(statistics.median([float(row["demand"]) for row in samples])) if samples else 0.0,
+    }
+
+
+def calendar_predict(model: dict, stamp: datetime, holidays: set[date]) -> float:
+    day_type = "holiday" if stamp.date() in holidays else ("weekend" if stamp.weekday() >= 5 else "weekday")
+    keys = (f"{stamp.month}|{day_type}|{stamp.hour}", f"{stamp.weekday()}|{stamp.hour}", str(stamp.hour))
+    for key, bucket in ((keys[0], model["monthDayHour"]), (keys[1], model["weekdayHour"]), (keys[2], model["hour"])):
+        if key in bucket:
+            return max(0.0, float(bucket[key]))
+    return max(0.0, float(model.get("overall", 0.0)))
+
+
+def lag_predict(series: dict[datetime, float], stamp: datetime, fallback: float) -> float:
+    lag24, lag168 = series.get(stamp - timedelta(hours=24)), series.get(stamp - timedelta(hours=168))
+    lag336 = series.get(stamp - timedelta(hours=336))
+    available = []
+    if lag24 is not None:
+        available.append((0.20, lag24))
+    if lag168 is not None:
+        available.append((0.60, lag168))
+    if lag336 is not None:
+        available.append((0.20, lag336))
+    if not available:
+        return fallback
+    total = sum(weight for weight, _ in available)
+    return max(0.0, sum(weight * value for weight, value in available) / total)
+
+
+def solve_linear(matrix: list[list[float]], vector: list[float]) -> list[float]:
+    n = len(vector)
+    augmented = [matrix[i][:] + [vector[i]] for i in range(n)]
+    for col in range(n):
+        pivot = max(range(col, n), key=lambda row: abs(augmented[row][col]))
+        if abs(augmented[pivot][col]) < 1e-10:
+            augmented[pivot][col] = 1e-10
+        if pivot != col:
+            augmented[col], augmented[pivot] = augmented[pivot], augmented[col]
+        divisor = augmented[col][col]
+        for j in range(col, n + 1):
+            augmented[col][j] /= divisor
+        for row in range(n):
+            if row == col:
+                continue
+            factor = augmented[row][col]
+            if factor == 0:
+                continue
+            for j in range(col, n + 1):
+                augmented[row][j] -= factor * augmented[col][j]
+    return [augmented[i][n] for i in range(n)]
+
+
+def fit_ridge(samples: list[dict], demand_map: dict[datetime, float],
+              weather_map: dict[datetime, dict[str, float]], holidays: set[date]) -> dict | None:
+    x_rows, targets = [], []
+    for row in samples:
+        stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
+        if stamp is None or value is None:
+            continue
+        vector = series_features(stamp, demand_map, lookup_weather(weather_map, stamp), holidays)
+        if vector is not None:
+            x_rows.append(vector); targets.append(value)
+    if len(x_rows) < 96:
+        return None
+    width = len(x_rows[0])
+    means = [sum(row[i] for row in x_rows) / len(x_rows) for i in range(width)]
+    scales = []
+    for i in range(width):
+        variance = sum((row[i] - means[i]) ** 2 for row in x_rows) / max(1, len(x_rows) - 1)
+        scales.append(math.sqrt(variance) if variance > 1e-9 else 1.0)
+    target_mean = sum(targets) / len(targets)
+    target_variance = sum((value - target_mean) ** 2 for value in targets) / max(1, len(targets) - 1)
+    target_scale = math.sqrt(target_variance) if target_variance > 1e-9 else 1.0
+    normal, rhs = [[0.0] * width for _ in range(width)], [0.0] * width
+    for row, target in zip(x_rows, targets):
+        z = [(row[i] - means[i]) / scales[i] for i in range(width)]
+        y = (target - target_mean) / target_scale
+        for i in range(width):
+            rhs[i] += z[i] * y
+            for j in range(i, width):
+                normal[i][j] += z[i] * z[j]
+    ridge = max(2.0, len(x_rows) * 0.002)
+    for i in range(width):
+        for j in range(i):
+            normal[i][j] = normal[j][i]
+        normal[i][i] += ridge
+    coefficients = solve_linear(normal, rhs)
+    return {"means": means, "scales": scales, "targetMean": target_mean,
+            "targetScale": target_scale, "coefficients": coefficients,
+            "trainingSamples": len(x_rows)}
+
+
+def ridge_predict(model: dict | None, stamp: datetime, series: dict[datetime, float],
+                  weather: dict[str, float] | None, holidays: set[date], fallback: float) -> float:
+    if not model:
+        return fallback
+    vector = series_features(stamp, series, weather, holidays)
+    if vector is None:
+        return fallback
+    z = [(vector[i] - model["means"][i]) / model["scales"][i] for i in range(len(vector))]
+    predicted_z = sum(z[i] * model["coefficients"][i] for i in range(len(z)))
+    return max(0.0, model["targetMean"] + model["targetScale"] * predicted_z)
+
+
+def weighted_errors(errors_by_model: dict[str, list[float]]) -> dict[str, float]:
+    usable = {name: statistics.mean(values) for name, values in errors_by_model.items() if values}
+    if not usable:
+        return {"calendar": 0.45, "lag": 0.35, "ridge": 0.20}
+    inverse = {name: 1.0 / max(0.5, float(error)) for name, error in usable.items()}
+    total = sum(inverse.values())
+    weights = {name: inverse.get(name, 0.0) / total for name in MODEL_NAMES}
+    weights = {name: max(0.05, min(0.80, value)) for name, value in weights.items()}
+    norm = sum(weights.values())
+    return {name: weights[name] / norm for name in MODEL_NAMES}
+
+
+def metrics(actuals: list[float], predictions: list[float]) -> dict:
+    errors = [abs(a - p) for a, p in zip(actuals, predictions)]
+    pct = [e / a * 100 for a, e in zip(actuals, errors) if a > 0]
+    return {"mae": round(mean_or_none(errors), 3) if errors else None,
+            "rmse": round(math.sqrt(statistics.mean([e * e for e in errors])), 3) if errors else None,
+            "mape": round(mean_or_none(pct), 3) if pct else None,
+            "errorP80": round(percentile(errors, 0.80), 3) if errors else None,
+            "samples": len(errors)}
+
+
+def fit_candidates(samples: list[dict], area_weather: dict[datetime, dict[str, float]],
+                   holidays: set[date]) -> tuple[dict, dict | None, dict[datetime, float]]:
+    demand_map: dict[datetime, float] = {}
+    for row in samples:
+        stamp, value = parse_dt(row.get("time")), finite(row.get("demand"))
+        if stamp is not None and value is not None:
+            demand_map[stamp.replace(minute=0, second=0, microsecond=0)] = value
+    calendar = calendar_profile([{**row, "holiday": (parse_dt(row.get("time")).date() in holidays)}
+                                 for row in samples if parse_dt(row.get("time"))])
+    return calendar, fit_ridge(samples, demand_map, area_weather, holidays), demand_map
+
+
+def predict_path(start: datetime, horizon: int, weather_map: dict[datetime, dict[str, float]],
+                 holidays: set[date], calendar_model: dict, ridge_model: dict | None,
+                 demand_map: dict[datetime, float]) -> dict[str, list[float]]:
+    candidates = {name: dict(demand_map) for name in MODEL_NAMES}
+    outputs = {name: [] for name in MODEL_NAMES}
+    for step in range(horizon):
+        stamp = start + timedelta(hours=step)
+        weather = lookup_weather(weather_map, stamp)
+        cal = calendar_predict(calendar_model, stamp, holidays)
+        for name in MODEL_NAMES:
+            series = candidates[name]
+            if name == "calendar":
+                pred = cal
+            elif name == "lag":
+                pred = lag_predict(series, stamp, cal)
+            else:
+                pred = ridge_predict(ridge_model, stamp, series, weather, holidays, cal)
+            outputs[name].append(pred)
+            series[stamp] = pred
+    return outputs
+
+
+def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, float]],
+                     now: datetime) -> dict:
+    stamps = [parse_dt(row.get("time")) for row in samples]
+    valid_stamps = [stamp for stamp in stamps if stamp is not None]
+    if len(valid_stamps) < 24 * 16:
+        return {"status": "insufficient-history", "folds": 0, "samples": 0,
+                "mae": None, "mape": None, "rmse": None, "errorP80": None,
+                "candidateMetrics": {}, "byHorizon": {}}
+    latest, earliest = max(valid_stamps), min(valid_stamps)
+    first_origin = max(earliest + timedelta(days=14), latest - timedelta(days=98))
+    last_origin = latest.replace(hour=0, minute=0) - timedelta(hours=72)
+    origin_days = []
+    cursor = first_origin.replace(hour=0, minute=0)
+    while cursor <= last_origin:
+        origin_days.append(cursor)
+        cursor += timedelta(days=7)
+    if last_origin >= first_origin and (not origin_days or last_origin - origin_days[-1] >= timedelta(days=5)):
+        origin_days.append(last_origin)
+    origin_days = origin_days[-12:]
+    rows_by_stamp = {parse_dt(row["time"]): row for row in samples if parse_dt(row.get("time")) is not None}
+    holidays = holiday_calendar(earliest.date(), latest.date() + timedelta(days=5))
+    folds = []
+    for origin in origin_days:
+        train = [row for row in samples if (stamp := parse_dt(row.get("time"))) is not None and stamp < origin]
+        if len(train) < 240:
+            continue
+        actuals = {}
+        for step in range(FORECAST_HOURS):
+            stamp = origin + timedelta(hours=step)
+            row = rows_by_stamp.get(stamp)
+            if row is not None and finite(row.get("demand")) is not None:
+                actuals[stamp_text(stamp)] = float(row["demand"])
+        if len(actuals) < 48:
+            continue
+        cal, ridge, demand_map = fit_candidates(train, weather_map, holidays)
+        predictions = predict_path(origin, FORECAST_HOURS, weather_map, holidays, cal, ridge, demand_map)
+        folds.append({"origin": stamp_text(origin), "actuals": actuals,
+                      "predictions": {name: {stamp_text(origin + timedelta(hours=i)): value
+                                             for i, value in enumerate(predictions[name])}
+                                      for name in MODEL_NAMES}})
+    if not folds:
+        return {"status": "insufficient-history", "folds": 0, "samples": 0,
+                "mae": None, "mape": None, "rmse": None, "errorP80": None,
+                "candidateMetrics": {}, "byHorizon": {}}
+
+    candidate_errors = {name: [] for name in MODEL_NAMES}
+    candidate_metrics = {}
+    for name in MODEL_NAMES:
+        actuals, predictions = [], []
+        for fold in folds:
+            for key, actual in fold["actuals"].items():
+                prediction = fold["predictions"][name].get(key)
+                if prediction is not None:
+                    actuals.append(actual); predictions.append(prediction)
+                    candidate_errors[name].append(abs(actual - prediction))
+        candidate_metrics[name] = metrics(actuals, predictions)
+    production_weights = weighted_errors(candidate_errors)
+
+    actual_all, ensemble_all, baseline_all = [], [], []
+    horizon_actual = {key: [] for key in ("1-24h", "25-48h", "49-72h")}
+    horizon_pred = {key: [] for key in ("1-24h", "25-48h", "49-72h")}
+    for fold_index, fold in enumerate(folds):
+        other_errors = {name: [] for name in MODEL_NAMES}
+        for other_index, other in enumerate(folds):
+            if other_index == fold_index:
+                continue
+            for key, actual in other["actuals"].items():
+                for name in MODEL_NAMES:
+                    prediction = other["predictions"][name].get(key)
+                    if prediction is not None:
+                        other_errors[name].append(abs(actual - prediction))
+        weights = weighted_errors(other_errors) if any(other_errors.values()) else {
+            "calendar": 0.45, "lag": 0.35, "ridge": 0.20}
+        origin = parse_dt(fold["origin"])
+        for key, actual in fold["actuals"].items():
+            stamp = parse_dt(key)
+            if not stamp or not origin:
+                continue
+            values = {name: fold["predictions"][name].get(key) for name in MODEL_NAMES}
+            available = {name: value for name, value in values.items() if value is not None}
+            local_weights = {name: weights[name] for name in available}
+            norm = sum(local_weights.values()) or 1.0
+            prediction = sum(local_weights[name] * available[name] for name in available) / norm
+            actual_all.append(actual); ensemble_all.append(prediction)
+            baseline_all.append(values["calendar"] if values["calendar"] is not None else prediction)
+            horizon = int((stamp - origin).total_seconds() // 3600) + 1
+            bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
+            horizon_actual[bucket].append(actual); horizon_pred[bucket].append(prediction)
+    result = metrics(actual_all, ensemble_all)
+    baseline = metrics(actual_all, baseline_all)
+    result.update({
+        "status": "validated", "folds": len(folds), "baselineMae": baseline["mae"],
+        "candidateMetrics": candidate_metrics, "ensembleWeights": production_weights,
+        "bestModel": min((name for name in MODEL_NAMES if candidate_metrics[name]["mae"] is not None),
+                         key=lambda name: candidate_metrics[name]["mae"], default="calendar"),
+        "byHorizon": {key: metrics(horizon_actual[key], horizon_pred[key]) for key in horizon_actual},
+        "foldOrigins": [fold["origin"] for fold in folds],
+        "evaluation": "rolling-origin 72h · cross-fitted ensemble weights",
+    })
+    return result
+
+
+def future_weather_by_area(weather_payload: dict, area: str, now: datetime) -> dict[datetime, dict[str, float]]:
+    regions = weather_payload.get("regions", []) if isinstance(weather_payload, dict) else []
+    region = next((row for row in regions if isinstance(row, dict) and row.get("area") == area), None)
+    if not region:
+        return {}
+    models = region.get("sources", {}).get("open_meteo", {}).get("models", {})
+    if not isinstance(models, dict):
+        return {}
+    collected: dict[datetime, dict[str, list[float]]] = defaultdict(lambda: defaultdict(list))
+    for model in models.values():
+        if not isinstance(model, dict) or model.get("status") != "ok":
+            continue
+        for row in model.get("hourly", []) if isinstance(model.get("hourly"), list) else []:
+            if not isinstance(row, dict):
+                continue
+            stamp = parse_dt(row.get("time"))
+            if stamp is None or stamp <= now.replace(tzinfo=None):
+                continue
+            stamp = stamp.replace(minute=0, second=0, microsecond=0)
+            for field in WEATHER_FIELDS + ("precipitation_probability",):
+                value = finite(row.get(field))
+                if value is not None:
+                    collected[stamp][field].append(value)
+    result = {}
+    for stamp, fields in collected.items():
+        result[stamp] = {field: float(statistics.median(values)) for field, values in fields.items() if values}
+        result[stamp]["weatherModels"] = len(fields.get("temperature_2m", []))
+    return result
+
+
+def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime, dict[str, float]],
+                  weather_payload: dict, now: datetime) -> dict:
+    if not samples:
+        return {"area": area, "status": "partial", "history": [], "historyDays": 0,
+                "historyHours": 0, "forecasts": [], "forecastHours": 0, "confidence": "low",
+                "validation": {"status": "insufficient-history", "mae": None, "mape": None, "rmse": None, "samples": 0}}
+    all_stamps = [parse_dt(row["time"]) for row in samples if parse_dt(row.get("time")) is not None]
+    min_date, max_date = min(all_stamps).date(), max(all_stamps).date()
+    holidays = holiday_calendar(min_date - timedelta(days=3), max_date + timedelta(days=5))
+    validation = rolling_backtest(samples, weather_history, now)
+    weights = validation.get("ensembleWeights") or {"calendar": 0.45, "lag": 0.35, "ridge": 0.20}
+    calendar_model, ridge_model, demand_map = fit_candidates(samples, weather_history, holidays)
+    start = now.replace(tzinfo=None, minute=0, second=0, microsecond=0) + timedelta(hours=1)
+    weather_future = future_weather_by_area(weather_payload, area, now)
+    series_by_model = {name: dict(demand_map) for name in MODEL_NAMES}
+    forecasts = []
+    for step in range(FORECAST_HOURS):
+        stamp = start + timedelta(hours=step)
+        weather = weather_future.get(stamp)
+        cal = calendar_predict(calendar_model, stamp, holidays)
+        candidates = {
+            "calendar": cal,
+            "lag": lag_predict(series_by_model["lag"], stamp, cal),
+            "ridge": ridge_predict(ridge_model, stamp, series_by_model["ridge"], weather, holidays, cal),
+        }
+        prediction = sum(weights.get(name, 0.0) * candidates[name] for name in MODEL_NAMES)
+        if not math.isfinite(prediction):
+            prediction = cal
+        prediction = max(0.0, prediction)
+        for name in MODEL_NAMES:
+            series_by_model[name][stamp] = max(0.0, candidates[name])
+        horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
+        horizon_metrics = validation.get("byHorizon", {}).get(horizon_key, {})
+        error = finite(horizon_metrics.get("errorP80"))
+        if error is None:
+            error = max(prediction * 0.06, 8.0)
+        else:
+            error = max(error * (1.0 + step / 300.0), prediction * 0.015)
+        forecasts.append({
+            "time": stamp_text(stamp), "predictedDemand": round(prediction, 2),
+            "lowerBound": round(max(0.0, prediction - error), 2), "upperBound": round(prediction + error, 2),
+            "temperature": round(weather["temperature_2m"], 1) if weather and finite(weather.get("temperature_2m")) is not None else None,
+            "relativeHumidity": round(weather["relative_humidity_2m"], 1) if weather and finite(weather.get("relative_humidity_2m")) is not None else None,
+            "apparentTemperature": round(weather["apparent_temperature"], 1) if weather and finite(weather.get("apparent_temperature")) is not None else None,
+            "precipitationProbability": finite(weather.get("precipitation_probability")) if weather else None,
+            "precipitation": finite(weather.get("precipitation")) if weather else None,
+            "windSpeed": finite(weather.get("wind_speed_10m")) if weather else None,
+            "cloudCover": finite(weather.get("cloud_cover")) if weather else None,
+            "shortwaveRadiation": finite(weather.get("shortwave_radiation")) if weather else None,
+            "weatherModels": int(weather.get("weatherModels", 0)) if weather else 0,
+            "modelCandidates": {name: round(value, 2) for name, value in candidates.items()},
+        })
+    peak = max(forecasts, key=lambda row: row["predictedDemand"])
+    low = min(forecasts, key=lambda row: row["predictedDemand"])
+    history_days = len({row["date"] for row in samples})
+    weather_days = len({stamp.date() for stamp in weather_history})
+    weather_training = sum(1 for row in samples if (stamp := parse_dt(row["time"])) in weather_history)
+    mape, folds = finite(validation.get("mape")), int(validation.get("folds") or 0)
+    if history_days >= 180 and folds >= 8 and mape is not None and mape < 3.5:
+        confidence = "high"
+    elif history_days >= 60 and folds >= 5 and mape is not None and mape < 5.0:
+        confidence = "medium"
+    else:
+        confidence = "low"
+    future_weather_count = sum(row["temperature"] is not None for row in forecasts)
+    warnings = []
+    if history_days < 90:
+        warnings.append(f"需要履歴が{history_days}日分。季節性の学習には90日以上が目安")
+    if validation.get("status") != "validated":
+        warnings.append("時系列検証に必要な履歴が不足。検証指標は未確定")
+    if future_weather_count < FORECAST_HOURS:
+        warnings.append(f"気温予報が{future_weather_count}/{FORECAST_HOURS}時間分")
+    if ridge_model is None:
+        warnings.append("ラグ付き回帰の学習件数が不足し、回帰候補は暦・ラグ基準値へフォールバック")
+    return {
+        "area": area, "status": "ok", "lastActualTime": samples[-1]["time"],
+        "lastActualDemand": samples[-1]["demand"],
+        "history": [{"time": row["time"], "demand": row["demand"]} for row in samples[-48:]],
+        "historyDays": history_days, "historyHours": len(samples), "weatherHistoryDays": weather_days,
+        "weatherTrainingDays": len({parse_dt(row["time"]).date() for row in samples if parse_dt(row["time"]) in weather_history}),
+        "weatherTrainingSamples": weather_training, "weatherCalibrated": weather_training >= 240,
+        "heatingSensitivity": None, "coolingSensitivity": None, "trendAdjustmentPercent": 0.0,
+        "validation": validation, "confidence": confidence, "modelWeights": weights,
+        "bestModel": validation.get("bestModel"), "forecastHours": len(forecasts),
+        "peak": peak, "minimum": low, "warning": " / ".join(warnings) or None, "forecasts": forecasts,
+    }
+
+
+def build_forecast(demand: dict[str, list[dict]], weather_maps: dict[str, dict[datetime, dict[str, float]]],
+                   weather_payload: dict, weather_meta: dict, now: datetime) -> dict:
+    outputs, national_by_time = [], defaultdict(list)
+    for area in AREAS:
+        output = forecast_area(area, demand.get(area, []), weather_maps.get(area, {}), weather_payload, now)
+        outputs.append(output)
+        for row in output.get("forecasts", []):
+            national_by_time[row["time"]].append(row["predictedDemand"])
+    national = [{"time": key, "predictedDemand": round(sum(values), 2), "areaCount": len(values)}
+                for key, values in sorted(national_by_time.items()) if len(values) == len(AREAS)]
+    all_forecasts = [row for area in outputs for row in area.get("forecasts", [])]
+    return {
+        "schemaVersion": 1, "generatedAt": now.isoformat(timespec="seconds"), "unit": "万kW",
+        "forecastStart": all_forecasts[0]["time"] if all_forecasts else None,
+        "forecastEnd": all_forecasts[-1]["time"] if all_forecasts else None,
+        "horizonHours": FORECAST_HOURS, "areas": outputs,
+        "areaStatus": [{"area": row["area"], "status": row["status"], "historyDays": row["historyDays"],
+                        "historyHours": row["historyHours"], "weatherCalibrated": row["weatherCalibrated"],
+                        "forecastHours": row["forecastHours"], "warning": row["warning"]} for row in outputs],
+        "national": national,
+        "summary": {
+            "areaCount": len(outputs), "availableAreaCount": sum(row["forecastHours"] == FORECAST_HOURS for row in outputs),
+            "weatherCalibratedAreaCount": sum(row["weatherCalibrated"] for row in outputs),
+            "totalForecastPoints": len(all_forecasts), "nationalForecastPoints": len(national),
+            "historyWeatherSource": weather_meta.get("source"),
+            "historyWeatherRange": {"start": weather_meta.get("rangeStart"), "end": weather_meta.get("rangeEnd")},
+            "historyWeatherUpdatedAt": weather_meta.get("updatedAt"), "demandHistoryRetentionDays": DEMAND_RETENTION_DAYS,
+        },
+        "model": {
+            "name": "calendar + lag ensemble + ridge weather regression",
+            "description": "Area-specific ensemble of calendar profile, lag-24/168/336 and regularized regression using demand lags, Japanese holidays, seasonality and ERA5 weather features. Weights are derived from leakage-safe rolling-origin backtests.",
+            "candidates": list(MODEL_NAMES), "weatherVariables": list(WEATHER_FIELDS),
+            "historicalWeatherSource": "Open-Meteo Historical Weather API · ERA5 hourly reanalysis",
+            "forecastWeatherSource": "Open-Meteo hourly model median per available model",
+            "validation": "rolling-origin 72h, cross-fitted candidate weights, 1-24/25-48/49-72h error metrics",
+            "limits": [
+                "独自の参考予測であり、一般送配電事業者・OCCTOの公式需要予測ではありません。",
+                "需要実績の3年保存は本機能実装後の蓄積分から開始します。取得済み履歴がない期間を推定・捏造しません。",
+                "過去の電力履歴は利用可能なアーカイブ範囲に依存します。長期間の信頼度は履歴蓄積後に上がります。",
+                "降水・風・湿度・日射は候補特徴量として検証し、改善しない変数があればモデルの有効性が指標に反映されます。",
+                "供給力・予備率・発電量の予測には使用しません。",
+            ],
+        },
+    }
+
+
+def self_test() -> None:
+    now = datetime(2026, 12, 26, 14, 30)
+    start = now.replace(hour=0, minute=0) - timedelta(days=180)
+    dates = holiday_calendar(start.date(), now.date() + timedelta(days=4))
+    samples, series, weather = [], {}, {}
+    stamp = start
+    while stamp < now.replace(hour=0, minute=0):
+        temp = 12 + 12 * math.sin(2 * math.pi * (stamp.timetuple().tm_yday - 110) / 365) + 5 * math.sin(2 * math.pi * (stamp.hour - 8) / 24)
+        rh = 58 + 22 * math.sin(2 * math.pi * stamp.hour / 24)
+        wx = {"temperature_2m": temp, "relative_humidity_2m": rh, "apparent_temperature": temp - 1.2,
+              "precipitation": 0.2 if stamp.weekday() == 2 else 0, "wind_speed_10m": 3.0, "cloud_cover": 42.0,
+              "shortwave_radiation": max(0, 500 * math.sin(math.pi * (stamp.hour - 6) / 12))}
+        weather[stamp] = wx
+        prev24, prev168 = series.get(stamp - timedelta(hours=24), 1000.0), series.get(stamp - timedelta(hours=168), 1000.0)
+        demand = 1000 + 100 * math.sin(2 * math.pi * stamp.hour / 24) + 40 * math.sin(2 * math.pi * stamp.weekday() / 7)
+        demand += max(0, 18 - temp) * 4 + max(0, temp - 24) * 5 + (35 if stamp.date() in dates else 0)
+        demand += 0.14 * (prev24 - 1000) + 0.16 * (prev168 - 1000) + (12 if special_period(stamp) else 0)
+        series[stamp] = demand
+        samples.append({"time": stamp_text(stamp), "date": stamp.date().isoformat(), "demand": demand})
+        stamp += timedelta(hours=1)
+    holidays = holiday_calendar(start.date(), now.date() + timedelta(days=5))
+    cal, ridge, demand_map = fit_candidates(samples, weather, holidays)
+    assert len(cal["hour"]) == 24 and ridge is not None
+    predictions = predict_path(now.replace(hour=0) - timedelta(days=3), 72, weather, holidays, cal, ridge, demand_map)
+    assert all(len(predictions[name]) == 72 for name in MODEL_NAMES)
+    validation = rolling_backtest(samples, weather, now)
+    assert validation["status"] == "validated" and validation["folds"] >= 3
+    assert validation["samples"] > 0 and validation["mape"] is not None
+    assert set(validation["ensembleWeights"]) == set(MODEL_NAMES)
+    assert abs(sum(validation["ensembleWeights"].values()) - 1.0) < 1e-6
+    assert date(2026, 1, 1) in holiday_calendar(date(2026, 1, 1), date(2026, 1, 2))
+    print(f"[OK] forecast engine self-test: {validation['folds']} folds / {validation['samples']} samples / MAPE {validation['mape']}%")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--self-test", action="store_true")
+    args = parser.parse_args()
+    if args.self_test:
+        self_test()
+        return 0
+    now = now_jst()
+    demand = load_demand_series(now)
+    weather_payload = safe_json(ROOT / "weather.json", {})
+    if not isinstance(weather_payload, dict):
+        weather_payload = {}
+    weather_maps = weather_archive_maps()
+    weather_meta, weather_error = refresh_weather_history(weather_payload, demand, weather_maps, now)
+    forecast = build_forecast(demand, weather_maps, weather_payload, weather_meta, now)
+    if weather_error:
+        forecast["weatherHistoryWarning"] = weather_error
+        print(f"[WARN] weather history: {weather_error}")
+    write_json(ROOT / "demand_forecast.json", forecast)
+    print(f"[OK] demand forecast ensemble: {forecast['summary']['availableAreaCount']}/9 areas / "
+          f"{forecast['summary']['totalForecastPoints']} hours / "
+          f"weather calibrated {forecast['summary']['weatherCalibratedAreaCount']}/9 / "
+          f"national {forecast['summary']['nationalForecastPoints']} hours")
+    for row in forecast["areaStatus"]:
+        if row["warning"]:
+            print(f"[WARN] {row['area']}: {row['warning']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
