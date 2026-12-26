@@ -204,7 +204,13 @@ class OcctoDemandClient:
     def _post_action(
         self, fields: list[tuple[str, str]], action: str
     ) -> tuple[bytes, dict[str, str]]:
-        pairs = list(fields) + [
+        # The downloaded form includes empty action fields. Remove them before
+        # appending one authoritative action/sub-action pair; duplicate keys
+        # can make the server ignore the requested AJAX action.
+        pairs = [
+            (name, value) for name, value in fields
+            if name not in {"fwExtention.actionType", "fwExtention.actionSubType"}
+        ] + [
             ("fwExtention.actionType", "reference"),
             ("fwExtention.actionSubType", action),
         ]
