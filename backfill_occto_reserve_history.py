@@ -21,6 +21,7 @@ from typing import Any
 
 from fetch_occto_reserve import (
     ARCHIVE_DIR,
+    ALL_AREAS,
     DATA_TYPES,
     JST,
     archive_daily_records,
@@ -90,6 +91,34 @@ def write_state(path: Path, payload: dict[str, Any]) -> None:
 
 def request_key(start: date, end: date) -> str:
     return f"{start.isoformat()}_{end.isoformat()}"
+
+
+def validate_daily_shape(rows: list[dict[str, Any]], expected_dates: list[date]) -> None:
+    """Require one row per area and half-hour interval for every requested day."""
+    expected_times = {
+        f"{minute // 60:02d}:{minute % 60:02d}"
+        for minute in range(30, 1441, 30)
+    }
+    rows_by_day: dict[str, list[dict[str, Any]]] = {}
+    for row in rows:
+        rows_by_day.setdefault(str(row.get("targetDate", "")), []).append(row)
+    for expected_day in expected_dates:
+        day_text = expected_day.isoformat()
+        day_rows = rows_by_day.get(day_text, [])
+        areas = {str(row.get("area", "")) for row in day_rows}
+        times = {str(row.get("time", "")) for row in day_rows}
+        pairs = {(str(row.get("area", "")), str(row.get("time", ""))) for row in day_rows}
+        if (
+            len(day_rows) != len(ALL_AREAS) * 48
+            or areas != set(ALL_AREAS)
+            or times != expected_times
+            or len(pairs) != len(ALL_AREAS) * 48
+        ):
+            raise RuntimeError(
+                f"{day_text}: 30分値の完全性チェック失敗 "
+                f"(rows={len(day_rows)}/480, areas={len(areas)}/10, "
+                f"intervals={len(times)}/48, unique area×time={len(pairs)}/480)"
+            )
 
 
 def archived_day(day: date, archive_dir: Path = ARCHIVE_DIR) -> bool:
@@ -208,6 +237,10 @@ def run_backfill(
                     f"CSVの対象日が不足しています（{len(missing_dates)}/{expected_days}日、"
                     f"例: {', '.join(missing_dates[:5])}）。不完全な月は完了扱いにしません"
                 )
+            validate_daily_shape(
+                in_range_rows,
+                [window_start + timedelta(days=offset) for offset in range(expected_days)],
+            )
 
             archive_meta = {
                 "updated": requested_at,
@@ -312,7 +345,21 @@ def self_test() -> None:
         (date(2025, 6, 1), date(2025, 6, 2)),
     ]
     assert all((end - start).days + 1 <= 31 for start, end in windows)
-    print("[OK] OCCTO monthly backfill self-test (fiscal-year floor / <=31-day chunks / month boundaries)")
+    sample_times = [
+        f"{minute // 60:02d}:{minute % 60:02d}"
+        for minute in range(30, 1441, 30)
+    ]
+    complete_day = [
+        {"targetDate": "2025-04-01", "area": area, "time": time_label}
+        for area in ALL_AREAS for time_label in sample_times
+    ]
+    validate_daily_shape(complete_day, [date(2025, 4, 1)])
+    try:
+        validate_daily_shape(complete_day[:-1], [date(2025, 4, 1)])
+        raise AssertionError("欠落した30分コマを検出できませんでした")
+    except RuntimeError:
+        pass
+    print("[OK] OCCTO monthly backfill self-test (fiscal-year floor / <=31-day chunks / 480 rows per day)")
 
 
 def main() -> int:
