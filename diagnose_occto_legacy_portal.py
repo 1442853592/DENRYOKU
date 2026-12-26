@@ -66,6 +66,56 @@ def main():
     print("[COOKIES]", s.cookies.get_dict())
     parser = Inspect()
     parser.feed(r.text)
+
+    # Reproduce the public page's own sdAjax.sendRequest() call to MENU_show.
+    form_data = {
+        item["name"]: item.get("value", "")
+        for item in parser.inputs
+        if item.get("name") and item["name"] != "menuLogoutLabel"
+    }
+    menu_url = BASE + "/public/dfw/RP11/OCCTO/SD/MENU_show"
+    try:
+        menu_response = s.post(
+            menu_url,
+            data=form_data,
+            headers={
+                "Accept": "application/json, text/javascript, */*; q=0.01",
+                "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8",
+                "X-Requested-With": "XMLHttpRequest",
+                "sdReqType": "AJAX",
+                "Origin": BASE,
+                "Referer": r.url,
+            },
+            timeout=35,
+        )
+        print("[MENU_SHOW_STATUS]", menu_response.status_code)
+        print("[MENU_SHOW_TYPE]", menu_response.headers.get("Content-Type"))
+        print("[MENU_SHOW_BYTES]", len(menu_response.content))
+        print("[MENU_SHOW_HEAD]", menu_response.text[:3000])
+        try:
+            menu_json = menu_response.json()
+            biz_root = (menu_json.get("root") or {}).get("bizRoot") or {}
+            def flatten_menu(node, parent=""):
+                results = []
+                for i, child in enumerate(node.get("children") or [], 1):
+                    path = parent + "/" + str(i)
+                    results.append({
+                        "path": path,
+                        "text": child.get("text"),
+                        "menuId": child.get("menuId"),
+                        "prgId": child.get("prgId"),
+                        "prgBrh": child.get("prgBrh"),
+                        "menuOutSideLink": child.get("menuOutSideLink"),
+                        "children": len(child.get("children") or []),
+                    })
+                    results.extend(flatten_menu(child, path))
+                return results
+            print("[MENU_TREE]", flatten_menu(biz_root)[:400])
+        except Exception as exc:
+            print("[MENU_JSON_ERROR]", repr(exc))
+    except Exception as exc:
+        print("[MENU_SHOW_ERROR]", repr(exc))
+
     print("[FORMS]", parser.forms[:10])
     print("[INPUTS]", parser.inputs[:60])
     print("[INTERACTIVE_NODES]", parser.nodes[:180])
