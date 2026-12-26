@@ -368,6 +368,17 @@ def special_period(stamp: datetime) -> int:
     return 0
 
 
+def forecast_regime(stamp: datetime, weather: dict[str, float] | None, holidays: set[date]) -> str:
+    if stamp.date() in holidays or stamp.date() + timedelta(days=1) in holidays:
+        return "holiday"
+    temperature = finite((weather or {}).get("temperature_2m"))
+    if temperature is not None and temperature <= 8.0:
+        return "cold"
+    if temperature is not None and temperature >= 25.0:
+        return "hot"
+    return "normal"
+
+
 def calendar_features(stamp: datetime, holidays: set[date]) -> list[float]:
     hour = stamp.hour + stamp.minute / 60
     weekday, doy, month = stamp.weekday(), stamp.timetuple().tm_yday, stamp.month
@@ -787,6 +798,10 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
         bucket: {name: [] for name in MODEL_NAMES}
         for bucket in ("1-24h", "25-48h", "49-72h")
     }
+    candidate_errors_by_regime = {
+        regime: {name: [] for name in MODEL_NAMES}
+        for regime in ("normal", "cold", "hot", "holiday")
+    }
     candidate_metrics = {}
     for name in MODEL_NAMES:
         actuals, predictions = [], []
@@ -802,6 +817,8 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
                 horizon = int((stamp - origin).total_seconds() // 3600) + 1
                 bucket = "1-24h" if horizon <= 24 else ("25-48h" if horizon <= 48 else "49-72h")
                 candidate_errors_by_horizon[bucket][name].append(abs(actual - prediction))
+                regime = forecast_regime(stamp, lookup_weather(weather_map, stamp), holidays)
+                candidate_errors_by_regime[regime][name].append(abs(actual - prediction))
         candidate_metrics[name] = metrics(actuals, predictions)
 
     long_weights = weighted_errors(candidate_errors)
@@ -847,6 +864,12 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
         total = sum(blended.values()) or 1.0
         weights_by_horizon[bucket] = {name: value / total for name, value in blended.items()}
 
+    weights_by_regime = {
+        regime: weighted_errors(errors)
+        for regime, errors in candidate_errors_by_regime.items()
+        if sum(len(values) for values in errors.values()) >= 48
+    }
+
     # Strict forward meta-validation: each fold is blended only with errors from
     # earlier folds. It never uses a later holdout to tune an earlier prediction.
     actual_all, ensemble_all, baseline_all = [], [], []
@@ -888,6 +911,9 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
         "status": "validated", "folds": len(folds), "baselineMae": baseline["mae"],
         "candidateMetrics": candidate_metrics, "ensembleWeights": production_weights,
         "recentWeights": recent_weights, "weightsByHorizon": weights_by_horizon,
+        "weightsByRegime": weights_by_regime,
+        "regimeSampleCounts": {regime: sum(len(values) for values in errors.values())
+                               for regime, errors in candidate_errors_by_regime.items()},
         "distributionShiftDetected": shift_detected, "recentVsLongErrorRatio": round(shift_ratio, 3),
         "recentWeightShare": round(recent_share, 3),
         "bestModel": min(MODEL_NAMES, key=lambda name: candidate_metrics[name]["mae"]
@@ -962,7 +988,16 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
             "haida": haida_predict(haida_model, stamp, weather, holidays, cal),
         }
         horizon_key = "1-24h" if step < 24 else ("25-48h" if step < 48 else "49-72h")
-        step_weights = weights_by_horizon.get(horizon_key, weights)
+        horizon_weights = weights_by_horizon.get(horizon_key, weights)
+        regime = forecast_regime(stamp, weather, holidays)
+        regime_weights = validation.get("weightsByRegime", {}).get(regime)
+        if regime_weights:
+            blended = {name: 0.5 * horizon_weights.get(name, 0.0) + 0.5 * regime_weights.get(name, 0.0)
+                       for name in MODEL_NAMES}
+            blend_total = sum(blended.values()) or 1.0
+            step_weights = {name: value / blend_total for name, value in blended.items()}
+        else:
+            step_weights = horizon_weights
         prediction = sum(step_weights.get(name, 0.0) * candidates[name] for name in MODEL_NAMES)
         if not math.isfinite(prediction):
             prediction = cal
@@ -1009,6 +1044,7 @@ def forecast_area(area: str, samples: list[dict], weather_history: dict[datetime
             "conformalError90": round(error, 2),
             "modelCandidates": {name: round(value, 2) for name, value in candidates.items()},
             "modelWeights": step_weights,
+            "modelRegime": regime,
         })
     peak = max(forecasts, key=lambda row: row["predictedDemand"])
     low = min(forecasts, key=lambda row: row["predictedDemand"])
