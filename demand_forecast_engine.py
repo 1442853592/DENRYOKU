@@ -1531,6 +1531,14 @@ def self_test() -> None:
     holidays = holiday_calendar(start.date(), now.date() + timedelta(days=5))
     cal, ridge, haida, demand_map = fit_candidates(samples, weather, holidays)
     assert len(cal["hour"]) == 24 and ridge is not None
+    assert ridge["featureCount"] > 60 and ridge["trainingSamples"] >= ridge["minimumSamples"]
+    latest_stamp = parse_dt(samples[-1]["time"])
+    causal_features = series_features(latest_stamp, demand_map, weather, holidays)
+    with_future_value = dict(demand_map)
+    with_future_value[latest_stamp + timedelta(hours=1)] = 99999.0
+    assert causal_features == series_features(latest_stamp, with_future_value, weather, holidays)
+    metric_check = metrics([100.0, 200.0], [110.0, 180.0])
+    assert metric_check["wape"] == 10.0 and metric_check["bias"] == -5.0
     assert haida["trainedHours"] == 24
     assert haida["trendForm"] in {"additive", "multiplicative"}
     assert set(haida["selectionMetrics"]) == {"additive", "multiplicative"}
@@ -1560,6 +1568,7 @@ def self_test() -> None:
     validation = rolling_backtest(samples, weather, now)
     assert validation["status"] == "validated" and validation["folds"] >= 3
     assert validation["samples"] > 0 and validation["mape"] is not None
+    assert validation["wape"] is not None and validation["bias"] is not None
     assert set(validation["ensembleWeights"]) == set(MODEL_NAMES)
     assert set(validation["weightsByHorizon"]) == {"1-24h", "25-48h", "49-72h"}
     assert abs(sum(validation["ensembleWeights"].values()) - 1.0) < 1e-6
