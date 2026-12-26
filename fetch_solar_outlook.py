@@ -824,6 +824,23 @@ def parse_tohoku_forecast_dates(text: str, today: date) -> list[date]:
     return dates
 
 
+
+def build_tohoku_forecast_mapping(
+    forecast_dates: list[date], status_tokens: list[str]
+) -> tuple[dict[date, dict[str, str]], bool]:
+    """Keep only dated columns that OCR actually read; never invent the unread slot."""
+    count = min(3, len(forecast_dates), len(status_tokens))
+    if count < 2:
+        raise RuntimeError(
+            f"東北の公式見通しを2日分以上読み取れません: "
+            f"dates={forecast_dates}, statuses={status_tokens}"
+        )
+    mapping = {
+        target: normalize_status(status)
+        for target, status in zip(forecast_dates[:count], status_tokens[:count])
+    }
+    return mapping, count < 3
+
 def parse_tohoku(today: date) -> dict[str, Any]:
     """Read Tohoku's official forecast GIF first, then fall back to its dated PDF notices."""
     page_url = "https://setsuden.nw.tohoku-epco.co.jp/graph.html"
@@ -911,7 +928,7 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
         dates = parse_tohoku_forecast_dates(date_text, today)
         tokens = all_status_tokens(row_text)
-        if len(dates) < 3 or len(tokens) < 3:
+        if len(dates) < 2 or len(tokens) < 2:
             best_text = max(ocr_candidates, key=score_ocr)
             date_text = best_text
             slash_dates = re.findall(r"(?<!\d)(\d{1,2})\s*/\s*(\d{1,2})(?!\d)", best_text)
@@ -919,21 +936,14 @@ def parse_tohoku(today: date) -> dict[str, Any]:
                 date_text += " " + " ".join(f"{month}月{day}日" for month, day in slash_dates)
             dates = parse_tohoku_forecast_dates(date_text, today)
             tokens = all_status_tokens(best_text)
-        if len(dates) < 3 or len(tokens) < 3:
-            raise RuntimeError(
-                f"公式見通し画像のOCR結果が不完全です: dates={dates}, statuses={tokens}, text={ocr[:700]!r}"
-            )
-        # The first three published forecast columns are the dashboard's
-        # today/tomorrow/day-after values. Preserve only dates in the near term.
-        mapping = {
-            target: normalize_status(status)
-            for target, status in zip(dates[:3], tokens[:3])
-        }
-        if not mapping:
-            raise RuntimeError("公式見通し画像から有効な日付付きデータを生成できません")
+        # Two correctly dated columns are more useful than reverting the whole
+        # area to an old PDF. Any unread third column is explicitly left
+        # unpublished by build_area_output; it is never inferred as "no control".
+        mapping, is_partial = build_tohoku_forecast_mapping(dates, tokens)
         updated = extract_labeled_update(html)
+        coverage = f"{len(mapping)}/3日分"
         print(
-            f"[OK] 東北: 公式GIF OCR {image_url} "
+            f"[OK] 東北: 公式GIF OCR {image_url} ({coverage}) "
             f"{ {key.isoformat(): value.get('status') for key, value in mapping.items()} }"
         )
         return {
@@ -943,8 +953,8 @@ def parse_tohoku(today: date) -> dict[str, Any]:
             "sourceUpdated": updated,
             "available": True,
             "forecast": mapping,
-            "fetchStatus": "ok",
-            "error": None,
+            "fetchStatus": "partial" if is_partial else "ok",
+            "error": "公式GIFから読み取れた日付分のみ表示。未読列は未掲載扱いです" if is_partial else None,
         }
     except Exception as exc:
         primary_errors.append(f"{type(exc).__name__}: {exc}")
@@ -1425,6 +1435,20 @@ def self_test() -> int:
     assert parse_tohoku_forecast_dates(same_day_ocr, date(2026, 12, 24)) == [
         date(2026, 12, 24), date(2026, 12, 25), date(2026, 12, 26)
     ]
+    partial_tohoku, partial_flag = build_tohoku_forecast_mapping(
+        [date(2026, 12, 26), date(2026, 12, 27), date(2026, 12, 28)],
+        ["－", "可能性あり"],
+    )
+    assert partial_flag is True
+    assert set(partial_tohoku) == {date(2026, 12, 26), date(2026, 12, 27)}
+    assert partial_tohoku[date(2026, 12, 26)]["kind"] == "none"
+    assert partial_tohoku[date(2026, 12, 27)]["kind"] == "possible"
+    try:
+        build_tohoku_forecast_mapping([date(2026, 12, 26)], ["－"])
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("one OCR column must not be treated as a complete Tohoku forecast")
 
     assert normalize_status("－")["kind"] == "none"
     assert normalize_status("ーー")["kind"] == "none"
