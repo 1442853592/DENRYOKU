@@ -1179,6 +1179,12 @@ jobs:
                   for horizon, horizon_weights in validation["weightsByHorizon"].items():
                       if set(horizon_weights) != {"calendar", "lag", "ridge", "haida"} or abs(sum(horizon_weights.values()) - 1.0) > 1e-5:
                           raise SystemExit(f"{area.get('area')}/{horizon}: 予測先別の配分合計が不正です")
+                  regime_weights = validation.get("weightsByRegime", {})
+                  if not isinstance(regime_weights, dict) or not set(regime_weights).issubset({"normal", "cold", "hot", "holiday"}):
+                      raise SystemExit(f"{area.get('area')}: 条件別のモデル配分が不正です")
+                  for regime, values in regime_weights.items():
+                      if set(values) != {"calendar", "lag", "ridge", "haida"} or abs(sum(values.values()) - 1.0) > 1e-5:
+                          raise SystemExit(f"{area.get('area')}/{regime}: 条件別の配分合計が不正です")
                   if any(row.get("errorP90") is None for row in validation["byHorizon"].values()):
                       raise SystemExit(f"{area.get('area')}: 90%目標の残差幅が未計算です")
               history = area.get("history")
