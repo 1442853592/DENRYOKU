@@ -166,6 +166,9 @@ class OcctoDemandClient:
             raise RuntimeError("OCCTOの需要実績ダウンロード画面からフォーム項目を取得できません")
         self.form_fields = parser.fields
         print("[INFO] OCCTO download form fields: " + ", ".join(name for name, _value in parser.fields))
+        focus = [(name, value) for name, value in parser.fields
+                 if any(token in name.lower() for token in ("jyyu", "area", "ajax", "request", "download", "transition", "tab"))]
+        print("[INFO] OCCTO selected form values: " + repr(focus))
 
     def _post_action(
         self, fields: list[tuple[str, str]], action: str
