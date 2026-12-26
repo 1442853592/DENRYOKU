@@ -1004,16 +1004,26 @@ def rolling_backtest(samples: list[dict], weather_map: dict[datetime, dict[str, 
     if len(valid_stamps) < 24 * 16:
         return empty
     latest, earliest = max(valid_stamps), min(valid_stamps)
-    first_origin = max(earliest + timedelta(days=14), latest - timedelta(days=98))
+    first_origin = earliest + timedelta(days=14)
     last_origin = latest.replace(hour=0, minute=0) - timedelta(hours=72)
     origin_days = []
-    cursor = first_origin.replace(hour=0, minute=0)
-    while cursor <= last_origin:
-        origin_days.append(cursor)
-        cursor += timedelta(days=7)
-    if last_origin >= first_origin and (not origin_days or last_origin - origin_days[-1] >= timedelta(days=5)):
-        origin_days.append(last_origin)
-    origin_days = origin_days[-12:]
+    if (latest - earliest).days >= 365:
+        # For long archives, score the model across multiple seasons as well
+        # as the recent month. Otherwise weights would mostly learn one season.
+        seasonal_and_recent_offsets = (330, 255, 180, 105, 45, 28, 21, 14, 7, 3)
+        for days_back in seasonal_and_recent_offsets:
+            candidate = latest.replace(hour=0, minute=0) - timedelta(days=days_back)
+            if first_origin <= candidate <= last_origin:
+                origin_days.append(candidate)
+    else:
+        # Retain weekly folds while the archive is still shorter than one year.
+        cursor = max(first_origin, latest - timedelta(days=98)).replace(hour=0, minute=0)
+        while cursor <= last_origin:
+            origin_days.append(cursor)
+            cursor += timedelta(days=7)
+        if last_origin >= first_origin and (not origin_days or last_origin - origin_days[-1] >= timedelta(days=5)):
+            origin_days.append(last_origin)
+    origin_days = sorted(set(origin_days))[-12:]
     rows_by_stamp = {parse_dt(row["time"]): row for row in samples if parse_dt(row.get("time")) is not None}
     holidays = holiday_calendar(earliest.date(), latest.date() + timedelta(days=5))
     folds = []
