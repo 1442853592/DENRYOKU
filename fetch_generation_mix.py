@@ -57,6 +57,7 @@ def has_fuel_mix_data(rows):
             return True
     return False
 
+
 def official_candidate_urls(area: str, now: datetime) -> list[tuple[str, str]]:
     """Official monthly fuel-mix CSV endpoints published by each TSO."""
     month = now.strftime("%Y%m")
@@ -111,8 +112,8 @@ def extract_source_updated(text: str) -> str | None:
         if not re.search(r"UPDATE|更新|公表", line, re.I):
             continue
         patterns = (
-            r"(20\\d{2})[/-](\\d{1,2})[/-](\\d{1,2})[^0-9]+(\\d{1,2}):(\\d{2})",
-            r"(20\\d{2})年\\s*(\\d{1,2})月\\s*(\\d{1,2})日\\s*(\\d{1,2})時\\s*(\\d{2})分?",
+            r"(20\d{2})[/-](\d{1,2})[/-](\d{1,2})[^0-9]+(\d{1,2}):(\d{2})",
+            r"(20\d{2})年\s*(\d{1,2})月\s*(\d{1,2})日\s*(\d{1,2})時\s*(\d{2})分?",
         )
         for pattern in patterns:
             match = re.search(pattern, line)
@@ -454,7 +455,7 @@ def main():
                     official_names.get(area, "一般送配電事業者公式")
                     + "・燃料種別需給実績CSV"
                     if source_type == "official"
-                    else "Japanese Electricity Market Data Hub（公式未対応エリアの代替CSV）"
+                    else "Japanese Electricity Market Data Hub（公式CSVとの比較用代替データ）"
                 )
                 warning_parts = []
                 if source_type != "official" and source_warning:
