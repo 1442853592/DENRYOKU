@@ -103,14 +103,39 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
     def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
         first = self.page.locator('#mainTabs .tab[data-view="overview"]')
+        self.page.evaluate("""() => {
+            window.__pgmMainTabKeyTrace = [];
+            document.addEventListener('keydown', event => {
+                if (event.target?.closest?.('#mainTabs .tab[data-view]')) {
+                    window.__pgmMainTabKeyTrace.push({
+                        key: event.key,
+                        target: event.target.closest('.tab[data-view]')?.dataset.view,
+                        defaultPrevented: event.defaultPrevented
+                    });
+                }
+            }, true);
+        }""")
         first.focus()
         first.press("ArrowRight")
         second = self.page.locator('#mainTabs .tab[data-view="demand-forecast"]')
-        self.assertEqual(second.get_attribute("aria-selected"), "true")
-        self.assertTrue(second.evaluate("(node) => document.activeElement === node"))
+        diagnostic = self.page.evaluate("""() => ({
+            trace: window.__pgmMainTabKeyTrace,
+            tabs: [...document.querySelectorAll('#mainTabs .tab[data-view]')].map(tab => ({
+                view: tab.dataset.view,
+                active: tab.classList.contains('active'),
+                selected: tab.getAttribute('aria-selected'),
+                keyboardBound: tab.dataset.keyboardBound,
+                focused: document.activeElement === tab,
+                visible: tab.getClientRects().length > 0
+            })),
+            activeView: document.querySelector('.view.active')?.id,
+            reorderMode: document.querySelector('#mainTabs')?.classList.contains('reorder-mode')
+        })""")
+        self.assertEqual(second.get_attribute("aria-selected"), "true", str(diagnostic))
+        self.assertTrue(second.evaluate("(node) => document.activeElement === node"), str(diagnostic))
         second.press("End")
         last = self.page.locator('#mainTabs .tab[data-view="advanced-monitor"]')
-        self.assertEqual(last.get_attribute("aria-selected"), "true")
+        self.assertEqual(last.get_attribute("aria-selected"), "true", str(diagnostic))
 
     def test_readability_and_motion_preferences_persist(self) -> None:
         maximum = self.page.locator('[data-readability-size="xxlarge"]')
