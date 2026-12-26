@@ -50,7 +50,7 @@ class DashboardBrowserSmoke(unittest.TestCase):
 
     def test_main_tabs_are_accessible_and_switch_all_views(self) -> None:
         tabs = self.page.locator("#mainTabs .tab[data-view]")
-        self.assertEqual(tabs.count(), 9, "the dashboard should expose nine main views")
+        self.assertEqual(tabs.count(), 10, "the dashboard should expose ten main views including demand forecast")
         self.assertEqual(self.page.locator('#mainTabs[role="tablist"]').count(), 1)
         for index in range(tabs.count()):
             tab = tabs.nth(index)
@@ -62,11 +62,36 @@ class DashboardBrowserSmoke(unittest.TestCase):
             self.assertEqual(panel.get_attribute("role"), "tabpanel")
             self.assertEqual(panel.get_attribute("aria-hidden"), "false")
 
+    def test_demand_forecast_tab_renders_and_switches_horizons(self) -> None:
+        tab = self.page.locator('#mainTabs .tab[data-view="demand-forecast"]')
+        tab.click()
+        view = self.page.locator("#demand-forecast")
+        self.assertTrue(view.evaluate("(node) => node.classList.contains('active')"))
+        self.page.wait_for_function(
+            "() => document.querySelector('#dfTableCount')?.textContent === '24時間'",
+            timeout=30000,
+        )
+        self.assertEqual(self.page.locator("#dfRows tr").count(), 24)
+        self.assertTrue(self.page.locator("#dfChart").is_visible())
+        self.assertGreater(
+            self.page.locator("#dfChart").evaluate("(node) => node.getBoundingClientRect().width"),
+            200,
+        )
+        self.page.locator('.df-horizon[data-hours="48"]').click()
+        self.assertEqual(self.page.locator("#dfTableCount").text_content(), "48時間")
+        self.assertEqual(self.page.locator("#dfRows tr").count(), 48)
+        self.page.locator('.df-horizon[data-hours="72"]').click()
+        self.assertEqual(self.page.locator("#dfTableCount").text_content(), "72時間")
+        self.assertEqual(self.page.locator("#dfRows tr").count(), 72)
+        self.page.locator("#dfAreaSelect").select_option("北海道")
+        self.assertEqual(self.page.locator("#dfAreaSelect").input_value(), "北海道")
+        self.assertNotIn("NaN", self.page.locator("#dfValidation").text_content())
+
     def test_keyboard_navigation_moves_between_main_tabs(self) -> None:
         first = self.page.locator('#mainTabs .tab[data-view="overview"]')
         first.focus()
         first.press("ArrowRight")
-        second = self.page.locator('#mainTabs .tab[data-view="wide-reserve"]')
+        second = self.page.locator('#mainTabs .tab[data-view="demand-forecast"]')
         self.assertEqual(second.get_attribute("aria-selected"), "true")
         self.assertTrue(second.evaluate("(node) => document.activeElement === node"))
         second.press("End")
