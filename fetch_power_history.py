@@ -101,7 +101,7 @@ def migrate_legacy_archives(out_dir: Path, now: datetime) -> dict[str, int]:
             "w", encoding="utf-8", dir=out_dir, delete=False
         ) as handle:
             json.dump(payload, handle, ensure_ascii=False, separators=(",", ":"))
-            handle.write("\\n")
+            handle.write("\n")
             temp_name = handle.name
         Path(temp_name).replace(path)
         changed_months += 1
