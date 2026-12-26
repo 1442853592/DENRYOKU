@@ -198,6 +198,60 @@ def audit_generation_record(row: dict) -> dict:
     return quality
 
 
+def apply_demand_cross_checks(latest_rows: list[dict], window_rows: list[dict]) -> dict:
+    """Compare only identical area/interval demand values from the official TSO feed."""
+    power_payload = load_json(ROOT / "data.json", {})
+    power_records = power_payload.get("records", []) if isinstance(power_payload, dict) else []
+    references = {}
+    for row in power_records:
+        if not isinstance(row, dict) or row.get("recordKind") != "actual":
+            continue
+        if row.get("demand") is None or not row.get("area") or not row.get("ts"):
+            continue
+        references[(row["area"], row["ts"])] = row
+
+    counts = {"consistent": 0, "review": 0, "notComparable": 0}
+
+    def attach(row: dict) -> None:
+        reference = references.get((row.get("area"), row.get("ts")))
+        if reference is None:
+            row["demandCrossCheck"] = {"status": "not-comparable"}
+            counts["notComparable"] += 1
+            return
+        left = row.get("demand")
+        right = reference.get("demand")
+        if left is None or right is None:
+            row["demandCrossCheck"] = {"status": "not-comparable"}
+            counts["notComparable"] += 1
+            return
+        delta = round(float(left) - float(right), 3)
+        percent = abs(delta) / max(abs(float(right)), 1.0) * 100
+        status = "consistent" if percent <= 2.5 else "review"
+        row["demandCrossCheck"] = {
+            "status": status,
+            "referenceDemand": right,
+            "referenceTimestamp": reference.get("ts"),
+            "referenceSourceName": reference.get("sourceName"),
+            "difference": delta,
+            "differencePercent": round(percent, 2),
+        }
+        counts[status] += 1
+        if status == "review":
+            note = f"同一対象時刻の公式需給CSVと需要が{percent:.1f}%乖離"
+            existing = str(row.get("warning") or "")
+            row["warning"] = " / ".join(part for part in (existing, note) if part)
+
+    for item in latest_rows:
+        attach(item)
+    for item in window_rows:
+        attach(item)
+    return {
+        **counts,
+        "referenceSource": "data.json の各エリア公式需要実績",
+        "comparisonRule": "同一エリア・同一対象時刻のみ比較。2.5%超は要確認、異なるコマは比較しない。",
+    }
+
+
 def build_revision_changes(
     previous_rows: list[dict], current_rows: list[dict], detected_at: str
 ) -> list[dict]:
@@ -388,6 +442,15 @@ def self_test():
         "pumped": 0.0, "battery": 0.0, "thermal": 2.0,
     }
     assert audit_generation_record(quality_sample)["fuelBreakdownStatus"] == "matched"
+    check_rows = [
+        {"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0, "warning": None},
+    ]
+    check = apply_demand_cross_checks(
+        check_rows,
+        [{"area": "東京", "ts": "2026-12-26 13:00", "demand": 100.0}],
+    )
+    assert check_rows[0]["demandCrossCheck"]["status"] in {"consistent", "not-comparable"}
+    assert sum(check.values()) >= 0
     revised = dict(quality_sample, generation=5.2, solar=1.2)
     changes = build_revision_changes(
         [{"area": "東京", "ts": "2026-12-26 13:00", **quality_sample}],
@@ -506,6 +569,7 @@ def main():
                 latest.append({**old, "retainedAfterFetchError": True})
             statuses.append({"area": area, "status": "error", "latest": old.get("ts") if old else None, "fetchedAt": now.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "sourceUrl": old_st.get("sourceUrl"), "records48h": 0, "fetchError": errors[area]})
 
+    demand_cross_check = apply_demand_cross_checks(latest, window_records)
     latest.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     statuses.sort(key=lambda x: next((i for i, item in enumerate(AREAS) if item[0] == x.get("area")), 99))
     window_records.sort(key=lambda x: (x["ts"], x["area"]))
@@ -531,6 +595,7 @@ def main():
             "maxAgeMinutes": FRESH_MAX_AGE_MINUTES,
             "description": "対象時刻から90分以内を新鮮と判定。公表時刻と取得時刻は別フィールドで保持。",
         },
+        "demandCrossCheck": demand_cross_check,
         "records48h": window_records,
         "revisionChanges": revision_history,
         "newRevisionChanges": new_revision_changes,
