@@ -19,6 +19,7 @@ import re
 import tempfile
 import time
 from datetime import date, datetime, timedelta, timezone
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
@@ -164,6 +165,7 @@ class OcctoDemandClient:
         if not parser.fields:
             raise RuntimeError("OCCTOの需要実績ダウンロード画面からフォーム項目を取得できません")
         self.form_fields = parser.fields
+        print("[INFO] OCCTO download form fields: " + ", ".join(name for name, _value in parser.fields))
 
     def _post_action(
         self, fields: list[tuple[str, str]], action: str
@@ -185,12 +187,17 @@ class OcctoDemandClient:
             try:
                 payload = response.json()
             except ValueError as exc:
-                sample = response.text.replace("\r", " ").replace("\n", " ").strip()
+                plain = re.sub(r"<script\b[^>]*>.*?</script>", " ", response.text, flags=re.I | re.S)
+                plain = re.sub(r"<style\b[^>]*>.*?</style>", " ", plain, flags=re.I | re.S)
+                plain = unescape(re.sub(r"<[^>]+>", " ", plain))
+                plain = " ".join(plain.split())
+                sample = plain[:1800]
+                field_names = ", ".join(name for name, _value in fields)
                 raise RuntimeError(
                     f"OCCTOの{action}応答がJSONではありません"
                     f" (status={response.status_code}, "
                     f"content-type={response.headers.get('Content-Type', '')}, "
-                    f"url={response.url}, body={sample[:700]!r})"
+                    f"url={response.url}, fields={field_names}, message={sample!r})"
                 ) from exc
             root = payload.get("root", {}) if isinstance(payload, dict) else {}
             if root.get("errMessage"):
