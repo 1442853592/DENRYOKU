@@ -1,6 +1,11 @@
 name: Backfill OCCTO historical demand
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "fetch_occto_demand_history.py"
+      - ".github/workflows/backfill-occto-demand-history.yml"
   workflow_dispatch:
     inputs:
       max_requests:
