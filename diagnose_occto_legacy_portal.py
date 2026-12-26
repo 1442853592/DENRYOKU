@@ -176,6 +176,65 @@ def main():
     except Exception as exc:
         print("[BLOCK_SCREEN_ERROR]", repr(exc))
 
+    # The archive CSV screen is a separate public menu item:
+    # 公表 > ダウンロード情報 > CSVダウンロード > 情報ダウンロード (CF01S010C)
+    download_program = "CF01S010C"
+    download_url = (
+        BASE + "/public/dfw/RP11/OCCTO/SD/" + download_program
+        + "?fwExtention.pathInfo=" + download_program
+        + "&fwExtention.prgbrh=0"
+    )
+    download_data = dict(form_data)
+    download_data["fwExtention.pathInfo"] = download_program
+    download_data["fwExtention.prgbrh"] = "0"
+    try:
+        download_response = s.post(
+            download_url,
+            data=download_data,
+            headers={
+                "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+                "Content-Type": "application/x-www-form-urlencoded",
+                "Origin": BASE,
+                "Referer": r.url,
+                "Upgrade-Insecure-Requests": "1",
+            },
+            timeout=45,
+            allow_redirects=True,
+        )
+        print("[DOWNLOAD_SCREEN_STATUS]", download_response.status_code)
+        print("[DOWNLOAD_SCREEN_URL]", download_response.url)
+        print("[DOWNLOAD_SCREEN_TYPE]", download_response.headers.get("Content-Type"))
+        print("[DOWNLOAD_SCREEN_DISPOSITION]", download_response.headers.get("Content-Disposition"))
+        print("[DOWNLOAD_SCREEN_BYTES]", len(download_response.content))
+        print("[DOWNLOAD_SCREEN_HEAD]", download_response.text[:12000])
+        if "text/html" in (download_response.headers.get("Content-Type") or "").lower():
+            download_parser = Inspect()
+            download_parser.feed(download_response.text)
+            print("[DOWNLOAD_SCREEN_FORMS]", download_parser.forms[:20])
+            print("[DOWNLOAD_SCREEN_INPUTS]", download_parser.inputs[:250])
+            print("[DOWNLOAD_SCREEN_LINKS]", download_parser.links[:180])
+            print("[DOWNLOAD_SCREEN_SCRIPTS]", [urljoin(download_response.url, x) for x in download_parser.scripts[:120]])
+            print("[DOWNLOAD_SCREEN_TEXT]", " | ".join(download_parser.texts)[:24000])
+            print("[DOWNLOAD_SCREEN_INLINE]")
+            for inline in download_parser.inline_scripts:
+                if inline.strip():
+                    print(inline[:16000])
+            for source in download_parser.scripts:
+                script_path = urlparse(source).path
+                if not any(term.lower() in script_path.lower() for term in ("CF01S010C", "download", "csv", "sdCommon", "sdAjax")):
+                    continue
+                script_url = urljoin(download_response.url, source)
+                try:
+                    script_response = s.get(script_url, timeout=25)
+                    print("[DOWNLOAD_SCREEN_SCRIPT]", script_url, script_response.status_code, len(script_response.content))
+                    print(script_response.text[:18000])
+                except Exception as exc:
+                    print("[DOWNLOAD_SCREEN_SCRIPT_ERROR]", script_url, repr(exc))
+        else:
+            print("[DOWNLOAD_SCREEN_FILE_PREFIX]", download_response.content[:3000])
+    except Exception as exc:
+        print("[DOWNLOAD_SCREEN_ERROR]", repr(exc))
+
     print("[FORMS]", parser.forms[:10])
     print("[INPUTS]", parser.inputs[:60])
     print("[INTERACTIVE_NODES]", parser.nodes[:180])
